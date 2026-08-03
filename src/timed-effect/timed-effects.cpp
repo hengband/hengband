@@ -1,4 +1,5 @@
 /*!
+ * @file timed-effects.cpp
  * @brief プレイヤーの時限効果を表すオブジェクト群を保持する
  */
 
@@ -122,4 +123,22 @@ PlayerExpand &TimedEffects::expand()
 const PlayerExpand &TimedEffects::expand() const
 {
     return this->player_expand;
+}
+
+/*!
+ * @brief 無敵状態の時限効果を返す
+ * @return 無敵状態の時限効果への参照
+ */
+PlayerInvulnerability &TimedEffects::invulnerability()
+{
+    return this->player_invulnerability;
+}
+
+/*!
+ * @brief 無敵状態の時限効果を読み取り専用で返す
+ * @return 無敵状態の時限効果への const 参照
+ */
+const PlayerInvulnerability &TimedEffects::invulnerability() const
+{
+    return this->player_invulnerability;
 }

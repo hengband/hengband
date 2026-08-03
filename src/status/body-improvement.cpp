@@ -1,3 +1,8 @@
+/*!
+ * @file body-improvement.cpp
+ * @brief 肉体を強化する時限効果を設定する処理の実装
+ */
+
 #include "status/body-improvement.h"
 #include "avatar/avatar.h"
 #include "core/speed-table.h"
@@ -82,7 +87,7 @@ bool set_invuln(PlayerType *player_ptr, short v, bool do_dec)
         .on_start = start_invuln,
         .on_end = end_invuln,
     };
-    return set_timed_effect(player_ptr, player_ptr->invuln, v, do_dec, setting);
+    return set_timed_effect(player_ptr, player_ptr->effects()->invulnerability(), v, do_dec, setting);
 }
 
 /*!
