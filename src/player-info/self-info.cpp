@@ -1,7 +1,9 @@
 /*!
+ * @file self-info.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
  * @brief 自己分析処理/ Self knowledge
- * @date 2018/09/07
- * @author deskull
+ * @details
  * <pre>
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,
@@ -371,8 +373,8 @@ void report_magics(PlayerType *player_ptr)
             _("あなたは神秘のシールドで守られている", "You are protected by a mystic shield"));
     }
 
-    if (player_ptr->invuln) {
-        info.emplace_back(report_magics_aux(player_ptr->invuln),
+    if (effects->invulnerability().is_active()) {
+        info.emplace_back(report_magics_aux(effects->invulnerability().current()),
             _("あなたは無敵だ", "You are invulnerable"));
     }
 

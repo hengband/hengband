@@ -1,3 +1,10 @@
+/*!
+ * @file player-info-loader.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief セーブデータからプレイヤー情報を読み込む処理の実装
+ */
+
 #include "load/player-info-loader.h"
 #include "load/angband-version-comparer.h"
 #include "load/birth-loader.h"
@@ -387,7 +394,7 @@ static void rd_status(PlayerType *player_ptr)
     effects->poison().set(rd_s16b());
     effects->hallucination().set(rd_s16b());
     effects->protection().set(rd_s16b());
-    player_ptr->invuln = rd_s16b();
+    effects->invulnerability().set(rd_s16b());
     if (h_older_than(0, 0, 0)) {
         player_ptr->ult_res = 0;
     } else {

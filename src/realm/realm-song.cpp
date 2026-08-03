@@ -1,3 +1,10 @@
+/*!
+ * @file realm-song.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief 歌の魔法領域の呪文の実装
+ */
+
 #include "cmd-action/cmd-spell.h"
 #include "core/window-redrawer.h"
 #include "effect/effect-characteristics.h"
@@ -932,7 +939,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         if (stop) {
-            if (!player_ptr->invuln) {
+            if (!player_ptr->effects()->invulnerability().is_active()) {
                 msg_print(_("無敵ではなくなった。", "The invulnerability wears off."));
                 sound(SoundKind::BUFF_EXPIRE);
                 DeferredUpdateRequests::get_instance().request_monster_update_and_map_redrawing();

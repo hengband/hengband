@@ -1,3 +1,10 @@
+/*!
+ * @file player-status.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief プレイヤーのステータスを計算・判定する処理の実装
+ */
+
 #include "player/player-status.h"
 #include "artifact/fixed-art-types.h"
 #include "autopick/autopick-reader-writer.h"
@@ -3030,7 +3037,7 @@ bool is_fast(PlayerType *player_ptr)
 
 bool is_invuln(PlayerType *player_ptr)
 {
-    return player_ptr->invuln || music_singing(player_ptr, MUSIC_INVULN);
+    return player_ptr->effects()->invulnerability().is_active() || music_singing(player_ptr, MUSIC_INVULN);
 }
 
 bool is_hero(PlayerType *player_ptr)

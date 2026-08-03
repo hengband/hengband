@@ -1,3 +1,10 @@
+/*!
+ * @file magic-effects-timeout-reducer.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief 時限効果の残りターン数を減らす処理の実装
+ */
+
 #include "core/magic-effects-timeout-reducer.h"
 #include "game-option/birth-options.h"
 #include "mind/mind-force-trainer.h"
@@ -161,8 +168,8 @@ void reduce_magic_effects_timeout(PlayerType *player_ptr)
         BodyImprovement(player_ptr).mod_protection(-1, true);
     }
 
-    if (player_ptr->invuln) {
-        (void)set_invuln(player_ptr, player_ptr->invuln - 1, true);
+    if (effects->invulnerability().is_active()) {
+        (void)set_invuln(player_ptr, effects->invulnerability().current() - 1, true);
     }
 
     if (player_ptr->wraith_form) {

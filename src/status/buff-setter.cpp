@@ -1,3 +1,10 @@
+/*!
+ * @file buff-setter.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief プレイヤーの有益な時限効果を設定する処理の実装
+ */
+
 #include "status/buff-setter.h"
 #include "avatar/avatar.h"
 #include "core/disturbance.h"
@@ -89,8 +96,8 @@ void reset_tim_flags(PlayerType *player_ptr)
     effects->stun().reset();
     effects->protection().reset();
     effects->expand().reset();
+    effects->invulnerability().reset();
 
-    player_ptr->invuln = 0; /* Timed -- Invulnerable */
     player_ptr->ult_res = 0;
     player_ptr->hero = 0; /* Timed -- Heroism */
     player_ptr->berserk = 0; /* Timed -- Super Heroism */
