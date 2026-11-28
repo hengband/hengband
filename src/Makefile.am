@@ -50,6 +50,7 @@ libhengband_a_SOURCES = \
 	autopick/autopick-keys-table.cpp autopick/autopick-keys-table.h \
 	autopick/autopick-menu-data-table.cpp autopick/autopick-menu-data-table.h \
 	autopick/autopick-methods-table.h \
+	autopick/autopick-text-body.cpp autopick/autopick-text-body.h \
 	autopick/autopick-util.cpp autopick/autopick-util.h \
 	autopick/autopick-entry.cpp autopick/autopick-entry.h \
 	autopick/autopick-initializer.cpp autopick/autopick-initializer.h \
@@ -1229,10 +1230,10 @@ hengband_test_SOURCES = \
 	test/autopick/test-autopick-editor-util.cpp \
 	test/autopick/test-autopick-finder.cpp \
 	test/autopick/test-autopick-reader-writer.cpp \
+	test/autopick/test-autopick-text-body.cpp \
 	test/birth/test-history-editor.cpp \
 	test/bot/test-bot-json-output.cpp \
 	test/cmd-action/test-cmd-hissatsu.cpp \
-	test/cmd-io/test-cmd-autopick.cpp \
 	test/cmd-item/test-cmd-item.cpp \
 	test/combat/test-ac-damage-reduction.cpp \
 	test/core/test-asking-player.cpp \
