@@ -1353,9 +1353,6 @@
     <ClCompile Include="..\..\src\main-win\main-win-term.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-tokenizer.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-utils.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -1366,6 +1363,9 @@
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\angband-initializer.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main\cfg-reader.cpp">
       <Filter>main</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\game-data-initializer.cpp">
@@ -4140,9 +4140,6 @@
     <ClInclude Include="..\..\src\main-win\main-win-bg.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-cfg-reader.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-define.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4167,9 +4164,6 @@
     <ClInclude Include="..\..\src\main-win\main-win-term.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-tokenizer.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-utils.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4177,6 +4171,9 @@
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\angband-initializer.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main\cfg-reader.h">
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\game-data-initializer.h">
