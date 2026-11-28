@@ -80,7 +80,7 @@ void do_cmd_knowledge_artifacts(PlayerType *player_ptr, ArtifactKnowledgeMode mo
         fmt::println(temp_file, template_basename, item_name);
     }
 
-    show_temp_file(player_ptr, temp_file, title);
+    show_temp_file(player_ptr->name, temp_file, title);
 }
 
 /*

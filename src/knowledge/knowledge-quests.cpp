@@ -287,5 +287,5 @@ void do_cmd_knowledge_quests(PlayerType *player_ptr)
         do_cmd_knowledge_quests_wiz_random(fff);
     }
 
-    show_temp_file(player_ptr, fff, _("クエスト達成状況", "Quest status"));
+    show_temp_file(player_ptr->name, fff, _("クエスト達成状況", "Quest status"));
 }

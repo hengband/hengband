@@ -5,10 +5,10 @@
  */
 
 #include "knowledge/knowledge-experiences.h"
-#include "core/show-file.h"
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
 #include "io-dump/dump-util.h"
+#include "io/temp-file.h"
 #include "player-info/class-info.h"
 #include "player/player-realm.h"
 #include "player/player-skill.h"
@@ -18,18 +18,15 @@
 #include "system/baseitem/baseitem-definition.h"
 #include "system/baseitem/baseitem-list.h"
 #include "system/player-type-definition.h"
-#include "util/angband-files.h"
+#include <fmt/ostream.h>
+#include <ostream>
 
 /*
  * Display weapon-exp
  */
 void do_cmd_knowledge_weapon_exp(PlayerType *player_ptr)
 {
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     for (auto tval : { ItemKindType::SWORD, ItemKindType::POLEARM, ItemKindType::HAFTED, ItemKindType::DIGGING, ItemKindType::BOW }) {
         for (int num = 0; num < 64; num++) {
@@ -66,9 +63,7 @@ void do_cmd_knowledge_weapon_exp(PlayerType *player_ptr)
         }
     }
 
-    angband_fclose(fff);
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, _("武器の経験値", "Weapon Proficiency"));
-    fd_kill(file_name);
+    show_temp_file(player_ptr->name, fff, _("武器の経験値", "Weapon Proficiency"));
 }
 
 /*!
@@ -77,11 +72,7 @@ void do_cmd_knowledge_weapon_exp(PlayerType *player_ptr)
  */
 void do_cmd_knowledge_spell_exp(PlayerType *player_ptr)
 {
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     PlayerRealm pr(player_ptr);
 
@@ -150,9 +141,7 @@ void do_cmd_knowledge_spell_exp(PlayerType *player_ptr)
         }
     }
 
-    angband_fclose(fff);
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, _("魔法の経験値", "Spell Proficiency"));
-    fd_kill(file_name);
+    show_temp_file(player_ptr->name, fff, _("魔法の経験値", "Spell Proficiency"));
 }
 
 /*!
@@ -161,11 +150,7 @@ void do_cmd_knowledge_spell_exp(PlayerType *player_ptr)
  */
 void do_cmd_knowledge_skill_exp(PlayerType *player_ptr)
 {
-    FILE *fff = nullptr;
-    char file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     for (auto i : PLAYER_SKILL_KIND_TYPE_RANGE) {
         SUB_EXP skill_exp = player_ptr->skill_exp[i];
@@ -187,7 +172,5 @@ void do_cmd_knowledge_skill_exp(PlayerType *player_ptr)
         fmt::print(fff, "\n");
     }
 
-    angband_fclose(fff);
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, _("技能の経験値", "Miscellaneous Proficiency"));
-    fd_kill(file_name);
+    show_temp_file(player_ptr->name, fff, _("技能の経験値", "Miscellaneous Proficiency"));
 }
