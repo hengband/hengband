@@ -9,29 +9,13 @@
 #include "main-win/main-win-mmsystem.h"
 #include "main-win/main-win-utils.h"
 #include "main/cfg-reader.h"
-#include "main/music-definitions-table.h"
-#include "main/scene-table.h"
-#include "main/sound-of-music.h"
-#include "system/dungeon/dungeon-definition.h"
-#include "system/dungeon/dungeon-list.h"
-#include "system/dungeon/quest-definition.h"
-#include "system/dungeon/quest-list.h"
-#include "system/floor/town-list.h"
-#include "system/monrace/monrace-list.h"
+#include "main/music-config.h"
 #include "term/z-term.h"
-#include "util/angband-files.h"
-#include "world/world.h"
-#include <algorithm>
 #include <digitalv.h>
-#include <fmt/format.h>
-#include <limits>
 #include <string>
 
 bool use_pause_music_inactive = false;
-static int current_music_type = TERM_XTRA_MUSIC_MUTE;
-static int current_music_id = 0;
-// current filename being played
-static std::filesystem::path current_music_path;
+static CurrentMusic current_music;
 
 /*
  * Directory name
@@ -46,112 +30,19 @@ tl::optional<CfgData> music_cfg_data;
 namespace main_win_music {
 
 /*!
- * @brief action-valに対応する[Basic]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf 使用しない
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string> basic_key_at(int index)
-{
-    if (index >= MUSIC_BASIC_MAX) {
-        return tl::nullopt;
-    }
-
-    return angband_music_basic_name[index];
-}
-
-/*!
- * @brief action-valに対応する[Dungeon]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf バッファ
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string> dungeon_key_at(int index)
-{
-    if (index >= static_cast<int>(DungeonList::get_instance().size())) {
-        return tl::nullopt;
-    }
-
-    return fmt::format("dungeon{:03}", index);
-}
-
-/*!
- * @brief action-valに対応する[Quest]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf バッファ
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string> quest_key_at(int index)
-{
-    const auto &quests = QuestList::get_instance();
-    if (index > enum2i(quests.rbegin()->first)) {
-        return tl::nullopt;
-    }
-
-    return fmt::format("quest{:03}", index);
-}
-
-/*!
- * @brief action-valに対応する[Town]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf バッファ
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string> town_key_at(int index)
-{
-    if (index >= static_cast<int>(TownList::get_instance().size())) {
-        return tl::nullopt;
-    }
-
-    return fmt::format("town{:03}", index);
-}
-
-/*!
- * @brief action-valに対応する[Monster]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf バッファ
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string> monster_key_at(int index)
-{
-    if (index >= static_cast<int>(MonraceList::get_instance().size())) {
-        return tl::nullopt;
-    }
-
-    return fmt::format("monster{:04}", index);
-}
-
-/*!
  * @brief BGMの設定を読み込む。
  * @details
  * "music_debug.cfg"ファイルを優先して読み込む。無ければ"music.cfg"ファイルを読み込む。
- * この処理は複数回実行されることを想定していない。複数回実行した場合には前回読み込まれた設定のメモリは解放されない。
  */
 void load_music_prefs()
 {
-    CfgReader reader(ANGBAND_DIR_XTRA_MUSIC, { "music_debug.cfg", "music.cfg" });
+    const auto reader = create_music_cfg_reader(ANGBAND_DIR_XTRA_MUSIC);
     constexpr auto size = 256;
     char device_type[size];
     GetPrivateProfileStringA("Device", "type", "MPEGVideo", device_type, size, reader.get_cfg_path().string().data());
     mci_device_type = to_wchar(device_type).wc_str();
 
-    music_cfg_data = reader.read_sections({
-        { "Basic", TERM_XTRA_MUSIC_BASIC, basic_key_at },
-        { "Dungeon", TERM_XTRA_MUSIC_DUNGEON, dungeon_key_at },
-        { "Quest", TERM_XTRA_MUSIC_QUEST, quest_key_at },
-        { "Town", TERM_XTRA_MUSIC_TOWN, town_key_at },
-        { "Monster", TERM_XTRA_MUSIC_MONSTER, monster_key_at, &has_monster_music },
-    });
-
-    if (!has_monster_music) {
-        int type = TERM_XTRA_MUSIC_BASIC;
-        for (int val = MUSIC_BASIC_UNIQUE; val <= MUSIC_BASIC_HIGHER_LEVEL_MONSTER; val++) {
-            if (music_cfg_data->has_key(type, val)) {
-                has_monster_music = true;
-                break;
-            }
-        }
-    }
+    music_cfg_data = read_music_cfg(reader);
 }
 
 /*
@@ -161,9 +52,7 @@ void stop_music()
 {
     mciSendCommandW(mci_open_parms.wDeviceID, MCI_STOP, MCI_WAIT, 0);
     mciSendCommandW(mci_open_parms.wDeviceID, MCI_CLOSE, MCI_WAIT, 0);
-    current_music_type = TERM_XTRA_MUSIC_MUTE;
-    current_music_id = 0;
-    current_music_path = "";
+    current_music.reset();
 }
 
 /*
@@ -176,29 +65,10 @@ bool play_music(int type, int val)
         return true;
     }
 
-    if (current_music_type == type && current_music_id == val) {
-        return true;
-    } // now playing
-
-    if (!music_cfg_data) {
-        return false;
+    const auto [result, path_music] = current_music.request(music_cfg_data, ANGBAND_DIR_XTRA_MUSIC, type, val);
+    if (result != MusicRequestResult::START) {
+        return result == MusicRequestResult::ALREADY_PLAYING;
     }
-
-    auto filename = music_cfg_data->get_rand(type, val);
-    if (!filename) {
-        return false;
-    } // no setting
-
-    auto path_music = path_build(ANGBAND_DIR_XTRA_MUSIC, *filename);
-    if (current_music_type != TERM_XTRA_MUSIC_MUTE) {
-        if (current_music_path == path_music) {
-            return true;
-        }
-    } // now playing same file
-
-    current_music_type = type;
-    current_music_id = val;
-    current_music_path = path_music;
 
     const auto path_music_str = path_music.wstring();
     mci_open_parms.lpstrDeviceType = mci_device_type.data();
@@ -231,18 +101,12 @@ void resume_music(void)
  */
 void play_music_scene(int val)
 {
-    // リストの先頭から順に再生を試み、再生できたら抜ける
-    auto &list = get_scene_type_list(val);
-    for (auto &item : list) {
-        if (play_music(item.type, item.val)) {
-            break;
-        }
-    }
+    play_music_for_scene(val, play_music);
 }
 
 void set_music_volume(int volume)
 {
-    if (current_music_type == TERM_XTRA_MUSIC_MUTE) {
+    if (current_music.is_mute()) {
         return;
     }
 

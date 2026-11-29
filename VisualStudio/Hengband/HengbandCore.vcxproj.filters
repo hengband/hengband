@@ -1374,6 +1374,9 @@
     <ClCompile Include="..\..\src\main\info-initializer.cpp">
       <Filter>main</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main\music-config.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main\music-definitions-table.cpp">
       <Filter>main</Filter>
     </ClCompile>
@@ -4180,6 +4183,9 @@
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\info-initializer.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main\music-config.h">
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\music-definitions-table.h">
