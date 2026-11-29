@@ -1199,6 +1199,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
+	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
 	main-win/stack-trace-win.cpp \
@@ -1310,6 +1311,7 @@ hengband_test_SOURCES = \
 	test/main-win/ini-file-fixture.h \
 	test/main-win/test-main-win-ini-file.cpp \
 	test/main-win/test-main-win-preference.cpp \
+	test/main-win/test-main-win-term-layout.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \
 	test/main/test-sound-config.cpp \
