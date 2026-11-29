@@ -1,22 +1,19 @@
 /*!
  * @brief スポイラーの出力の共通処理のテスト
  *
- * 文字列を折り返しながらスポイラーのファイルへ書き出す spoil_out() を検証する。
- * spoil_out() は書き出し先をグローバルの spoiler_file で受け取り、行バッファを static に持つので、
- * 各テストでは一時ファイルに向けて書き出し、最後に flush_buffer を指定して行バッファを空にする。
+ * 文字列を折り返しながら出力先のストリームへ書き出す spoil_out() を検証する。
+ * spoil_out() は行バッファを static に持つので、各テストでは最後に flush_buffer を指定して行バッファを空にする。
  *
  * 多バイト文字のテストデータは16進エスケープで書く (src/test/README.md を参照)。
  */
 
 #include "wizard/spoiler-util.h"
 
-#include "test/scoped-restore.h"
 #include "test/string-helpers.h"
-#include "util/finalizer.h"
 
-#include <cstdio>
 #include <doctest/doctest.h>
 #include <initializer_list>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -35,25 +32,13 @@ constexpr std::string_view KUTEN = "\xe3\x80\x82"; //!< 。
  */
 std::string capture_spoil_out(std::initializer_list<std::string_view> texts)
 {
-    auto *fp = std::tmpfile();
-    REQUIRE(fp != nullptr);
-    const auto close_file = util::make_finalizer([fp] { std::fclose(fp); });
-    const auto restore = scoped_restore(spoiler_file);
-    spoiler_file = fp;
-
+    std::ostringstream oss;
     for (const auto text : texts) {
-        spoil_out(text);
+        spoil_out(oss, text);
     }
 
-    spoil_out({}, true);
-
-    std::rewind(fp);
-    std::string result;
-    for (auto ch = std::fgetc(fp); ch != EOF; ch = std::fgetc(fp)) {
-        result.push_back(static_cast<char>(ch));
-    }
-
-    return result;
+    spoil_out(oss, {}, true);
+    return oss.str();
 }
 }
 
