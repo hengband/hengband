@@ -395,6 +395,7 @@
     <ClCompile Include="..\..\src\main\cfg-reader.cpp" />
     <ClCompile Include="..\..\src\main\game-data-initializer.cpp" />
     <ClCompile Include="..\..\src\main\info-initializer.cpp" />
+    <ClCompile Include="..\..\src\main\music-config.cpp" />
     <ClCompile Include="..\..\src\main\music-definitions-table.cpp" />
     <ClCompile Include="..\..\src\main\scene-table-floor.cpp" />
     <ClCompile Include="..\..\src\main\scene-table-monster.cpp" />
@@ -1334,6 +1335,7 @@
     <ClInclude Include="..\..\src\main\cfg-reader.h" />
     <ClInclude Include="..\..\src\main\game-data-initializer.h" />
     <ClInclude Include="..\..\src\main\info-initializer.h" />
+    <ClInclude Include="..\..\src\main\music-config.h" />
     <ClInclude Include="..\..\src\main\music-definitions-table.h" />
     <ClInclude Include="..\..\src\main\scene-table-floor.h" />
     <ClInclude Include="..\..\src\main\scene-table-monster.h" />
