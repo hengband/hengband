@@ -32,11 +32,16 @@ TIME_EFFECT clamp_timed_effect_duration(TIME_EFFECT v)
  * @param v 新しい継続時間 (clamp_timed_effect_duration() で収めたもの)
  * @param do_dec 効果が続いているときに、今より短い継続時間でも上書きするか
  * @return 変化の種類
- * @details 効果が続いているときに do_dec が false で今より短くなるなら、変えない (REJECTED)。
+ * @details 継続時間が変わらないなら、何もしない (UNCHANGED)。固有の耐性で継続時間が 1 のまま保たれるときなど。
+ * 効果が続いているときに do_dec が false で今より短くなるなら、変えない (REJECTED)。
  * 元の各 setter と同じく、継続時間が 0 以外なら効果が続いているとみなす。
  */
 TimedEffectChange judge_timed_effect_change(TIME_EFFECT current, TIME_EFFECT v, bool do_dec)
 {
+    if (current == v) {
+        return TimedEffectChange::UNCHANGED;
+    }
+
     if (v > 0) {
         if ((current != 0) && !do_dec && (current > v)) {
             return TimedEffectChange::REJECTED;
@@ -66,6 +71,7 @@ tl::optional<bool> notice_change(PlayerType *player_ptr, TIME_EFFECT current, TI
 
     switch (judge_timed_effect_change(current, v, do_dec)) {
     case TimedEffectChange::REJECTED:
+    case TimedEffectChange::UNCHANGED:
         return tl::nullopt;
     case TimedEffectChange::STARTED:
         if ((setting.can_notice_start != nullptr) && !setting.can_notice_start(player_ptr)) {
@@ -83,12 +89,8 @@ tl::optional<bool> notice_change(PlayerType *player_ptr, TIME_EFFECT current, TI
             return false;
         }
 
-        if (setting.end_sound == TimedEffectEndSound::BEFORE_MESSAGE) {
-            sound(SoundKind::BUFF_EXPIRE);
-        }
-
         msg_print(setting.end_message);
-        if (setting.end_sound == TimedEffectEndSound::AFTER_MESSAGE) {
+        if (setting.plays_end_sound) {
             sound(SoundKind::BUFF_EXPIRE);
         }
 
@@ -113,16 +115,9 @@ tl::optional<bool> notice_change(PlayerType *player_ptr, TIME_EFFECT current, TI
 void request_updates(PlayerType *player_ptr, bool notice, const TimedEffectSetting &setting)
 {
     auto &dur = DeferredUpdateRequests::get_instance();
-    if (setting.redraw == TimedEffectRedraw::ALWAYS) {
-        dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    }
-
+    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
     if (!notice) {
         return;
-    }
-
-    if (setting.redraw == TimedEffectRedraw::ON_NOTICE) {
-        dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
     }
 
     dur.set_flags(setting.recalculation);

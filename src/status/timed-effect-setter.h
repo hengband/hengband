@@ -20,20 +20,7 @@ enum class TimedEffectChange {
     STARTED, //!< 効果が始まる
     ENDED, //!< 効果が終わる
     CONTINUED, //!< 効果が続く、または無いまま
-};
-
-//! 効果が終わったときの効果音
-enum class TimedEffectEndSound {
-    AFTER_MESSAGE, //!< メッセージの後に鳴らす
-    BEFORE_MESSAGE, //!< メッセージの前に鳴らす
-    NONE, //!< 鳴らさない
-};
-
-//! 時限の効果の表示の描き直しを求める場合
-enum class TimedEffectRedraw {
-    ALWAYS, //!< 継続時間を変えるたびに求める
-    ON_NOTICE, //!< 始まり・終わりを伝えたときだけ求める
-    NONE, //!< 求めない
+    UNCHANGED, //!< 継続時間が変わらない
 };
 
 //! set_timed_effect() で変える効果の性質
@@ -44,8 +31,7 @@ struct TimedEffectSetting {
     bool (*can_notice_end)(PlayerType *) = nullptr; //!< 終わりを伝えるか (nullptr なら常に伝える)
     void (*on_start)(PlayerType *) = nullptr; //!< 始まりを伝えた後の処理 (継続時間を変える前に行う)
     void (*on_end)(PlayerType *) = nullptr; //!< 終わりを伝えた後の処理 (継続時間を変える前に行う)
-    TimedEffectEndSound end_sound = TimedEffectEndSound::AFTER_MESSAGE;
-    TimedEffectRedraw redraw = TimedEffectRedraw::ALWAYS;
+    bool plays_end_sound = true; //!< 終わりを伝えるときに効果音を鳴らすか
     EnumClassFlagGroup<StatusRecalculatingFlag> recalculation{ StatusRecalculatingFlag::BONUS }; //!< 始まり・終わりを伝えたときに求める再計算
     void (*finish)(PlayerType *) = nullptr; //!< 始まり・終わりを伝えたときの最後の処理 (nullptr なら finish_timed_effect_change())
 };

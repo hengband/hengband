@@ -117,7 +117,6 @@ void set_lightspeed(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
         .start_message = _("非常に素早く動けるようになった！", "You feel yourself moving extremely fast!"),
         .end_message = _("動きの素早さがなくなったようだ。", "You feel yourself slow down."),
         .on_start = start_lightspeed,
-        .redraw = TimedEffectRedraw::NONE,
         .finish = finish_timed_effect_change_keeping_travel,
     };
     set_timed_effect(player_ptr, player_ptr->lightspeed, v, do_dec, setting);
@@ -134,7 +133,7 @@ bool set_tim_sh_force(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
     static constexpr TimedEffectSetting setting{
         .start_message = _("体が闘気のオーラで覆われた。", "You are enveloped by an aura of the Force!"),
         .end_message = _("闘気が消えた。", "The aura of the Force disappeared."),
-        .end_sound = TimedEffectEndSound::NONE,
+        .plays_end_sound = false,
         .recalculation = {},
     };
     return set_timed_effect(player_ptr, player_ptr->tim_sh_touki, v, do_dec, setting);

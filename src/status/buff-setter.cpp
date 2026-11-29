@@ -227,7 +227,6 @@ bool set_acceleration(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
         .can_notice_start = [](PlayerType *player) { return !is_fast(player) && !player->lightspeed; },
         .can_notice_end = [](PlayerType *player) { return !player->lightspeed && !music_singing(player, MUSIC_SPEED) && !music_singing(player, MUSIC_SHERO); },
         .on_start = start_acceleration,
-        .redraw = TimedEffectRedraw::NONE,
     };
     return set_timed_effect(player_ptr, player_ptr->effects()->acceleration(), v, do_dec, setting);
 }
@@ -376,7 +375,6 @@ bool set_berserk(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
     static constexpr TimedEffectSetting setting{
         .start_message = _("殺戮マシーンになった気がする！", "You feel like a killing machine!"),
         .end_message = _("野蛮な気持ちが消え失せた。", "You feel less berserk."),
-        .end_sound = TimedEffectEndSound::BEFORE_MESSAGE,
         .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::HP },
     };
     return set_timed_effect(player_ptr, player_ptr->berserk, v, do_dec, setting);
@@ -412,7 +410,6 @@ bool set_tsuyoshi(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
         .end_message = _("肉体が急速にしぼんでいった。", "Your body has quickly shriveled."),
         .on_start = [](PlayerType *player) { chg_virtue(player, Virtue::VITALITY, 2); },
         .on_end = end_tsuyoshi,
-        .end_sound = TimedEffectEndSound::BEFORE_MESSAGE,
         .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::HP },
     };
     return set_timed_effect(player_ptr, player_ptr->tsuyoshi, v, do_dec, setting);

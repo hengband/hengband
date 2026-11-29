@@ -26,7 +26,7 @@ bool can_notice_oppose_end(PlayerType *player_ptr)
  * @param end_message 耐性が切れたときのメッセージ
  * @param can_notice_start 耐性がついたことを伝えるか
  * @return 効果の性質
- * @details 一時耐性の描き直しは始まり・終わりを伝えたときだけ求め、再計算は求めない。
+ * @details 歌や無想の型で耐性が残るときは切れたことを伝えず、再計算は求めない。
  */
 constexpr TimedEffectSetting make_oppose_setting(std::string_view start_message, std::string_view end_message, bool (*can_notice_start)(PlayerType *))
 {
@@ -35,7 +35,6 @@ constexpr TimedEffectSetting make_oppose_setting(std::string_view start_message,
         .end_message = end_message,
         .can_notice_start = can_notice_start,
         .can_notice_end = can_notice_oppose_end,
-        .redraw = TimedEffectRedraw::ON_NOTICE,
         .recalculation = {},
     };
 }
