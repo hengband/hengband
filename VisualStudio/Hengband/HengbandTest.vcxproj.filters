@@ -352,6 +352,9 @@
     <ClCompile Include="..\..\src\test\main\test-music-config.cpp">
       <Filter>main</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main\test-sound-config.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\market\test-building-craft-fix.cpp">
       <Filter>market</Filter>
     </ClCompile>
