@@ -22,3 +22,6 @@ extern HINSTANCE hInstance; //!< アプリケーションのインスタンス�
 extern HBRUSH hbrYellow; //!< カーソル用の黄色いブラシ
 extern LPCWSTR AppName; //!< アプリケーション名。ウィンドウクラス名にも使う
 extern COLORREF win_clr[256]; //!< パレットから作った色
+extern bool game_in_progress; //!< ゲームの開始後
+extern bool movie_in_progress; //!< ムービーの再生中
+extern bool initialized; //!< メニューの「新規」「開く」が使える

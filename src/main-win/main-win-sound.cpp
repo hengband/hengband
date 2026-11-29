@@ -6,6 +6,7 @@
 #define NOMINMAX
 
 #include "main-win/main-win-sound.h"
+#include "game-option/special-options.h"
 #include "main-win/main-win-define.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/wav-reader.h"
@@ -219,4 +220,30 @@ int play_sound(int val, int volume)
     }
 
     return -1;
+}
+
+/*!
+ * @brief Initialize sound
+ */
+static void init_sound()
+{
+    // Flag set once "sound" has been initialized
+    static bool can_use_sound = false;
+
+    if (!can_use_sound) {
+        load_sound_prefs();
+        can_use_sound = true;
+    }
+}
+
+/*!
+ * @brief Change sound mode
+ * @param new_mode bool
+ */
+void change_sound_mode(bool new_mode)
+{
+    use_sound = new_mode;
+    if (use_sound) {
+        init_sound();
+    }
 }

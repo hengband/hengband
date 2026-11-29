@@ -18,3 +18,18 @@ HINSTANCE hInstance;
 HBRUSH hbrYellow;
 LPCWSTR AppName = L"ANGBAND";
 COLORREF win_clr[256];
+
+/*
+ * game in progress
+ */
+bool game_in_progress = false;
+
+/*
+ * movie in progress
+ */
+bool movie_in_progress = false;
+
+/*
+ * note when "open"/"new" become valid
+ */
+bool initialized = false;

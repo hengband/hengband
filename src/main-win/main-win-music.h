@@ -11,6 +11,8 @@ extern bool use_pause_music_inactive;
 extern std::filesystem::path ANGBAND_DIR_XTRA_MUSIC;
 extern tl::optional<CfgData> music_cfg_data;
 
+void init_music();
+
 namespace main_win_music {
 void load_music_prefs();
 void stop_music();
