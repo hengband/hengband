@@ -107,6 +107,23 @@ TEST_CASE("EditorCommandId::CUT of lines up to the last line removes them and em
     CHECK(atb.cx == 0);
 }
 
+TEST_CASE("EditorCommandId::CUT of lines followed by PASTE restores them and leaves an empty line")
+{
+    // 複数行の CUT はヤンクの末尾に空要素を足し、yank_eol は false のままにする。
+    // その直後の PASTE が、元の行と最後の空行を戻す。
+    AutopickTextBody atb(1, 2);
+    atb.set_lines({ "a", "b", "c" });
+    atb.marks.set(AutopickMark::MARK);
+    atb.my = 1;
+    atb.mx = 0;
+
+    do_editor_command(nullptr, atb, EditorCommandId::CUT);
+    do_editor_command(nullptr, atb, EditorCommandId::PASTE);
+    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "b", "c", "" });
+    CHECK(atb.cy == 3);
+    CHECK(atb.cx == 0);
+}
+
 TEST_CASE("EditorCommandId::PASTE of whole lines inserts them before the rest of the line")
 {
     AutopickTextBody atb(1, 0);
