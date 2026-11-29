@@ -8,6 +8,7 @@
 #include "locale/multibyte-char.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-state.h"
+#include "main-win/main-win-term-draw.h"
 #include "main-win/main-win-term-layout.h"
 #include "main-win/main-win-utils.h"
 #include "term/tile-layout.h"
@@ -131,14 +132,9 @@ int term_bigcurs_win(int column, int row)
 {
     term_data *td = (term_data *)(game_term->data);
     const auto block = term_tile_block_at(*game_term->scr, column, row);
-    const auto columns = block.zoomed() ? 4 : 2;
-    const auto rows = block.zoomed() ? 2 : 1;
-    if (block.zoomed()) {
-        column = block.x;
-        row = block.y;
-    }
-
-    const auto area = cell_pixel_rect(pixel_metrics(*td), column, row, columns, rows);
+    const CursorBlock cursor{ column, row, block.x, block.y, block.width, block.height };
+    const auto span = cursor.span();
+    const auto area = cell_pixel_rect(pixel_metrics(*td), span.column, span.row, span.columns, span.rows);
     RECT rc{ area.left, area.top, area.right, area.bottom };
 
     HDC hdc = td->get_hdc();
@@ -302,7 +298,6 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
 {
     const auto cell_count = static_cast<int>(foreground_attributes.size());
     term_data *td = (term_data *)(game_term->data);
-    int i;
     HDC hdcMask = NULL;
     if (!use_graphics) {
         return term_wipe_win(column, row, cell_count);
@@ -343,15 +338,16 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         const auto previous_font = SelectObject(hdc, font);
         const auto zoom_font = fonts.get(original_tile_zoom_font_height(base_height, destination_cell_width), true);
         const auto previous_bg_mode = SetBkMode(hdc, TRANSPARENT);
-        for (i = 0; i < cell_count; ++i, destination_x += destination_cell_width) {
+        for (auto i = 0; i < cell_count; ++i, destination_x += destination_cell_width) {
             // 一括描画には、左側のタイルで描画済みの右半分が含まれることがある。
             if (original_tiles::is_bigtile_continuation({ foreground_attributes[i], foreground_characters[i] })) {
                 continue;
             }
             const auto block = term_tile_block_at(term_pict_buffer(), column + i, row);
-            destination_width = destination_cell_width * block.width;
-            destination_cell_height = base_height * block.height;
-            SelectObject(hdc, block.zoomed() ? zoom_font : font);
+            const auto extent = OriginalTerrainBlock{ destination_cell_width, base_height, block.width, block.height }.extent();
+            destination_width = extent.width;
+            destination_cell_height = extent.height;
+            SelectObject(hdc, extent.zoomed_font ? zoom_font : font);
             RECT cell = { destination_x, destination_y, destination_x + destination_width, destination_y + destination_cell_height };
             FillRect(hdc, &cell, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
             const auto draw_tile = [&](uint8_t color, char character) {
@@ -369,9 +365,14 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
             };
             draw_tile(background_attributes[i], background_characters[i]);
             const auto glyph_color = original_tiles::decode_glyph_color({ foreground_attributes[i], foreground_characters[i] });
-            if (original_tiles::monster_catalog_available && original_tiles::decode_monster_catalog_tile({ foreground_attributes[i], foreground_characters[i] })) {
+            const auto monster_tile = original_tiles::monster_catalog_available && original_tiles::decode_monster_catalog_tile({ foreground_attributes[i], foreground_characters[i] }).has_value();
+            const auto foreground_differs = foreground_attributes[i] != background_attributes[i] || foreground_characters[i] != background_characters[i];
+            const OriginalTerrainCell terrain_cell{ monster_tile, glyph_color.has_value(), foreground_differs };
+            switch (terrain_cell.paint()) {
+            case OriginalTerrainPaint::Monster:
                 draw_tile(foreground_attributes[i], foreground_characters[i]);
-            } else if (glyph_color) {
+                break;
+            case OriginalTerrainPaint::Glyph: {
                 const auto character = original_tile_glyph_character(foreground_characters[i]);
                 SetTextColor(hdc, RGB(0, 0, 0));
                 for (const auto &offset : { POINT{ -1, 0 }, POINT{ 1, 0 }, POINT{ 0, -1 }, POINT{ 0, 1 } }) {
@@ -381,8 +382,13 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
                 }
                 SetTextColor(hdc, win_clr[*glyph_color]);
                 DrawTextA(hdc, &character, 1, &cell, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-            } else if (foreground_attributes[i] != background_attributes[i] || foreground_characters[i] != background_characters[i]) {
+                break;
+            }
+            case OriginalTerrainPaint::Foreground:
                 draw_tile(foreground_attributes[i], foreground_characters[i]);
+                break;
+            case OriginalTerrainPaint::Background:
+                break;
             }
         }
         SetBkMode(hdc, previous_bg_mode);
@@ -393,44 +399,47 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         return 0;
     }
 
-    for (i = 0; i < cell_count; i++, destination_x += destination_cell_width) {
-        const auto foreground = tile_bitmap_point(foreground_attributes[i], foreground_characters[i], source_cell_width, source_cell_height);
-        int foreground_source_x = foreground.source_x;
-        int foreground_source_y = foreground.source_y;
-
-        if (has_mask) {
-            const auto background = tile_bitmap_point(background_attributes[i], background_characters[i], source_cell_width, source_cell_height);
-            int background_source_x = background.source_x;
-            int background_source_y = background.source_y;
-            // 合わせた寸法は次のマスへ持ち越す。毎マス元の寸法へは戻さない。
-            const auto fitted = advance_masked_tile_size({ destination_width, destination_cell_height }, source_cell_width, source_cell_height, source_tile_width, source_tile_height);
-            destination_width = fitted.width;
-            destination_cell_height = fitted.height;
-            if ((source_tile_width == destination_width) && (source_tile_height == destination_cell_height)) {
-                BitBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcSrc, background_source_x, background_source_y, SRCCOPY);
-                BitBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcMask, foreground_source_x, foreground_source_y, SRCAND);
-                BitBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcSrc, foreground_source_x, foreground_source_y, SRCPAINT);
-                continue;
-            }
-
+    // 合わせた寸法は次のマスへ持ち越す。毎マス元の寸法へは戻さない。
+    TermTileBlitPlan plan;
+    plan.metrics = metrics;
+    plan.source.cell_width = source_cell_width;
+    plan.source.cell_height = source_cell_height;
+    plan.source.tile_width = source_tile_width;
+    plan.source.tile_height = source_tile_height;
+    plan.source.offset_x = infGraph.OffsetX;
+    plan.source.offset_y = infGraph.OffsetY;
+    plan.source.has_mask = has_mask;
+    plan.column = column;
+    plan.row = row;
+    plan.big_tile = use_bigtile;
+    const auto blits = plan.blits(foreground_attributes, foreground_characters, background_attributes, background_characters);
+    for (const auto &blit : blits) {
+        switch (blit.op) {
+        case TermTileBlit::Op::ExactMask:
+            BitBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.background_source_x, blit.background_source_y, SRCCOPY);
+            BitBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcMask, blit.foreground_source_x, blit.foreground_source_y, SRCAND);
+            BitBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.foreground_source_x, blit.foreground_source_y, SRCPAINT);
+            break;
+        case TermTileBlit::Op::StretchMaskBackground:
             SetStretchBltMode(hdc, COLORONCOLOR);
-            StretchBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcMask, background_source_x, background_source_y, source_cell_width, source_cell_height, SRCAND);
-            StretchBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcSrc, background_source_x, background_source_y, source_cell_width, source_cell_height, SRCPAINT);
-            if ((foreground_source_x != background_source_x) || (foreground_source_y != background_source_y)) {
-                StretchBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcMask, foreground_source_x, foreground_source_y, source_cell_width, source_cell_height, SRCAND);
-                StretchBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcSrc, foreground_source_x, foreground_source_y, source_cell_width, source_cell_height, SRCPAINT);
-            }
-
-            continue;
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcMask, blit.background_source_x, blit.background_source_y, blit.source_cell_width, blit.source_cell_height, SRCAND);
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.background_source_x, blit.background_source_y, blit.source_cell_width, blit.source_cell_height, SRCPAINT);
+            break;
+        case TermTileBlit::Op::StretchMaskBoth:
+            SetStretchBltMode(hdc, COLORONCOLOR);
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcMask, blit.background_source_x, blit.background_source_y, blit.source_cell_width, blit.source_cell_height, SRCAND);
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.background_source_x, blit.background_source_y, blit.source_cell_width, blit.source_cell_height, SRCPAINT);
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcMask, blit.foreground_source_x, blit.foreground_source_y, blit.source_cell_width, blit.source_cell_height, SRCAND);
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.foreground_source_x, blit.foreground_source_y, blit.source_cell_width, blit.source_cell_height, SRCPAINT);
+            break;
+        case TermTileBlit::Op::ExactCopy:
+            BitBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.foreground_source_x, blit.foreground_source_y, SRCCOPY);
+            break;
+        case TermTileBlit::Op::StretchCopy:
+            SetStretchBltMode(hdc, COLORONCOLOR);
+            StretchBlt(hdc, blit.dest_x, blit.dest_y, blit.dest_width, blit.dest_height, hdcSrc, blit.foreground_source_x, blit.foreground_source_y, blit.source_cell_width, blit.source_cell_height, SRCCOPY);
+            break;
         }
-
-        if ((source_cell_width == destination_width) && (source_cell_height == destination_cell_height)) {
-            BitBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcSrc, foreground_source_x, foreground_source_y, SRCCOPY);
-            continue;
-        }
-
-        SetStretchBltMode(hdc, COLORONCOLOR);
-        StretchBlt(hdc, destination_x, destination_y, destination_width, destination_cell_height, hdcSrc, foreground_source_x, foreground_source_y, source_cell_width, source_cell_height, SRCCOPY);
     }
 
     SelectObject(hdcSrc, hbmSrcOld);

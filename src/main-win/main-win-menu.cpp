@@ -16,6 +16,7 @@
 #include "io/record-play-movie.h"
 #include "io/screen-util.h"
 #include "main-win/graphics-win.h"
+#include "main-win/main-win-menu-policy.h"
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
@@ -37,95 +38,109 @@
 #include "world/world.h"
 #include <commdlg.h>
 
+namespace {
+
+constexpr UINT menu_item_disabled = MF_DISABLED | MF_GRAYED;
+
+/*!
+ * @brief メニュー項目の有効と無効を反映する
+ * @param menu メインウィンドウのメニュー
+ * @param command_id 項目の ID
+ * @param enabled 有効にするとき true
+ * @param disabled_flags 無効にするときのフラグ。項目によってグレー表示だけのものと、選択も止めるものがある
+ */
+void set_menu_enabled(HMENU menu, UINT command_id, bool enabled, UINT disabled_flags)
+{
+    EnableMenuItem(menu, command_id, MF_BYCOMMAND | (enabled ? MF_ENABLED : disabled_flags));
+}
+
+/*!
+ * @brief メニュー項目のチェックを反映する
+ * @param menu メインウィンドウのメニュー
+ * @param command_id 項目の ID
+ * @param checked チェックするとき true
+ */
+void set_menu_checked(HMENU menu, UINT command_id, bool checked)
+{
+    CheckMenuItem(menu, command_id, checked ? MF_CHECKED : MF_UNCHECKED);
+}
+
+/*!
+ * @brief いまのゲーム状態から、メニュー表示の入力を作る
+ * @return キャラクター、ターミナル、オプションの状態
+ */
+MenuSnapshot current_menu_snapshot()
+{
+    MenuSnapshot snapshot;
+    snapshot.game_in_progress = game_in_progress;
+    snapshot.movie_in_progress = movie_in_progress;
+    snapshot.character_generated = AngbandWorld::get_instance().character_generated;
+    snapshot.can_save = can_save;
+    for (int i = 0; i < MENU_TERM_COUNT; ++i) {
+        snapshot.terms[i].visible = data[i].visible;
+        snapshot.terms[i].position_fixed = data[i].posfix;
+    }
+    snapshot.keep_subwindows = keep_subwindows;
+    snapshot.graphics_mode = arg_graphics;
+    snapshot.original_terrain_double_size = original_tiles::double_map_size;
+    snapshot.big_tile = arg_bigtile;
+    snapshot.music = arg_music;
+    snapshot.music_volume_index = arg_music_volume_table_index;
+    snapshot.pause_music_when_inactive = use_pause_music_inactive;
+    snapshot.sound = arg_sound;
+    snapshot.sound_volume_index = arg_sound_volume_table_index;
+    snapshot.background_mode = enum2i(current_bg_mode);
+    return snapshot;
+}
+
+}
+
 /*!
  * @brief Prepare the menus
  */
 void setup_menus()
 {
+    static_assert(MENU_TERM_COUNT == MAX_TERM_DATA);
     HMENU hm = GetMenu(data[0].w);
+    const auto appearance = current_menu_snapshot().appearance();
 
-    if (AngbandWorld::get_instance().character_generated) {
-        EnableMenuItem(hm, IDM_FILE_NEW, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        EnableMenuItem(hm, IDM_FILE_OPEN, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        EnableMenuItem(hm, IDM_FILE_SAVE, MF_BYCOMMAND | MF_ENABLED);
-    } else {
-        EnableMenuItem(hm, IDM_FILE_NEW, MF_BYCOMMAND | MF_ENABLED);
-        EnableMenuItem(hm, IDM_FILE_OPEN, MF_BYCOMMAND | MF_ENABLED);
-        EnableMenuItem(hm, IDM_FILE_SAVE, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
+    set_menu_enabled(hm, IDM_FILE_NEW, appearance.file_new_enabled, menu_item_disabled);
+    set_menu_enabled(hm, IDM_FILE_OPEN, appearance.file_open_enabled, menu_item_disabled);
+    set_menu_enabled(hm, IDM_FILE_SAVE, appearance.file_save_enabled, menu_item_disabled);
+
+    for (int i = 0; i < MENU_TERM_COUNT; ++i) {
+        const auto &term = appearance.terms[i];
+        set_menu_checked(hm, IDM_WINDOW_VIS_0 + i, term.visible_checked);
+        set_menu_enabled(hm, IDM_WINDOW_VIS_0 + i, true, menu_item_disabled);
+        set_menu_enabled(hm, IDM_WINDOW_FONT_0 + i, term.font_enabled, menu_item_disabled);
+        set_menu_checked(hm, IDM_WINDOW_POS_0 + i, term.position_checked);
+        set_menu_enabled(hm, IDM_WINDOW_POS_0 + i, term.position_enabled, menu_item_disabled);
+        set_menu_enabled(hm, IDM_WINDOW_I_WID_0 + i, term.increase_width_enabled, menu_item_disabled);
+        set_menu_enabled(hm, IDM_WINDOW_D_WID_0 + i, term.decrease_width_enabled, menu_item_disabled);
+        set_menu_enabled(hm, IDM_WINDOW_I_HGT_0 + i, term.increase_height_enabled, menu_item_disabled);
+        set_menu_enabled(hm, IDM_WINDOW_D_HGT_0 + i, term.decrease_height_enabled, menu_item_disabled);
     }
 
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_VIS_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        CheckMenuItem(hm, IDM_WINDOW_VIS_0 + i, (data[i].visible ? MF_CHECKED : MF_UNCHECKED));
-        EnableMenuItem(hm, IDM_WINDOW_VIS_0 + i, MF_BYCOMMAND | MF_ENABLED);
-    }
-
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_FONT_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-
-        if (data[i].visible) {
-            EnableMenuItem(hm, IDM_WINDOW_FONT_0 + i, MF_BYCOMMAND | MF_ENABLED);
-        }
-    }
-
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_POS_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        CheckMenuItem(hm, IDM_WINDOW_POS_0 + i, (data[i].posfix ? MF_CHECKED : MF_UNCHECKED));
-        if (data[i].visible) {
-            EnableMenuItem(hm, IDM_WINDOW_POS_0 + i, MF_BYCOMMAND | MF_ENABLED);
-        }
-    }
-
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_I_WID_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        if (data[i].visible) {
-            EnableMenuItem(hm, IDM_WINDOW_I_WID_0 + i, MF_BYCOMMAND | MF_ENABLED);
-        }
-    }
-
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_D_WID_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        if (data[i].visible) {
-            EnableMenuItem(hm, IDM_WINDOW_D_WID_0 + i, MF_BYCOMMAND | MF_ENABLED);
-        }
-    }
-
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_I_HGT_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-        if (data[i].visible) {
-            EnableMenuItem(hm, IDM_WINDOW_I_HGT_0 + i, MF_BYCOMMAND | MF_ENABLED);
-        }
-    }
-
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        EnableMenuItem(hm, IDM_WINDOW_D_HGT_0 + i, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
-
-        if (data[i].visible) {
-            EnableMenuItem(hm, IDM_WINDOW_D_HGT_0 + i, MF_BYCOMMAND | MF_ENABLED);
-        }
-    }
-    CheckMenuItem(hm, IDM_WINDOW_KEEP_SUBWINDOWS, (keep_subwindows ? MF_CHECKED : MF_UNCHECKED));
-
-    CheckMenuItem(hm, IDM_OPTIONS_NO_GRAPHICS, (arg_graphics == enum2i(graphics_mode::GRAPHICS_NONE) ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_OLD_GRAPHICS, (arg_graphics == enum2i(graphics_mode::GRAPHICS_ORIGINAL) ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_NEW_GRAPHICS, (arg_graphics == enum2i(graphics_mode::GRAPHICS_ADAM_BOLT) ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_NEW2_GRAPHICS, (arg_graphics == enum2i(graphics_mode::GRAPHICS_HENGBAND) ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_ORIGINAL_TERRAIN, (arg_graphics == enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN) ? MF_CHECKED : MF_UNCHECKED));
-    const auto original_mode = arg_graphics == enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN);
-    CheckMenuItem(hm, IDM_OPTIONS_DOUBLE_MAP, (original_mode && original_tiles::double_map_size ? MF_CHECKED : MF_UNCHECKED));
-    EnableMenuItem(hm, IDM_OPTIONS_DOUBLE_MAP, MF_BYCOMMAND | (original_mode ? MF_ENABLED : MF_GRAYED));
-    EnableMenuItem(hm, IDM_OPTIONS_BIGTILE, MF_BYCOMMAND | (original_mode && original_tiles::double_map_size ? MF_GRAYED : MF_ENABLED));
-    CheckMenuItem(hm, IDM_OPTIONS_BIGTILE, (arg_bigtile ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_MUSIC, (arg_music ? MF_CHECKED : MF_UNCHECKED));
+    set_menu_checked(hm, IDM_WINDOW_KEEP_SUBWINDOWS, appearance.keep_subwindows_checked);
+    set_menu_checked(hm, IDM_OPTIONS_NO_GRAPHICS, appearance.graphics_none_checked);
+    set_menu_checked(hm, IDM_OPTIONS_OLD_GRAPHICS, appearance.graphics_original_checked);
+    set_menu_checked(hm, IDM_OPTIONS_NEW_GRAPHICS, appearance.graphics_adam_bolt_checked);
+    set_menu_checked(hm, IDM_OPTIONS_NEW2_GRAPHICS, appearance.graphics_hengband_checked);
+    set_menu_checked(hm, IDM_OPTIONS_ORIGINAL_TERRAIN, appearance.graphics_original_terrain_checked);
+    set_menu_checked(hm, IDM_OPTIONS_DOUBLE_MAP, appearance.double_map_checked);
+    set_menu_enabled(hm, IDM_OPTIONS_DOUBLE_MAP, appearance.double_map_enabled, MF_GRAYED);
+    set_menu_enabled(hm, IDM_OPTIONS_BIGTILE, appearance.big_tile_enabled, MF_GRAYED);
+    set_menu_checked(hm, IDM_OPTIONS_BIGTILE, appearance.big_tile_checked);
+    set_menu_checked(hm, IDM_OPTIONS_MUSIC, appearance.music_checked);
     CheckMenuRadioItem(hm, IDM_OPTIONS_MUSIC_VOLUME_100, IDM_OPTIONS_MUSIC_VOLUME_010,
-        IDM_OPTIONS_MUSIC_VOLUME_100 + arg_music_volume_table_index, MF_BYCOMMAND);
-    CheckMenuItem(hm, IDM_OPTIONS_MUSIC_PAUSE_INACTIVE, (use_pause_music_inactive ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_SOUND, (arg_sound ? MF_CHECKED : MF_UNCHECKED));
+        IDM_OPTIONS_MUSIC_VOLUME_100 + appearance.music_volume_index, MF_BYCOMMAND);
+    set_menu_checked(hm, IDM_OPTIONS_MUSIC_PAUSE_INACTIVE, appearance.pause_music_checked);
+    set_menu_checked(hm, IDM_OPTIONS_SOUND, appearance.sound_checked);
     CheckMenuRadioItem(hm, IDM_OPTIONS_SOUND_VOLUME_100, IDM_OPTIONS_SOUND_VOLUME_010,
-        IDM_OPTIONS_SOUND_VOLUME_100 + arg_sound_volume_table_index, MF_BYCOMMAND);
-    CheckMenuItem(hm, IDM_OPTIONS_NO_BG, ((current_bg_mode == bg_mode::BG_NONE) ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_BG, ((current_bg_mode == bg_mode::BG_ONE) ? MF_CHECKED : MF_UNCHECKED));
-    CheckMenuItem(hm, IDM_OPTIONS_PRESET_BG, ((current_bg_mode == bg_mode::BG_PRESET) ? MF_CHECKED : MF_UNCHECKED));
+        IDM_OPTIONS_SOUND_VOLUME_100 + appearance.sound_volume_index, MF_BYCOMMAND);
+    set_menu_checked(hm, IDM_OPTIONS_NO_BG, appearance.background_none_checked);
+    set_menu_checked(hm, IDM_OPTIONS_BG, appearance.background_one_checked);
+    set_menu_checked(hm, IDM_OPTIONS_PRESET_BG, appearance.background_preset_checked);
     // TODO IDM_OPTIONS_PRESET_BG を有効にする
     EnableMenuItem(hm, IDM_OPTIONS_PRESET_BG, MF_BYCOMMAND | MF_DISABLED | MF_GRAYED);
 }
@@ -142,10 +157,15 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
     term_data *td;
     OPENFILENAMEW ofn{};
-    switch (wCmd) {
-    case IDM_FILE_NEW: {
-        if (game_in_progress || movie_in_progress) {
-            plog(_("プレイ中は新しいゲームを始めることができません！", "You can't start a new game while you're still playing!"));
+    const auto snapshot = current_menu_snapshot();
+    const auto command = MenuCommand::from_id(wCmd);
+    switch (command.kind) {
+    case MenuCommandKind::None:
+        break;
+    case MenuCommandKind::FileNew: {
+        const auto decision = snapshot.file_new();
+        if (decision.action == MenuFileNew::Busy) {
+            plog(decision.message());
         } else {
             game_in_progress = true;
             savefile = "";
@@ -153,9 +173,10 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_FILE_OPEN: {
-        if (game_in_progress || movie_in_progress) {
-            plog(_("プレイ中はゲームをロードすることができません！", "You can't open a new game while you're still playing!"));
+    case MenuCommandKind::FileOpen: {
+        const auto decision = snapshot.file_open();
+        if (decision.action == MenuFileOpen::Busy) {
+            plog(decision.message());
         } else {
             ofn.lStructSize = sizeof(ofn);
             ofn.hwndOwner = data[0].w;
@@ -172,28 +193,24 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_FILE_SAVE: {
-        if (game_in_progress && AngbandWorld::get_instance().character_generated) {
-            if (!can_save) {
-                plog(_("今はセーブすることは出来ません。", "You may not do that right now."));
-                break;
-            }
-
-            msg_flag = false;
-            do_cmd_save_game(player_ptr, false);
-        } else {
-            plog(_("今、セーブすることは出来ません。", "You may not do that right now."));
+    case MenuCommandKind::FileSave: {
+        const auto decision = snapshot.save_choice();
+        if (decision.path != MenuSavePath::Save) {
+            plog(decision.message());
+            break;
         }
 
+        msg_flag = false;
+        do_cmd_save_game(player_ptr, false);
         break;
     }
-    case IDM_FILE_EXIT: {
-        if (game_in_progress && AngbandWorld::get_instance().character_generated) {
-            if (!can_save) {
-                plog(_("今は終了できません。", "You may not do that right now."));
-                break;
-            }
-
+    case MenuCommandKind::FileExit: {
+        const auto decision = snapshot.exit_choice();
+        switch (decision.path) {
+        case MenuExitPath::RefuseNow:
+            plog(decision.message());
+            break;
+        case MenuExitPath::LeaveGame: {
             msg_flag = false;
             auto &floor = *player_ptr->current_floor_ptr;
             floor.forget_lite();
@@ -203,11 +220,14 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             term_key_push(SPECIAL_KEY_QUIT);
             break;
         }
+        case MenuExitPath::QuitProcess:
+            quit("");
+            break;
+        }
 
-        quit("");
         break;
     }
-    case IDM_FILE_SCORE: {
+    case MenuCommandKind::FileScore: {
         const auto scores = read_score_file();
         if (!scores) {
             msg_print("Score file unavailable.");
@@ -221,9 +241,10 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_FILE_MOVIE: {
-        if (game_in_progress || movie_in_progress) {
-            plog(_("プレイ中はムービーをロードすることができません！", "You can't open a movie while you're playing!"));
+    case MenuCommandKind::FileMovie: {
+        const auto decision = snapshot.file_movie();
+        if (decision.action == MenuFileMovie::Busy) {
+            plog(decision.message());
         } else {
             ofn.lStructSize = sizeof(ofn);
             ofn.hwndOwner = data[0].w;
@@ -240,18 +261,12 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_WINDOW_VIS_0: {
-        plog(_("メインウィンドウは非表示にできません！", "You are not allowed to do that!"));
+    case MenuCommandKind::HideMainWindow: {
+        plog(command.message());
         break;
     }
-    case IDM_WINDOW_VIS_1:
-    case IDM_WINDOW_VIS_2:
-    case IDM_WINDOW_VIS_3:
-    case IDM_WINDOW_VIS_4:
-    case IDM_WINDOW_VIS_5:
-    case IDM_WINDOW_VIS_6:
-    case IDM_WINDOW_VIS_7: {
-        int i = wCmd - IDM_WINDOW_VIS_0;
+    case MenuCommandKind::ToggleWindowVisible: {
+        const auto i = command.index;
         if ((i < 0) || (i >= MAX_TERM_DATA)) {
             break;
         }
@@ -269,15 +284,8 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_WINDOW_FONT_0:
-    case IDM_WINDOW_FONT_1:
-    case IDM_WINDOW_FONT_2:
-    case IDM_WINDOW_FONT_3:
-    case IDM_WINDOW_FONT_4:
-    case IDM_WINDOW_FONT_5:
-    case IDM_WINDOW_FONT_6:
-    case IDM_WINDOW_FONT_7: {
-        int i = wCmd - IDM_WINDOW_FONT_0;
+    case MenuCommandKind::ChangeFont: {
+        const auto i = command.index;
         if ((i < 0) || (i >= MAX_TERM_DATA)) {
             break;
         }
@@ -286,14 +294,8 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         term_change_font(td);
         break;
     }
-    case IDM_WINDOW_POS_1:
-    case IDM_WINDOW_POS_2:
-    case IDM_WINDOW_POS_3:
-    case IDM_WINDOW_POS_4:
-    case IDM_WINDOW_POS_5:
-    case IDM_WINDOW_POS_6:
-    case IDM_WINDOW_POS_7: {
-        int i = wCmd - IDM_WINDOW_POS_0;
+    case MenuCommandKind::ToggleWindowPosition: {
+        const auto i = command.index;
         if ((i < 0) || (i >= MAX_TERM_DATA)) {
             break;
         }
@@ -309,136 +311,34 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_WINDOW_I_WID_0:
-    case IDM_WINDOW_I_WID_1:
-    case IDM_WINDOW_I_WID_2:
-    case IDM_WINDOW_I_WID_3:
-    case IDM_WINDOW_I_WID_4:
-    case IDM_WINDOW_I_WID_5:
-    case IDM_WINDOW_I_WID_6:
-    case IDM_WINDOW_I_WID_7: {
-        int i = wCmd - IDM_WINDOW_I_WID_0;
+    case MenuCommandKind::ChangeTileSize: {
+        const auto i = command.index;
         if ((i < 0) || (i >= MAX_TERM_DATA)) {
             break;
         }
 
         td = &data[i];
-        td->tile_wid += 1;
+        td->tile_wid += command.tile_width_delta;
+        td->tile_hgt += command.tile_height_delta;
         term_getsize(td);
         term_window_resize(td);
         break;
     }
-    case IDM_WINDOW_D_WID_0:
-    case IDM_WINDOW_D_WID_1:
-    case IDM_WINDOW_D_WID_2:
-    case IDM_WINDOW_D_WID_3:
-    case IDM_WINDOW_D_WID_4:
-    case IDM_WINDOW_D_WID_5:
-    case IDM_WINDOW_D_WID_6:
-    case IDM_WINDOW_D_WID_7: {
-        int i = wCmd - IDM_WINDOW_D_WID_0;
-        if ((i < 0) || (i >= MAX_TERM_DATA)) {
-            break;
-        }
-
-        td = &data[i];
-        td->tile_wid -= 1;
-        term_getsize(td);
-        term_window_resize(td);
-        break;
-    }
-    case IDM_WINDOW_I_HGT_0:
-    case IDM_WINDOW_I_HGT_1:
-    case IDM_WINDOW_I_HGT_2:
-    case IDM_WINDOW_I_HGT_3:
-    case IDM_WINDOW_I_HGT_4:
-    case IDM_WINDOW_I_HGT_5:
-    case IDM_WINDOW_I_HGT_6:
-    case IDM_WINDOW_I_HGT_7: {
-        int i = wCmd - IDM_WINDOW_I_HGT_0;
-        if ((i < 0) || (i >= MAX_TERM_DATA)) {
-            break;
-        }
-
-        td = &data[i];
-        td->tile_hgt += 1;
-        term_getsize(td);
-        term_window_resize(td);
-        break;
-    }
-    case IDM_WINDOW_D_HGT_0:
-    case IDM_WINDOW_D_HGT_1:
-    case IDM_WINDOW_D_HGT_2:
-    case IDM_WINDOW_D_HGT_3:
-    case IDM_WINDOW_D_HGT_4:
-    case IDM_WINDOW_D_HGT_5:
-    case IDM_WINDOW_D_HGT_6:
-    case IDM_WINDOW_D_HGT_7: {
-        int i = wCmd - IDM_WINDOW_D_HGT_0;
-        if ((i < 0) || (i >= MAX_TERM_DATA)) {
-            break;
-        }
-
-        td = &data[i];
-        td->tile_hgt -= 1;
-        term_getsize(td);
-        term_window_resize(td);
-        break;
-    }
-    case IDM_WINDOW_KEEP_SUBWINDOWS: {
+    case MenuCommandKind::ToggleKeepSubwindows: {
         keep_subwindows = !keep_subwindows;
         break;
     }
-    case IDM_OPTIONS_NO_GRAPHICS: {
-        if (arg_graphics != enum2i(graphics_mode::GRAPHICS_NONE)) {
-            arg_graphics = enum2i(graphics_mode::GRAPHICS_NONE);
+    case MenuCommandKind::SetGraphics: {
+        if (snapshot.changes_graphics_to(command.index)) {
+            arg_graphics = static_cast<byte>(command.index);
             if (game_in_progress) {
                 do_cmd_redraw(player_ptr);
             }
         }
         break;
     }
-    case IDM_OPTIONS_OLD_GRAPHICS: {
-        if (arg_graphics != enum2i(graphics_mode::GRAPHICS_ORIGINAL)) {
-            arg_graphics = enum2i(graphics_mode::GRAPHICS_ORIGINAL);
-            if (game_in_progress) {
-                do_cmd_redraw(player_ptr);
-            }
-        }
-
-        break;
-    }
-    case IDM_OPTIONS_NEW_GRAPHICS: {
-        if (arg_graphics != enum2i(graphics_mode::GRAPHICS_ADAM_BOLT)) {
-            arg_graphics = enum2i(graphics_mode::GRAPHICS_ADAM_BOLT);
-            if (game_in_progress) {
-                do_cmd_redraw(player_ptr);
-            }
-        }
-
-        break;
-    }
-    case IDM_OPTIONS_NEW2_GRAPHICS: {
-        if (arg_graphics != enum2i(graphics_mode::GRAPHICS_HENGBAND)) {
-            arg_graphics = enum2i(graphics_mode::GRAPHICS_HENGBAND);
-            if (game_in_progress) {
-                do_cmd_redraw(player_ptr);
-            }
-        }
-
-        break;
-    }
-    case IDM_OPTIONS_ORIGINAL_TERRAIN: {
-        if (arg_graphics != enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN)) {
-            arg_graphics = enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN);
-            if (game_in_progress) {
-                do_cmd_redraw(player_ptr);
-            }
-        }
-        break;
-    }
-    case IDM_OPTIONS_BIGTILE: {
-        if (arg_graphics == enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN) && original_tiles::double_map_size) {
+    case MenuCommandKind::ToggleBigTile: {
+        if (!snapshot.allows_bigtile_toggle()) {
             break;
         }
         td = &data[0];
@@ -446,8 +346,8 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         rebuild_term(td);
         break;
     }
-    case IDM_OPTIONS_DOUBLE_MAP: {
-        if (arg_graphics != enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN)) {
+    case MenuCommandKind::ToggleDoubleMap: {
+        if (!snapshot.allows_double_map_toggle()) {
             break;
         }
         original_tiles::double_map_size = !original_tiles::double_map_size;
@@ -463,7 +363,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         term_activate(previous);
         break;
     }
-    case IDM_OPTIONS_MUSIC: {
+    case MenuCommandKind::ToggleMusic: {
         arg_music = !arg_music;
         use_music = arg_music;
         if (!use_music) {
@@ -478,70 +378,52 @@ void process_menus(PlayerType *player_ptr, int wCmd)
 
         break;
     }
-    case IDM_OPTIONS_MUSIC_VOLUME_100:
-    case IDM_OPTIONS_MUSIC_VOLUME_090:
-    case IDM_OPTIONS_MUSIC_VOLUME_080:
-    case IDM_OPTIONS_MUSIC_VOLUME_070:
-    case IDM_OPTIONS_MUSIC_VOLUME_060:
-    case IDM_OPTIONS_MUSIC_VOLUME_050:
-    case IDM_OPTIONS_MUSIC_VOLUME_040:
-    case IDM_OPTIONS_MUSIC_VOLUME_030:
-    case IDM_OPTIONS_MUSIC_VOLUME_020:
-    case IDM_OPTIONS_MUSIC_VOLUME_010: {
-        arg_music_volume_table_index = wCmd - IDM_OPTIONS_MUSIC_VOLUME_100;
+    case MenuCommandKind::SetMusicVolume: {
+        arg_music_volume_table_index = command.index;
         if (use_music) {
             main_win_music::set_music_volume(main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
         }
         break;
     }
-    case IDM_OPTIONS_MUSIC_PAUSE_INACTIVE: {
+    case MenuCommandKind::TogglePauseMusic: {
         use_pause_music_inactive = !use_pause_music_inactive;
         break;
     }
-    case IDM_OPTIONS_OPEN_MUSIC_DIR: {
+    case MenuCommandKind::OpenMusicDir: {
         const auto path = path_build(ANGBAND_DIR_XTRA_MUSIC, "music.cfg");
         open_dir_in_explorer(path);
         break;
     }
-    case IDM_OPTIONS_SOUND: {
+    case MenuCommandKind::ToggleSound: {
         arg_sound = !arg_sound;
         change_sound_mode(arg_sound);
         break;
     }
-    case IDM_OPTIONS_SOUND_VOLUME_100:
-    case IDM_OPTIONS_SOUND_VOLUME_090:
-    case IDM_OPTIONS_SOUND_VOLUME_080:
-    case IDM_OPTIONS_SOUND_VOLUME_070:
-    case IDM_OPTIONS_SOUND_VOLUME_060:
-    case IDM_OPTIONS_SOUND_VOLUME_050:
-    case IDM_OPTIONS_SOUND_VOLUME_040:
-    case IDM_OPTIONS_SOUND_VOLUME_030:
-    case IDM_OPTIONS_SOUND_VOLUME_020:
-    case IDM_OPTIONS_SOUND_VOLUME_010: {
-        arg_sound_volume_table_index = wCmd - IDM_OPTIONS_SOUND_VOLUME_100;
+    case MenuCommandKind::SetSoundVolume: {
+        arg_sound_volume_table_index = command.index;
         break;
     }
-    case IDM_OPTIONS_OPEN_SOUND_DIR: {
+    case MenuCommandKind::OpenSoundDir: {
         const auto path = path_build(ANGBAND_DIR_XTRA_SOUND, "sound.cfg");
         open_dir_in_explorer(path);
         break;
     }
-    case IDM_OPTIONS_NO_BG: {
+    case MenuCommandKind::SetBackgroundNone: {
         change_bg_mode(bg_mode::BG_NONE);
         break;
     }
-    case IDM_OPTIONS_PRESET_BG: {
+    case MenuCommandKind::SetBackgroundPreset: {
         change_bg_mode(bg_mode::BG_PRESET);
         break;
     }
-    case IDM_OPTIONS_BG: {
+    case MenuCommandKind::SetBackgroundOne: {
         if (change_bg_mode(bg_mode::BG_ONE)) {
             break;
         }
         // 壁紙の設定に失敗した（ファイルが存在しない等）場合、壁紙に使うファイルを選択させる
     }
         [[fallthrough]];
-    case IDM_OPTIONS_OPEN_BG: {
+    case MenuCommandKind::OpenBackground: {
         ofn.lStructSize = sizeof(ofn);
         ofn.hwndOwner = data[0].w;
         ofn.lpstrFilter = L"Image Files (*.bmp;*.png;*.jpg;*.jpeg;)\0*.bmp;*.png;*.jpg;*.jpeg;\0";
@@ -555,7 +437,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         }
         break;
     }
-    case IDM_DUMP_SCREEN_HTML: {
+    case MenuCommandKind::DumpScreenHtml: {
         save_screen_as_html(data[0].w);
         break;
     }

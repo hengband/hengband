@@ -1193,6 +1193,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-ini-file.cpp main-win/main-win-ini-file.h \
 	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
+	main-win/main-win-menu-policy.cpp main-win/main-win-menu-policy.h \
 	main-win/main-win-menu.cpp main-win/main-win-menu.h \
 	main-win/main-win-menuitem.h \
 	main-win/main-win-mmsystem.h \
@@ -1200,6 +1201,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
+	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
 	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
@@ -1312,7 +1314,9 @@ hengband_test_SOURCES = \
 	test/lore/test-monster-lore-snapshot.cpp \
 	test/main-win/ini-file-fixture.h \
 	test/main-win/test-main-win-ini-file.cpp \
+	test/main-win/test-main-win-menu-policy.cpp \
 	test/main-win/test-main-win-preference.cpp \
+	test/main-win/test-main-win-term-draw.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \

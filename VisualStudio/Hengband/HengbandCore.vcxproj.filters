@@ -1347,6 +1347,9 @@
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-menu.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -1360,6 +1363,9 @@
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-state.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-term-draw.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-term-layout.cpp">
@@ -4179,6 +4185,9 @@
     <ClInclude Include="..\..\src\main-win\main-win-mci.h">
       <Filter>main-win</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-menu.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4198,6 +4207,9 @@
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-state.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-term-draw.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-term-layout.h">

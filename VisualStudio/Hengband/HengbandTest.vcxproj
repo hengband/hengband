@@ -128,7 +128,9 @@
     <ClCompile Include="..\..\src\test\locale\test-multibyte-char.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp" />
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-preference.cpp" />
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp" />
     <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp" />
     <ClCompile Include="..\..\src\test\main\test-music-config.cpp" />

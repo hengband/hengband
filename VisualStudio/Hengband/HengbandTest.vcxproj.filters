@@ -358,7 +358,13 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main-win\test-main-win-preference.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp">

@@ -387,11 +387,13 @@
     <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-initialization.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-menu.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-music.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-preference.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-state.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-term-draw.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-layout.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-window.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term.cpp" />
@@ -1335,6 +1337,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-ini-file.h" />
     <ClInclude Include="..\..\src\main-win\main-win-initialization.h" />
     <ClInclude Include="..\..\src\main-win\main-win-mci.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menu.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menuitem.h" />
     <ClInclude Include="..\..\src\main-win\main-win-mmsystem.h" />
@@ -1342,6 +1345,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-preference.h" />
     <ClInclude Include="..\..\src\main-win\main-win-sound.h" />
     <ClInclude Include="..\..\src\main-win\main-win-state.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-term-draw.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-layout.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-window.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term.h" />
