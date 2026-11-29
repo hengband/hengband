@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 #define NOMINMAX
 #include <windows.h>
 
@@ -131,4 +132,4 @@ int term_curs_win(int column, int row);
 int term_bigcurs_win(int column, int row);
 int term_wipe_win(int column, int row, int cell_count);
 int term_text_win(int column, int row, int cell_count, uint8_t color, std::string_view text);
-int term_pict_win(int column, int row, int cell_count, const uint8_t *foreground_attributes, std::string_view foreground_characters, const uint8_t *background_attributes, std::string_view background_characters);
+int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters, const std::vector<uint8_t> &background_attributes, std::string_view background_characters);

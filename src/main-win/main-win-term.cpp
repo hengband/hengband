@@ -324,8 +324,9 @@ private:
  *
  * If "graphics" is not available, we simply "wipe" the given grids.
  */
-int term_pict_win(int column, int row, int cell_count, const uint8_t *foreground_attributes, std::string_view foreground_characters, const uint8_t *background_attributes, std::string_view background_characters)
+int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters, const std::vector<uint8_t> &background_attributes, std::string_view background_characters)
 {
+    const auto cell_count = static_cast<int>(foreground_attributes.size());
     term_data *td = (term_data *)(game_term->data);
     int i;
     HDC hdcMask = NULL;
