@@ -21,6 +21,7 @@
 #include "status/base-status.h"
 #include "status/buff-setter.h"
 #include "status/element-resistance.h"
+#include "status/timed-effect-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
@@ -231,41 +232,11 @@ bool mod_acceleration(PlayerType *player_ptr, const TIME_EFFECT v, const bool do
  */
 bool set_shield(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->shield && !do_dec) {
-            if (player_ptr->shield > v) {
-                return false;
-            }
-        } else if (!player_ptr->shield) {
-            msg_print(_("肌が石になった。", "Your skin turns to stone."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->shield) {
-            msg_print(_("肌が元に戻った。", "Your skin returns to normal."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->shield = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("肌が石になった。", "Your skin turns to stone."),
+        .end_message = _("肌が元に戻った。", "Your skin returns to normal."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->shield, v, do_dec, setting);
 }
 
 /*!
@@ -276,41 +247,11 @@ bool set_shield(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_magicdef(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->magicdef && !do_dec) {
-            if (player_ptr->magicdef > v) {
-                return false;
-            }
-        } else if (!player_ptr->magicdef) {
-            msg_print(_("魔法の防御力が増したような気がする。", "You feel more resistant to magic."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->magicdef) {
-            msg_print(_("魔法の防御力が元に戻った。", "You feel less resistant to magic."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->magicdef = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("魔法の防御力が増したような気がする。", "You feel more resistant to magic."),
+        .end_message = _("魔法の防御力が元に戻った。", "You feel less resistant to magic."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->magicdef, v, do_dec, setting);
 }
 
 /*!
@@ -321,41 +262,13 @@ bool set_magicdef(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_blessed(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->blessed && !do_dec) {
-            if (player_ptr->blessed > v) {
-                return false;
-            }
-        } else if (!is_blessed(player_ptr)) {
-            msg_print(_("高潔な気分になった！", "You feel righteous!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->blessed && !music_singing(player_ptr, MUSIC_BLESS)) {
-            msg_print(_("高潔な気分が消え失せた。", "The prayer has expired."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->blessed = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("高潔な気分になった！", "You feel righteous!"),
+        .end_message = _("高潔な気分が消え失せた。", "The prayer has expired."),
+        .can_notice_start = [](PlayerType *player) { return !is_blessed(player); },
+        .can_notice_end = [](PlayerType *player) { return !music_singing(player, MUSIC_BLESS); },
+    };
+    return set_timed_effect(player_ptr, player_ptr->blessed, v, do_dec, setting);
 }
 
 /*!
@@ -366,41 +279,14 @@ bool set_blessed(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_hero(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->hero && !do_dec) {
-            if (player_ptr->hero > v) {
-                return false;
-            }
-        } else if (!is_hero(player_ptr)) {
-            msg_print(_("ヒーローになった気がする！", "You feel like a hero!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->hero && !music_singing(player_ptr, MUSIC_HERO) && !music_singing(player_ptr, MUSIC_SHERO)) {
-            msg_print(_("ヒーローの気分が消え失せた。", "The heroism wears off."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->hero = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.request_bonus_and_max_hp_recalculation();
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("ヒーローになった気がする！", "You feel like a hero!"),
+        .end_message = _("ヒーローの気分が消え失せた。", "The heroism wears off."),
+        .can_notice_start = [](PlayerType *player) { return !is_hero(player); },
+        .can_notice_end = [](PlayerType *player) { return !music_singing(player, MUSIC_HERO) && !music_singing(player, MUSIC_SHERO); },
+        .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::HP },
+    };
+    return set_timed_effect(player_ptr, player_ptr->hero, v, do_dec, setting);
 }
 
 /*!

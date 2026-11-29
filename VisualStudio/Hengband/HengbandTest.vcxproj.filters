@@ -115,6 +115,9 @@
     <Filter Include="spell-realm">
       <UniqueIdentifier>{029c61ae-8d08-5d11-a325-3a99b6a8b5b6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="status">
+      <UniqueIdentifier>{c74cd6e0-36b7-51d9-bfa5-11e65190d777}</UniqueIdentifier>
+    </Filter>
     <Filter Include="store">
       <UniqueIdentifier>{2f858fe4-6c1a-425e-8310-085e4dcf1f4c}</UniqueIdentifier>
     </Filter>
@@ -444,6 +447,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\spell\test-spell-info.cpp">
       <Filter>spell</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\status\test-timed-effect-setter.cpp">
+      <Filter>status</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\store\test-pricing.cpp">
       <Filter>store</Filter>

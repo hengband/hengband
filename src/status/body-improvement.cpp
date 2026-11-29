@@ -8,6 +8,7 @@
 #include "player/player-status.h"
 #include "realm/realm-song-numbers.h"
 #include "spell-realm/spells-song.h"
+#include "status/timed-effect-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
@@ -134,41 +135,11 @@ bool set_invuln(PlayerType *player_ptr, short v, bool do_dec)
  */
 bool set_tim_regen(PlayerType *player_ptr, short v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_regen && !do_dec) {
-            if (player_ptr->tim_regen > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_regen) {
-            msg_print(_("回復力が上がった！", "You feel yourself regenerating quickly!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_regen) {
-            msg_print(_("素早く回復する感じがなくなった。", "You feel you are no longer regenerating quickly."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_regen = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("回復力が上がった！", "You feel yourself regenerating quickly!"),
+        .end_message = _("素早く回復する感じがなくなった。", "You feel you are no longer regenerating quickly."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_regen, v, do_dec, setting);
 }
 
 /*!
@@ -179,41 +150,11 @@ bool set_tim_regen(PlayerType *player_ptr, short v, bool do_dec)
  */
 bool set_tim_reflect(PlayerType *player_ptr, short v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_reflect && !do_dec) {
-            if (player_ptr->tim_reflect > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_reflect) {
-            msg_print(_("体の表面が滑かになった気がする。", "Your body becames smooth."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_reflect) {
-            msg_print(_("体の表面が滑かでなくなった。", "Your body is no longer smooth."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_reflect = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体の表面が滑かになった気がする。", "Your body becames smooth."),
+        .end_message = _("体の表面が滑かでなくなった。", "Your body is no longer smooth."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_reflect, v, do_dec, setting);
 }
 
 /*!
@@ -224,41 +165,11 @@ bool set_tim_reflect(PlayerType *player_ptr, short v, bool do_dec)
  */
 bool set_pass_wall(PlayerType *player_ptr, short v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_pass_wall && !do_dec) {
-            if (player_ptr->tim_pass_wall > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_pass_wall) {
-            msg_print(_("体が半物質の状態になった。", "You became ethereal."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_pass_wall) {
-            msg_print(_("体が物質化した。", "You are no longer ethereal."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_pass_wall = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体が半物質の状態になった。", "You became ethereal."),
+        .end_message = _("体が物質化した。", "You are no longer ethereal."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_pass_wall, v, do_dec, setting);
 }
 
 /*!
@@ -269,42 +180,12 @@ bool set_pass_wall(PlayerType *player_ptr, short v, bool do_dec)
  */
 bool set_tim_emission(PlayerType *player_ptr, short v, bool do_dec)
 {
-    auto notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_emission && !do_dec) {
-            if (player_ptr->tim_emission > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_emission) {
-            msg_print(_("体が発光した。", "Your body emit light."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_emission) {
-            msg_print(_("体の光が消え去った。", "Your body stopped emitting light."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_emission = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    dur.set_flag(StatusRecalculatingFlag::TORCH);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体が発光した。", "Your body emit light."),
+        .end_message = _("体の光が消え去った。", "Your body stopped emitting light."),
+        .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::TORCH },
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_emission, v, do_dec, setting);
 }
 /*!
  * @brief 一時的悪魔祓いの継続時間をセットする / Set "tim_exorcism", notice observable changes
@@ -314,39 +195,9 @@ bool set_tim_emission(PlayerType *player_ptr, short v, bool do_dec)
  */
 bool set_tim_exorcism(PlayerType *player_ptr, short v, bool do_dec)
 {
-    auto notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_exorcism && !do_dec) {
-            if (player_ptr->tim_exorcism > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_exorcism) {
-            msg_print(_("浄化の力を得た気がする。", "You feel you become an exorcist."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_exorcism) {
-            msg_print(_("浄化の力を失った。", "You are no longer exorcist."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_exorcism = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("浄化の力を得た気がする。", "You feel you become an exorcist."),
+        .end_message = _("浄化の力を失った。", "You are no longer exorcist."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_exorcism, v, do_dec, setting);
 }

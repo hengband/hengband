@@ -5,24 +5,20 @@
  */
 
 #include "spell-realm/spells-crusade.h"
-#include "core/disturbance.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
 #include "player-info/race-info.h"
 #include "spell-kind/spells-detection.h"
 #include "spell-kind/spells-floor.h"
 #include "spell-kind/spells-sight.h"
 #include "spell/range-calc.h"
-#include "system/deferred-update-requests.h"
+#include "status/timed-effect-setter.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/player-type-definition.h"
 #include "target/target-checker.h"
 #include "target/target-getter.h"
-#include "view/display-messages.h"
 #include <cmath>
 
 /*!
@@ -33,42 +29,11 @@
  */
 bool set_tim_sh_holy(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_sh_holy && !do_dec) {
-            if (player_ptr->tim_sh_holy > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_sh_holy) {
-            msg_print(_("体が聖なるオーラで覆われた。", "You are enveloped by a holy aura!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_sh_holy) {
-            msg_print(_("聖なるオーラが消えた。", "The holy aura disappeared."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    auto &dur = DeferredUpdateRequests::get_instance();
-    player_ptr->tim_sh_holy = v;
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体が聖なるオーラで覆われた。", "You are enveloped by a holy aura!"),
+        .end_message = _("聖なるオーラが消えた。", "The holy aura disappeared."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_sh_holy, v, do_dec, setting);
 }
 
 /*!
@@ -80,42 +45,11 @@ bool set_tim_sh_holy(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_tim_eyeeye(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_eyeeye && !do_dec) {
-            if (player_ptr->tim_eyeeye > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_eyeeye) {
-            msg_print(_("法の守り手になった気がした！", "You feel like a keeper of commandments!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_eyeeye) {
-            msg_print(_("懲罰を執行することができなくなった。", "You lost your aura of retribution."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    auto &dur = DeferredUpdateRequests::get_instance();
-    player_ptr->tim_eyeeye = v;
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("法の守り手になった気がした！", "You feel like a keeper of commandments!"),
+        .end_message = _("懲罰を執行することができなくなった。", "You lost your aura of retribution."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_eyeeye, v, do_dec, setting);
 }
 
 void check_emission(PlayerType *player_ptr)

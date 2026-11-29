@@ -790,6 +790,7 @@
     <ClCompile Include="..\..\src\status\shape-changer.cpp" />
     <ClCompile Include="..\..\src\status\sight-setter.cpp" />
     <ClCompile Include="..\..\src\status\temporary-resistance.cpp" />
+    <ClCompile Include="..\..\src\status\timed-effect-setter.cpp" />
     <ClCompile Include="..\..\src\stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
@@ -1795,6 +1796,7 @@
     <ClInclude Include="..\..\src\status\shape-changer.h" />
     <ClInclude Include="..\..\src\status\sight-setter.h" />
     <ClInclude Include="..\..\src\status\temporary-resistance.h" />
+    <ClInclude Include="..\..\src\status\timed-effect-setter.h" />
     <ClInclude Include="..\..\src\stdafx.h" />
     <ClInclude Include="..\..\src\store\articles-on-sale.h" />
     <ClInclude Include="..\..\src\store\black-market.h" />

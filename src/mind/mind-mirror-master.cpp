@@ -6,7 +6,6 @@
  */
 
 #include "mind/mind-mirror-master.h"
-#include "core/disturbance.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-feature.h"
@@ -19,8 +18,6 @@
 #include "grid/grid.h"
 #include "io/cursor.h"
 #include "io/screen-util.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
 #include "mind/mind-magic-resistance.h"
 #include "mind/mind-numbers.h"
 #include "pet/pet-util.h"
@@ -35,8 +32,8 @@
 #include "status/body-improvement.h"
 #include "status/buff-setter.h"
 #include "status/sight-setter.h"
+#include "status/timed-effect-setter.h"
 #include "system/angband-system.h"
-#include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/player-type-definition.h"
@@ -251,41 +248,11 @@ bool confusing_light(PlayerType *player_ptr)
  */
 bool set_multishadow(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->multishadow && !do_dec) {
-            if (player_ptr->multishadow > v) {
-                return false;
-            }
-        } else if (!player_ptr->multishadow) {
-            msg_print(_("あなたの周りに幻影が生まれた。", "Your Shadow enveloped you."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->multishadow) {
-            msg_print(_("幻影が消えた。", "Your Shadow disappears."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->multishadow = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("あなたの周りに幻影が生まれた。", "Your Shadow enveloped you."),
+        .end_message = _("幻影が消えた。", "Your Shadow disappears."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->multishadow, v, do_dec, setting);
 }
 
 /*!
@@ -296,41 +263,11 @@ bool set_multishadow(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_dustrobe(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->dustrobe && !do_dec) {
-            if (player_ptr->dustrobe > v) {
-                return false;
-            }
-        } else if (!player_ptr->dustrobe) {
-            msg_print(_("体が鏡のオーラで覆われた。", "You are enveloped by mirror shards."));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->dustrobe) {
-            msg_print(_("鏡のオーラが消えた。", "The mirror shards disappear."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->dustrobe = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体が鏡のオーラで覆われた。", "You are enveloped by mirror shards."),
+        .end_message = _("鏡のオーラが消えた。", "The mirror shards disappear."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->dustrobe, v, do_dec, setting);
 }
 
 /*!
