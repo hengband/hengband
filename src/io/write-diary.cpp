@@ -22,6 +22,8 @@
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <fmt/format.h>
+#include <fmt/ostream.h>
+#include <fstream>
 
 bool write_level; //!< @todo *抹殺* したい…
 
@@ -35,26 +37,24 @@ std::filesystem::path get_diary_path()
 }
 
 /*!
- * @brief 日記ファイルを開く
- * @param fff ファイルへのポインタ
- * @param disable_diary 日記への追加を無効化する場合TRUE
- * @return ファイルがあったらTRUE、なかったらFALSE
- * @todo files.c に移すことも検討する？
+ * @brief 日記ファイルを追記用に開く
+ * @param disable_diary 開けなかったら true にする (日記への追加を一時停止する)
+ * @return 日記ファイルのストリーム。開けなかったら失敗の状態のもの
  */
-static bool open_diary_file(FILE **fff, bool *disable_diary)
+static std::ofstream open_diary_file(bool &disable_diary)
 {
     const auto path = get_diary_path();
-    *fff = angband_fopen(path, FileOpenMode::APPEND);
-    if (*fff) {
-        return true;
+    std::ofstream ofs(path_parse(path), std::ios::app);
+    if (ofs) {
+        return ofs;
     }
 
     constexpr auto fmt = _("{} を開くことができませんでした。プレイ記録を一時停止します。", "Failed to open {}. Play-Record is disabled temporarily.");
     const auto &filename = path.string();
     msg_print(fmt, filename);
     msg_erase();
-    *disable_diary = true;
-    return false;
+    disable_diary = true;
+    return ofs;
 }
 
 /*!
@@ -88,19 +88,19 @@ static std::pair<QuestId, std::string> write_floor(const FloorType &floor)
 
 /*!
  * @brief 日記の1行の行頭として、時刻と階の表記を書き出す
- * @param fff 日記ファイル
+ * @param os 日記ファイル
  * @param hour 時
  * @param min 分
  * @param note_level 階の表記
  */
-static void print_entry_prefix(FILE *fff, int hour, int min, std::string_view note_level)
+static void print_entry_prefix(std::ostream &os, int hour, int min, std::string_view note_level)
 {
-    fmt::print(fff, " {:2}:{:02} {:>20} ", hour, min, note_level);
+    fmt::print(os, " {:2}:{:02} {:>20} ", hour, min, note_level);
 }
 
 /*!
  * @brief 日記の1行を、時刻と階の表記に続けて書き出す
- * @param fff 日記ファイル
+ * @param os 日記ファイル
  * @param hour 時
  * @param min 分
  * @param note_level 階の表記
@@ -108,68 +108,68 @@ static void print_entry_prefix(FILE *fff, int hour, int min, std::string_view no
  * @param args 書式の引数
  */
 template <typename... Args>
-static void print_entry(FILE *fff, int hour, int min, std::string_view note_level, fmt::format_string<Args...> body_fmt, Args &&...args)
+static void print_entry(std::ostream &os, int hour, int min, std::string_view note_level, fmt::format_string<Args...> body_fmt, Args &&...args)
 {
-    print_entry_prefix(fff, hour, min, note_level);
-    fmt::print(fff, body_fmt, std::forward<Args>(args)...);
+    print_entry_prefix(os, hour, min, note_level);
+    fmt::print(os, body_fmt, std::forward<Args>(args)...);
 }
 
 /*!
  * @brief ペットに関する日記を追加する
- * @param fff 日記ファイル
+ * @param os 日記ファイル
  * @param num 日記へ追加する内容番号
  * @param note 日記内容のIDに応じた文字列参照ポインタ
  */
-static void write_diary_pet(FILE *fff, int num, std::string_view note)
+static void write_diary_pet(std::ostream &os, int num, std::string_view note)
 {
     switch (num) {
     case RECORD_NAMED_PET_NAME:
-        fmt::print(fff, _("{}を旅の友にすることに決めた。\n", "decided to travel together with {}.\n"), note);
+        fmt::print(os, _("{}を旅の友にすることに決めた。\n", "decided to travel together with {}.\n"), note);
         break;
     case RECORD_NAMED_PET_UNNAME:
-        fmt::print(fff, _("{}の名前を消した。\n", "unnamed {}.\n"), note);
+        fmt::print(os, _("{}の名前を消した。\n", "unnamed {}.\n"), note);
         break;
     case RECORD_NAMED_PET_DISMISS:
-        fmt::print(fff, _("{}を解放した。\n", "dismissed {}.\n"), note);
+        fmt::print(os, _("{}を解放した。\n", "dismissed {}.\n"), note);
         break;
     case RECORD_NAMED_PET_DEATH:
-        fmt::print(fff, _("{}が死んでしまった。\n", "{} died.\n"), note);
+        fmt::print(os, _("{}が死んでしまった。\n", "{} died.\n"), note);
         break;
     case RECORD_NAMED_PET_MOVED:
-        fmt::print(fff, _("{}をおいて別のマップへ移動した。\n", "moved to another map leaving {} behind.\n"), note);
+        fmt::print(os, _("{}をおいて別のマップへ移動した。\n", "moved to another map leaving {} behind.\n"), note);
         break;
     case RECORD_NAMED_PET_LOST_SIGHT:
-        fmt::print(fff, _("{}とはぐれてしまった。\n", "lost sight of {}.\n"), note);
+        fmt::print(os, _("{}とはぐれてしまった。\n", "lost sight of {}.\n"), note);
         break;
     case RECORD_NAMED_PET_DESTROY:
-        fmt::print(fff, _("{}が*破壊*によって消え去った。\n", "{} was killed by *destruction*.\n"), note);
+        fmt::print(os, _("{}が*破壊*によって消え去った。\n", "{} was killed by *destruction*.\n"), note);
         break;
     case RECORD_NAMED_PET_EARTHQUAKE:
-        fmt::print(fff, _("{}が岩石に押し潰された。\n", "{} was crushed by falling rocks.\n"), note);
+        fmt::print(os, _("{}が岩石に押し潰された。\n", "{} was crushed by falling rocks.\n"), note);
         break;
     case RECORD_NAMED_PET_GENOCIDE:
-        fmt::print(fff, _("{}が抹殺によって消え去った。\n", "{} was a victim of genocide.\n"), note);
+        fmt::print(os, _("{}が抹殺によって消え去った。\n", "{} was a victim of genocide.\n"), note);
         break;
     case RECORD_NAMED_PET_WIZ_ZAP:
-        fmt::print(fff, _("{}がデバッグコマンドによって消え去った。\n", "{} was removed by debug command.\n"), note);
+        fmt::print(os, _("{}がデバッグコマンドによって消え去った。\n", "{} was removed by debug command.\n"), note);
         break;
     case RECORD_NAMED_PET_TELE_LEVEL:
-        fmt::print(fff, _("{}がテレポート・レベルによって消え去った。\n", "{} was lost after teleporting a level.\n"), note);
+        fmt::print(os, _("{}がテレポート・レベルによって消え去った。\n", "{} was lost after teleporting a level.\n"), note);
         break;
     case RECORD_NAMED_PET_BLAST:
-        fmt::print(fff, _("{}を爆破した。\n", "blasted {}.\n"), note);
+        fmt::print(os, _("{}を爆破した。\n", "blasted {}.\n"), note);
         break;
     case RECORD_NAMED_PET_HEAL_LEPER:
-        fmt::print(fff, _("{}の病気が治り旅から外れた。\n", "{} was healed and left.\n"), note);
+        fmt::print(os, _("{}の病気が治り旅から外れた。\n", "{} was healed and left.\n"), note);
         break;
     case RECORD_NAMED_PET_COMPACT:
-        fmt::print(fff, _("{}がモンスター情報圧縮によって消え去った。\n", "{} was lost when the monster list was pruned.\n"), note);
+        fmt::print(os, _("{}がモンスター情報圧縮によって消え去った。\n", "{} was lost when the monster list was pruned.\n"), note);
         break;
     case RECORD_NAMED_PET_LOSE_PARENT:
-        fmt::print(fff, _("{}の召喚者が既にいないため消え去った。\n", "{} disappeared because its summoner left.\n"), note);
+        fmt::print(os, _("{}の召喚者が既にいないため消え去った。\n", "{} disappeared because its summoner left.\n"), note);
         break;
     default:
-        fputs("\n", fff);
+        os << '\n';
         break;
     }
 }
@@ -196,8 +196,8 @@ int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id
 
     const auto &[q_idx, note_level] = write_floor(floor);
 
-    FILE *fff = nullptr;
-    if (!open_diary_file(&fff, &disable_diary)) {
+    auto ofs = open_diary_file(disable_diary);
+    if (!ofs) {
         return -1;
     }
 
@@ -209,7 +209,7 @@ int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id
         }
 
         constexpr auto fmt = _("クエスト「{}」を達成した。\n", "completed quest '{}'.\n");
-        print_entry(fff, hour, min, note_level, fmt, quest.name);
+        print_entry(ofs, hour, min, note_level, fmt, quest.name);
         break;
     }
     case DiaryKind::FIX_QUEST_F: {
@@ -218,17 +218,17 @@ int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id
         }
 
         constexpr auto fmt = _("クエスト「{}」から命からがら逃げ帰った。\n", "ran away from quest '{}'.\n");
-        print_entry(fff, hour, min, note_level, fmt, quest.name);
+        print_entry(ofs, hour, min, note_level, fmt, quest.name);
         break;
     }
     case DiaryKind::RAND_QUEST_C: {
         constexpr auto fmt = _("ランダムクエスト({})を達成した。\n", "completed random quest '{}'\n");
-        print_entry(fff, hour, min, note_level, fmt, quest.get_bounty().name);
+        print_entry(ofs, hour, min, note_level, fmt, quest.get_bounty().name);
         break;
     }
     case DiaryKind::RAND_QUEST_F: {
         constexpr auto fmt = _("ランダムクエスト({})から逃げ出した。\n", "ran away from quest '{}'.\n");
-        print_entry(fff, hour, min, note_level, fmt, quest.get_bounty().name);
+        print_entry(ofs, hour, min, note_level, fmt, quest.get_bounty().name);
         break;
     }
     case DiaryKind::TO_QUEST: {
@@ -237,14 +237,13 @@ int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id
         }
 
         constexpr auto fmt = _("クエスト「{}」へと突入した。\n", "entered the quest '{}'.\n");
-        print_entry(fff, hour, min, note_level, fmt, quest.name);
+        print_entry(ofs, hour, min, note_level, fmt, quest.name);
         break;
     }
     default:
         break;
     }
 
-    angband_fclose(fff);
     if (do_level) {
         write_level = false;
     }
@@ -266,8 +265,8 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
         return;
     }
 
-    FILE *fff = nullptr;
-    if (!open_diary_file(&fff, &disable_diary)) {
+    auto ofs = open_diary_file(disable_diary);
+    if (!ofs) {
         return;
     }
 
@@ -276,41 +275,41 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
     switch (dk) {
     case DiaryKind::DIALY:
         if (day < MAX_DAYS) {
-            fmt::print(fff, _("{}日目\n", "Day {}\n"), day);
+            fmt::print(ofs, _("{}日目\n", "Day {}\n"), day);
         } else {
-            fputs(_("*****日目\n", "Day *****\n"), fff);
+            ofs << _("*****日目\n", "Day *****\n");
         }
 
         do_level = false;
         break;
     case DiaryKind::DESCRIPTION:
         if (num) {
-            fmt::print(fff, "{}\n", note);
+            fmt::print(ofs, "{}\n", note);
             do_level = false;
         } else {
-            print_entry(fff, hour, min, note_level, "{}\n", note);
+            print_entry(ofs, hour, min, note_level, "{}\n", note);
         }
 
         break;
     case DiaryKind::ART: {
         constexpr auto fmt = _("{}を発見した。\n", "discovered {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, note);
+        print_entry(ofs, hour, min, note_level, fmt, note);
         break;
     }
     case DiaryKind::ART_SCROLL: {
         constexpr auto fmt = _("巻物によって{}を生成した。\n", "created {} by scroll.\n");
-        print_entry(fff, hour, min, note_level, fmt, note);
+        print_entry(ofs, hour, min, note_level, fmt, note);
         break;
     }
     case DiaryKind::UNIQUE: {
         constexpr auto fmt = _("{}を倒した。\n", "defeated {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, note);
+        print_entry(ofs, hour, min, note_level, fmt, note);
         break;
     }
     case DiaryKind::MAXDEAPTH: {
         constexpr auto fmt = _("{0}の最深階{1}階に到達した。\n", "reached level {1} of {0} for the first time.\n");
         const auto &dungeon = floor.get_dungeon_definition();
-        print_entry(fff, hour, min, note_level, fmt, dungeon.name, num);
+        print_entry(ofs, hour, min, note_level, fmt, dungeon.name, num);
         break;
     }
     case DiaryKind::TRUMP: {
@@ -319,7 +318,7 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
         const auto &dungeon_records = DungeonRecords::get_instance();
         const auto dungeon_id = i2enum<DungeonId>(num);
         const auto max_level = dungeon_records.get_record(dungeon_id).get_max_level();
-        print_entry(fff, hour, min, note_level, fmt, note, dungeon.name, max_level);
+        print_entry(ofs, hour, min, note_level, fmt, note, dungeon.name, max_level);
         break;
     }
     case DiaryKind::STAIR: {
@@ -329,7 +328,7 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
                       ? _("地上", "the surface")
                       : fmt::format(_("{}階", "level {}"), floor.dun_level + num);
         constexpr auto fmt = _("{0}へ{1}。\n", "{1} {0}.\n");
-        print_entry(fff, hour, min, note_level, fmt, to, note);
+        print_entry(ofs, hour, min, note_level, fmt, to, note);
         break;
     }
     case DiaryKind::RECALL:
@@ -338,26 +337,26 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
             const auto &dungeon = floor.get_dungeon_definition();
             const auto &dungeon_records = DungeonRecords::get_instance();
             const auto max_level = dungeon_records.get_record(floor.dungeon_id).get_max_level();
-            print_entry(fff, hour, min, note_level, fmt, dungeon.name, max_level);
+            print_entry(ofs, hour, min, note_level, fmt, dungeon.name, max_level);
         } else {
             constexpr auto fmt = _("帰還を使って地上へと戻った。\n", "recalled from dungeon to surface.\n");
-            print_entry(fff, hour, min, note_level, fmt);
+            print_entry(ofs, hour, min, note_level, fmt);
         }
 
         break;
     case DiaryKind::TELEPORT_LEVEL: {
         constexpr auto fmt = _("レベル・テレポートで脱出した。\n", "got out using teleport level.\n");
-        print_entry(fff, hour, min, note_level, fmt);
+        print_entry(ofs, hour, min, note_level, fmt);
         break;
     }
     case DiaryKind::BUY: {
         constexpr auto fmt = _("{}を購入した。\n", "bought {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, note);
+        print_entry(ofs, hour, min, note_level, fmt, note);
         break;
     }
     case DiaryKind::SELL: {
         constexpr auto fmt = _("{}を売却した。\n", "sold {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, note);
+        print_entry(ofs, hour, min, note_level, fmt, note);
         break;
     }
     case DiaryKind::ARENA: {
@@ -366,17 +365,17 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
         if (defeated_entry) {
             constexpr auto fmt = _("闘技場の{0}で、{1}の前に敗れ去った。\n", "beaten by {1} in {0}.\n");
             const auto num_defeated = entries.get_fight_number(false);
-            print_entry(fff, hour, min, note_level, fmt, num_defeated, note);
+            print_entry(ofs, hour, min, note_level, fmt, num_defeated, note);
             break;
         }
 
         constexpr auto fmt = _("闘技場の{}で({})に勝利した。\n", "won {} ({}).\n");
         const auto fight_number = entries.get_fight_number(true);
-        print_entry(fff, hour, min, note_level, fmt, fight_number, note);
+        print_entry(ofs, hour, min, note_level, fmt, fight_number, note);
         if (entries.is_player_true_victor()) {
             constexpr auto mes_true_champion = _("                 最強の挑戦者からタイトルを防衛し、真のチャンピオンとなった。\n",
                 "                 won the strongest challenger and became the True Champion.\n");
-            fputs(mes_true_champion, fff);
+            ofs << mes_true_champion;
             do_level = false;
             break;
         }
@@ -384,7 +383,7 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
         if (entries.is_player_victor()) {
             constexpr auto mes_champion = _("                 闘技場のすべての敵に勝利し、チャンピオンとなった。\n",
                 "                 won all fights to become a Champion.\n");
-            fputs(mes_champion, fff);
+            ofs << mes_champion;
             do_level = false;
         }
 
@@ -392,7 +391,7 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
     }
     case DiaryKind::FOUND: {
         constexpr auto fmt = _("{}を識別した。\n", "identified {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, note);
+        print_entry(ofs, hour, min, note_level, fmt, note);
         break;
     }
     case DiaryKind::PAT_TELE: {
@@ -400,37 +399,36 @@ void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_
                             ? _("地上", "the surface")
                             : fmt::format(_("{}階({})", "level {} of {}"), floor.dun_level, floor.get_dungeon_definition().name);
         constexpr auto fmt = _("{}へとパターンの力で移動した。\n", "used Pattern to teleport to {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, to);
+        print_entry(ofs, hour, min, note_level, fmt, to);
         break;
     }
     case DiaryKind::LEVELUP: {
         constexpr auto fmt = _("レベルが{}に上がった。\n", "reached player level {}.\n");
-        print_entry(fff, hour, min, note_level, fmt, num);
+        print_entry(ofs, hour, min, note_level, fmt, num);
         break;
     }
     case DiaryKind::GAMESTART: {
         time_t ct = time((time_t *)0);
         do_level = false;
         if (num) {
-            fmt::print(fff, "{} {}", note, ctime(&ct));
+            fmt::print(ofs, "{} {}", note, ctime(&ct));
         } else {
-            print_entry(fff, hour, min, note_level, "{} {}", note, ctime(&ct));
+            print_entry(ofs, hour, min, note_level, "{} {}", note, ctime(&ct));
         }
 
         break;
     }
     case DiaryKind::NAMED_PET:
-        print_entry_prefix(fff, hour, min, note_level);
-        write_diary_pet(fff, num, note);
+        print_entry_prefix(ofs, hour, min, note_level);
+        write_diary_pet(ofs, num, note);
         break;
     case DiaryKind::WIZARD_LOG:
-        fmt::print(fff, "{}\n", note);
+        fmt::print(ofs, "{}\n", note);
         break;
     default:
         break;
     }
 
-    angband_fclose(fff);
     if (do_level) {
         write_level = false;
     }

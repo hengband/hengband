@@ -17,6 +17,7 @@
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <fmt/format.h>
+#include <fstream>
 #include <string>
 
 /*!
@@ -83,9 +84,7 @@ static void do_cmd_erase_diary()
     const auto path = get_diary_path();
     fd_kill(path);
 
-    auto *fff = angband_fopen(path, FileOpenMode::WRITE);
-    if (fff) {
-        angband_fclose(fff);
+    if (std::ofstream(path_parse(path))) {
         msg_print(_("記録を消去しました。", "deleted record."));
     } else {
         const auto &filename = path.string();
