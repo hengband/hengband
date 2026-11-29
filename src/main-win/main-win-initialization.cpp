@@ -10,6 +10,7 @@
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-music.h"
+#include "main-win/main-win-preference.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
@@ -19,10 +20,10 @@
 #ifdef JP
 #include "main-win/main-win-ini-file.h"
 #endif
-#include <algorithm>
-#include <cstring>
 #include <fmt/format.h>
 #include <string>
+
+static_assert(INI_PREFERENCE_TERM_COUNT == MAX_TERM_DATA);
 
 // main-win.cpp が定義する。設定の読み書きから参照する。
 extern term_data data[MAX_TERM_DATA];
@@ -33,79 +34,149 @@ extern bool keep_subwindows;
 extern std::filesystem::path path_ini_file;
 extern bg_mode current_bg_mode;
 
-constexpr auto DEFAULT_BG_FILENAME = "bg.bmp";
+/*!
+ * @brief ウィンドウとモニタから設定を読み、ターミナルへ戻す
+ * @details 値の対応は IniPreferences が持つ。こちらは HWND とプロファイル API だけを扱う。
+ */
+class WindowPreferenceSource {
+public:
+    static TermPreferenceInput capture(int index);
+    static bool shown_on_monitor(int x, int y);
+    static void apply_term(int index, const TermLoadResult &loaded);
+
+private:
+    static BOOL CALLBACK monitor_enum_procedure(HMONITOR monitor, HDC dc, LPRECT rect, LPARAM parameter);
+};
 
 /*!
- * @brief Write the "prefs" for a single term
+ * @brief ウィンドウが開いていれば、ini に書く材料を読む
+ * @param index ターミナル番号
+ * @return open が偽なら、サイズや座標は読まない
  */
-static void save_prefs_aux(int i)
+TermPreferenceInput WindowPreferenceSource::capture(int index)
 {
-    term_data *td = &data[i];
-    GAME_TEXT sec_name[128];
-    char buf[1024];
-
-    if (!td->w) {
-        return;
+    const auto &td = data[index];
+    TermPreferenceInput input;
+    input.open = td.w != nullptr;
+    if (!input.open) {
+        return input;
     }
 
-    wsprintfA(sec_name, "Term-%d", i);
-    const auto &str_ini_file = path_ini_file.string();
-    const auto *ini_file = str_ini_file.data();
-    if (i > 0) {
-        strcpy(buf, td->visible ? "1" : "0");
-        WritePrivateProfileStringA(sec_name, "Visible", buf, ini_file);
+    input.visible = td.visible;
+    input.position_fixed = td.posfix;
+    const auto *face = td.lf.lfFaceName[0] != '\0' ? td.lf.lfFaceName : _(L"ＭＳ ゴシック", L"Courier");
+    to_multibyte font(face);
+    if (const auto *text = font.c_str()) {
+        input.font = text;
     }
 
-    auto pwchar = td->lf.lfFaceName[0] != '\0' ? td->lf.lfFaceName : _(L"ＭＳ ゴシック", L"Courier");
-    WritePrivateProfileStringA(sec_name, "Font", to_multibyte(pwchar).c_str(), ini_file);
+    input.font_wid = static_cast<int>(td.lf.lfWidth);
+    input.font_hgt = static_cast<int>(td.lf.lfHeight);
+    input.font_wgt = static_cast<int>(td.lf.lfWeight);
+    input.tile_wid = td.tile_wid;
+    input.tile_hgt = td.tile_hgt;
+    input.cols = td.cols;
+    input.rows = td.rows;
 
-    wsprintfA(buf, "%d", td->lf.lfWidth);
-    WritePrivateProfileStringA(sec_name, "FontWid", buf, ini_file);
-    wsprintfA(buf, "%d", td->lf.lfHeight);
-    WritePrivateProfileStringA(sec_name, "FontHgt", buf, ini_file);
-    wsprintfA(buf, "%d", td->lf.lfWeight);
-    WritePrivateProfileStringA(sec_name, "FontWgt", buf, ini_file);
+    WINDOWPLACEMENT placement{};
+    placement.length = sizeof(WINDOWPLACEMENT);
+    GetWindowPlacement(td.w, &placement);
+    input.maximized = IsZoomed(td.w) != FALSE;
+    RECT rect = placement.rcNormalPosition;
+    GetWindowRect(td.w, &rect);
+    input.position_x = static_cast<int>(rect.left);
+    input.position_y = static_cast<int>(rect.top);
+    return input;
+}
 
-    wsprintfA(buf, "%d", td->tile_wid);
-    WritePrivateProfileStringA(sec_name, "TileWid", buf, ini_file);
+/*!
+ * @brief 座標を含む 128 ドット四方の矩形が、いずれかのモニタにあるか
+ */
+bool WindowPreferenceSource::shown_on_monitor(int x, int y)
+{
+    RECT rect{ x, y, x + 128, y + 128 };
+    auto in_any_monitor = false;
+    ::EnumDisplayMonitors(nullptr, &rect, monitor_enum_procedure, reinterpret_cast<LPARAM>(&in_any_monitor));
+    return in_any_monitor;
+}
 
-    wsprintfA(buf, "%d", td->tile_hgt);
-    WritePrivateProfileStringA(sec_name, "TileHgt", buf, ini_file);
+/*!
+ * @brief EnumDisplayMonitors が矩形を渡したら、モニタ内だと記録して列挙を止める
+ */
+BOOL CALLBACK WindowPreferenceSource::monitor_enum_procedure([[maybe_unused]] HMONITOR monitor, [[maybe_unused]] HDC dc, [[maybe_unused]] LPRECT rect, LPARAM parameter)
+{
+    auto *result = reinterpret_cast<bool *>(parameter);
+    *result = true;
+    return FALSE;
+}
 
-    WINDOWPLACEMENT lpwndpl{};
-    lpwndpl.length = sizeof(WINDOWPLACEMENT);
-    GetWindowPlacement(td->w, &lpwndpl);
-
-    RECT rc = lpwndpl.rcNormalPosition;
-    if (i == 0) {
-        wsprintfA(buf, "%d", normsize.x);
-    } else {
-        wsprintfA(buf, "%d", td->cols);
+/*!
+ * @brief 読み込んだターミナルの設定を、ウィンドウの状態へ戻す
+ */
+void WindowPreferenceSource::apply_term(int index, const TermLoadResult &loaded)
+{
+    auto &td = data[index];
+    if (loaded.apply_visible) {
+        td.visible = loaded.visible;
     }
 
-    WritePrivateProfileStringA(sec_name, "NumCols", buf, ini_file);
-
-    if (i == 0) {
-        wsprintfA(buf, "%d", normsize.y);
-    } else {
-        wsprintfA(buf, "%d", td->rows);
+    td.font_want = loaded.font;
+    td.lf.lfWidth = loaded.font_wid;
+    td.lf.lfHeight = loaded.font_hgt;
+    td.lf.lfWeight = loaded.font_wgt;
+    td.tile_wid = loaded.tile_wid;
+    td.tile_hgt = loaded.tile_hgt;
+    td.cols = loaded.cols;
+    td.rows = loaded.rows;
+    if (loaded.apply_maximized) {
+        win_maximized = loaded.maximized;
     }
 
-    WritePrivateProfileStringA(sec_name, "NumRows", buf, ini_file);
-    if (i == 0) {
-        strcpy(buf, IsZoomed(td->w) ? "1" : "0");
-        WritePrivateProfileStringA(sec_name, "Maximized", buf, ini_file);
+    if (loaded.apply_position) {
+        td.pos_x = loaded.position_x;
+        td.pos_y = loaded.position_y;
     }
 
-    GetWindowRect(td->w, &rc);
-    wsprintfA(buf, "%d", rc.left);
-    WritePrivateProfileStringA(sec_name, "PositionX", buf, ini_file);
+    if (loaded.apply_position_fixed) {
+        td.posfix = loaded.position_fixed;
+    }
+}
 
-    wsprintfA(buf, "%d", rc.top);
-    WritePrivateProfileStringA(sec_name, "PositionY", buf, ini_file);
-    if (i > 0) {
-        strcpy(buf, td->posfix ? "1" : "0");
-        WritePrivateProfileStringA(sec_name, "PositionFix", buf, ini_file);
+/*!
+ * @brief ini の一つのキーへ文字列を書く
+ */
+static void write_ini_value(const char *section, const char *key, const std::string &value, const char *ini_file)
+{
+    WritePrivateProfileStringA(section, key, value.c_str(), ini_file);
+}
+
+/*!
+ * @brief 一つのターミナルを ini の Term-N へ書く
+ */
+static void write_term_record(int index, const TermSaveRecord &record, const char *ini_file)
+{
+    const auto section = fmt::format("Term-{}", index);
+    const auto *section_name = section.c_str();
+    if (record.write_visible) {
+        write_ini_value(section_name, "Visible", IniPreferences::flag(record.visible), ini_file);
+    }
+
+    WritePrivateProfileStringA(section_name, "Font", record.font ? record.font->c_str() : nullptr, ini_file);
+    write_ini_value(section_name, "FontWid", IniPreferences::number(record.font_wid), ini_file);
+    write_ini_value(section_name, "FontHgt", IniPreferences::number(record.font_hgt), ini_file);
+    write_ini_value(section_name, "FontWgt", IniPreferences::number(record.font_wgt), ini_file);
+    write_ini_value(section_name, "TileWid", IniPreferences::number(record.tile_wid), ini_file);
+    write_ini_value(section_name, "TileHgt", IniPreferences::number(record.tile_hgt), ini_file);
+    write_ini_value(section_name, "NumCols", IniPreferences::number(record.cols), ini_file);
+    write_ini_value(section_name, "NumRows", IniPreferences::number(record.rows), ini_file);
+    if (record.write_maximized) {
+        write_ini_value(section_name, "Maximized", IniPreferences::flag(record.maximized), ini_file);
+    }
+
+    write_ini_value(section_name, "PositionX", IniPreferences::number(record.position_x), ini_file);
+    write_ini_value(section_name, "PositionY", IniPreferences::number(record.position_y), ini_file);
+    if (record.write_position_fixed) {
+        write_ini_value(section_name, "PositionFix", IniPreferences::flag(record.position_fixed), ini_file);
     }
 }
 
@@ -121,115 +192,70 @@ static bool is_ini_utf16 = false;
 void save_prefs()
 {
 #ifdef JP
-    if (!is_ini_utf16) {
+    if (!IniPreferences::allows_save(is_ini_utf16, true)) {
         return;
     }
 
 #endif
-    const auto &str_ini_file = path_ini_file.string();
-    const auto *ini_file = str_ini_file.data();
-    char buf[128];
-    wsprintfA(buf, "%d", arg_graphics);
-    WritePrivateProfileStringA("Angband", "Graphics", buf, ini_file);
+    const auto ini_path = path_ini_file.string();
+    const auto *ini_file = ini_path.c_str();
+    write_ini_value("Angband", "Graphics", IniPreferences::number(arg_graphics), ini_file);
+    write_ini_value("Angband", "Bigtile", IniPreferences::flag(arg_bigtile), ini_file);
+    write_ini_value("Angband", "Original32MapZoom", IniPreferences::flag(original_tiles::double_map_size), ini_file);
+    write_ini_value("Angband", "Sound", IniPreferences::flag(arg_sound), ini_file);
+    write_ini_value("Angband", "SoundVolumeTableIndex", IniPreferences::number(arg_sound_volume_table_index), ini_file);
+    write_ini_value("Angband", "Music", IniPreferences::flag(arg_music), ini_file);
+    write_ini_value("Angband", "MusicVolumeTableIndex", IniPreferences::number(arg_music_volume_table_index), ini_file);
+    write_ini_value("Angband", "MusicPauseInactive", IniPreferences::flag(use_pause_music_inactive), ini_file);
+    write_ini_value("Angband", "BackGround", IniPreferences::number(enum2i(current_bg_mode)), ini_file);
+    write_ini_value("Angband", "BackGroundBitmap", IniPreferences::background_file_to_store(wallpaper_path), ini_file);
+    write_ini_value("Angband", "SaveFile", IniPreferences::save_file_to_store(ANGBAND_DIR.string(), savefile.string()), ini_file);
+    write_ini_value("Angband", "KeepSubwindows", IniPreferences::flag(keep_subwindows), ini_file);
 
-    strcpy(buf, arg_bigtile ? "1" : "0");
-    WritePrivateProfileStringA("Angband", "Bigtile", buf, ini_file);
-    WritePrivateProfileStringA("Angband", "Original32MapZoom", original_tiles::double_map_size ? "1" : "0", ini_file);
+    for (auto i = 0; i < MAX_TERM_DATA; ++i) {
+        const auto record = IniPreferences::term_for_save(i, WindowPreferenceSource::capture(i), normsize.x, normsize.y);
+        if (!record) {
+            continue;
+        }
 
-    strcpy(buf, arg_sound ? "1" : "0");
-    WritePrivateProfileStringA("Angband", "Sound", buf, ini_file);
-    WritePrivateProfileStringA("Angband", "SoundVolumeTableIndex", std::to_string(arg_sound_volume_table_index).data(), ini_file);
-
-    strcpy(buf, arg_music ? "1" : "0");
-    WritePrivateProfileStringA("Angband", "Music", buf, ini_file);
-    strcpy(buf, use_pause_music_inactive ? "1" : "0");
-    WritePrivateProfileStringA("Angband", "MusicVolumeTableIndex", std::to_string(arg_music_volume_table_index).data(), ini_file);
-    WritePrivateProfileStringA("Angband", "MusicPauseInactive", buf, ini_file);
-
-    wsprintfA(buf, "%d", current_bg_mode);
-    WritePrivateProfileStringA("Angband", "BackGround", buf, ini_file);
-    const auto &wallpaper_filename = wallpaper_path.string();
-    WritePrivateProfileStringA("Angband", "BackGroundBitmap", !wallpaper_path.empty() ? wallpaper_filename.data() : DEFAULT_BG_FILENAME, ini_file);
-
-    auto angband_dir_str = ANGBAND_DIR.string();
-    const auto path_length = angband_dir_str.length() - 4; // "\lib" を除く.
-    angband_dir_str = angband_dir_str.substr(0, path_length);
-    const auto savefile_str = savefile.string();
-    const auto savefile_dir_str = savefile_str.substr(0, path_length);
-    if (angband_dir_str == savefile_dir_str) {
-        const auto relative_path = fmt::format(".\\{}", std::string_view(savefile_str).substr(path_length));
-        WritePrivateProfileStringA("Angband", "SaveFile", relative_path.data(), ini_file);
-    } else {
-        WritePrivateProfileStringA("Angband", "SaveFile", savefile_str.data(), ini_file);
-    }
-
-    strcpy(buf, keep_subwindows ? "1" : "0");
-    WritePrivateProfileStringA("Angband", "KeepSubwindows", buf, ini_file);
-
-    for (int i = 0; i < MAX_TERM_DATA; ++i) {
-        save_prefs_aux(i);
+        write_term_record(i, *record, ini_file);
     }
 }
 
 /*!
- * @brief callback for EnumDisplayMonitors API
+ * @brief プロファイルから一つのターミナルを読む。既定値は、今のターミナルの状態
  */
-static BOOL CALLBACK monitor_enum_procedure([[maybe_unused]] HMONITOR hMon, [[maybe_unused]] HDC hdcMon, [[maybe_unused]] LPRECT lpMon, LPARAM dwDate)
+static TermLoadInput read_term_input(int index, const char *ini_file)
 {
-    bool *result = (bool *)dwDate;
-    *result = true;
-    return false;
-}
-
-/*!
- * @brief Load the "prefs" for a single term
- */
-static void load_prefs_aux(int i, const char *ini_file)
-{
-    term_data *td = &data[i];
-    GAME_TEXT sec_name[128];
-    wsprintfA(sec_name, "Term-%d", i);
-    if (i > 0) {
-        td->visible = (GetPrivateProfileIntA(sec_name, "Visible", td->visible, ini_file) != 0);
+    const auto &td = data[index];
+    const auto section = fmt::format("Term-{}", index);
+    const auto *section_name = section.c_str();
+    TermLoadInput input;
+    if (index > 0) {
+        input.visible = GetPrivateProfileIntA(section_name, "Visible", td.visible, ini_file) != 0;
     }
 
-    char tmp[1024]{};
-    GetPrivateProfileStringA(sec_name, "Font", _("ＭＳ ゴシック", "Courier"), tmp, 127, ini_file);
-    td->font_want = tmp;
-
-    const auto hgt = 15;
-    const auto wid = 0;
-    td->lf.lfWidth = GetPrivateProfileIntA(sec_name, "FontWid", wid, ini_file);
-    td->lf.lfHeight = GetPrivateProfileIntA(sec_name, "FontHgt", hgt, ini_file);
-    td->lf.lfWeight = GetPrivateProfileIntA(sec_name, "FontWgt", 0, ini_file);
-
-    td->tile_wid = GetPrivateProfileIntA(sec_name, "TileWid", td->lf.lfWidth, ini_file);
-    td->tile_hgt = GetPrivateProfileIntA(sec_name, "TileHgt", td->lf.lfHeight, ini_file);
-
-    td->cols = GetPrivateProfileIntA(sec_name, "NumCols", td->cols, ini_file);
-    td->rows = GetPrivateProfileIntA(sec_name, "NumRows", td->rows, ini_file);
-    normsize.x = td->cols;
-    normsize.y = td->rows;
-
-    if (i == 0) {
-        win_maximized = (GetPrivateProfileIntA(sec_name, "Maximized", win_maximized, ini_file) != 0);
+    char font[1024]{};
+    GetPrivateProfileStringA(section_name, "Font", _("ＭＳ ゴシック", "Courier"), font, 127, ini_file);
+    input.font = font;
+    input.font_wid = static_cast<int>(GetPrivateProfileIntA(section_name, "FontWid", 0, ini_file));
+    input.font_hgt = static_cast<int>(GetPrivateProfileIntA(section_name, "FontHgt", 15, ini_file));
+    input.font_wgt = static_cast<int>(GetPrivateProfileIntA(section_name, "FontWgt", 0, ini_file));
+    input.tile_wid = static_cast<int>(GetPrivateProfileIntA(section_name, "TileWid", input.font_wid, ini_file));
+    input.tile_hgt = static_cast<int>(GetPrivateProfileIntA(section_name, "TileHgt", input.font_hgt, ini_file));
+    input.cols = static_cast<int>(GetPrivateProfileIntA(section_name, "NumCols", td.cols, ini_file));
+    input.rows = static_cast<int>(GetPrivateProfileIntA(section_name, "NumRows", td.rows, ini_file));
+    if (index == 0) {
+        input.maximized = GetPrivateProfileIntA(section_name, "Maximized", win_maximized, ini_file) != 0;
     }
 
-    int posx = GetPrivateProfileIntA(sec_name, "PositionX", 0, ini_file);
-    int posy = GetPrivateProfileIntA(sec_name, "PositionY", 0, ini_file);
-    // 保存座標がモニタ内の領域にあるかチェック
-    RECT rect = { posx, posy, posx + 128, posy + 128 };
-    bool in_any_monitor = false;
-    ::EnumDisplayMonitors(NULL, &rect, monitor_enum_procedure, (LPARAM)&in_any_monitor);
-    if (in_any_monitor) {
-        // いずれかのモニタに表示可能、ウインドウ位置を復元
-        td->pos_x = posx;
-        td->pos_y = posy;
+    input.position_x = static_cast<int>(GetPrivateProfileIntA(section_name, "PositionX", 0, ini_file));
+    input.position_y = static_cast<int>(GetPrivateProfileIntA(section_name, "PositionY", 0, ini_file));
+    if (index > 0) {
+        input.position_fixed = GetPrivateProfileIntA(section_name, "PositionFix", td.posfix, ini_file) != 0;
     }
 
-    if (i > 0) {
-        td->posfix = (GetPrivateProfileIntA(sec_name, "PositionFix", td->posfix, ini_file) != 0);
-    }
+    return input;
 }
 
 /*!
@@ -240,36 +266,36 @@ void load_prefs()
 #ifdef JP
     const auto prepared_ini = prepare_utf16_ini_file(path_ini_file);
     is_ini_utf16 = prepared_ini.is_utf16;
-    const auto &str_ini_file = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : path_ini_file).string();
+    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : path_ini_file).string();
 #else
-    const auto &str_ini_file = path_ini_file.string();
+    const auto ini_path = path_ini_file.string();
 #endif
-    const auto *ini_file = str_ini_file.data();
-    arg_graphics = (byte)GetPrivateProfileIntA("Angband", "Graphics", enum2i(graphics_mode::GRAPHICS_NONE), ini_file);
-    arg_bigtile = (GetPrivateProfileIntA("Angband", "Bigtile", false, ini_file) != 0);
+    const auto *ini_file = ini_path.c_str();
+    arg_graphics = static_cast<byte>(GetPrivateProfileIntA("Angband", "Graphics", enum2i(graphics_mode::GRAPHICS_NONE), ini_file));
+    arg_bigtile = GetPrivateProfileIntA("Angband", "Bigtile", false, ini_file) != 0;
     original_tiles::double_map_size = GetPrivateProfileIntA("Angband", "Original32MapZoom", false, ini_file) != 0;
     use_bigtile = arg_bigtile;
-    arg_sound = (GetPrivateProfileIntA("Angband", "Sound", 0, ini_file) != 0);
-    arg_sound_volume_table_index = std::clamp<int>(GetPrivateProfileIntA("Angband", "SoundVolumeTableIndex", 0, ini_file), 0, SOUND_VOLUME_TABLE.size() - 1);
-    arg_music = (GetPrivateProfileIntA("Angband", "Music", 0, ini_file) != 0);
-    arg_music_volume_table_index = std::clamp<int>(GetPrivateProfileIntA("Angband", "MusicVolumeTableIndex", 0, ini_file), 0, main_win_music::VOLUME_TABLE.size() - 1);
-    use_pause_music_inactive = (GetPrivateProfileIntA("Angband", "MusicPauseInactive", 0, ini_file) != 0);
+    arg_sound = GetPrivateProfileIntA("Angband", "Sound", 0, ini_file) != 0;
+    arg_sound_volume_table_index = IniPreferences::clamp_index(static_cast<int>(GetPrivateProfileIntA("Angband", "SoundVolumeTableIndex", 0, ini_file)), static_cast<int>(SOUND_VOLUME_TABLE.size() - 1));
+    arg_music = GetPrivateProfileIntA("Angband", "Music", 0, ini_file) != 0;
+    arg_music_volume_table_index = IniPreferences::clamp_index(static_cast<int>(GetPrivateProfileIntA("Angband", "MusicVolumeTableIndex", 0, ini_file)), static_cast<int>(main_win_music::VOLUME_TABLE.size() - 1));
+    use_pause_music_inactive = GetPrivateProfileIntA("Angband", "MusicPauseInactive", 0, ini_file) != 0;
     current_bg_mode = static_cast<bg_mode>(GetPrivateProfileIntA("Angband", "BackGround", 0, ini_file));
-    char wallpaper_buf[1024]{};
-    GetPrivateProfileStringA("Angband", "BackGroundBitmap", DEFAULT_BG_FILENAME, wallpaper_buf, 1023, ini_file);
-    wallpaper_path = wallpaper_buf;
-    char savefile_buf[1024]{};
-    GetPrivateProfileStringA("Angband", "SaveFile", "", savefile_buf, 1023, ini_file);
-    const auto loaded_save_path = std::filesystem::path(savefile_buf).lexically_normal();
-    if (loaded_save_path.is_relative()) {
-        const auto angband_path = ANGBAND_DIR.parent_path().parent_path(); // remove "\\lib\\"
-        savefile = angband_path / loaded_save_path;
-    } else {
-        savefile = loaded_save_path;
+    char wallpaper[1024]{};
+    GetPrivateProfileStringA("Angband", "BackGroundBitmap", std::string(IniPreferences::default_background_file).c_str(), wallpaper, 1023, ini_file);
+    wallpaper_path = wallpaper;
+    char save_file[1024]{};
+    GetPrivateProfileStringA("Angband", "SaveFile", "", save_file, 1023, ini_file);
+    savefile = IniPreferences::save_file_from_store(ANGBAND_DIR, save_file);
+    keep_subwindows = GetPrivateProfileIntA("Angband", "KeepSubwindows", 0, ini_file) != 0;
+
+    IniPreferences preferences;
+    for (auto i = 0; i < MAX_TERM_DATA; ++i) {
+        const auto input = read_term_input(i, ini_file);
+        const auto loaded = preferences.interpret_term(i, input, WindowPreferenceSource::shown_on_monitor(input.position_x, input.position_y));
+        WindowPreferenceSource::apply_term(i, loaded);
     }
 
-    keep_subwindows = (GetPrivateProfileIntA("Angband", "KeepSubwindows", 0, ini_file) != 0);
-    for (int i = 0; i < MAX_TERM_DATA; ++i) {
-        load_prefs_aux(i, ini_file);
-    }
+    normsize.x = preferences.normal_columns();
+    normsize.y = preferences.normal_rows();
 }

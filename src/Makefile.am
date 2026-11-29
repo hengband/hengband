@@ -1196,6 +1196,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-menuitem.h \
 	main-win/main-win-mmsystem.h \
 	main-win/main-win-music.cpp main-win/main-win-music.h \
+	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
@@ -1307,6 +1308,7 @@ hengband_test_SOURCES = \
 	test/lore/test-monster-lore-snapshot.cpp \
 	test/main-win/ini-file-fixture.h \
 	test/main-win/test-main-win-ini-file.cpp \
+	test/main-win/test-main-win-preference.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \
 	test/main/test-sound-config.cpp \

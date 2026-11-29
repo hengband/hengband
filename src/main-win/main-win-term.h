@@ -34,10 +34,10 @@ protected:
 
 /*!
  * @struct term_data
- * @brief ターム情報構造体 / Extra "term" data
+ * @brief ターミナル情報構造体 / Extra "term" data
  * @details
  * <p>
- * pos_x / pos_y は各タームの左上点座標を指す。
+ * pos_x / pos_y は各ターミナルの左上点座標を指す。
  * </p>
  * <p>
  * tile_wid / tile_hgt は[ウィンドウ]メニューのタイルの幅/高さを～を
@@ -59,8 +59,8 @@ struct term_data {
     TERM_LEN rows{}; /* int -> uint */
     TERM_LEN cols{};
 
-    uint pos_x{}; //!< タームの左上X座標
-    uint pos_y{}; //!< タームの左上Y座標
+    uint pos_x{}; //!< ターミナルの左上X座標
+    uint pos_y{}; //!< ターミナルの左上Y座標
     uint size_wid{};
     uint size_hgt{};
     uint size_ow1{};
