@@ -44,7 +44,7 @@ std::filesystem::path get_diary_path()
 static std::ofstream open_diary_file(bool &disable_diary)
 {
     const auto path = get_diary_path();
-    std::ofstream ofs(path_parse(path), std::ios::app);
+    auto ofs = open_ofstream(path, std::ios::app);
     if (ofs) {
         return ofs;
     }

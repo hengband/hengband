@@ -297,6 +297,18 @@ FILE *angband_fopen(const std::filesystem::path &path, const FileOpenMode mode, 
     return fopen(parsed_path.string().data(), open_mode.data());
 }
 
+/*!
+ * @brief OSごとの差異を吸収して、書き込み用のファイルのストリームを開く
+ * @param path ファイルの相対パスまたは絶対パス (先頭の「~」は path_parse() で展開する)
+ * @param mode 開くモード。追記なら std::ios::app を渡す (std::ios::out は常に付く)
+ * @return 開いたストリーム。開けなければ失敗の状態のストリーム
+ * @details angband_fopen() と同じく、既定はテキストモードで、既存のファイルは切り詰める。
+ */
+std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmode mode)
+{
+    return std::ofstream(path_parse(path), mode);
+}
+
 /*
  * Hack -- replacement for "fclose()"
  */
