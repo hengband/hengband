@@ -46,10 +46,13 @@
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
+#include "view/unique-monrace-lines.h"
 #include "world/world.h"
 #include <algorithm>
 #include <fmt/format.h>
+#include <fmt/ostream.h>
 #include <numeric>
+#include <ostream>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -57,9 +60,9 @@
 /*!
  * @brief プレイヤーのペット情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_pet(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_pet(PlayerType *player_ptr, std::ostream &fff)
 {
     const auto &floor = *player_ptr->current_floor_ptr;
     auto pet = false;
@@ -118,9 +121,9 @@ static void dump_aux_pet(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief クエスト情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_quest(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_quest(PlayerType *player_ptr, std::ostream &fff)
 {
     fmt::println(fff, _("\n\n  [クエスト情報]", "\n\n  [Quest Information]"));
     const auto &quests = QuestList::get_instance();
@@ -135,9 +138,9 @@ static void dump_aux_quest(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief 死の直前メッセージ並びに遺言をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_last_message(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_last_message(PlayerType *player_ptr, std::ostream &fff)
 {
     if (!player_ptr->is_dead) {
         return;
@@ -175,9 +178,9 @@ static void dump_aux_last_message(PlayerType *player_ptr, FILE *fff)
 
 /*!
  * @brief 帰還場所情報をファイルにダンプする
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_recall(FILE *fff)
+static void dump_aux_recall(std::ostream &fff)
 {
     fmt::println(fff, _("\n  [帰還場所 (訪問済み)]\n", "\n  [Recall Depth (Visited)]\n"));
     for (const auto &known_dungeon : DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true)) {
@@ -191,9 +194,9 @@ static void dump_aux_recall(FILE *fff)
 
 /*!
  * @brief オプション情報をファイルにダンプする
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_options(FILE *fff)
+static void dump_aux_options(std::ostream &fff)
 {
     fmt::println(fff, _("\n  [オプション設定]", "\n  [Option Settings]"));
     if (preserve_mode) {
@@ -257,10 +260,10 @@ static void dump_aux_options(FILE *fff)
 /*!
  * @brief 闘技場の情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  * @details 旧バージョン (v1.5.0.1より前)では何回戦で敗北したか記録していないので、便宜的に1回戦で敗北したことにする.
  */
-static void dump_aux_arena(FILE *fff)
+static void dump_aux_arena(std::ostream &fff)
 {
     if (lite_town || vanilla_town) {
         return;
@@ -300,9 +303,9 @@ static void dump_aux_arena(FILE *fff)
 
 /*!
  * @brief 撃破モンスターの情報をファイルにダンプする
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_monsters(FILE *fff)
+static void dump_aux_monsters(std::ostream &fff)
 {
     fmt::println(fff, _("\n  [倒したモンスター]\n", "\n  [Defeated Monsters]\n"));
     std::vector<MonraceId> monrace_ids;
@@ -364,23 +367,10 @@ static void dump_aux_monsters(FILE *fff)
     const auto max_hour_digits = count_digits(max_defeat_time / (60 * 60));
 
     fmt::println(fff, _("\n《上位{}体のユニーク・モンスター》", "\n< Unique monsters top {} >"), top_display_num);
+    const UniqueMonraceLines unique_lines("  ", true, max_hour_digits);
     for (const auto &monrace : top_monraces) {
-        const auto defeat_level = monrace.defeat_level;
-        const auto defeat_time = monrace.defeat_time;
-        std::string defeat_info;
-        if ((defeat_level > 0) && (defeat_time > 0)) {
-            const auto defeat_hour = defeat_time / (60 * 60);
-            const auto defeat_minute = (defeat_time / 60) % 60;
-            const auto defeat_second = defeat_time % 60;
-            constexpr auto fmt = _(" - レベル{:2} - {:>{}}:{:02}:{:02}", " - level {:2} - {:>{}}:{:02}:{:02}");
-            defeat_info = fmt::format(fmt, defeat_level, defeat_hour, max_hour_digits, defeat_minute, defeat_second);
-        }
-
-        // shape_buffer() は表示幅 maxlen - 1 桁ごとに区切るので、名前の欄の幅 + 1 を渡す
-        const auto names = shape_buffer(monrace.name, 40 + 1);
-        fmt::println(fff, _("  {:<40} (レベル{:3}){}", "  {:<40} (level {:3}){}"), names.front(), monrace.level, defeat_info);
-        for (const auto &name : names | std::views::drop(1)) {
-            fmt::println(fff, "  {}", name);
+        for (const auto &line : unique_lines.format(monrace)) {
+            fmt::println(fff, "{}", line);
         }
     }
 }
@@ -388,9 +378,9 @@ static void dump_aux_monsters(FILE *fff)
 /*!
  * @brief 元種族情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_race_history(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_race_history(PlayerType *player_ptr, std::ostream &fff)
 {
     if (!player_ptr->old_race1 && !player_ptr->old_race2) {
         return;
@@ -421,9 +411,9 @@ static void dump_aux_race_history(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief 元魔法領域情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_realm_history(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_realm_history(PlayerType *player_ptr, std::ostream &fff)
 {
     if (player_ptr->old_realm == 0) {
         return;
@@ -443,9 +433,9 @@ static void dump_aux_realm_history(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief 徳の情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_virtues(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_virtues(PlayerType *player_ptr, std::ostream &fff)
 {
     fmt::println(fff, _("\n\n  [自分に関する情報]\n", "\n\n  [HP-rate & Max stat & Virtues]\n"));
 
@@ -481,9 +471,9 @@ static void dump_aux_virtues(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief 突然変異の情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_mutations(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_mutations(PlayerType *player_ptr, std::ostream &fff)
 {
     if (player_ptr->muta.any()) {
         fmt::println(fff, _("\n\n  [突然変異]\n", "\n\n  [Mutations]\n"));
@@ -494,9 +484,9 @@ static void dump_aux_mutations(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief 所持品の情報をファイルにダンプする
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_equipment_inventory(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_equipment_inventory(PlayerType *player_ptr, std::ostream &fff)
 {
     if (player_ptr->equip_cnt) {
         fmt::println(fff, _("  [キャラクタの装備]\n", "  [Character Equipment]\n"));
@@ -529,9 +519,9 @@ static void dump_aux_equipment_inventory(PlayerType *player_ptr, FILE *fff)
 
 /*!
  * @brief 我が家と博物館のオブジェクト情報をファイルにダンプする
- * @param fff ファイルポインタ
+ * @param fff 出力先のストリーム
  */
-static void dump_aux_home_museum(PlayerType *player_ptr, FILE *fff)
+static void dump_aux_home_museum(PlayerType *player_ptr, std::ostream &fff)
 {
     const auto &towns = TownList::get_instance();
     const auto &home = towns.get_home();
@@ -572,10 +562,9 @@ static void dump_aux_home_museum(PlayerType *player_ptr, FILE *fff)
 /*!
  * @brief ダンプ出力のメインルーチン
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param fff ファイルポインタ
- * @return エラーコード
+ * @param fff 出力先のストリーム
  */
-void make_character_dump(PlayerType *player_ptr, FILE *fff)
+void make_character_dump(PlayerType *player_ptr, std::ostream &fff)
 {
     TermCenteredOffsetSetter tos(MAIN_TERM_MIN_COLS, tl::nullopt);
 
@@ -595,7 +584,7 @@ void make_character_dump(PlayerType *player_ptr, FILE *fff)
     dump_aux_class_special(player_ptr, fff);
     dump_aux_mutations(player_ptr, fff);
     dump_aux_pet(player_ptr, fff);
-    fputs("\n\n", fff);
+    fff << "\n\n";
     dump_aux_equipment_inventory(player_ptr, fff);
     dump_aux_home_museum(player_ptr, fff);
 

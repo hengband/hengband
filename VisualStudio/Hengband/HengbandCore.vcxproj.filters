@@ -381,9 +381,6 @@
     <ClCompile Include="..\..\src\autopick\autopick-editor-command.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\autopick\autopick-editor-util.cpp">
-      <Filter>autopick</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\autopick\autopick-entry.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
@@ -391,9 +388,6 @@
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\autopick\autopick-initializer.cpp">
-      <Filter>autopick</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\autopick\autopick-inserter-killer.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\autopick\autopick-keys-table.cpp">
@@ -412,6 +406,9 @@
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\autopick\autopick-registry.cpp">
+      <Filter>autopick</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\autopick\autopick-text-body.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\autopick\autopick-util.cpp">
@@ -1353,9 +1350,6 @@
     <ClCompile Include="..\..\src\main-win\main-win-term.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-tokenizer.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-utils.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -1366,6 +1360,9 @@
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\angband-initializer.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main\cfg-reader.cpp">
       <Filter>main</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\game-data-initializer.cpp">
@@ -2923,6 +2920,9 @@
     <ClCompile Include="..\..\src\view\status-first-page.cpp">
       <Filter>view</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\view\unique-monrace-lines.cpp">
+      <Filter>view</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\window\display-sub-windows.cpp">
       <Filter>window</Filter>
     </ClCompile>
@@ -3096,9 +3096,6 @@
     <ClInclude Include="..\..\src\autopick\autopick-editor-command.h">
       <Filter>autopick</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\autopick\autopick-editor-util.h">
-      <Filter>autopick</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\autopick\autopick-entry.h">
       <Filter>autopick</Filter>
     </ClInclude>
@@ -3109,9 +3106,6 @@
       <Filter>autopick</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\autopick\autopick-initializer.h">
-      <Filter>autopick</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\autopick\autopick-inserter-killer.h">
       <Filter>autopick</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\autopick\autopick-keys-table.h">
@@ -3133,6 +3127,9 @@
       <Filter>autopick</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\autopick\autopick-registry.h">
+      <Filter>autopick</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\autopick\autopick-text-body.h">
       <Filter>autopick</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\autopick\autopick-util.h">
@@ -4137,9 +4134,6 @@
     <ClInclude Include="..\..\src\main-win\main-win-bg.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-cfg-reader.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-define.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4164,9 +4158,6 @@
     <ClInclude Include="..\..\src\main-win\main-win-term.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-tokenizer.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-utils.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4174,6 +4165,9 @@
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\angband-initializer.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main\cfg-reader.h">
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\game-data-initializer.h">
@@ -6101,6 +6095,9 @@
       <Filter>view</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\view\status-first-page.h">
+      <Filter>view</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\view\unique-monrace-lines.h">
       <Filter>view</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\window\display-sub-windows.h">

@@ -63,13 +63,14 @@
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\src\test\artifact\test-random-art-characteristics.cpp" />
-    <ClCompile Include="..\..\src\test\autopick\test-autopick-editor-util.cpp" />
+    <ClCompile Include="..\..\src\test\autopick\test-autopick-editor-command.cpp" />
     <ClCompile Include="..\..\src\test\autopick\test-autopick-finder.cpp" />
     <ClCompile Include="..\..\src\test\autopick\test-autopick-reader-writer.cpp" />
+    <ClCompile Include="..\..\src\test\autopick\test-autopick-text-body.cpp" />
+    <ClCompile Include="..\..\src\test\autopick\test-autopick-util.cpp" />
     <ClCompile Include="..\..\src\test\birth\test-history-editor.cpp" />
     <ClCompile Include="..\..\src\test\bot\test-bot-json-output.cpp" />
     <ClCompile Include="..\..\src\test\cmd-action\test-cmd-hissatsu.cpp" />
-    <ClCompile Include="..\..\src\test\cmd-io\test-cmd-autopick.cpp" />
     <ClCompile Include="..\..\src\test\cmd-item\test-cmd-item.cpp" />
     <ClCompile Include="..\..\src\test\combat\test-ac-damage-reduction.cpp" />
     <ClCompile Include="..\..\src\test\core\test-asking-player.cpp" />
@@ -126,6 +127,7 @@
     <ClCompile Include="..\..\src\test\locale\test-japanese.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-multibyte-char.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
+    <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp" />
     <ClCompile Include="..\..\src\test\market\test-building-craft-fix.cpp" />
     <ClCompile Include="..\..\src\test\market\test-building-recharger.cpp" />
     <ClCompile Include="..\..\src\test\mind\test-mind-priest.cpp" />
@@ -149,6 +151,7 @@
     <ClCompile Include="..\..\src\test\player\test-player-skill.cpp" />
     <ClCompile Include="..\..\src\test\player\test-player-status-flags.cpp" />
     <ClCompile Include="..\..\src\test\player\test-player-status-resist.cpp" />
+    <ClCompile Include="..\..\src\test\player\test-player-status-table.cpp" />
     <ClCompile Include="..\..\src\test\player\test-process-name.cpp" />
     <ClCompile Include="..\..\src\test\racial\test-racial-android.cpp" />
     <ClCompile Include="..\..\src\test\save\test-item-writer.cpp" />
@@ -200,6 +203,7 @@
     <ClCompile Include="..\..\src\test\view\test-map-terrain-visibility.cpp" />
     <ClCompile Include="..\..\src\test\view\test-original-tiles.cpp" />
     <ClCompile Include="..\..\src\test\view\test-screen-parity-helpers.cpp" />
+    <ClCompile Include="..\..\src\test\view\test-unique-monrace-lines.cpp" />
     <ClCompile Include="..\..\src\test\window\test-overview-map-cache.cpp" />
     <ClCompile Include="..\..\src\test\window\test-shrunk-overview-map.cpp" />
     <ClCompile Include="..\..\src\test\wizard\test-spoiler-util.cpp" />

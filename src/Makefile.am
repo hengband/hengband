@@ -50,6 +50,7 @@ libhengband_a_SOURCES = \
 	autopick/autopick-keys-table.cpp autopick/autopick-keys-table.h \
 	autopick/autopick-menu-data-table.cpp autopick/autopick-menu-data-table.h \
 	autopick/autopick-methods-table.h \
+	autopick/autopick-text-body.cpp autopick/autopick-text-body.h \
 	autopick/autopick-util.cpp autopick/autopick-util.h \
 	autopick/autopick-entry.cpp autopick/autopick-entry.h \
 	autopick/autopick-initializer.cpp autopick/autopick-initializer.h \
@@ -60,10 +61,8 @@ libhengband_a_SOURCES = \
 	autopick/autopick-finder.cpp autopick/autopick-finder.h \
 	autopick/autopick-pref-processor.cpp autopick/autopick-pref-processor.h \
 	autopick/autopick-drawer.cpp autopick/autopick-drawer.h \
-	autopick/autopick-inserter-killer.cpp autopick/autopick-inserter-killer.h \
 	autopick/autopick-registry.cpp autopick/autopick-registry.h \
 	autopick/autopick-command-menu.cpp autopick/autopick-command-menu.h \
-	autopick/autopick-editor-util.cpp autopick/autopick-editor-util.h \
 	autopick/autopick-editor-command.cpp autopick/autopick-editor-command.h \
 	\
 	avatar/avatar.h avatar/avatar.cpp \
@@ -454,6 +453,7 @@ libhengband_a_SOURCES = \
 	main-x11.cpp main-gcu.cpp \
 	\
 	main/angband-initializer.cpp main/angband-initializer.h \
+	main/cfg-reader.cpp main/cfg-reader.h \
 	main/game-data-initializer.cpp main/game-data-initializer.h \
 	main/info-initializer.cpp main/info-initializer.h \
 	main/music-definitions-table.cpp main/music-definitions-table.h \
@@ -467,7 +467,7 @@ libhengband_a_SOURCES = \
 	main-unix/unix-user-ids.cpp main-unix/unix-user-ids.h \
 	main-unix/unix-music.cpp main-unix/unix-music.h \
 	main-unix/unix-sound.cpp main-unix/unix-sound.h \
-	main-unix/unix-cfg-reader.cpp main-unix/unix-cfg-reader.h \
+	main-unix/unix-cfg-reader.cpp \
 	main-unix/x11-gamma-builder.cpp main-unix/x11-gamma-builder.h \
 	main-unix/x11-helper.cpp main-unix/x11-helper.h \
 	main-unix/x11-type-string.cpp main-unix/x11-type-string.h \
@@ -1144,6 +1144,7 @@ libhengband_a_SOURCES = \
 	view/object-describer.cpp view/object-describer.h \
 	view/status-first-page.cpp view/status-first-page.h \
 	view/status-bars-table.cpp view/status-bars-table.h \
+	view/unique-monrace-lines.cpp view/unique-monrace-lines.h \
 	\
 	window/display-sub-windows.cpp window/display-sub-windows.h \
 	window/main-window-left-frame.cpp window/main-window-left-frame.h \
@@ -1182,7 +1183,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/commandline-win.cpp main-win/commandline-win.h \
 	main-win/graphics-win.cpp main-win/graphics-win.h \
 	main-win/main-win-bg.cpp main-win/main-win-bg.h \
-	main-win/main-win-cfg-reader.cpp main-win/main-win-cfg-reader.h \
+	main-win/main-win-cfg-reader.cpp \
 	main-win/main-win-define.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
@@ -1191,7 +1192,6 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-music.cpp main-win/main-win-music.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
-	main-win/main-win-tokenizer.cpp main-win/main-win-tokenizer.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
 	main-win/stack-trace-win.cpp \
 	main-win/wav-reader.cpp main-win/wav-reader.h \
@@ -1226,13 +1226,14 @@ hengband_test_SOURCES = \
 	test/system/spell-info-list-test-access.h \
 	\
 	test/artifact/test-random-art-characteristics.cpp \
-	test/autopick/test-autopick-editor-util.cpp \
+	test/autopick/test-autopick-editor-command.cpp \
 	test/autopick/test-autopick-finder.cpp \
 	test/autopick/test-autopick-reader-writer.cpp \
+	test/autopick/test-autopick-text-body.cpp \
+	test/autopick/test-autopick-util.cpp \
 	test/birth/test-history-editor.cpp \
 	test/bot/test-bot-json-output.cpp \
 	test/cmd-action/test-cmd-hissatsu.cpp \
-	test/cmd-io/test-cmd-autopick.cpp \
 	test/cmd-item/test-cmd-item.cpp \
 	test/combat/test-ac-damage-reduction.cpp \
 	test/core/test-asking-player.cpp \
@@ -1298,6 +1299,7 @@ hengband_test_SOURCES = \
 	test/locale/test-japanese.cpp \
 	test/locale/test-multibyte-char.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
+	test/main/test-cfg-reader.cpp \
 	test/market/test-building-recharger.cpp \
 	test/market/test-building-craft-fix.cpp \
 	test/mind/test-mind-priest.cpp \
@@ -1313,6 +1315,7 @@ hengband_test_SOURCES = \
 	test/player/test-player-skill.cpp \
 	test/player/test-player-status-flags.cpp \
 	test/player/test-player-status-resist.cpp \
+	test/player/test-player-status-table.cpp \
 	test/player/test-process-name.cpp \
 	test/player-base/test-player-class.cpp \
 	test/player-status/test-player-speed.cpp \
@@ -1363,6 +1366,7 @@ hengband_test_SOURCES = \
 	test/view/test-original-tiles.cpp test/view/original-terrain-coverage.inc test/view/original-item-coverage.inc test/view/original-monster-coverage.inc test/view/original-symbol-coverage.inc \
 	test/view/test-map-terrain-visibility.cpp \
 	test/view/test-screen-parity-helpers.cpp \
+	test/view/test-unique-monrace-lines.cpp \
 	test/window/test-overview-map-cache.cpp \
 	test/window/test-shrunk-overview-map.cpp \
 	test/wizard/test-spoiler-util.cpp \

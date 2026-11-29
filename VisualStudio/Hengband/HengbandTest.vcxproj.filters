@@ -16,9 +16,6 @@
     <Filter Include="cmd-action">
       <UniqueIdentifier>{29551d52-3134-550d-b7b4-e31d69fd59ce}</UniqueIdentifier>
     </Filter>
-    <Filter Include="cmd-io">
-      <UniqueIdentifier>{050a79fd-58ab-48f3-a881-f83ff7a488b7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="cmd-item">
       <UniqueIdentifier>{4fb7900b-d5fc-5337-97e2-09f5d3514d95}</UniqueIdentifier>
     </Filter>
@@ -60,6 +57,9 @@
     </Filter>
     <Filter Include="lore">
       <UniqueIdentifier>{8ca43536-f921-5018-9314-5ef95d1231f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="main">
+      <UniqueIdentifier>{74de122d-b988-57b6-b73f-44f6c457da10}</UniqueIdentifier>
     </Filter>
     <Filter Include="market">
       <UniqueIdentifier>{c39c00e0-2243-5bfa-a98a-0989f0a30293}</UniqueIdentifier>
@@ -160,13 +160,19 @@
     <ClCompile Include="..\..\src\test\artifact\test-random-art-characteristics.cpp">
       <Filter>artifact</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\test\autopick\test-autopick-editor-util.cpp">
+    <ClCompile Include="..\..\src\test\autopick\test-autopick-editor-command.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\autopick\test-autopick-finder.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\autopick\test-autopick-reader-writer.cpp">
+      <Filter>autopick</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\autopick\test-autopick-text-body.cpp">
+      <Filter>autopick</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\autopick\test-autopick-util.cpp">
       <Filter>autopick</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\birth\test-history-editor.cpp">
@@ -177,9 +183,6 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\cmd-action\test-cmd-hissatsu.cpp">
       <Filter>cmd-action</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\test\cmd-io\test-cmd-autopick.cpp">
-      <Filter>cmd-io</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\cmd-item\test-cmd-item.cpp">
       <Filter>cmd-item</Filter>
@@ -349,6 +352,9 @@
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp">
       <Filter>lore</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\market\test-building-craft-fix.cpp">
       <Filter>market</Filter>
     </ClCompile>
@@ -416,6 +422,9 @@
       <Filter>player</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\player\test-player-status-resist.cpp">
+      <Filter>player</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\player\test-player-status-table.cpp">
       <Filter>player</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\player\test-process-name.cpp">
@@ -567,6 +576,9 @@
       <Filter>view</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\view\test-screen-parity-helpers.cpp">
+      <Filter>view</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\view\test-unique-monrace-lines.cpp">
       <Filter>view</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\window\test-overview-map-cache.cpp">
