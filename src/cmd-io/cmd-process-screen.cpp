@@ -20,6 +20,7 @@
 #include "view/display-messages.h"
 #include "view/display-symbol.h"
 #include <fmt/format.h>
+#include <fmt/ostream.h>
 #include <string>
 #include <string_view>
 #include <tl/optional.hpp>
@@ -33,25 +34,17 @@ static concptr tags[4] = {
     "FOOTER_START:",
     "FOOTER_END:",
 };
-static concptr html_head[3] = {
-    "<html>\n<body text=\"#ffffff\" bgcolor=\"#000000\">\n",
-    "<pre>",
-    0,
-};
-static concptr html_foot[3] = {
-    "</pre>\n",
-    "</body>\n</html>\n",
-    0,
-};
+constexpr std::string_view html_head = "<html>\n<body text=\"#ffffff\" bgcolor=\"#000000\">\n<pre>";
+constexpr std::string_view html_foot = "</pre>\n</body>\n</html>\n";
 
 /*!
  * @brief 一時ファイルを読み込み、ファイルに書き出す
- * @param fff ファイルへの参照ポインタ
- * @param tempfff 一時ファイルへの参照ポインタ
+ * @param os 記念撮影ファイルの出力先
+ * @param tmpfff 一時ファイルへの参照ポインタ
  * @param num_tag タグ番号
  * @todo io/ 以下に移したいところだが、このファイルの行数も大したことがないので一旦保留
  */
-static void read_temporary_file(FILE *fff, FILE *tmpfff, int num_tag)
+static void read_temporary_file(std::ostream &os, FILE *tmpfff, int num_tag)
 {
     bool is_first_line = true;
     int next_tag = num_tag + 1;
@@ -72,7 +65,7 @@ static void read_temporary_file(FILE *fff, FILE *tmpfff, int num_tag)
             break;
         }
 
-        fmt::println(fff, "{}", *buf);
+        fmt::println(os, "{}", *buf);
     }
 }
 
@@ -80,9 +73,9 @@ static void read_temporary_file(FILE *fff, FILE *tmpfff, int num_tag)
  * @brief 記念撮影を1行ダンプする
  * @param wid 幅
  * @param y 現在の行位置
- * @param fff 記念撮影ファイルへの参照ポインタ
+ * @param os 記念撮影ファイルの出力先
  */
-static void screen_dump_one_line(int wid, int y, FILE *fff)
+static void screen_dump_one_line(int wid, int y, std::ostream &os)
 {
     uint8_t old_a = 0;
     TermCellSymbol cell{ 0, TermChar::from_byte(' ') };
@@ -120,11 +113,11 @@ static void screen_dump_one_line(int wid, int y, FILE *fff)
             int rv = angband_color_table[color][1];
             int gv = angband_color_table[color][2];
             int bv = angband_color_table[color][3];
-            fmt::print(fff, "{}<font color=\"#{:02x}{:02x}{:02x}\">", ((y == 0 && x == 0) ? "" : "</font>"), rv, gv, bv);
+            fmt::print(os, "{}<font color=\"#{:02x}{:02x}{:02x}\">", ((y == 0 && x == 0) ? "" : "</font>"), rv, gv, bv);
             old_a = color;
         }
 
-        fmt::print(fff, "{}", ch);
+        os << ch;
     }
 }
 
@@ -132,29 +125,30 @@ static void screen_dump_one_line(int wid, int y, FILE *fff)
  * @brief 記念撮影を行方向にスイープする
  * @param wid 幅
  * @param hgt 高さ
- * @param fff 記念撮影ファイルへの参照ポインタ
+ * @param os 記念撮影ファイルの出力先
  */
-static void screen_dump_lines(int wid, int hgt, FILE *fff)
+static void screen_dump_lines(int wid, int hgt, std::ostream &os)
 {
     for (TERM_LEN y = 0; y < hgt; y++) {
         if (y != 0) {
-            fmt::print(fff, "\n");
+            os << '\n';
         }
 
-        screen_dump_one_line(wid, y, fff);
+        screen_dump_one_line(wid, y, os);
     }
 }
 
 /*!
- * @brief ファイルへ書き込めない場合にエラーを表示する
- * @param fff ダンプファイルへの参照ポインタ
+ * @brief HTMLの記念撮影ファイルを開けたかを確かめる
+ * @param os 記念撮影ファイルの出力先
  * @param path 保存先HTMLファイルのパス
  * @param need_message メッセージ表示の必要性
- * @return メッセージを表示して後続処理を実行するか否か
+ * @return 開けたら true。開けず、need_message が false なら false
+ * @details 開けず、need_message が true なら、開けなかったことを伝える例外を投げる。
  */
-static bool check_screen_html_can_open(FILE *fff, const std::filesystem::path &path, bool need_message)
+static bool check_screen_html_can_open(const std::ostream &os, const std::filesystem::path &path, bool need_message)
 {
-    if (fff) {
+    if (os) {
         return true;
     }
 
@@ -168,48 +162,60 @@ static bool check_screen_html_can_open(FILE *fff, const std::filesystem::path &p
 }
 
 /*!
+ * @brief 記念撮影ファイルを書き終えた結果を表示する
+ * @param os 閉じた後の記念撮影ファイルの出力先
+ * @param filename 記念撮影ファイルの名前
+ */
+static void print_screen_dump_result(const std::ostream &os, std::string_view filename)
+{
+    if (os) {
+        msg_print(_("画面(記念撮影)をファイルに書き出しました。", "Screen dump saved."));
+    } else {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), filename);
+    }
+
+    msg_erase();
+}
+
+/*!
  * @brief HTMLヘッダを書き込む
  * @param tmpfff 一時ファイルへの参照ポインタ
- * @param fff 記念撮影ファイルへの参照ポインタ
+ * @param os 記念撮影ファイルの出力先
  */
-static void write_html_header(FILE *tmpfff, FILE *fff)
+static void write_html_header(FILE *tmpfff, std::ostream &os)
 {
     if (tmpfff) {
-        read_temporary_file(fff, tmpfff, 0);
+        read_temporary_file(os, tmpfff, 0);
         return;
     }
 
-    for (int i = 0; html_head[i]; i++) {
-        fputs(html_head[i], fff);
-    }
+    os << html_head;
 }
 
 /*!
  * @brief HTMLフッタを書き込む
  * @param tmpfff 一時ファイルへの参照ポインタ
- * @param fff 記念撮影ファイルへの参照ポインタ
+ * @param os 記念撮影ファイルの出力先
  */
-static void write_html_footer(FILE *tmpfff, FILE *fff)
+static void write_html_footer(FILE *tmpfff, std::ostream &os)
 {
-    fmt::print(fff, "</font>");
+    os << "</font>";
     if (!tmpfff) {
-        for (int i = 0; html_foot[i]; i++) {
-            fputs(html_foot[i], fff);
-        }
+        os << html_foot;
     } else {
         rewind(tmpfff);
-        read_temporary_file(fff, tmpfff, 2);
+        read_temporary_file(os, tmpfff, 2);
         angband_fclose(tmpfff);
     }
 
-    fmt::print(fff, "\n");
+    os << '\n';
 }
 
 void exe_cmd_save_screen_html(const std::filesystem::path &path, bool need_message)
 {
     const auto &[wid, hgt] = term_get_size();
-    auto *fff = angband_fopen(path, FileOpenMode::WRITE);
-    if (!check_screen_html_can_open(fff, path, need_message)) {
+    auto ofs = open_ofstream(path);
+    if (!check_screen_html_can_open(ofs, path, need_message)) {
         return;
     }
 
@@ -219,16 +225,15 @@ void exe_cmd_save_screen_html(const std::filesystem::path &path, bool need_messa
 
     const auto path_prf = path_build(ANGBAND_DIR_USER, "htmldump.prf");
     auto *tmpfff = angband_fopen(path_prf, FileOpenMode::READ);
-    write_html_header(tmpfff, fff);
-    screen_dump_lines(wid, hgt, fff);
-    write_html_footer(tmpfff, fff);
-    angband_fclose(fff);
+    write_html_header(tmpfff, ofs);
+    screen_dump_lines(wid, hgt, ofs);
+    write_html_footer(tmpfff, ofs);
+    ofs.close();
     if (!need_message) {
         return;
     }
 
-    msg_print(_("画面(記念撮影)をファイルに書き出しました。", "Screen dump saved."));
-    msg_erase();
+    print_screen_dump_result(ofs, path.string());
     screen_load();
 }
 
@@ -273,12 +278,13 @@ static bool ask_html_dump(std::string_view prompt, bool *html_dump)
 
 /*!
  * @brief ファイルへ書き込めない場合にエラーを表示する
- * @param fff ダンプファイルへの参照ポインタ
+ * @param os 記念撮影ファイルの出力先
+ * @param filename 記念撮影ファイルの名前
  * @return ファイルへ書き込めるならTRUE、書き込めないならFALSE
  */
-static bool check_screen_text_can_open(FILE *fff, const std::string_view filename)
+static bool check_screen_text_can_open(const std::ostream &os, const std::string_view filename)
 {
-    if (fff) {
+    if (os) {
         return true;
     }
 
@@ -296,8 +302,8 @@ static bool check_screen_text_can_open(FILE *fff, const std::string_view filenam
 static void do_cmd_save_screen_text(int wid, int hgt)
 {
     const auto path = path_build(ANGBAND_DIR_USER, "dump.txt");
-    auto *fff = angband_fopen(path, FileOpenMode::WRITE);
-    if (!check_screen_text_can_open(fff, path.string())) {
+    auto ofs = open_ofstream(path);
+    if (!check_screen_text_can_open(ofs, path.string())) {
         return;
     }
 
@@ -319,10 +325,10 @@ static void do_cmd_save_screen_text(int wid, int hgt)
             line.append(ch);
         }
 
-        fmt::println(fff, "{}", line);
+        fmt::println(ofs, "{}", line);
     }
 
-    fmt::print(fff, "\n");
+    ofs << '\n';
     TERM_COLOR color = 0;
     for (TERM_LEN y = 0; y < hgt; y++) {
         TERM_LEN x;
@@ -337,13 +343,12 @@ static void do_cmd_save_screen_text(int wid, int hgt)
         }
 
         buf[x] = '\0';
-        fmt::println(fff, "{}", buf);
+        fmt::println(ofs, "{}", buf);
     }
 
-    fmt::print(fff, "\n");
-    angband_fclose(fff);
-    msg_print(_("画面(記念撮影)をファイルに書き出しました。", "Screen dump saved."));
-    msg_erase();
+    ofs << '\n';
+    ofs.close();
+    print_screen_dump_result(ofs, path.string());
     screen_load();
 }
 
