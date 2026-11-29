@@ -9,12 +9,12 @@
 #include "knowledge/knowledge-monsters.h"
 #include "bot/bot-json-output.h"
 #include "core/asking-player.h"
-#include "core/show-file.h"
 #include "core/window-redrawer.h"
 #include "game-option/cheat-options.h"
 #include "game-option/special-options.h"
 #include "io-dump/dump-util.h"
 #include "io/input-context.h"
+#include "io/temp-file.h"
 #include "knowledge/monster-group-table.h"
 #include "locale/multibyte-char.h"
 #include "lore/lore-util.h"
@@ -30,12 +30,13 @@
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
 #include "tracking/lore-tracker.h"
-#include "util/angband-files.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
 #include "view/display-lore.h"
 #include "world/world.h"
 #include <fmt/format.h>
+#include <fmt/ostream.h>
+#include <ostream>
 #ifdef JP
 #else
 #include "locale/english.h"
@@ -109,11 +110,7 @@ static std::vector<MonraceId> collect_monsters(short grp_cur, monster_lore_mode 
  */
 void do_cmd_knowledge_pets(PlayerType *player_ptr)
 {
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     int t_friends = 0;
     for (int i = player_ptr->current_floor_ptr->m_max - 1; i >= 1; i--) {
@@ -137,9 +134,7 @@ void do_cmd_knowledge_pets(PlayerType *player_ptr)
 #endif
     fmt::println(fff, _(" 維持コスト: {}% MP", "   Upkeep: {}% mana."), show_upkeep);
 
-    angband_fclose(fff);
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, _("現在のペット", "Current Pets"));
-    fd_kill(file_name);
+    show_temp_file(player_ptr->name, fff, _("現在のペット", "Current Pets"));
 }
 
 /*!
@@ -150,11 +145,7 @@ void do_cmd_knowledge_pets(PlayerType *player_ptr)
  */
 void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
 {
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     const auto &monraces = MonraceList::get_instance();
     const auto total = monraces.calc_defeat_count();
@@ -214,9 +205,7 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
     fmt::println(fff, "   Total: {} creature{} killed.", total, (total == 1 ? "" : "s"));
 #endif
 
-    angband_fclose(fff);
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, _("倒した敵の数", "Kill Count"));
-    fd_kill(file_name);
+    show_temp_file(player_ptr->name, fff, _("倒した敵の数", "Kill Count"));
 }
 
 /*
@@ -444,11 +433,7 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
  */
 void do_cmd_knowledge_bounty(std::string_view player_name)
 {
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     const auto &world = AngbandWorld::get_instance();
     fmt::println(fff, _("今日のターゲット : {}", "Today's target : {}"), world.knows_daily_bounty ? world.get_today_bounty().name.data() : _("不明", "unknown"));
@@ -468,7 +453,5 @@ void do_cmd_knowledge_bounty(std::string_view player_name)
         fmt::println(fff, "\n{}", _("賞金首はもう残っていません。", "There are no more wanted monsters."));
     }
 
-    angband_fclose(fff);
-    FileDisplayer(player_name).display(true, file_name, 0, 0, _("賞金首の一覧", "Wanted monsters"));
-    fd_kill(file_name);
+    show_temp_file(player_name, fff, _("賞金首の一覧", "Wanted monsters"));
 }

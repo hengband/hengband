@@ -17,5 +17,5 @@ void do_cmd_knowledge_mutations(PlayerType *player_ptr)
 {
     TempFile fff;
     dump_mutations(player_ptr, fff);
-    show_temp_file(player_ptr, fff, _("突然変異", "Mutations"));
+    show_temp_file(player_ptr->name, fff, _("突然変異", "Mutations"));
 }

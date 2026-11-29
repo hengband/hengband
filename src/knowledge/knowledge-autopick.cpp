@@ -10,11 +10,12 @@
 #include "autopick/autopick-reader-writer.h"
 #include "autopick/autopick-util.h"
 #include "core/asking-player.h"
-#include "core/show-file.h"
 #include "io-dump/dump-util.h"
+#include "io/temp-file.h"
 #include "system/player-type-definition.h"
-#include "util/angband-files.h"
 #include <fmt/format.h>
+#include <fmt/ostream.h>
+#include <ostream>
 
 /*!
  * @brief 自動拾い設定ファイルをロードするコマンドのメインルーチン /
@@ -34,11 +35,7 @@ void do_cmd_reload_autopick(PlayerType *player_ptr)
  */
 void do_cmd_knowledge_autopick(PlayerType *player_ptr)
 {
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     if (autopick_list.empty()) {
         fmt::print(fff, _("自動破壊/拾いには何も登録されていません。", "No preference for auto picker/destroyer."));
@@ -64,8 +61,5 @@ void do_cmd_knowledge_autopick(PlayerType *player_ptr)
         fmt::println(fff, " {}", line);
     }
 
-    angband_fclose(fff);
-
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, _("自動拾い/破壊 設定リスト", "Auto-picker/Destroyer"));
-    fd_kill(file_name);
+    show_temp_file(player_ptr->name, fff, _("自動拾い/破壊 設定リスト", "Auto-picker/Destroyer"));
 }

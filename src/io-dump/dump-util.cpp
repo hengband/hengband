@@ -4,11 +4,9 @@
 #include "game-option/keymap-directory-getter.h"
 #include "game-option/special-options.h"
 #include "io/temp-file.h"
-#include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "term/screen-processor.h"
 #include "term/term-color-types.h"
-#include "util/angband-files.h"
 #include "util/int-char-converter.h"
 #include "view/display-messages.h"
 #include <algorithm>
@@ -176,32 +174,13 @@ bool visual_mode_command(char ch, bool *visual_list_ptr,
 }
 
 /*!
- * @brief ダンプ用の一時ファイルを開く
- * @param fff 一時ファイルへの参照ポインタ
- * @param file_name ファイル名
- * @return ファイルを開けたらTRUE、開けなかったらFALSE
- * @details
- */
-bool open_temporary_file(FILE **fff, char *file_name)
-{
-    *fff = angband_fopen_temp(file_name, FILE_NAME_SIZE);
-    if (*fff != nullptr) {
-        return true;
-    }
-
-    msg_print(_("一時ファイル {} を作成できませんでした。", "Failed to create temporary file {}."), file_name);
-    msg_erase();
-    return false;
-}
-
-/*!
  * @brief 一時ファイルに書いた内容を表示する
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param player_name プレイヤーの名前 (表示の見出しに使う)
  * @param file 内容を書いた一時ファイル
  * @param title 表示の題名
  * @details 一時ファイルを作れなかったか、書き込みに失敗したか、表示できなかったときは、メッセージを出す
  */
-void show_temp_file(PlayerType *player_ptr, TempFile &file, std::string_view title)
+void show_temp_file(std::string_view player_name, TempFile &file, std::string_view title)
 {
     file.close();
     const auto error_message = [&]() -> tl::optional<std::string> {
@@ -216,7 +195,7 @@ void show_temp_file(PlayerType *player_ptr, TempFile &file, std::string_view tit
 
         // FileDisplayer は「#」の後をタグとして読むので、「#」を含むパス (一時フォルダの名前による) は渡さない。
         // 渡すと「#」の前の別のファイルを開いてしまうことがある
-        if ((path_str.find('#') != std::string::npos) || !FileDisplayer(player_ptr->name).try_display(true, path_str, 0, 0, title)) {
+        if ((path_str.find('#') != std::string::npos) || !FileDisplayer(player_name).try_display(true, path_str, 0, 0, title)) {
             return fmt::format(_("一時ファイルを表示できませんでした: {}", "Failed to display the temporary file: {}"), path_str);
         }
 

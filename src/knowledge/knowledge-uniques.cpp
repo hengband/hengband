@@ -5,16 +5,17 @@
  */
 
 #include "knowledge/knowledge-uniques.h"
-#include "core/show-file.h"
 #include "game-option/cheat-options.h"
 #include "io-dump/dump-util.h"
+#include "io/temp-file.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
-#include "util/angband-files.h"
 #include "view/unique-monrace-lines.h"
 #include <fmt/format.h>
+#include <fmt/ostream.h>
+#include <ostream>
 
 class UniqueList {
 public:
@@ -70,7 +71,7 @@ void UniqueList::sweep()
     }
 }
 
-static void display_uniques(UniqueList *unique_list_ptr, FILE *fff)
+static void display_uniques(UniqueList *unique_list_ptr, std::ostream &fff)
 {
     if (unique_list_ptr->num_uniques_surface) {
         const auto surface_desc = unique_list_ptr->is_alive
@@ -105,7 +106,7 @@ static void display_uniques(UniqueList *unique_list_ptr, FILE *fff)
     } else {
         const auto no_unique_desc = unique_list_ptr->is_alive ? _("現在は既知の生存ユニークはいません。\n", "No known uniques alive.\n")
                                                               : _("現在は既知の撃破ユニークはいません。\n", "No known uniques dead.\n");
-        fputs(no_unique_desc, fff);
+        fff << no_unique_desc;
     }
 
     const auto &monraces = MonraceList::get_instance();
@@ -126,18 +127,12 @@ static void display_uniques(UniqueList *unique_list_ptr, FILE *fff)
 void do_cmd_knowledge_uniques(PlayerType *player_ptr, bool is_alive)
 {
     UniqueList unique_list(is_alive);
-    FILE *fff = nullptr;
-    GAME_TEXT file_name[FILE_NAME_SIZE];
-    if (!open_temporary_file(&fff, file_name)) {
-        return;
-    }
+    TempFile fff;
 
     unique_list.sweep();
     const auto &monraces = MonraceList::get_instance();
     std::stable_sort(unique_list.monrace_ids.begin(), unique_list.monrace_ids.end(), [&monraces](auto x, auto y) { return monraces.order(x, y); });
     display_uniques(&unique_list, fff);
-    angband_fclose(fff);
-    concptr title_desc = unique_list.is_alive ? _("まだ生きているユニーク・モンスター", "Alive Uniques") : _("もう撃破したユニーク・モンスター", "Dead Uniques");
-    FileDisplayer(player_ptr->name).display(true, file_name, 0, 0, title_desc);
-    fd_kill(file_name);
+    const auto title_desc = unique_list.is_alive ? _("まだ生きているユニーク・モンスター", "Alive Uniques") : _("もう撃破したユニーク・モンスター", "Dead Uniques");
+    show_temp_file(player_ptr->name, fff, title_desc);
 }
