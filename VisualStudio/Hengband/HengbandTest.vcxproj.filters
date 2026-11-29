@@ -355,7 +355,7 @@
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp">
       <Filter>lore</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-initialization.cpp">
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp">
@@ -622,6 +622,9 @@
     </ClInclude>
     <ClInclude Include="..\..\src\test\definitions-reader\scoped-reader-state.h">
       <Filter>definitions-reader</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\test\main-win\ini-file-fixture.h">
+      <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\test\save\scoped-save-io.h">
       <Filter>save</Filter>

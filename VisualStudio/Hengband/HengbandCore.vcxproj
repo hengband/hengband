@@ -384,6 +384,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-bg.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-cfg-reader.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-exception.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-initialization.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-music.cpp" />
@@ -1326,6 +1327,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-bg.h" />
     <ClInclude Include="..\..\src\main-win\main-win-define.h" />
     <ClInclude Include="..\..\src\main-win\main-win-exception.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-ini-file.h" />
     <ClInclude Include="..\..\src\main-win\main-win-initialization.h" />
     <ClInclude Include="..\..\src\main-win\main-win-mci.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menuitem.h" />

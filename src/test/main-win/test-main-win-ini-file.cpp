@@ -1,16 +1,13 @@
 /*!
- * @brief Windows 版の ini ファイルの文字コード変換のテスト
- * @details 日本語版の Windows だけで実行する。save_prefs / load_prefs はウィンドウと
- * プロファイル API に依存するので、ここでは呼ばない。
+ * @brief main-win-ini-file.cpp のテスト
+ * @details 日本語版の Windows だけで実行する。
  */
 
 #if defined(_WIN32) && defined(JP)
 
-#include "main-win/main-win-bg.h"
-#include "main-win/main-win-initialization.h"
-#include "main-win/main-win-term.h"
+#include "main-win/main-win-ini-file.h"
 #include "main-win/main-win-utils.h"
-#include "term/gameterm.h"
+#include "test/main-win/ini-file-fixture.h"
 
 #include <doctest/doctest.h>
 
@@ -18,21 +15,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <fmt/format.h>
-#include <fstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
-
-// 設定の読み書きのオブジェクトは main-win.cpp にある。テストは main-win.cpp をリンクしないので、
-// この翻訳単位をリンクできるよう同じ定義を置く。save_prefs / load_prefs 自体はテストしない。
-[[maybe_unused]] term_data data[MAX_TERM_DATA]{};
-[[maybe_unused]] POINT normsize{};
-[[maybe_unused]] bool win_maximized = false;
-[[maybe_unused]] std::filesystem::path wallpaper_path;
-[[maybe_unused]] bool keep_subwindows = true;
-[[maybe_unused]] std::filesystem::path path_ini_file;
-[[maybe_unused]] bg_mode current_bg_mode = bg_mode::BG_NONE;
 
 namespace {
 
@@ -48,53 +34,6 @@ std::string code_units(std::wstring_view wide)
     }
     return text;
 }
-
-//! write_utf16_ini_file() が書く BOM 付き UTF-16LE のバイト列
-std::string utf16le_file_bytes(std::wstring_view wide)
-{
-    std::string bytes;
-    bytes.push_back('\xff');
-    bytes.push_back('\xfe');
-    const auto *raw = reinterpret_cast<const char *>(wide.data());
-    bytes.append(raw, wide.size() * sizeof(wchar_t));
-    return bytes;
-}
-
-//! テストのたびに消す ini ファイル
-class ScratchIni {
-public:
-    ScratchIni()
-    {
-        static auto serial = 0;
-        ++serial;
-        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-        this->path = std::filesystem::temp_directory_path() / ("hengband-ini-" + std::to_string(stamp) + "-" + std::to_string(serial) + ".ini");
-    }
-
-    ScratchIni(const ScratchIni &) = delete;
-    ScratchIni &operator=(const ScratchIni &) = delete;
-
-    ~ScratchIni()
-    {
-        std::error_code ec;
-        std::filesystem::remove(this->path, ec);
-        auto tmp = this->path;
-        tmp += L".tmp";
-        std::filesystem::remove(tmp, ec);
-    }
-
-    void write_bytes(std::string_view bytes) const
-    {
-        std::ofstream output(this->path, std::ios::binary | std::ios::trunc);
-        output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        output.close();
-        if (!output) {
-            throw std::runtime_error("failed to write the ini fixture");
-        }
-    }
-
-    std::filesystem::path path;
-};
 
 //! 置き換えや書き込みの失敗に使うディレクトリ
 class ScratchDir {
@@ -126,41 +65,9 @@ public:
     std::filesystem::path path;
 };
 
-//! ほかのプロセスが開いている ini の代わりに、共有を拒んで開いたファイル
-class ExclusiveFile {
-public:
-    explicit ExclusiveFile(const std::filesystem::path &path)
-    {
-        this->handle = CreateFileW(path.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    }
-
-    ExclusiveFile(const ExclusiveFile &) = delete;
-    ExclusiveFile &operator=(const ExclusiveFile &) = delete;
-
-    ~ExclusiveFile()
-    {
-        if (this->handle != INVALID_HANDLE_VALUE) {
-            CloseHandle(this->handle);
-        }
-    }
-
-    bool opened() const
-    {
-        return this->handle != INVALID_HANDLE_VALUE;
-    }
-
-private:
-    HANDLE handle = INVALID_HANDLE_VALUE;
-};
-
-std::filesystem::path temporary_sibling(const std::filesystem::path &path)
-{
-    auto tmp = path;
-    tmp += L".tmp";
-    return tmp;
 }
 
-}
+using namespace test;
 
 TEST_CASE("read_ini_bytes returns an empty string when the ini file is missing")
 {
