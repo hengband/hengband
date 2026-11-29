@@ -755,8 +755,19 @@ static void term_data_link(term_data *td)
     t->curs_hook = term_curs_win;
     t->bigcurs_hook = term_bigcurs_win;
     t->wipe_hook = term_wipe_win;
-    t->text_hook = term_text_win;
-    t->pict_hook = term_pict_win;
+    // フックは const char * を渡す。描画関数の引数は string_view なので、ここで作って渡す。
+    // 日本語版の文章は終端まで。英語版の文章と、タイルの文字配列はマス数ぶん（広い文字の右半分は '\0'）。
+    t->text_hook = [](TERM_LEN column, TERM_LEN row, int cell_count, TERM_COLOR color, concptr text) -> errr {
+#ifdef JP
+        return term_text_win(column, row, cell_count, color, std::string_view(text));
+#else
+        return term_text_win(column, row, cell_count, color, std::string_view(text, static_cast<size_t>(cell_count)));
+#endif
+    };
+    t->pict_hook = [](TERM_LEN column, TERM_LEN row, int cell_count, const TERM_COLOR *foreground_attributes, concptr foreground_characters, const TERM_COLOR *background_attributes, concptr background_characters) -> errr {
+        const auto count = static_cast<size_t>(cell_count);
+        return term_pict_win(column, row, cell_count, foreground_attributes, std::string_view(foreground_characters, count), background_attributes, std::string_view(background_characters, count));
+    };
     t->data = (vptr)(td);
 }
 
