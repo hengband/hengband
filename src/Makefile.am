@@ -1190,6 +1190,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-cfg-reader.cpp \
 	main-win/main-win-define.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
+	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
 	main-win/main-win-menuitem.h \
 	main-win/main-win-mmsystem.h \
@@ -1303,6 +1304,7 @@ hengband_test_SOURCES = \
 	test/locale/test-japanese.cpp \
 	test/locale/test-multibyte-char.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
+	test/main-win/test-main-win-initialization.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \
 	test/main/test-sound-config.cpp \
