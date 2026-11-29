@@ -94,6 +94,7 @@
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
+#include "main-win/main-win-state.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main/angband-initializer.h"
@@ -145,19 +146,11 @@
  */
 LPCWSTR win_term_name[] = { L"Hengband", L"Term-1", L"Term-2", L"Term-3", L"Term-4", L"Term-5", L"Term-6", L"Term-7" };
 
-term_data data[MAX_TERM_DATA]; //!< An array of term_data's. 設定の読み書き (main-win-initialization.cpp) からも参照する
 static bool is_main_term(term_data *td)
 {
     return td == &data[0];
 }
 static term_data *my_td; //!< Hack -- global "window creation" pointer
-POINT normsize; //!< Remember normal size of main window when maxmized
-
-/*
- * was main window maximized on previous playing
- */
-bool win_maximized = false;
-
 /*
  * game in progress
  */
@@ -187,20 +180,6 @@ static HBRUSH hbrYellow;
  * An icon
  */
 static HICON hIcon;
-
-/* bg */
-bg_mode current_bg_mode = bg_mode::BG_NONE;
-std::filesystem::path wallpaper_path = ""; //!< 壁紙ファイル名。
-
-/*
- * Show sub-windows even when Hengband is not in focus
- */
-bool keep_subwindows = true;
-
-/*
- * Full path to ANGBAND.INI
- */
-std::filesystem::path path_ini_file;
 
 /*
  * Name of application

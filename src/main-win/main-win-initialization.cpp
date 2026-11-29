@@ -12,6 +12,7 @@
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-preference.h"
 #include "main-win/main-win-sound.h"
+#include "main-win/main-win-state.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "term/gameterm.h"
@@ -24,15 +25,6 @@
 #include <string>
 
 static_assert(INI_PREFERENCE_TERM_COUNT == MAX_TERM_DATA);
-
-// main-win.cpp が定義する。設定の読み書きから参照する。
-extern term_data data[MAX_TERM_DATA];
-extern POINT normsize;
-extern bool win_maximized;
-extern std::filesystem::path wallpaper_path;
-extern bool keep_subwindows;
-extern std::filesystem::path path_ini_file;
-extern bg_mode current_bg_mode;
 
 /*!
  * @brief ウィンドウとモニタから設定を読み、ターミナルへ戻す
