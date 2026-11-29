@@ -8,7 +8,6 @@
  * are included in all such copies.
  */
 
-#include "system/angband.h"
 #include "system/h-basic.h"
 #include "term/term-char.h"
 #include <memory>
