@@ -25,6 +25,7 @@
 #include "term/term-color-types.h"
 #include "tracking/lore-tracker.h"
 #include "util/bit-flags-calculator.h"
+#include "util/finalizer.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "view/display-symbol.h"
@@ -109,11 +110,12 @@ void display_roff(PlayerType *player_ptr)
  * @brief モンスター詳細情報を自動スポイラー向けに出力する /
  * Hack -- output description of the given monster race
  * @param r_idx モンスターの種族ID
- * @param roff_func 出力処理を行う関数ポインタ
- * @todo ここのroff_funcの引数にFILE* を追加しないとspoiler_file をローカル関数化することができないと判明した、保留.
+ * @param roff_func 出力処理を行う関数ポインタ (出力の間だけ hook_c_roff に設定し、終わったら元に戻す)
  */
 void output_monster_spoiler(MonraceId r_idx, hook_c_roff_pf roff_func)
 {
+    const auto previous_hook = hook_c_roff;
+    const auto restore_hook = util::make_finalizer([previous_hook] { hook_c_roff = previous_hook; });
     hook_c_roff = roff_func;
     PlayerType dummy;
 

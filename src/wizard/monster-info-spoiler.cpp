@@ -6,6 +6,7 @@
 #include "util/angband-files.h"
 #include "util/buffer-shaper.h"
 #include "util/enum-converter.h"
+#include "util/finalizer.h"
 #include "view/display-lore.h"
 #include "wizard/spoiler-util.h"
 #include <algorithm>
@@ -133,6 +134,9 @@ SpoilerOutputResultType spoil_mon_desc(std::string_view filename, std::function<
     return ofs.good() ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
 }
 
+//! モンスターの詳細の書き出し先。roff_func() は関数ポインタで渡すので、spoil_mon_info() の間だけここで書き出し先を渡す
+static std::ostream *mon_info_stream = nullptr;
+
 /*!
  * @brief 関数ポインタ用の出力関数 /
  * Hook function used in spoil_mon_info()
@@ -142,7 +146,7 @@ SpoilerOutputResultType spoil_mon_desc(std::string_view filename, std::function<
 static void roff_func(TERM_COLOR attr, std::string_view str)
 {
     (void)attr;
-    spoil_out(str);
+    spoil_out(*mon_info_stream, str);
 }
 
 /*!
@@ -153,14 +157,16 @@ static void roff_func(TERM_COLOR attr, std::string_view str)
 SpoilerOutputResultType spoil_mon_info()
 {
     const auto path = path_build(ANGBAND_DIR_USER, "mon-info.txt");
-    spoiler_file = angband_fopen(path, FileOpenMode::WRITE);
-    if (!spoiler_file) {
+    auto ofs = open_ofstream(path);
+    if (!ofs) {
         return SpoilerOutputResultType::FILE_OPEN_FAILED;
     }
 
+    mon_info_stream = &ofs;
+    const auto reset_stream = util::make_finalizer([] { mon_info_stream = nullptr; });
     constexpr auto fmt_version = "Monster Spoilers for {}\n";
-    spoil_out(fmt::format(fmt_version, AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL)));
-    spoil_out("------------------------------------------\n\n");
+    spoil_out(ofs, fmt::format(fmt_version, AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL)));
+    spoil_out(ofs, "------------------------------------------\n\n");
 
     const auto &monraces = MonraceList::get_instance();
     std::vector<MonraceId> monrace_ids = monraces.get_valid_monrace_ids();
@@ -168,31 +174,31 @@ SpoilerOutputResultType spoil_mon_info()
     for (auto monrace_id : monrace_ids) {
         const auto &monrace = monraces.get_monrace(monrace_id);
         if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
-            spoil_out("[U] ");
+            spoil_out(ofs, "[U] ");
         } else if (monrace.population_flags.has(MonsterPopulationType::NAZGUL)) {
-            spoil_out("[N] ");
+            spoil_out(ofs, "[N] ");
         }
 
-        spoil_out(fmt::format(_("{}/{}  (", "{}{} ("), monrace.name, _(monrace.name.en_string(), ""))); /* ---)--- */
-        spoil_out(attr_to_text(monrace));
-        spoil_out(fmt::format(" '{}')\n", monrace.symbol_definition.character));
-        spoil_out("=== ");
-        spoil_out(fmt::format("Num:{}  ", enum2i(monrace_id)));
-        spoil_out(fmt::format("Lev:{}  ", monrace.level));
-        spoil_out(fmt::format("Rar:{}  ", monrace.rarity));
-        spoil_out(fmt::format("Spd:{:+}  ", monrace.speed - STANDARD_SPEED));
+        spoil_out(ofs, fmt::format(_("{}/{}  (", "{}{} ("), monrace.name, _(monrace.name.en_string(), ""))); /* ---)--- */
+        spoil_out(ofs, attr_to_text(monrace));
+        spoil_out(ofs, fmt::format(" '{}')\n", monrace.symbol_definition.character));
+        spoil_out(ofs, "=== ");
+        spoil_out(ofs, fmt::format("Num:{}  ", enum2i(monrace_id)));
+        spoil_out(ofs, fmt::format("Lev:{}  ", monrace.level));
+        spoil_out(ofs, fmt::format("Rar:{}  ", monrace.rarity));
+        spoil_out(ofs, fmt::format("Spd:{:+}  ", monrace.speed - STANDARD_SPEED));
         if (monrace.misc_flags.has(MonsterMiscType::FORCE_MAXHP) || (monrace.hit_dice.sides == 1)) {
-            spoil_out(fmt::format("Hp:{}  ", monrace.hit_dice.maxroll()));
+            spoil_out(ofs, fmt::format("Hp:{}  ", monrace.hit_dice.maxroll()));
         } else {
-            spoil_out(fmt::format("Hp:{}  ", monrace.hit_dice.to_string()));
+            spoil_out(ofs, fmt::format("Hp:{}  ", monrace.hit_dice.to_string()));
         }
 
-        spoil_out(fmt::format("Ac:{}  ", monrace.ac));
-        spoil_out(fmt::format("Exp:{}\n", monrace.mexp));
+        spoil_out(ofs, fmt::format("Ac:{}  ", monrace.ac));
+        spoil_out(ofs, fmt::format("Exp:{}\n", monrace.mexp));
         output_monster_spoiler(monrace_id, roff_func);
-        spoil_out({}, true);
+        spoil_out(ofs, {}, true);
     }
 
-    return ferror(spoiler_file) || angband_fclose(spoiler_file) ? SpoilerOutputResultType::FILE_CLOSE_FAILED
-                                                                : SpoilerOutputResultType::SUCCESSFUL;
+    ofs.close();
+    return ofs ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
 }
