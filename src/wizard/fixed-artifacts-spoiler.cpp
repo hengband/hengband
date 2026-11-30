@@ -126,7 +126,7 @@ static void spoiler_print_art(const ArtifactsDumpInfo *art_ptr, std::ofstream &o
 SpoilerOutputResultType spoil_fixed_artifact()
 {
     const auto path = path_build(ANGBAND_DIR_USER, "artifact.txt");
-    std::ofstream ofs(path);
+    auto ofs = open_ofstream(path);
     if (!ofs) {
         return SpoilerOutputResultType::FILE_OPEN_FAILED;
     }
@@ -153,5 +153,6 @@ SpoilerOutputResultType spoil_fixed_artifact()
         }
     }
 
-    return ofs.good() ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
+    ofs.close();
+    return ofs ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
 }

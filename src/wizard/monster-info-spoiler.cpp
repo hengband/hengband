@@ -73,7 +73,7 @@ static std::string attr_to_text(const MonraceDefinition &monrace)
 SpoilerOutputResultType spoil_mon_desc(std::string_view filename, std::function<bool(const MonraceDefinition &)> filter_monster)
 {
     const auto path = path_build(ANGBAND_DIR_USER, filename);
-    std::ofstream ofs(path);
+    auto ofs = open_ofstream(path);
     if (!ofs) {
         return SpoilerOutputResultType::FILE_OPEN_FAILED;
     }
@@ -131,7 +131,8 @@ SpoilerOutputResultType spoil_mon_desc(std::string_view filename, std::function<
     }
 
     ofs << '\n';
-    return ofs.good() ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
+    ofs.close();
+    return ofs ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
 }
 
 //! モンスターの詳細の書き出し先。roff_func() は関数ポインタで渡すので、spoil_mon_info() の間だけここで書き出し先を渡す

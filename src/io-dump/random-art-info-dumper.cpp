@@ -72,7 +72,7 @@ static void spoil_random_artifact_aux(PlayerType *player_ptr, const ItemEntity &
 void spoil_random_artifact(PlayerType *player_ptr)
 {
     const auto path = path_build(ANGBAND_DIR_USER, "randifact.txt");
-    std::ofstream ofs(path);
+    auto ofs = open_ofstream(path);
     if (!ofs) {
         msg_print("Cannot create list file.");
         return;
@@ -106,6 +106,7 @@ void spoil_random_artifact(PlayerType *player_ptr)
         }
     }
 
-    const auto mes = ofs.good() ? "Successfully created a list file." : "Failed to create a list file.";
+    ofs.close();
+    const auto mes = ofs ? "Successfully created a list file." : "Failed to create a list file.";
     msg_print(mes);
 }
