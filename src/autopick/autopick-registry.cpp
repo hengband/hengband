@@ -20,6 +20,9 @@
 #include "util/angband-files.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
+#include <string>
+#include <utility>
+#include <vector>
 
 static const char autoregister_header[] = "?:$AUTOREGISTER";
 
@@ -37,19 +40,12 @@ static bool clear_auto_register(std::string_view player_base_name)
         return true;
     }
 
-    char tmp_file[1024];
-    auto *tmp_fff = angband_fopen_temp(tmp_file, sizeof(tmp_file));
-    if (!tmp_fff) {
-        fclose(pref_fff);
-        msg_print(_("一時ファイル {} を作成できませんでした。", "Failed to create temporary file {}."), tmp_file);
-        msg_erase();
-        return false;
-    }
-
+    // 書き戻す行 (自動登録の部分より前の行)
+    std::vector<std::string> kept_lines;
     auto autoregister = false;
     auto num = 0;
     while (true) {
-        const auto buf = angband_fgets(pref_fff, MAX_LINELEN);
+        auto buf = angband_fgets(pref_fff, MAX_LINELEN);
         if (!buf) {
             break;
         }
@@ -64,12 +60,11 @@ static bool clear_auto_register(std::string_view player_base_name)
         if (streq(*buf, autoregister_header)) {
             autoregister = true;
         } else {
-            fmt::println(tmp_fff, "{}", *buf);
+            kept_lines.push_back(std::move(*buf));
         }
     }
 
     angband_fclose(pref_fff);
-    angband_fclose(tmp_fff);
 
     bool okay = true;
     if (num) {
@@ -84,22 +79,28 @@ static bool clear_auto_register(std::string_view player_base_name)
         }
     }
 
-    if (autoregister) {
-        tmp_fff = angband_fopen(tmp_file, FileOpenMode::READ);
-        pref_fff = angband_fopen(path_pref, FileOpenMode::WRITE);
-        while (true) {
-            const auto buf = angband_fgets(tmp_fff, MAX_LINELEN);
-            if (!buf) {
-                break;
-            }
-            fmt::println(pref_fff, "{}", *buf);
-        }
-
-        angband_fclose(pref_fff);
-        angband_fclose(tmp_fff);
+    if (!autoregister) {
+        return okay;
     }
 
-    fd_kill(tmp_file);
+    auto ofs = open_ofstream(path_pref);
+    if (!ofs) {
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref.string());
+        msg_erase();
+        return false;
+    }
+
+    for (const auto &line : kept_lines) {
+        ofs << line << '\n';
+    }
+
+    ofs.close();
+    if (!ofs) {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_pref.string());
+        msg_erase();
+        return false;
+    }
+
     return okay;
 }
 

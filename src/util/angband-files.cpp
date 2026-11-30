@@ -164,25 +164,6 @@ std::filesystem::path path_parse(const std::filesystem::path &path)
 }
 #endif /* SET_UID */
 
-#ifndef HAVE_MKSTEMP
-
-/*
- * Hack -- acquire a "temporary" file name if possible
- *
- * This filename is always in "system-specific" form.
- */
-static errr path_temp(char *buf, int max)
-{
-    auto s = tmpnam(nullptr);
-    if (!s) {
-        return -1;
-    }
-
-    angband_strcpy(buf, s, max);
-    return 0;
-}
-#endif
-
 /*!
  * @brief OSの差異を吸収しつつ、絶対パスを生成する.
  * @param path file 引数があるディレクトリ
@@ -322,27 +303,6 @@ errr angband_fclose(FILE *fff)
     }
     return 0;
 }
-
-#ifdef HAVE_MKSTEMP
-FILE *angband_fopen_temp(char *buf, int max)
-{
-    strncpy(buf, "/tmp/anXXXXXX", max);
-    int fd = mkstemp(buf);
-    if (fd < 0) {
-        return nullptr;
-    }
-
-    return fdopen(fd, "w");
-}
-#else /* HAVE_MKSTEMP */
-FILE *angband_fopen_temp(char *buf, int max)
-{
-    if (path_temp(buf, max)) {
-        return nullptr;
-    }
-    return angband_fopen(buf, FileOpenMode::WRITE);
-}
-#endif /* HAVE_MKSTEMP */
 
 /*!
  * @brief ファイルから改行かEOFまでの文字列を読み取り、システムのエンコーディングに変換した結果を返す
