@@ -279,7 +279,11 @@ void AutoDumpWriter::print_warning()
  */
 bool write_auto_dump(const std::filesystem::path &path, std::string_view mark, const std::function<void(AutoDumpWriter &)> &write)
 {
-    remove_auto_dump(path, mark);
+    // 前回の部分を消せなかったら追記しない (書き戻しが途中で失敗したファイルに、さらに書き足さないため)
+    if (!remove_auto_dump(path, mark)) {
+        return false;
+    }
+
     auto ofs = open_ofstream(path, std::ios::app);
     if (!ofs) {
         msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());

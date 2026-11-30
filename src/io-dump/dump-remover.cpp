@@ -8,14 +8,12 @@
 #include <vector>
 
 /*!
- * @brief prefファイルを選択して処理する /
- * Ask for a "user pref line" and process it
- * @brief prf出力内容を消去する /
- * Remove old lines automatically generated before.
+ * @brief 設定ファイルから、前回の自動書き出しの部分を消す
  * @param orig_file 消去を行うファイル名
  * @param auto_dump_mark 出力するヘッダマーク
+ * @return 消せたか、消す部分が無ければ true。書き戻すために開けなかったか書き込めなかったら、その旨を表示して false
  */
-void remove_auto_dump(const std::filesystem::path &orig_file, std::string_view auto_dump_mark)
+bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view auto_dump_mark)
 {
     bool between_mark = false;
     bool changed = false;
@@ -29,7 +27,7 @@ void remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
     FILE *orig_fff;
     orig_fff = angband_fopen(orig_file, FileOpenMode::READ);
     if (!orig_fff) {
-        return;
+        return true;
     }
 
     // 書き戻す行 (自動で書き出した部分を除いたもの)
@@ -74,13 +72,15 @@ void remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
 
     angband_fclose(orig_fff);
     if (!changed) {
-        return;
+        return true;
     }
 
     // 読み取り専用のファイル等で開けなかった場合は書き戻さない (元のファイルは変更されない)
     auto ofs = open_ofstream(orig_file);
     if (!ofs) {
-        return;
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), orig_file.string());
+        msg_erase();
+        return false;
     }
 
     for (const auto &line : kept_lines) {
@@ -91,5 +91,8 @@ void remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
     if (!ofs) {
         msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), orig_file.string());
         msg_erase();
+        return false;
     }
+
+    return true;
 }
