@@ -54,21 +54,16 @@ static errr process_pref_file_aux(PlayerType *player_ptr, const std::filesystem:
             return -1;
         }
     }
-    auto *fp = angband_fopen(name, FileOpenMode::READ);
-    if (!fp) {
+    auto ifs = open_ifstream(name);
+    if (!ifs) {
         return -1;
     }
-    const auto close_file = util::make_finalizer([fp] { angband_fclose(fp); });
 
     int line = -1;
     errr err = 0;
     bool bypass = false;
     std::string error_line;
-    while (true) {
-        auto line_str = angband_fgets(fp);
-        if (!line_str) {
-            break;
-        }
+    while (auto line_str = angband_fgets(ifs)) {
         line++;
         if (line_str->empty()) {
             continue;
