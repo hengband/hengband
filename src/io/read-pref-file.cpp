@@ -276,10 +276,16 @@ void AutoDumpWriter::print_warning()
  * @param write 自動書き出しの部分の中身を書く関数
  * @return 書き出せたら true、開けなかったか書き込めなかったらその旨を表示して false
  * @details 前回の自動書き出しの部分を消してから追記し、フッタには書いた行数を書く。
+ * 追記の途中で書き込めなくなったら、追記した分を取り消す。
  */
 bool write_auto_dump(const std::filesystem::path &path, std::string_view mark, const std::function<void(AutoDumpWriter &)> &write)
 {
-    remove_auto_dump(path, mark);
+    // 前回の部分を消せなかったら追記しない (書き戻しが途中で失敗したファイルに、さらに書き足さないため)
+    if (!remove_auto_dump(path, mark)) {
+        return false;
+    }
+
+    const AppendRollback rollback(path);
     auto ofs = open_ofstream(path, std::ios::app);
     if (!ofs) {
         msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());
@@ -298,6 +304,8 @@ bool write_auto_dump(const std::filesystem::path &path, std::string_view mark, c
         return true;
     }
 
+    // フッタの無い部分が残ると、次の書き出しで前回の部分として消せないので、追記した分を取り消す
+    rollback.rollback();
     msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path.string());
     msg_erase();
     return false;

@@ -290,6 +290,47 @@ std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmod
     return std::ofstream(path_parse(path), mode);
 }
 
+/*!
+ * @brief 追記する前のファイルの状態を覚える
+ * @param path_to_append 追記するファイルのパス (先頭の「~」は path_parse() で展開する)
+ */
+AppendRollback::AppendRollback(const std::filesystem::path &path_to_append)
+    : path(path_parse(path_to_append))
+{
+    std::error_code ec;
+    // 有無を調べられなかったときは、あったものとして扱う (取り消しで利用者のファイルを消さないため)
+    this->existed = std::filesystem::exists(this->path, ec) || ec;
+    if (!this->existed) {
+        return;
+    }
+
+    const auto size = std::filesystem::file_size(this->path, ec);
+    if (!ec) {
+        this->size_before = size;
+    }
+}
+
+/*!
+ * @brief 失敗した追記を取り消し、追記する前の状態に戻す
+ * @details 追記で作ったファイルは消し、あったファイルは追記する前の大きさに切り詰める。
+ * 追記する前の大きさを調べられなかったときは、利用者の行を消さないよう何もしない。
+ * ファイルは閉じてから呼ぶこと (Windows では開いたままのファイルの大きさを変えられない)。
+ */
+void AppendRollback::rollback() const
+{
+    std::error_code ec;
+    if (!this->existed) {
+        // リンク先の無いシンボリックリンクに追記するとリンク先にファイルができるので、リンクではなく実体を消す
+        const auto real_path = std::filesystem::canonical(this->path, ec);
+        std::filesystem::remove(ec ? this->path : real_path, ec);
+        return;
+    }
+
+    if (this->size_before) {
+        std::filesystem::resize_file(this->path, *this->size_before, ec);
+    }
+}
+
 /*
  * Hack -- replacement for "fclose()"
  */

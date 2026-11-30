@@ -1,6 +1,7 @@
 #pragma once
 
 #include "system/angband.h"
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -49,6 +50,23 @@ std::filesystem::path path_build(const std::filesystem::path &path, std::string_
 std::filesystem::path path_build_inheriting_legacy_name(const std::filesystem::path &path, std::string_view file);
 FILE *angband_fopen(const std::filesystem::path &path, const FileOpenMode mode, const bool is_binary = false);
 std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmode mode = std::ios::out);
+
+/*!
+ * @brief 追記する前のファイルの大きさを覚えておき、追記に失敗したときに元に戻す
+ * @details 書きかけの行が残ると、次に読むときに見出しや目印と一致しなくなるので、失敗した追記は丸ごと取り消す。
+ * 追記する前に作り、書き込めなかったときに閉じてから rollback() を呼ぶ。
+ */
+class AppendRollback {
+public:
+    explicit AppendRollback(const std::filesystem::path &path_to_append);
+    void rollback() const;
+
+private:
+    std::filesystem::path path; //!< 追記するファイル (path_parse() を通したもの)
+    bool existed = false; //!< 追記する前にファイルがあったか
+    tl::optional<std::uintmax_t> size_before; //!< 追記する前の大きさ。あったのに調べられなければ nullopt
+};
+
 tl::optional<std::string> angband_fgets(FILE *fp, size_t n = std::string::npos);
 errr angband_fclose(FILE *fff);
 void fd_kill(const std::filesystem::path &path);
