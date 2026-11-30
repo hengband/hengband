@@ -205,9 +205,10 @@ static bool select_personality(PlayerType *player_ptr, int *k, concptr sym)
             continue;
         }
 
-        *k = AU2I(c);
-        if ((*k >= 0) && (*k < MAX_PERSONALITIES)) {
-            if ((personality_info[*k].sex == 0) || (personality_info[*k].sex == (player_ptr->psex + 1))) {
+        const auto index = AU2I(c);
+        if (index && (*index < MAX_PERSONALITIES)) {
+            if ((personality_info[*index].sex == 0) || (personality_info[*index].sex == (player_ptr->psex + 1))) {
+                *k = *index;
                 cs = *k;
                 continue;
             }

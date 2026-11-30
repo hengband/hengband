@@ -1213,9 +1213,9 @@ static tl::optional<ElementRealmType> get_element_realm(PlayerType *player_ptr, 
         }
 
         const auto k = AU2I(c);
-        if (k >= 0 && k < n) {
+        if (k && (*k < n)) {
             display_realm_cursor(cs, n, TERM_WHITE);
-            cs = k;
+            cs = *k;
             break;
         }
 
