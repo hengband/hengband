@@ -11,6 +11,8 @@
  *
  * open_ofstream() は、既定では既存のファイルを切り詰め、std::ios::app なら追記することを検証する。
  *
+ * AppendRollback は、追記した分を取り消し、追記で作ったファイルは消すことを検証する。
+ *
  * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことを検証する。
  *
  * Unix 系の日本語版では、rename_legacy_named_file() が旧版の EUC-JP の名前のファイルを
@@ -281,3 +283,60 @@ TEST_CASE("open_ofstream truncates the file by default and appends with std::ios
     }
     CHECK(read_text_file(path) == "firstsecond");
 }
+
+TEST_CASE("AppendRollback truncates the file to the size before the append")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "append.txt";
+    dir.write_raw(path.filename(), "old\n");
+
+    const AppendRollback rollback(path);
+    {
+        auto ofs = open_ofstream(path, std::ios::app);
+        REQUIRE_UNARY(ofs.is_open());
+        ofs << "half";
+    }
+    REQUIRE_EQ(read_text_file(path), "old\nhalf");
+
+    rollback.rollback();
+    CHECK_EQ(read_text_file(path), "old\n");
+}
+
+TEST_CASE("AppendRollback removes the file created by the append")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "new.txt";
+
+    const AppendRollback rollback(path);
+    {
+        auto ofs = open_ofstream(path, std::ios::app);
+        REQUIRE_UNARY(ofs.is_open());
+        ofs << "half";
+    }
+    REQUIRE_UNARY(std::filesystem::exists(path));
+
+    rollback.rollback();
+    CHECK_UNARY_FALSE(std::filesystem::exists(path));
+}
+
+#ifndef _WIN32
+TEST_CASE("AppendRollback removes the file created through a dangling symlink and keeps the symlink")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto target = dir.directory / "target.txt";
+    const auto link = dir.directory / "link.txt";
+    std::filesystem::create_symlink(target, link);
+
+    const AppendRollback rollback(link);
+    {
+        auto ofs = open_ofstream(link, std::ios::app);
+        REQUIRE_UNARY(ofs.is_open());
+        ofs << "half";
+    }
+    REQUIRE_UNARY(std::filesystem::exists(target));
+
+    rollback.rollback();
+    CHECK_UNARY_FALSE(std::filesystem::exists(target));
+    CHECK_UNARY(std::filesystem::is_symlink(std::filesystem::symlink_status(link)));
+}
+#endif
