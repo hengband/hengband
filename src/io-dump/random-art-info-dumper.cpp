@@ -19,33 +19,34 @@
  * @brief ランダムアーティファクト1件をスポイラー出力する
  * @param item ランダムアーティファクトへの参照
  * @param art_ptr 記述内容を収めた構造体参照ポインタ
+ * @param os 出力先
  */
-static void spoiler_print_randart(const ItemEntity &item, const ArtifactsDumpInfo *art_ptr, std::ofstream &ofs)
+static void spoiler_print_randart(const ItemEntity &item, const ArtifactsDumpInfo *art_ptr, std::ostream &os)
 {
-    const auto finalizer = util::make_finalizer([art_ptr, &ofs]() {
-        ofs << spoiler_indent << art_ptr->misc_desc << "\n\n";
+    const auto finalizer = util::make_finalizer([art_ptr, &os]() {
+        os << spoiler_indent << art_ptr->misc_desc << "\n\n";
     });
     const auto *pval_ptr = &art_ptr->pval_info;
-    ofs << art_ptr->description << '\n';
+    os << art_ptr->description << '\n';
     if (!item.is_fully_known()) {
-        ofs << fmt::format(_("{}不明\n", "{}Unknown\n"), spoiler_indent);
+        os << fmt::format(_("{}不明\n", "{}Unknown\n"), spoiler_indent);
         return;
     }
 
     if (!pval_ptr->pval_desc.empty()) {
         std::stringstream ss;
         ss << pval_ptr->pval_desc << _("の修正:", " to");
-        spoiler_outlist(ss.str(), pval_ptr->pval_affects, item_separator, ofs);
+        spoiler_outlist(ss.str(), pval_ptr->pval_affects, item_separator, os);
     }
 
-    spoiler_outlist(_("対:", "Slay"), art_ptr->slays, item_separator, ofs);
-    spoiler_outlist(_("武器属性:", ""), art_ptr->brands, list_separator, ofs);
-    spoiler_outlist(_("免疫:", "Immunity to"), art_ptr->immunities, item_separator, ofs);
-    spoiler_outlist(_("耐性:", "Resist"), art_ptr->resistances, item_separator, ofs);
-    spoiler_outlist(_("維持:", "Sustain"), art_ptr->sustenances, item_separator, ofs);
-    spoiler_outlist("", art_ptr->misc_magic, list_separator, ofs);
+    spoiler_outlist(_("対:", "Slay"), art_ptr->slays, item_separator, os);
+    spoiler_outlist(_("武器属性:", ""), art_ptr->brands, list_separator, os);
+    spoiler_outlist(_("免疫:", "Immunity to"), art_ptr->immunities, item_separator, os);
+    spoiler_outlist(_("耐性:", "Resist"), art_ptr->resistances, item_separator, os);
+    spoiler_outlist(_("維持:", "Sustain"), art_ptr->sustenances, item_separator, os);
+    spoiler_outlist("", art_ptr->misc_magic, list_separator, os);
     if (!art_ptr->activation.empty()) {
-        ofs << fmt::format(_("{}発動: {}\n", "{}Activates for {}\n"), spoiler_indent, art_ptr->activation);
+        os << fmt::format(_("{}発動: {}\n", "{}Activates for {}\n"), spoiler_indent, art_ptr->activation);
     }
 }
 
@@ -54,15 +55,16 @@ static void spoiler_print_randart(const ItemEntity &item, const ArtifactsDumpInf
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param item ランダムアーティファクトのオブジェクト構造体参照ポインタ
  * @param tval 出力したいランダムアーティファクトの種類
+ * @param os 出力先
  */
-static void spoil_random_artifact_aux(PlayerType *player_ptr, const ItemEntity &item, ItemKindType tval, std::ofstream &ofs)
+static void spoil_random_artifact_aux(PlayerType *player_ptr, const ItemEntity &item, ItemKindType tval, std::ostream &os)
 {
     if (!item.is_known() || !item.is_random_artifact() || (item.bi_key.tval() != tval)) {
         return;
     }
 
     const auto artifacts_list = random_artifact_analyze(player_ptr, item);
-    spoiler_print_randart(item, &artifacts_list, ofs);
+    spoiler_print_randart(item, &artifacts_list, os);
 }
 
 /*!
@@ -72,7 +74,7 @@ static void spoil_random_artifact_aux(PlayerType *player_ptr, const ItemEntity &
 void spoil_random_artifact(PlayerType *player_ptr)
 {
     const auto path = path_build(ANGBAND_DIR_USER, "randifact.txt");
-    std::ofstream ofs(path);
+    auto ofs = open_ofstream(path);
     if (!ofs) {
         msg_print("Cannot create list file.");
         return;
@@ -106,6 +108,7 @@ void spoil_random_artifact(PlayerType *player_ptr)
         }
     }
 
-    const auto mes = ofs.good() ? "Successfully created a list file." : "Failed to create a list file.";
+    ofs.close();
+    const auto mes = ofs ? "Successfully created a list file." : "Failed to create a list file.";
     msg_print(mes);
 }

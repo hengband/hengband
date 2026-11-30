@@ -3,7 +3,7 @@
 #include "object-enchant/tr-flags.h"
 #include "system/angband.h"
 #include "wizard/spoiler-table.h"
-#include <fstream>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -53,6 +53,6 @@ extern const std::string spoiler_indent;
 
 struct flag_desc;
 std::vector<std::string> extract_spoiler_flags(const TrFlags &art_flags, const std::vector<flag_desc> &definitions);
-void spoiler_blanklines(int n, std::ofstream &ofs);
-void spoiler_underline(std::string_view str, std::ofstream &ofs);
+void spoiler_blanklines(int n, std::ostream &os);
+void spoiler_underline(std::string_view str, std::ostream &os);
 void spoil_out(std::ostream &os, std::string_view sv, bool flush_buffer = false);
