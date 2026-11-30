@@ -51,6 +51,7 @@ std::filesystem::path path_build_inheriting_legacy_name(const std::filesystem::p
 FILE *angband_fopen(const std::filesystem::path &path, const FileOpenMode mode, const bool is_binary = false);
 std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmode mode = std::ios::out);
 std::ifstream open_ifstream(const std::filesystem::path &path, std::ios::openmode mode = std::ios::in);
+std::ofstream open_ofstream_to_append_lines(const std::filesystem::path &path);
 
 /*!
  * @brief 追記する前のファイルの大きさを覚えておき、追記に失敗したときに元に戻す

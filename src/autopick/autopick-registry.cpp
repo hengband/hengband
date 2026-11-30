@@ -151,7 +151,7 @@ bool autopick_autoregister(PlayerType *player_ptr, const ItemEntity *o_ptr)
     /* If file was not there.  Create one specific to the player. */
     const auto path_pref_append = !path_pref.empty() ? path_pref : path_build(ANGBAND_DIR_USER, pickpref_filename(player_ptr->base_name, PickType::WITH_PNAME));
     const AppendRollback rollback(path_pref_append);
-    auto ofs = open_ofstream(path_pref_append, std::ios::app);
+    auto ofs = open_ofstream_to_append_lines(path_pref_append);
     if (!ofs) {
         msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref_append.string());
         msg_erase();

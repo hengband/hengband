@@ -12,6 +12,7 @@
  * open_ofstream() は、既定では既存のファイルを切り詰め、std::ios::app なら追記することを検証する。
  *
  * open_ifstream() は、テキストのファイルを読めることと、Unix 系では開けないパスで例外を投げないことを検証する。
+ * open_ofstream_to_append_lines() は、改行で終わらないファイルにだけ改行を補ってから追記することを検証する。
  *
  * AppendRollback は、追記した分を取り消し、追記で作ったファイルは消すことを検証する。
  *
@@ -29,12 +30,14 @@
 #include <cstdio>
 #include <doctest/doctest.h>
 #include <filesystem>
+#include <fmt/format.h>
 #include <fstream>
 #include <iterator>
 #include <ranges>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <tl/optional.hpp>
 #include <vector>
 
 #if defined(_WIN32) && defined(JP)
@@ -298,6 +301,13 @@ TEST_CASE("path_build_inheriting_legacy_name returns the renamed path of a file 
 #endif
 
 namespace {
+// テキストモードで書いた改行は、Windows では CRLF になる
+#ifdef _WIN32
+constexpr std::string_view text_newline = "\r\n";
+#else
+constexpr std::string_view text_newline = "\n";
+#endif
+
 /*!
  * @brief ファイルの中身をそのまま読む
  * @param path ファイルのパス
@@ -346,6 +356,47 @@ TEST_CASE("open_ifstream reads lines of a text file with angband_fgets")
     REQUIRE_UNARY(second.has_value());
     CHECK_EQ(*second, "        xyz");
     CHECK_UNARY_FALSE(angband_fgets(ifs).has_value());
+}
+
+TEST_CASE("open_ofstream_to_append_lines adds a newline only when the file does not end with one")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto append = [&dir](std::string_view name, tl::optional<std::string_view> contents) {
+        const auto path = dir.directory / name;
+        if (contents) {
+            dir.write_raw(name, *contents);
+        }
+        {
+            auto ofs = open_ofstream_to_append_lines(path);
+            REQUIRE_UNARY(ofs.is_open());
+            ofs << "added";
+        }
+        return read_text_file(path);
+    };
+
+    CHECK_EQ(append("no-newline.txt", "last"), fmt::format("last{}added", text_newline));
+    CHECK_EQ(append("newline.txt", "last\n"), "last\nadded");
+    CHECK_EQ(append("crlf.txt", "last\r\n"), "last\r\nadded");
+    CHECK_EQ(append("empty.txt", ""), "added");
+    CHECK_EQ(append("new.txt", tl::nullopt), "added");
+}
+
+TEST_CASE("AppendRollback also removes the newline added by open_ofstream_to_append_lines")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "no-newline.txt";
+    dir.write_raw(path.filename(), "last");
+
+    const AppendRollback rollback(path);
+    {
+        auto ofs = open_ofstream_to_append_lines(path);
+        REQUIRE_UNARY(ofs.is_open());
+        ofs << "half";
+    }
+    REQUIRE_EQ(read_text_file(path), fmt::format("last{}half", text_newline));
+
+    rollback.rollback();
+    CHECK_EQ(read_text_file(path), "last");
 }
 
 TEST_CASE("AppendRollback truncates the file to the size before the append")
