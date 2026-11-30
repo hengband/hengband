@@ -7,6 +7,7 @@
 
 #include "locale/language-switcher.h"
 #include "main-win/main-win-wndproc-decision.h"
+#include "term/gameterm.h"
 
 #define NOMINMAX
 #include <windows.h>
@@ -229,11 +230,11 @@ TEST_CASE("Client grid wraps when the padding is wider than the client")
     CHECK_EQ(grid.rows(), 536870910);
 }
 
-TEST_CASE("Minimum client size uses 80 by 24 for the main window and 20 by 3 for a sub window")
+TEST_CASE("Minimum client size uses the main window minimum and 20 by 3 for a sub window")
 {
     const TermMinimumClient main_window{ true, 8, 16, 2, 3, 4, 5 };
-    CHECK_EQ(main_window.width(), 80 * 8 + 2 + 3);
-    CHECK_EQ(main_window.height(), 24 * 16 + 4 + 5 + 1);
+    CHECK_EQ(main_window.width(), MAIN_TERM_MIN_COLS * 8 + 2 + 3);
+    CHECK_EQ(main_window.height(), MAIN_TERM_MIN_ROWS * 16 + 4 + 5 + 1);
 
     const TermMinimumClient sub_window{ false, 8, 16, 2, 3, 4, 5 };
     CHECK_EQ(sub_window.width(), 20 * 8 + 2 + 3);

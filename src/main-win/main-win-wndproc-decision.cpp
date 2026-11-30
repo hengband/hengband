@@ -13,10 +13,6 @@
 #define NOMINMAX
 #include <windows.h>
 
-// テストはメインウィンドウの最小を 80 桁・24 行として固定している
-static_assert(MAIN_TERM_MIN_COLS == 80);
-static_assert(MAIN_TERM_MIN_ROWS == 24);
-
 /*!
  * @brief 特殊キーをマクロ用のキー列にする
  * @return 通常キーは consumed が偽。Alt のときは続く文字入力を捨てる

@@ -16,6 +16,7 @@
 #include "io/record-play-movie.h"
 #include "io/screen-util.h"
 #include "main-win/graphics-win.h"
+#include "main-win/main-win-bg.h"
 #include "main-win/main-win-menu-policy.h"
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
@@ -101,6 +102,14 @@ MenuSnapshot current_menu_snapshot()
 void setup_menus()
 {
     static_assert(MENU_TERM_COUNT == MAX_TERM_DATA);
+    static_assert(MENU_GRAPHICS_NONE == enum2i(graphics_mode::GRAPHICS_NONE));
+    static_assert(MENU_GRAPHICS_ORIGINAL == enum2i(graphics_mode::GRAPHICS_ORIGINAL));
+    static_assert(MENU_GRAPHICS_ADAM_BOLT == enum2i(graphics_mode::GRAPHICS_ADAM_BOLT));
+    static_assert(MENU_GRAPHICS_HENGBAND == enum2i(graphics_mode::GRAPHICS_HENGBAND));
+    static_assert(MENU_GRAPHICS_ORIGINAL_TERRAIN == enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN));
+    static_assert(MENU_BACKGROUND_NONE == enum2i(bg_mode::BG_NONE));
+    static_assert(MENU_BACKGROUND_ONE == enum2i(bg_mode::BG_ONE));
+    static_assert(MENU_BACKGROUND_PRESET == enum2i(bg_mode::BG_PRESET));
     HMENU hm = GetMenu(data[0].w);
     const auto appearance = current_menu_snapshot().appearance();
 
