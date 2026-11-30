@@ -506,25 +506,32 @@ bool FileDisplayer::try_display(bool show_version, std::string_view name_with_ta
             angband_fclose(fff);
             fff = angband_fopen(path_reopen, FileOpenMode::READ);
             const auto path_xtemp = path_build(ANGBAND_DIR_USER, *xtmp);
-            auto *ffp = angband_fopen(path_xtemp, FileOpenMode::WRITE);
-
-            if (!(fff && ffp)) {
+            auto ofs = open_ofstream(path_xtemp);
+            if (!fff || !ofs) {
                 msg_print(_("ファイルを開けません。", "Failed to open file."));
+                msg_erase();
                 skey = ESCAPE;
                 break;
             }
 
-            fmt::print(ffp, "{}: {}\n", this->player_name, !what.empty() ? what : caption_str);
+            ofs << this->player_name << ": " << (!what.empty() ? what : caption_str) << '\n';
             while (true) {
                 const auto line_str = angband_fgets(fff);
                 if (!line_str) {
                     break;
                 }
 
-                fmt::println(ffp, "{}", *line_str);
+                ofs << *line_str << '\n';
             }
+
             angband_fclose(fff);
-            angband_fclose(ffp);
+            ofs.close();
+            if (!ofs) {
+                // 次の描き直しでタイトルに上書きされないよう、キーを押すまで表示する
+                msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_xtemp.string());
+                msg_erase();
+            }
+
             fff = angband_fopen(path_reopen, FileOpenMode::READ);
         }
 
