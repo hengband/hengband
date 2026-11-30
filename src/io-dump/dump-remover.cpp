@@ -1,6 +1,7 @@
 #include "io-dump/dump-remover.h"
 #include "io/read-pref-file.h"
 #include "util/angband-files.h"
+#include "view/display-messages.h"
 #include <fmt/format.h>
 #include <string>
 #include <utility>
@@ -77,14 +78,18 @@ void remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
     }
 
     // 読み取り専用のファイル等で開けなかった場合は書き戻さない (元のファイルは変更されない)
-    orig_fff = angband_fopen(orig_file, FileOpenMode::WRITE);
-    if (!orig_fff) {
+    auto ofs = open_ofstream(orig_file);
+    if (!ofs) {
         return;
     }
 
     for (const auto &line : kept_lines) {
-        fmt::println(orig_fff, "{}", line);
+        ofs << line << '\n';
     }
 
-    angband_fclose(orig_fff);
+    ofs.close();
+    if (!ofs) {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), orig_file.string());
+        msg_erase();
+    }
 }
