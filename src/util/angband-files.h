@@ -68,6 +68,7 @@ private:
     tl::optional<std::uintmax_t> size_before; //!< 追記する前の大きさ。あったのに調べられなければ nullopt
 };
 
+std::string convert_read_line(std::string line_buf);
 tl::optional<std::string> angband_fgets(FILE *fp, size_t n = std::string::npos);
 tl::optional<std::string> angband_fgets(std::istream &is, size_t n = std::string::npos);
 errr angband_fclose(FILE *fff);
