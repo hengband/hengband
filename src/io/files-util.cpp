@@ -108,8 +108,8 @@ tl::optional<std::string> get_random_line(concptr file_name, int entry)
 tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, int entry)
 {
     const auto path = path_build(ANGBAND_DIR_FILE, file_name);
-    auto *fp = angband_fopen(path, FileOpenMode::READ);
-    if (!fp) {
+    auto ifs = open_ifstream(path);
+    if (!ifs) {
         return tl::nullopt;
     }
 
@@ -118,9 +118,8 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
     const auto monrace_id = i2enum<MonraceId>(entry);
     const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
     while (true) {
-        const auto line_str = angband_fgets(fp);
+        const auto line_str = angband_fgets(ifs);
         if (!line_str) {
-            angband_fclose(fp);
             return tl::nullopt;
         }
         const auto *buf = line_str->data();
@@ -148,7 +147,6 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
             }
         } else {
             msg_print("Error in line {} of {}!", line_num, file_name);
-            angband_fclose(fp);
             return tl::nullopt;
         }
     }
@@ -158,7 +156,7 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
     while (true) {
         tl::optional<std::string> buf;
         while (true) {
-            buf = angband_fgets(fp);
+            buf = angband_fgets(ifs);
             if (!buf) {
                 break;
             }
@@ -183,7 +181,6 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
         counter++;
     }
 
-    angband_fclose(fp);
     return line;
 }
 
@@ -305,19 +302,17 @@ errr counts_write(PlayerType *player_ptr, int where, uint32_t count)
 void read_dead_file()
 {
     const auto path = path_build(ANGBAND_DIR_FILE, _("dead_j.txt", "dead.txt"));
-    auto *fp = angband_fopen(path, FileOpenMode::READ);
-    if (!fp) {
+    auto ifs = open_ifstream(path);
+    if (!ifs) {
         return;
     }
 
     int i = 0;
     while (true) {
-        const auto buf = angband_fgets(fp);
+        const auto buf = angband_fgets(ifs);
         if (!buf) {
             break;
         }
         put_str(*buf, i++, 0);
     }
-
-    angband_fclose(fp);
 }
