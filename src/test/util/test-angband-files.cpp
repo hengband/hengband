@@ -9,6 +9,8 @@
  * また、Unix 版の path_parse() がパスの先頭の「~」を展開できない場合に、
  * 例外を投げず開けないパスとして扱うことを検証する。
  *
+ * open_ofstream() は、既定では既存のファイルを切り詰め、std::ios::app なら追記することを検証する。
+ *
  * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことを検証する。
  *
  * Unix 系の日本語版では、rename_legacy_named_file() が旧版の EUC-JP の名前のファイルを
@@ -84,6 +86,11 @@ TEST_CASE("path_parse returns a path without a leading tilde as is")
 TEST_CASE("angband_fopen fails without throwing for a user that does not exist")
 {
     CHECK(angband_fopen(PATH_OF_NO_SUCH_USER, FileOpenMode::READ) == nullptr);
+}
+
+TEST_CASE("open_ofstream fails without throwing for a user that does not exist")
+{
+    CHECK_FALSE(open_ofstream(PATH_OF_NO_SUCH_USER).is_open());
 }
 #endif
 
@@ -240,3 +247,37 @@ TEST_CASE("path_build_inheriting_legacy_name returns the renamed path of a file 
     CHECK(path_build_inheriting_legacy_name(dir.directory, "picktype.prf") == path_build(dir.directory, "picktype.prf"));
 }
 #endif
+
+namespace {
+/*!
+ * @brief ファイルの中身をそのまま読む
+ * @param path ファイルのパス
+ * @return ファイルの中身
+ */
+std::string read_text_file(const std::filesystem::path &path)
+{
+    std::ifstream ifs(path, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(ifs), std::istreambuf_iterator<char>());
+}
+}
+
+TEST_CASE("open_ofstream truncates the file by default and appends with std::ios::app")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "output.txt";
+    dir.write_raw(path.filename(), "old");
+
+    {
+        auto ofs = open_ofstream(path);
+        REQUIRE(ofs.is_open());
+        ofs << "first";
+    }
+    CHECK(read_text_file(path) == "first");
+
+    {
+        auto ofs = open_ofstream(path, std::ios::app);
+        REQUIRE(ofs.is_open());
+        ofs << "second";
+    }
+    CHECK(read_text_file(path) == "firstsecond");
+}

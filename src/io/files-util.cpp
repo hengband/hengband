@@ -26,7 +26,6 @@
 #include "view/display-messages.h"
 #include <algorithm>
 #include <fmt/format.h>
-#include <fstream>
 #ifdef SAVEFILE_USE_UID
 #include "main-unix/unix-user-ids.h"
 #endif
@@ -72,7 +71,7 @@ void file_character(PlayerType *player_ptr, std::string_view filename)
     }
 
     // 開けなかったときもストリームは失敗の状態になるので、最後の fail() でまとめて判定する
-    std::ofstream ofs(path_parse(path));
+    auto ofs = open_ofstream(path);
     if (ofs.is_open()) {
         screen_save();
         make_character_dump(player_ptr, ofs);
