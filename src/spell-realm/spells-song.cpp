@@ -1,8 +1,5 @@
 #include "spell-realm/spells-song.h"
-#include "core/disturbance.h"
 #include "core/window-redrawer.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
 #include "player-base/player-class.h"
 #include "player-info/bard-data-type.h"
 #include "player/attack-defense-types.h"
@@ -14,6 +11,7 @@
 #include "spell/spell-info.h"
 #include "spell/spells-execution.h"
 #include "status/action-setter.h"
+#include "status/timed-effect-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
@@ -80,41 +78,13 @@ void check_music(PlayerType *player_ptr)
  */
 bool set_tim_stealth(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_stealth && !do_dec) {
-            if (player_ptr->tim_stealth > v) {
-                return false;
-            }
-        } else if (!is_time_limit_stealth(player_ptr)) {
-            msg_print(_("足音が小さくなった！", "You begin to walk silently!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_stealth && !music_singing(player_ptr, MUSIC_STEALTH)) {
-            msg_print(_("足音が大きくなった。", "You no longer walk silently."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_stealth = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("足音が小さくなった！", "You begin to walk silently!"),
+        .end_message = _("足音が大きくなった。", "You no longer walk silently."),
+        .can_notice_start = [](PlayerType *player) { return !is_time_limit_stealth(player); },
+        .can_notice_end = [](PlayerType *player) { return !music_singing(player, MUSIC_STEALTH); },
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_stealth, v, do_dec, setting);
 }
 
 /*!

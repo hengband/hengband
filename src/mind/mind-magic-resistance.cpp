@@ -1,10 +1,6 @@
 #include "mind/mind-magic-resistance.h"
-#include "core/disturbance.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
-#include "system/deferred-update-requests.h"
+#include "status/timed-effect-setter.h"
 #include "system/player-type-definition.h"
-#include "view/display-messages.h"
 
 /*!
  * @brief 連奇術師の耐魔法防御 / 鏡使いの水鏡の盾 の継続時間をセットする / Set "resist_magic", notice observable changes
@@ -14,39 +10,9 @@
  */
 bool set_resist_magic(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->resist_magic && !do_dec) {
-            if (player_ptr->resist_magic > v) {
-                return false;
-            }
-        } else if (!player_ptr->resist_magic) {
-            msg_print(_("魔法への耐性がついた。", "You have been protected from magic!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->resist_magic) {
-            msg_print(_("魔法に弱くなった。", "You are no longer protected from magic."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->resist_magic = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("魔法への耐性がついた。", "You have been protected from magic!"),
+        .end_message = _("魔法に弱くなった。", "You are no longer protected from magic."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->resist_magic, v, do_dec, setting);
 }

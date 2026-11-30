@@ -1,10 +1,6 @@
 #include "spell-realm/spells-demon.h"
-#include "core/disturbance.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
-#include "system/deferred-update-requests.h"
+#include "status/timed-effect-setter.h"
 #include "system/player-type-definition.h"
-#include "view/display-messages.h"
 
 /*!
  * @brief 一時的火炎のオーラの継続時間をセットする / Set "tim_sh_fire", notice observable changes
@@ -14,40 +10,9 @@
  */
 bool set_tim_sh_fire(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_sh_fire && !do_dec) {
-            if (player_ptr->tim_sh_fire > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_sh_fire) {
-            msg_print(_("体が炎のオーラで覆われた。", "You are enveloped by a fiery aura!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_sh_fire) {
-            msg_print(_("炎のオーラが消えた。", "The fiery aura disappeared."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_sh_fire = v;
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-
-    if (!notice) {
-        return false;
-    }
-
-    dur.set_flag(StatusRecalculatingFlag::BONUS);
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体が炎のオーラで覆われた。", "You are enveloped by a fiery aura!"),
+        .end_message = _("炎のオーラが消えた。", "The fiery aura disappeared."),
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_sh_fire, v, do_dec, setting);
 }

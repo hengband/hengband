@@ -1,36 +1,10 @@
 #include "status/sight-setter.h"
 #include "core/disturbance.h"
-#include "core/stuff-handler.h"
-#include "game-option/disturbance-options.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
 #include "player/player-status.h"
 #include "realm/realm-song-numbers.h"
 #include "spell-realm/spells-song.h"
-#include "system/deferred-update-requests.h"
+#include "status/timed-effect-setter.h"
 #include "system/player-type-definition.h"
-#include "view/display-messages.h"
-
-static bool update_sight(PlayerType *player_ptr, const bool notice)
-{
-    auto &dur = DeferredUpdateRequests::get_instance();
-    dur.set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    if (disturb_state) {
-        disturb(player_ptr, false, false);
-    }
-
-    static constexpr auto flags = {
-        StatusRecalculatingFlag::BONUS,
-        StatusRecalculatingFlag::MONSTER_STATUSES,
-    };
-    dur.set_flags(flags);
-    handle_stuff(player_ptr);
-    return true;
-}
 
 /*!
  * @brief 時限ESPの継続時間をセットする / Set "tim_esp", notice observable changes
@@ -40,33 +14,15 @@ static bool update_sight(PlayerType *player_ptr, const bool notice)
  */
 bool set_tim_esp(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_esp && !do_dec) {
-            if (player_ptr->tim_esp > v) {
-                return false;
-            }
-        } else if (!is_time_limit_esp(player_ptr)) {
-            msg_print(_("意識が広がった気がする！", "You feel your consciousness expand!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_esp && !music_singing(player_ptr, MUSIC_MIND)) {
-            msg_print(_("意識は元に戻った。", "Your consciousness contracts again."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_esp = v;
-    return update_sight(player_ptr, notice);
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("意識が広がった気がする！", "You feel your consciousness expand!"),
+        .end_message = _("意識は元に戻った。", "Your consciousness contracts again."),
+        .can_notice_start = [](PlayerType *player) { return !is_time_limit_esp(player); },
+        .can_notice_end = [](PlayerType *player) { return !music_singing(player, MUSIC_MIND); },
+        .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::MONSTER_STATUSES },
+        .finish = finish_timed_effect_change_keeping_travel,
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_esp, v, do_dec, setting);
 }
 
 /*!
@@ -77,33 +33,13 @@ bool set_tim_esp(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_tim_invis(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_invis && !do_dec) {
-            if (player_ptr->tim_invis > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_invis) {
-            msg_print(_("目が非常に敏感になった気がする！", "Your eyes feel very sensitive!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_invis) {
-            msg_print(_("目の敏感さがなくなったようだ。", "Your eyes feel less sensitive."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_invis = v;
-    return update_sight(player_ptr, notice);
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("目が非常に敏感になった気がする！", "Your eyes feel very sensitive!"),
+        .end_message = _("目の敏感さがなくなったようだ。", "Your eyes feel less sensitive."),
+        .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::MONSTER_STATUSES },
+        .finish = finish_timed_effect_change_keeping_travel,
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_invis, v, do_dec, setting);
 }
 
 /*!
@@ -114,31 +50,11 @@ bool set_tim_invis(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_tim_infra(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_infra && !do_dec) {
-            if (player_ptr->tim_infra > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_infra) {
-            msg_print(_("目がランランと輝き始めた！", "Your eyes begin to tingle!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_infra) {
-            msg_print(_("目の輝きがなくなった。", "Your eyes stop tingling."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_infra = v;
-    return update_sight(player_ptr, notice);
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("目がランランと輝き始めた！", "Your eyes begin to tingle!"),
+        .end_message = _("目の輝きがなくなった。", "Your eyes stop tingling."),
+        .recalculation = { StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::MONSTER_STATUSES },
+        .finish = finish_timed_effect_change_keeping_travel,
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_infra, v, do_dec, setting);
 }

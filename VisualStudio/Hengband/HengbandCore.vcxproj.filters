@@ -2556,6 +2556,9 @@
     <ClCompile Include="..\..\src\status\temporary-resistance.cpp">
       <Filter>status</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\status\timed-effect-setter.cpp">
+      <Filter>status</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\stdafx.cpp" />
     <ClCompile Include="..\..\src\store\articles-on-sale.cpp">
       <Filter>store</Filter>
@@ -5557,6 +5560,9 @@
       <Filter>status</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\status\temporary-resistance.h">
+      <Filter>status</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\status\timed-effect-setter.h">
       <Filter>status</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\stdafx.h" />

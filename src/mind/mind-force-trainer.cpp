@@ -1,14 +1,10 @@
 #include "mind/mind-force-trainer.h"
 #include "avatar/avatar.h"
 #include "core/disturbance.h"
-#include "core/stuff-handler.h"
 #include "effect/attribute-types.h"
 #include "effect/spells-effect-util.h"
 #include "floor/geometry.h"
-#include "game-option/disturbance-options.h"
 #include "grid/grid.h"
-#include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
 #include "mind/mind-magic-resistance.h"
 #include "mind/mind-numbers.h"
 #include "monster-floor/monster-summon.h"
@@ -26,6 +22,7 @@
 #include "spell-kind/spells-lite.h"
 #include "spell/summon-types.h"
 #include "status/temporary-resistance.h"
+#include "status/timed-effect-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -93,6 +90,18 @@ bool clear_mind(PlayerType *player_ptr)
     return true;
 }
 
+namespace {
+/*!
+ * @brief 光速移動が始まったときに徳を変える
+ * @param player_ptr プレイヤーへの参照ポインタ
+ */
+void start_lightspeed(PlayerType *player_ptr)
+{
+    chg_virtue(player_ptr, Virtue::PATIENCE, -1);
+    chg_virtue(player_ptr, Virtue::DILIGENCE, 1);
+}
+}
+
 /*!
  * @brief 光速移動の継続時間をセットする / Set "lightspeed", notice observable changes
  * @param v 継続時間
@@ -100,49 +109,17 @@ bool clear_mind(PlayerType *player_ptr)
  */
 void set_lightspeed(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return;
-    }
-
     if (AngbandWorld::get_instance().is_wild_mode()) {
         v = 0;
     }
 
-    if (v) {
-        if (player_ptr->lightspeed && !do_dec) {
-            if (player_ptr->lightspeed > v) {
-                return;
-            }
-        } else if (!player_ptr->lightspeed) {
-            msg_print(_("非常に素早く動けるようになった！", "You feel yourself moving extremely fast!"));
-            notice = true;
-            chg_virtue(player_ptr, Virtue::PATIENCE, -1);
-            chg_virtue(player_ptr, Virtue::DILIGENCE, 1);
-        }
-    } else {
-        if (player_ptr->lightspeed) {
-            msg_print(_("動きの素早さがなくなったようだ。", "You feel yourself slow down."));
-            sound(SoundKind::BUFF_EXPIRE);
-            notice = true;
-        }
-    }
-
-    player_ptr->lightspeed = v;
-
-    if (!notice) {
-        return;
-    }
-
-    if (disturb_state) {
-        disturb(player_ptr, false, false);
-    }
-
-    DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
-    handle_stuff(player_ptr);
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("非常に素早く動けるようになった！", "You feel yourself moving extremely fast!"),
+        .end_message = _("動きの素早さがなくなったようだ。", "You feel yourself slow down."),
+        .on_start = start_lightspeed,
+        .finish = finish_timed_effect_change_keeping_travel,
+    };
+    set_timed_effect(player_ptr, player_ptr->lightspeed, v, do_dec, setting);
 }
 
 /*!
@@ -153,38 +130,13 @@ void set_lightspeed(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_tim_sh_force(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-
-    if (player_ptr->is_dead) {
-        return false;
-    }
-
-    if (v) {
-        if (player_ptr->tim_sh_touki && !do_dec) {
-            if (player_ptr->tim_sh_touki > v) {
-                return false;
-            }
-        } else if (!player_ptr->tim_sh_touki) {
-            msg_print(_("体が闘気のオーラで覆われた。", "You are enveloped by an aura of the Force!"));
-            notice = true;
-        }
-    } else {
-        if (player_ptr->tim_sh_touki) {
-            msg_print(_("闘気が消えた。", "The aura of the Force disappeared."));
-            notice = true;
-        }
-    }
-
-    player_ptr->tim_sh_touki = v;
-    DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::TIMED_EFFECT);
-    if (!notice) {
-        return false;
-    }
-
-    finish_timed_effect_change(player_ptr);
-    return true;
+    static constexpr TimedEffectSetting setting{
+        .start_message = _("体が闘気のオーラで覆われた。", "You are enveloped by an aura of the Force!"),
+        .end_message = _("闘気が消えた。", "The aura of the Force disappeared."),
+        .plays_end_sound = false,
+        .recalculation = {},
+    };
+    return set_timed_effect(player_ptr, player_ptr->tim_sh_touki, v, do_dec, setting);
 }
 
 /*!

@@ -964,6 +964,7 @@ libhengband_a_SOURCES = \
 	status/shape-changer.cpp status/shape-changer.h \
 	status/sight-setter.cpp status/sight-setter.h \
 	status/temporary-resistance.cpp status/temporary-resistance.h \
+	status/timed-effect-setter.cpp status/timed-effect-setter.h \
 	\
 	store/home.cpp store/home.h \
 	store/store.cpp store/store.h \
@@ -1323,6 +1324,7 @@ hengband_test_SOURCES = \
 	test/spell/test-magic-aptitude.cpp \
 	test/spell/test-spell-info.cpp \
 	test/spell-realm/test-spells-hex.cpp \
+	test/status/test-timed-effect-setter.cpp \
 	test/store/test-pricing.cpp \
 	test/store/test-store-screen.cpp \
 	test/store/test-store-util.cpp \
