@@ -3,6 +3,8 @@
 #include "system/angband.h"
 #include <filesystem>
 #include <fmt/format.h>
+#include <functional>
+#include <ostream>
 #include <string_view>
 #include <utility>
 
@@ -17,14 +19,33 @@ errr process_autopick_file(PlayerType *player_ptr, std::string_view name);
 errr process_histpref_file(PlayerType *player_ptr, std::string_view name);
 bool read_histpref(PlayerType *player_ptr);
 
-void auto_dump_print(FILE *auto_dump_stream, std::string_view str);
-bool open_auto_dump(FILE **fpp, const std::filesystem::path &path, std::string_view mark);
-void close_auto_dump(FILE **fpp, std::string_view mark);
-
 void load_all_pref_files(PlayerType *player_ptr);
 
-template <typename... Args>
-void auto_dump_print(FILE *auto_dump_stream, fmt::format_string<Args...> fmt, Args &&...args)
-{
-    auto_dump_print(auto_dump_stream, fmt::format(fmt, std::forward<Args>(args)...));
-}
+/*!
+ * @brief 設定ファイル (prf) の自動書き出しの部分に書く
+ * @details 書いた行数を数え、write_auto_dump() がフッタに書く。
+ */
+class AutoDumpWriter {
+public:
+    AutoDumpWriter(const AutoDumpWriter &) = delete;
+    AutoDumpWriter(AutoDumpWriter &&) = delete;
+    AutoDumpWriter &operator=(const AutoDumpWriter &) = delete;
+    AutoDumpWriter &operator=(AutoDumpWriter &&) = delete;
+
+    void print(std::string_view str);
+    template <typename... Args>
+    void print(fmt::format_string<Args...> fmt, Args &&...args)
+    {
+        this->print(fmt::format(fmt, std::forward<Args>(args)...));
+    }
+
+private:
+    friend bool write_auto_dump(const std::filesystem::path &path, std::string_view mark, const std::function<void(AutoDumpWriter &)> &write);
+    explicit AutoDumpWriter(std::ostream &os);
+    void print_warning();
+
+    std::ostream &stream;
+    int line_num = 0; //!< ヘッダとフッタの目印の行を除いて書いた行数
+};
+
+[[nodiscard]] bool write_auto_dump(const std::filesystem::path &path, std::string_view mark, const std::function<void(AutoDumpWriter &)> &write);
