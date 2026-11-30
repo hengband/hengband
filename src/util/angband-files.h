@@ -50,6 +50,7 @@ std::filesystem::path path_build(const std::filesystem::path &path, std::string_
 std::filesystem::path path_build_inheriting_legacy_name(const std::filesystem::path &path, std::string_view file);
 FILE *angband_fopen(const std::filesystem::path &path, const FileOpenMode mode, const bool is_binary = false);
 std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmode mode = std::ios::out);
+std::ifstream open_ifstream(const std::filesystem::path &path, std::ios::openmode mode = std::ios::in);
 
 /*!
  * @brief 追記する前のファイルの大きさを覚えておき、追記に失敗したときに元に戻す
@@ -68,6 +69,7 @@ private:
 };
 
 tl::optional<std::string> angband_fgets(FILE *fp, size_t n = std::string::npos);
+tl::optional<std::string> angband_fgets(std::istream &is, size_t n = std::string::npos);
 errr angband_fclose(FILE *fff);
 void fd_kill(const std::filesystem::path &path);
 void fd_move(const std::filesystem::path &path_from, const std::filesystem::path &path_to);

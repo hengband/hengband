@@ -11,9 +11,12 @@
  *
  * open_ofstream() は、既定では既存のファイルを切り詰め、std::ios::app なら追記することを検証する。
  *
+ * open_ifstream() は、テキストのファイルを読めることと、Unix 系では開けないパスで例外を投げないことを検証する。
+ *
  * AppendRollback は、追記した分を取り消し、追記で作ったファイルは消すことを検証する。
  *
  * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことを検証する。
+ * ストリームから読む版と FILE* から読む版が同じ行を返すことも確かめる。
  *
  * Unix 系の日本語版では、rename_legacy_named_file() が旧版の EUC-JP の名前のファイルを
  * 今の名前に付け替えることを検証する。
@@ -28,6 +31,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <ranges>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -94,17 +99,22 @@ TEST_CASE("open_ofstream fails without throwing for a user that does not exist")
 {
     CHECK_FALSE(open_ofstream(PATH_OF_NO_SUCH_USER).is_open());
 }
+
+TEST_CASE("open_ifstream fails without throwing for a user that does not exist")
+{
+    CHECK_FALSE(open_ifstream(PATH_OF_NO_SUCH_USER).is_open());
+}
 #endif
 
 using namespace std::literals;
 
 namespace {
 /*!
- * @brief 内容を一時ファイルに書き、angband_fgets() でファイルの終端まで読んだ行を返す
+ * @brief 内容を一時ファイルに書き、FILE* から読む angband_fgets() でファイルの終端まで読んだ行を返す
  * @param content ファイルの内容
  * @return 読んだ行の並び
  */
-std::vector<std::string> read_all_lines(std::string_view content)
+std::vector<std::string> read_all_lines_from_file(std::string_view content)
 {
     auto *fp = std::tmpfile();
     REQUIRE(fp != nullptr);
@@ -119,6 +129,43 @@ std::vector<std::string> read_all_lines(std::string_view content)
 
     return lines;
 }
+
+/*!
+ * @brief ストリームから読む angband_fgets() で、内容の終端まで読んだ行を返す
+ * @param content ストリームの内容
+ * @return 読んだ行の並び
+ */
+std::vector<std::string> read_all_lines(std::string_view content)
+{
+    std::istringstream iss{ std::string(content) };
+    std::vector<std::string> lines;
+    for (auto line = angband_fgets(iss); line; line = angband_fgets(iss)) {
+        lines.push_back(std::move(*line));
+    }
+
+    return lines;
+}
+}
+
+TEST_CASE("angband_fgets returns the same lines from a stream and from a FILE*")
+{
+    std::string long_nul_line(1, '\0');
+    long_nul_line.append(1023, 'f').append("\nxyz\n");
+    const std::vector<std::string> contents{
+        std::string("\0abc\nxyz\n"sv),
+        std::string("\0abc"sv),
+        long_nul_line,
+        std::string("ab\0cd\nxyz\n"sv),
+        "abc\n\nxyz",
+        "a\tb\r\n\x01\n",
+        "",
+    };
+
+    // 内容には '\0' や制御文字があってそのまま表示できないので、失敗したら何番目の内容かを示す
+    for (const auto &[i, content] : std::views::zip(std::views::iota(0), contents)) {
+        INFO("contents[", i, "]");
+        CHECK_EQ(read_all_lines(content), read_all_lines_from_file(content));
+    }
 }
 
 TEST_CASE("angband_fgets returns an empty line for a line starting with NUL")
@@ -282,6 +329,23 @@ TEST_CASE("open_ofstream truncates the file by default and appends with std::ios
         ofs << "second";
     }
     CHECK(read_text_file(path) == "firstsecond");
+}
+
+TEST_CASE("open_ifstream reads lines of a text file with angband_fgets")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "input.txt";
+    dir.write_raw(path.filename(), "abc\n\txyz\n");
+
+    auto ifs = open_ifstream(path);
+    REQUIRE(ifs.is_open());
+    const auto first = angband_fgets(ifs);
+    REQUIRE_UNARY(first.has_value());
+    CHECK_EQ(*first, "abc");
+    const auto second = angband_fgets(ifs);
+    REQUIRE_UNARY(second.has_value());
+    CHECK_EQ(*second, "        xyz");
+    CHECK_UNARY_FALSE(angband_fgets(ifs).has_value());
 }
 
 TEST_CASE("AppendRollback truncates the file to the size before the append")
