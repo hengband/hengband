@@ -22,30 +22,23 @@
 /*!
  * @brief マクロ情報をprefファイルに保存する
  * @param filename ファイル名
- * @return 書き出せた場合はtrue、ファイルを開けなかった場合はfalse
+ * @return 書き出せた場合はtrue、ファイルを開けなかったか書き込めなかった場合はfalse
  */
 static bool macro_dump(std::string_view filename)
 {
-    FILE *auto_dump_stream;
-    constexpr auto mark = "Macro Dump";
     const auto path = path_build(ANGBAND_DIR_USER, filename);
-    if (!open_auto_dump(&auto_dump_stream, path, mark)) {
-        return false;
-    }
+    return write_auto_dump(path, "Macro Dump", [&](AutoDumpWriter &writer) {
+        writer.print(_("\n# 自動マクロセーブ\n\n", "\n# Automatic macro dump\n\n"));
 
-    auto_dump_print(auto_dump_stream, _("\n# 自動マクロセーブ\n\n", "\n# Automatic macro dump\n\n"));
-
-    for (auto i = 0; i < active_macros; i++) {
-        char buf[1024]{};
-        ascii_to_text(buf, macro_actions[i], sizeof(buf));
-        auto_dump_print(auto_dump_stream, "A:{}\n", buf);
-        ascii_to_text(buf, macro_patterns[i], sizeof(buf));
-        auto_dump_print(auto_dump_stream, "P:{}\n", buf);
-        auto_dump_print(auto_dump_stream, "\n");
-    }
-
-    close_auto_dump(&auto_dump_stream, mark);
-    return true;
+        for (auto i = 0; i < active_macros; i++) {
+            char buf[1024]{};
+            ascii_to_text(buf, macro_actions[i], sizeof(buf));
+            writer.print("A:{}\n", buf);
+            ascii_to_text(buf, macro_patterns[i], sizeof(buf));
+            writer.print("P:{}\n", buf);
+            writer.print("\n");
+        }
+    });
 }
 
 /*!
@@ -90,36 +83,29 @@ static void do_cmd_macro_aux_keymap(char *buf)
 /*!
  * @brief キーマップをprefファイルにダンプする
  * @param filename ファイルネーム
- * @return 書き出せた場合はtrue、ファイルを開けなかった場合はfalse
+ * @return 書き出せた場合はtrue、ファイルを開けなかったか書き込めなかった場合はfalse
  */
 static bool keymap_dump(std::string_view filename)
 {
-    FILE *auto_dump_stream;
     char key[1024];
     const auto mode = rogue_like_commands ? KeymapMode::ROGUE : KeymapMode::ORIGINAL;
     const auto path = path_build(ANGBAND_DIR_USER, filename);
-    constexpr auto mark = "Keymap Dump";
-    if (!open_auto_dump(&auto_dump_stream, path, mark)) {
-        return false;
-    }
+    return write_auto_dump(path, "Keymap Dump", [&](AutoDumpWriter &writer) {
+        writer.print(_("\n# 自動キー配置セーブ\n\n", "\n# Automatic keymap dump\n\n"));
+        for (auto i = 0; i < 256; i++) {
+            const auto &act = keymap_actions_map.at(mode).at(i);
+            if (!act) {
+                continue;
+            }
 
-    auto_dump_print(auto_dump_stream, _("\n# 自動キー配置セーブ\n\n", "\n# Automatic keymap dump\n\n"));
-    for (auto i = 0; i < 256; i++) {
-        const auto &act = keymap_actions_map.at(mode).at(i);
-        if (!act) {
-            continue;
+            char buf[1024]{};
+            buf[0] = (char)i;
+            ascii_to_text(key, buf, sizeof(key));
+            ascii_to_text(buf, *act, sizeof(buf));
+            writer.print("A:{}\n", buf);
+            writer.print("C:{}:{}\n", enum2i(mode), key);
         }
-
-        char buf[1024]{};
-        buf[0] = (char)i;
-        ascii_to_text(key, buf, sizeof(key));
-        ascii_to_text(buf, *act, sizeof(buf));
-        auto_dump_print(auto_dump_stream, "A:{}\n", buf);
-        auto_dump_print(auto_dump_stream, "C:{}:{}\n", enum2i(mode), key);
-    }
-
-    close_auto_dump(&auto_dump_stream, mark);
-    return true;
+    });
 }
 
 /*!
@@ -192,7 +178,7 @@ void do_cmd_macros(PlayerType *player_ptr)
                 break;
             }
 
-            // 書き出せなかった場合は open_auto_dump() がその旨を表示するので、成功したときだけ知らせる
+            // 書き出せなかった場合は write_auto_dump() がその旨を表示するので、成功したときだけ知らせる
             if (macro_dump(*ask_result)) {
                 msg_print(_("マクロを追加しました。", "Appended macros."));
             }
@@ -253,7 +239,7 @@ void do_cmd_macros(PlayerType *player_ptr)
                 break;
             }
 
-            // 書き出せなかった場合は open_auto_dump() がその旨を表示するので、成功したときだけ知らせる
+            // 書き出せなかった場合は write_auto_dump() がその旨を表示するので、成功したときだけ知らせる
             if (keymap_dump(*ask_result)) {
                 msg_print(_("キー配置を追加しました。", "Appended keymaps."));
             }

@@ -1,0 +1,91 @@
+/*!
+ * @brief 設定ファイルの自動書き出し (write_auto_dump()) のテスト
+ *
+ * 書いた内容が目印のヘッダとフッタで囲まれ、フッタに書いた行数が入ること、
+ * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は残ること、
+ * 開けなければその旨を表示して false を返すことを検証する。
+ * 失敗したときに表示するメッセージは、メモリ上の端末を用意したうえで ScopedMessageCapture で受け取る。
+ */
+
+#include "io/read-pref-file.h"
+#include "test/scoped-input-term.h"
+#include "test/temporary-json-files.h"
+#include "view/display-messages.h"
+#include <algorithm>
+#include <doctest/doctest.h>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace {
+std::vector<std::string> read_lines(const std::filesystem::path &path)
+{
+    std::ifstream ifs(path);
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(ifs, line);) {
+        lines.push_back(line);
+    }
+
+    return lines;
+}
+
+bool dump(const std::filesystem::path &path, std::string_view value)
+{
+    return write_auto_dump(path, "Test Dump", [value](AutoDumpWriter &writer) {
+        writer.print("X:{}\n", value);
+        writer.print("Y:2\n");
+    });
+}
+}
+
+TEST_CASE("write_auto_dump appends a section enclosed by the header and the footer with the line count")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    files.write_raw("test.prf", "A:user line\n");
+    const auto path = files.directory / "test.prf";
+    REQUIRE_UNARY(dump(path, "1"));
+    CHECK_UNARY(messages.messages().empty());
+
+    // 利用者の行・ヘッダ・警告 2 行・書いた 2 行・警告 2 行・フッタ
+    const auto lines = read_lines(path);
+    REQUIRE_EQ(lines.size(), 9U);
+    CHECK_EQ(lines[0], "A:user line");
+    CHECK_EQ(lines[1], "# vvvvvvv== Test Dump ==vvvvvvv");
+    CHECK_EQ(lines[4], "X:1");
+    CHECK_EQ(lines[5], "Y:2");
+    // 行数はヘッダとフッタの間の 6 行
+    CHECK_EQ(lines[8], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+}
+
+TEST_CASE("write_auto_dump replaces the previous section with the same mark")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    files.write_raw("test.prf", "A:user line\n");
+    const auto path = files.directory / "test.prf";
+    REQUIRE_UNARY(dump(path, "1"));
+    REQUIRE_UNARY(dump(path, "2"));
+    CHECK_UNARY(messages.messages().empty());
+
+    const auto lines = read_lines(path);
+    REQUIRE_EQ(lines.size(), 9U);
+    CHECK_EQ(lines[0], "A:user line");
+    CHECK_EQ(std::ranges::count(lines, std::string("# vvvvvvv== Test Dump ==vvvvvvv")), 1);
+    CHECK_EQ(lines[4], "X:2");
+    CHECK_EQ(lines[8], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+}
+
+TEST_CASE("write_auto_dump reports that it cannot open the file")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    const auto path = files.directory / "no-such-directory" / "test.prf";
+    CHECK_UNARY_FALSE(write_auto_dump(path, "Test Dump", [](AutoDumpWriter &) {}));
+    CHECK_EQ(messages.messages().size(), 1U);
+    CHECK_UNARY_FALSE(std::filesystem::exists(path));
+}
