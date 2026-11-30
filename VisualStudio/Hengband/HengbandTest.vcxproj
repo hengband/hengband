@@ -132,6 +132,7 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-preference.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp" />
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-wndproc-decision.cpp" />
     <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp" />
     <ClCompile Include="..\..\src\test\main\test-music-config.cpp" />
     <ClCompile Include="..\..\src\test\main\test-sound-config.cpp" />

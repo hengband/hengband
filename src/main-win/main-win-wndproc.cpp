@@ -1,6 +1,7 @@
 /*!
  * @file main-win-wndproc.cpp
  * @brief Windows版のウィンドウ手続き
+ * @details キーや寸法やリサイズの判定は main-win-wndproc-decision に置く。
  */
 
 #include "main-win/main-win-wndproc.h"
@@ -19,6 +20,7 @@
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
+#include "main-win/main-win-wndproc-decision.h"
 #include "save/save.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
@@ -28,10 +30,8 @@
 #include "term/z-term.h"
 #include "term/z-util.h"
 #include "util/bit-flags-calculator.h"
-#include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
-#include <algorithm>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -149,77 +149,27 @@ static void term_keypress(char *str)
  */
 static bool process_keydown(WPARAM wParam, LPARAM lParam)
 {
-    auto mc = any_bits(static_cast<ushort>(GetKeyState(VK_CONTROL)), 0x8000);
-    auto ms = any_bits(static_cast<ushort>(GetKeyState(VK_SHIFT)), 0x8000);
-    auto ma = any_bits(static_cast<ushort>(GetKeyState(VK_MENU)), 0x8000);
-    term_no_press = ma;
-    if (special_key[(byte)(wParam)] || (ma && !ignore_key[(byte)(wParam)])) {
-        bool ext_key = any_bits(static_cast<ulong>(lParam), 0x1000000UL);
-        bool numpad = false;
-
-        term_keypress(31);
-        if (mc) {
-            term_keypress('C');
-        }
-        if (ms) {
-            term_keypress('S');
-        }
-        if (ma) {
-            term_keypress('A');
-        }
-
-        const auto i = LOBYTE(HIWORD(lParam));
-        term_keypress('x');
-        switch (wParam) {
-        case VK_DIVIDE:
-            term_no_press = true;
-            [[fallthrough]];
-        case VK_RETURN:
-            numpad = ext_key;
-            break;
-        case VK_NUMPAD0:
-        case VK_NUMPAD1:
-        case VK_NUMPAD2:
-        case VK_NUMPAD3:
-        case VK_NUMPAD4:
-        case VK_NUMPAD5:
-        case VK_NUMPAD6:
-        case VK_NUMPAD7:
-        case VK_NUMPAD8:
-        case VK_NUMPAD9:
-        case VK_ADD:
-        case VK_MULTIPLY:
-        case VK_SUBTRACT:
-        case VK_SEPARATOR:
-        case VK_DECIMAL:
-            term_no_press = true;
-            [[fallthrough]];
-        case VK_CLEAR:
-        case VK_HOME:
-        case VK_END:
-        case VK_PRIOR:
-        case VK_NEXT:
-        case VK_INSERT:
-        case VK_DELETE:
-        case VK_UP:
-        case VK_DOWN:
-        case VK_LEFT:
-        case VK_RIGHT:
-            numpad = !ext_key;
-        }
-
-        if (numpad) {
-            term_keypress('K');
-        }
-
-        term_keypress(hexify_upper(i));
-        term_keypress(hexify_lower(i));
-        term_keypress(13);
-
-        return 1;
+    const auto control = any_bits(static_cast<ushort>(GetKeyState(VK_CONTROL)), 0x8000);
+    const auto shift = any_bits(static_cast<ushort>(GetKeyState(VK_SHIFT)), 0x8000);
+    const auto alt = any_bits(static_cast<ushort>(GetKeyState(VK_MENU)), 0x8000);
+    SpecialKeyChord chord;
+    chord.control = control;
+    chord.shift = shift;
+    chord.alt = alt;
+    chord.special = special_key[(byte)(wParam)] || (alt && !ignore_key[(byte)(wParam)]);
+    chord.virtual_key = static_cast<int>(wParam);
+    chord.extended = any_bits(static_cast<ulong>(lParam), 0x1000000UL);
+    chord.scan_code = LOBYTE(HIWORD(lParam));
+    const auto keys = chord.keys();
+    term_no_press = keys.drop_next_character;
+    if (!keys.consumed) {
+        return false;
     }
 
-    return 0;
+    for (const auto code : keys.codes) {
+        term_keypress(code);
+    }
+    return true;
 }
 
 /*!
@@ -227,27 +177,20 @@ static bool process_keydown(WPARAM wParam, LPARAM lParam)
  */
 static void handle_app_active(HWND hWnd, UINT uMsg, WPARAM wParam, [[maybe_unused]] LPARAM lParam)
 {
-    switch (uMsg) {
-    case WM_ACTIVATEAPP: {
-        if (wParam) {
-            if (use_pause_music_inactive) {
-                main_win_music::resume_music();
-            }
-        } else {
-            if (use_pause_music_inactive) {
-                main_win_music::pause_music();
-            }
-        }
-        break;
+    auto iconic = false;
+    if (uMsg == WM_WINDOWPOSCHANGING) {
+        iconic = IsIconic(hWnd) != FALSE;
     }
-    case WM_WINDOWPOSCHANGING: {
-        if (!IsIconic(hWnd)) {
-            if (use_pause_music_inactive) {
-                main_win_music::resume_music();
-            }
-        }
+    const MusicFocusChange change{ use_pause_music_inactive, static_cast<int>(uMsg), wParam != 0, iconic };
+    switch (change.effect()) {
+    case MusicFocus::Resume:
+        main_win_music::resume_music();
         break;
-    }
+    case MusicFocus::Pause:
+        main_win_music::pause_music();
+        break;
+    case MusicFocus::Keep:
+        break;
     }
 }
 
@@ -262,9 +205,10 @@ static void fit_term_size_to_window(term_data *td, bool recalc_window_size = fal
     ::GetClientRect(td->w, &rc);
     int width = rc.right - rc.left;
     int height = rc.bottom - rc.top;
+    const TermClientGrid grid{ width, height, static_cast<int>(td->size_ow1), static_cast<int>(td->size_ow2), static_cast<int>(td->size_oh1), static_cast<int>(td->size_oh2), td->tile_wid, td->tile_hgt };
 
-    TERM_LEN cols = (width - td->size_ow1 - td->size_ow2) / td->tile_wid;
-    TERM_LEN rows = (height - td->size_oh1 - td->size_oh2) / td->tile_hgt;
+    TERM_LEN cols = grid.columns();
+    TERM_LEN rows = grid.rows();
     if ((td->cols != cols) || (td->rows != rows)) {
         td->cols = cols;
         td->rows = rows;
@@ -289,21 +233,21 @@ static void fit_term_size_to_window(term_data *td, bool recalc_window_size = fal
  */
 static bool handle_window_resize(term_data *td, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-    if (!td) {
-        return false;
+    unsigned position_flags = 0;
+    if (td && td->w && !td->size_hack && uMsg == WM_WINDOWPOSCHANGED) {
+        position_flags = reinterpret_cast<WINDOWPOS *>(lParam)->flags;
     }
-    if (!td->w) {
-        return false;
-    }
-
-    switch (uMsg) {
-    case WM_GETMINMAXINFO: {
-        const bool is_main = is_main_term(td);
-        const int min_cols = (is_main) ? MAIN_TERM_MIN_COLS : 20;
-        const int min_rows = (is_main) ? MAIN_TERM_MIN_ROWS : 3;
-        const LONG w = min_cols * td->tile_wid + td->size_ow1 + td->size_ow2;
-        const LONG h = min_rows * td->tile_hgt + td->size_oh1 + td->size_oh2 + 1;
-        RECT rc{ 0, 0, w, h };
+    WindowResize resize;
+    resize.has_terminal = td != nullptr;
+    resize.has_window = td && td->w;
+    resize.size_hack = td && td->size_hack;
+    resize.message = static_cast<int>(uMsg);
+    resize.size_kind = static_cast<int>(wParam);
+    resize.position_flags = position_flags;
+    switch (resize.step()) {
+    case WindowResizeStep::ApplyMinimum: {
+        const TermMinimumClient minimum{ is_main_term(td), td->tile_wid, td->tile_hgt, static_cast<int>(td->size_ow1), static_cast<int>(td->size_ow2), static_cast<int>(td->size_oh1), static_cast<int>(td->size_oh2) };
+        RECT rc{ 0, 0, minimum.width(), minimum.height() };
         AdjustWindowRectEx(&rc, td->dwStyle, TRUE, td->dwExStyle);
 
         MINMAXINFO *lpmmi = (MINMAXINFO *)lParam;
@@ -312,57 +256,33 @@ static bool handle_window_resize(term_data *td, UINT uMsg, WPARAM wParam, LPARAM
 
         return true;
     }
-    case WM_EXITSIZEMOVE: {
+    case WindowResizeStep::RefitAndResizeWindow:
         fit_term_size_to_window(td, true);
         return true;
-    }
-    case WM_WINDOWPOSCHANGED: {
-        if (!td->size_hack) {
-            WINDOWPOS *pos = (WINDOWPOS *)lParam;
-            if ((pos->flags & (SWP_NOCOPYBITS | SWP_NOSIZE)) == 0) {
-                fit_term_size_to_window(td);
-                return true;
+    case WindowResizeStep::Refit:
+        fit_term_size_to_window(td);
+        return true;
+    case WindowResizeStep::HideSubwindows:
+        for (int i = 1; i < MAX_TERM_DATA; i++) {
+            if (data[i].visible) {
+                ShowWindow(data[i].w, SW_HIDE);
             }
         }
-        break;
-    }
-    case WM_SIZE: {
-        if (td->size_hack) {
-            break;
-        }
+        return true;
+    case WindowResizeStep::RefitAndShowSubwindows:
+        fit_term_size_to_window(td);
 
-        //!< @todo 二重のswitch文。後で分割する.
-        switch (wParam) {
-        case SIZE_MINIMIZED: {
-            for (int i = 1; i < MAX_TERM_DATA; i++) {
-                if (data[i].visible) {
-                    ShowWindow(data[i].w, SW_HIDE);
-                }
+        td->size_hack = true;
+        for (int i = 1; i < MAX_TERM_DATA; i++) {
+            if (data[i].visible) {
+                ShowWindow(data[i].w, SW_SHOWNA);
             }
-
-            return true;
         }
-        case SIZE_MAXIMIZED:
-        case SIZE_RESTORED: {
-            fit_term_size_to_window(td);
-
-            td->size_hack = true;
-            for (int i = 1; i < MAX_TERM_DATA; i++) {
-                if (data[i].visible) {
-                    ShowWindow(data[i].w, SW_SHOWNA);
-                }
-            }
-
-            td->size_hack = false;
-
-            return true;
-        }
-        }
-
-        break;
+        td->size_hack = false;
+        return true;
+    case WindowResizeStep::Ignore:
+        return false;
     }
-    }
-
     return false;
 }
 
@@ -376,33 +296,22 @@ static bool handle_window_resize(term_data *td, UINT uMsg, WPARAM wParam, LPARAM
  */
 static void keypress_wm_char(WCHAR wc)
 {
-#ifdef JP
     // 覚えていた上位サロゲートは、この文字が対になる下位サロゲートでなければ捨てる
-    static WCHAR high_surrogate = L'\0';
-    const auto prev_high_surrogate = std::exchange(high_surrogate, L'\0');
-#endif
+    static Utf16KeyDecoder decoder;
+    const auto unit = decoder.take(static_cast<char16_t>(wc), term_no_press);
     if (term_no_press) {
         term_no_press = false;
+    }
+    if (unit.action != Utf16KeyUnit::Action::Encode) {
+        return;
+    }
+    if (unit.pair) {
+        const WCHAR pair[] = { static_cast<WCHAR>(unit.first), static_cast<WCHAR>(unit.second), L'\0' };
+        term_keypress(to_multibyte(pair).c_str());
         return;
     }
 
-#ifdef JP
-    if (IS_HIGH_SURROGATE(wc)) {
-        high_surrogate = wc;
-        return;
-    }
-
-    if (IS_LOW_SURROGATE(wc)) {
-        // 対になる上位サロゲートの無い下位サロゲートは UTF-8 にできない (U+FFFD になる) ので捨てる
-        if (prev_high_surrogate != L'\0') {
-            const WCHAR pair[] = { prev_high_surrogate, wc, L'\0' };
-            term_keypress(to_multibyte(pair).c_str());
-        }
-
-        return;
-    }
-#endif
-    const WCHAR str[] = { wc, L'\0' };
+    const WCHAR str[] = { static_cast<WCHAR>(unit.first), L'\0' };
     term_keypress(to_multibyte(str).c_str());
 }
 
@@ -464,8 +373,8 @@ LRESULT PASCAL main_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM
         if (macro_running()) {
             return 0;
         }
-        mousex = std::min<int>(LOWORD(lParam) / td->tile_wid, td->cols - 1);
-        mousey = std::min<int>(HIWORD(lParam) / td->tile_hgt, td->rows - 1);
+        mousex = CellHit{ LOWORD(lParam), td->tile_wid, td->cols }.cell();
+        mousey = CellHit{ HIWORD(lParam), td->tile_hgt, td->rows }.cell();
         mouse_down = true;
         oldx = mousex;
         oldy = mousey;
@@ -475,33 +384,23 @@ LRESULT PASCAL main_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM
         if (!mouse_down) {
             return 0;
         }
-        TERM_LEN dx = abs(oldx - mousex) + 1;
-        TERM_LEN dy = abs(oldy - mousey) + 1;
-        TERM_LEN ox = (oldx > mousex) ? mousex : oldx;
-        TERM_LEN oy = (oldy > mousey) ? mousey : oldy;
+        const auto selected = CellSpan{ oldx, oldy, mousex, mousey }.range();
+        const TERM_LEN dx = selected.columns;
+        const TERM_LEN dy = selected.rows;
+        const TERM_LEN ox = selected.origin_column;
+        const TERM_LEN oy = selected.origin_row;
 
         mouse_down = false;
         paint_rect = false;
 
-        std::string text;
+        ClipboardRows clipboard;
         for (auto i = 0; i < dy; i++) {
             // 選択範囲の端で分断された全角文字は空白になる
-            std::string s;
-            data[0].t.scr->append_text(ox, oy + i, dx, s);
-
-#ifdef JP
-            // NUL の後ろは NUL で埋める
-            if (const auto nul_pos = s.find('\0'); nul_pos != std::string::npos) {
-                std::fill(s.begin() + nul_pos, s.end(), '\0');
-            }
-#endif
-            for (const auto c : s) {
-                text.push_back(_((c == 127) ? '#' : c, c));
-            }
-            if (dy > 1) {
-                text.append("\r\n");
-            }
+            std::string row;
+            data[0].t.scr->append_text(ox, oy + i, dx, row);
+            clipboard.rows.push_back(std::move(row));
         }
+        const auto text = clipboard.text();
 
 #ifdef JP
         // CF_TEXT はシステムのロケールのコードページ (日本語の Windows では CP932) で読まれるので、UTF-16 にして CF_UNICODETEXT で渡す
@@ -554,26 +453,18 @@ LRESULT PASCAL main_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM
             return 0;
         }
 
-        int dx, dy;
-        auto cx = std::min<int>(LOWORD(lParam) / td->tile_wid, td->cols - 1);
-        auto cy = std::min<int>(HIWORD(lParam) / td->tile_hgt, td->rows - 1);
-        int ox, oy;
+        const auto cx = CellHit{ LOWORD(lParam), td->tile_wid, td->cols }.cell();
+        const auto cy = CellHit{ HIWORD(lParam), td->tile_hgt, td->rows }.cell();
 
         if (paint_rect) {
-            dx = abs(oldx - mousex) + 1;
-            dy = abs(oldy - mousey) + 1;
-            ox = (oldx > mousex) ? mousex : oldx;
-            oy = (oldy > mousey) ? mousey : oldy;
-            term_inversed_area(hWnd, ox, oy, dx, dy);
+            const auto previous = CellSpan{ oldx, oldy, mousex, mousey }.range();
+            term_inversed_area(hWnd, previous.origin_column, previous.origin_row, previous.columns, previous.rows);
         } else {
             paint_rect = true;
         }
 
-        dx = abs(cx - mousex) + 1;
-        dy = abs(cy - mousey) + 1;
-        ox = (cx > mousex) ? mousex : cx;
-        oy = (cy > mousey) ? mousey : cy;
-        term_inversed_area(hWnd, ox, oy, dx, dy);
+        const auto next = CellSpan{ cx, cy, mousex, mousey }.range();
+        term_inversed_area(hWnd, next.origin_column, next.origin_row, next.columns, next.rows);
 
         oldx = cx;
         oldy = cy;

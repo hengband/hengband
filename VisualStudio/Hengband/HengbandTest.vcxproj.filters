@@ -370,6 +370,9 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-wndproc-decision.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp">
       <Filter>main</Filter>
     </ClCompile>
