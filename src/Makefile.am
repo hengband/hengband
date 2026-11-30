@@ -1206,6 +1206,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
+	main-win/main-win-wndproc.cpp main-win/main-win-wndproc.h \
 	main-win/stack-trace-win.cpp \
 	main-win/wav-reader.cpp main-win/wav-reader.h \
 	wall.bmp \
