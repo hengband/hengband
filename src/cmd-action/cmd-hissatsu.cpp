@@ -254,7 +254,13 @@ static int get_hissatsu_power(PlayerType *player_ptr, SPELL_IDX *sn)
         }
 
         if (!use_menu) {
-            i = AD2I(choice);
+            const auto index = AD2I(choice);
+            if (!index) {
+                bell();
+                continue;
+            }
+
+            i = *index;
         }
 
         // 習得済みで、今のレベルで使える技だけを選べる

@@ -197,8 +197,8 @@ tl::optional<short> input_stock(std::string_view fmt, int min, int max, [[maybe_
         }
 
         const auto command_num = AU2I(*command_alpha);
-        if ((command_num >= 0) && (command_num >= min) && (command_num <= max)) {
-            command = static_cast<short>(command_num);
+        if (command_num && (*command_num >= min) && (*command_num <= max)) {
+            command = static_cast<short>(*command_num);
             break;
         }
 

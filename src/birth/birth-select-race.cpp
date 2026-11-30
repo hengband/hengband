@@ -143,8 +143,9 @@ static bool select_race(PlayerType *player_ptr, char *sym, int *k)
         }
 
         interpret_race_select_key_move(c, &cs);
-        *k = AU2I(c);
-        if ((*k >= 0) && (*k < MAX_RACES)) {
+        const auto index = AU2I(c);
+        if (index && (*index < MAX_RACES)) {
+            *k = *index;
             cs = *k;
             continue;
         }
