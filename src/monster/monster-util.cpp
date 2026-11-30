@@ -258,23 +258,36 @@ static bool do_hook(PlayerType *player_ptr, MonraceHook hook, MonraceId monrace_
     }
 }
 
+namespace {
+//! モンスター生成テーブルの重みを決めるときの、種族の判定以外の条件
+struct MonraceAllocationCondition {
+    MonraceHookTerrain terrain_hook = MonraceHookTerrain::NONE; //!< 生成の地形条件
+    bool checks_depth = true; //!< 階に出てよいか、クエスト中なら倒せるかを確かめる (闘技場の観戦中は確かめない)
+    bool restricts_to_dungeon = true; //!< ダンジョンの出現条件に合わない種族の重みを、通常のモンスターの出現率で減らす
+    bool has_summon_specific_type = false; //!< restrict_monster_to_dungeon() に渡す、召喚によるものか
+    bool is_chameleon_polymorph = false; //!< restrict_monster_to_dungeon() に渡す、カメレオンの変身によるものか
+};
+
 /*!
- * @brief モンスター生成テーブルの重み修正
+ * @brief モンスター生成テーブルの重みを、種族の判定と条件で決める
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param hook1 生成制約1
- * @param hook2 生成制約2
- * @param summon_specific_type summon_specific によるものの場合、召喚種別を指定する
- * @return 常に 0
- *
- * get_mon_num() を呼ぶ前に get_mon_num_prep() 系関数のいずれかを呼ぶこと。
+ * @param can_appear 種族が出現の候補になるかを返す関数 (乱数を引くことがあるので、種族ごとに 1 回だけ呼ぶ)
+ * @param condition 種族の判定以外の条件
+ * @details 種族の判定、地形の条件、深さの判定の順に確かめ、すべて満たす種族に重みを付ける。
+ * ダンジョンの中では、ダンジョンの出現条件に合わない種族の重みを、通常のモンスターの出現率で減らす。
  */
-void get_mon_num_prep_enum(PlayerType *player_ptr, MonraceHook hook1, MonraceHookTerrain hook2)
+template <typename Predicate>
+void prepare_monrace_allocation(PlayerType *player_ptr, const Predicate &can_appear, const MonraceAllocationCondition &condition)
 {
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto dungeon_level = floor.dun_level;
     const auto &system = AngbandSystem::get_instance();
     auto &table = MonraceAllocationTable::get_instance();
     const auto &dungeon = floor.get_dungeon_definition();
+    const auto is_in_quest = floor.is_in_quest();
+    const auto checks_depth = condition.checks_depth && !system.is_phase_out();
+    const auto in_random_quest = is_in_quest && !QuestType::is_fixed(floor.quest_number);
+    const auto restricts_to_dungeon = condition.restricts_to_dungeon && !system.is_phase_out() && floor.is_underground() && !in_random_quest;
     MonraceFilterDebugInfo mfdi;
     for (auto &entry : table) {
         const auto monrace_id = entry.index;
@@ -283,28 +296,26 @@ void get_mon_num_prep_enum(PlayerType *player_ptr, MonraceHook hook1, MonraceHoo
             continue;
         }
 
-        if (!do_hook(player_ptr, hook1, monrace_id)) {
+        if (!can_appear(monrace_id)) {
             continue;
         }
 
-        if (!floor.filter_monrace_terrain(monrace_id, hook2)) {
+        if ((condition.terrain_hook != MonraceHookTerrain::NONE) && !floor.filter_monrace_terrain(monrace_id, condition.terrain_hook)) {
             continue;
         }
 
-        if (!system.is_phase_out()) {
+        if (checks_depth) {
             if (!entry.is_permitted(dungeon_level)) {
                 continue;
             }
 
-            if (floor.is_in_quest() && !entry.is_defeatable(dungeon_level)) {
+            if (is_in_quest && !entry.is_defeatable(dungeon_level)) {
                 continue;
             }
         }
 
         entry.prob2 = entry.prob1;
-        const auto in_random_quest = floor.is_in_quest() && !QuestType::is_fixed(floor.quest_number);
-        const auto cond = !system.is_phase_out() && floor.is_underground() && !in_random_quest;
-        if (cond && !restrict_monster_to_dungeon(dungeon, dungeon_level, monrace_id)) {
+        if (restricts_to_dungeon && !restrict_monster_to_dungeon(dungeon, dungeon_level, monrace_id, condition.has_summon_specific_type, condition.is_chameleon_polymorph)) {
             entry.update_prob2(dungeon.normal_monster_rate);
         }
 
@@ -314,6 +325,20 @@ void get_mon_num_prep_enum(PlayerType *player_ptr, MonraceHook hook1, MonraceHoo
     if (cheat_hear) {
         msg_print(mfdi.to_string());
     }
+}
+} // namespace
+
+/*!
+ * @brief モンスター生成テーブルの重み修正
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param hook1 生成制約1
+ * @param hook2 生成制約2
+ * @details get_mon_num() を呼ぶ前に get_mon_num_prep 系関数のいずれかを呼ぶこと。
+ */
+void get_mon_num_prep_enum(PlayerType *player_ptr, MonraceHook hook1, MonraceHookTerrain hook2)
+{
+    const auto can_appear = [player_ptr, hook1](MonraceId monrace_id) { return do_hook(player_ptr, hook1, monrace_id); };
+    prepare_monrace_allocation(player_ptr, can_appear, { .terrain_hook = hook2 });
 }
 
 /*!
@@ -371,58 +396,19 @@ static bool place_monster_can_escort(PlayerType *player_ptr, MonraceId monrace_i
 }
 
 /*!
- * @brief モンスター生成テーブルの重み修正
+ * @brief モンスター生成テーブルの重み修正 (護衛用)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param escorted_monrace_id 護衛されるモンスターの種族ID
  * @param m_idx 護衛されるモンスターのフロア内インデックス
  * @param hook 生成の地形条件
+ * @details get_mon_num() を呼ぶ前に get_mon_num_prep 系関数のいずれかを呼ぶこと。
  */
 void get_mon_num_prep_escort(PlayerType *player_ptr, MonraceId escorted_monrace_id, short m_idx, MonraceHookTerrain hook)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto dungeon_level = floor.dun_level;
-    const auto &system = AngbandSystem::get_instance();
-    auto &table = MonraceAllocationTable::get_instance();
-    const auto &dungeon = floor.get_dungeon_definition();
-    MonraceFilterDebugInfo mfdi;
-    for (auto &entry : table) {
-        const auto monrace_id = entry.index;
-        entry.prob2 = 0;
-        if (entry.prob1 <= 0) {
-            continue;
-        }
-
-        if (!place_monster_can_escort(player_ptr, monrace_id, escorted_monrace_id, m_idx)) {
-            continue;
-        }
-
-        if (!floor.filter_monrace_terrain(monrace_id, hook)) {
-            continue;
-        }
-
-        if (!system.is_phase_out()) {
-            if (!entry.is_permitted(dungeon_level)) {
-                continue;
-            }
-
-            if (floor.is_in_quest() && !entry.is_defeatable(dungeon_level)) {
-                continue;
-            }
-        }
-
-        entry.prob2 = entry.prob1;
-        const auto in_random_quest = floor.is_in_quest() && !QuestType::is_fixed(floor.quest_number);
-        const auto cond = !system.is_phase_out() && floor.is_underground() && !in_random_quest;
-        if (cond && !restrict_monster_to_dungeon(dungeon, dungeon_level, monrace_id)) {
-            entry.update_prob2(dungeon.normal_monster_rate);
-        }
-
-        mfdi.update(entry.prob2, entry.level);
-    }
-
-    if (cheat_hear) {
-        msg_print(mfdi.to_string());
-    }
+    const auto can_appear = [player_ptr, escorted_monrace_id, m_idx](MonraceId monrace_id) {
+        return place_monster_can_escort(player_ptr, monrace_id, escorted_monrace_id, m_idx);
+    };
+    prepare_monrace_allocation(player_ptr, can_appear, { .terrain_hook = hook });
 }
 
 /*!
@@ -480,54 +466,13 @@ static bool summon_specific_okay(PlayerType *player_ptr, MonraceId monrace_id, c
 /*!
  * @brief モンスター生成テーブルの重み修正 (召喚用)
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param SummonCondition 生成制約
+ * @param condition 生成制約
+ * @details get_mon_num() を呼ぶ前に get_mon_num_prep 系関数のいずれかを呼ぶこと。
  */
 void get_mon_num_prep_summon(PlayerType *player_ptr, const SummonCondition &condition)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto dungeon_level = floor.dun_level;
-    const auto &system = AngbandSystem::get_instance();
-    auto &table = MonraceAllocationTable::get_instance();
-    const auto &dungeon = floor.get_dungeon_definition();
-    MonraceFilterDebugInfo mfdi;
-    for (auto &entry : table) {
-        const auto monrace_id = entry.index;
-        entry.prob2 = 0;
-        if (entry.prob1 <= 0) {
-            continue;
-        }
-
-        if (!summon_specific_okay(player_ptr, monrace_id, condition)) {
-            continue;
-        }
-
-        if (!floor.filter_monrace_terrain(monrace_id, condition.hook)) {
-            continue;
-        }
-
-        if (!system.is_phase_out() && (condition.type != SUMMON_GUARDIANS)) {
-            if (!entry.is_permitted(dungeon_level)) {
-                continue;
-            }
-
-            if (floor.is_in_quest() && !entry.is_defeatable(dungeon_level)) {
-                continue;
-            }
-        }
-
-        entry.prob2 = entry.prob1;
-        const auto in_random_quest = floor.is_in_quest() && !QuestType::is_fixed(floor.quest_number);
-        const auto cond = !system.is_phase_out() && floor.is_underground() && !in_random_quest;
-        if (cond && !restrict_monster_to_dungeon(dungeon, dungeon_level, monrace_id, true)) {
-            entry.update_prob2(dungeon.normal_monster_rate);
-        }
-
-        mfdi.update(entry.prob2, entry.level);
-    }
-
-    if (cheat_hear) {
-        msg_print(mfdi.to_string());
-    }
+    const auto can_appear = [player_ptr, &condition](MonraceId monrace_id) { return summon_specific_okay(player_ptr, monrace_id, condition); };
+    prepare_monrace_allocation(player_ptr, can_appear, { .terrain_hook = condition.hook, .checks_depth = condition.type != SUMMON_GUARDIANS, .has_summon_specific_type = true });
 }
 
 /*!
@@ -633,37 +578,9 @@ static bool monster_hook_chameleon(PlayerType *player_ptr, const ChameleonTransf
  */
 void get_mon_num_prep_chameleon(PlayerType *player_ptr, const ChameleonTransformation &ct)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto dungeon_level = floor.dun_level;
-    const auto &system = AngbandSystem::get_instance();
-    auto &table = MonraceAllocationTable::get_instance();
-    const auto &dungeon = floor.get_dungeon_definition();
     const auto hook_func = ct.is_unique ? monster_hook_chameleon_lord : monster_hook_chameleon;
-    MonraceFilterDebugInfo mfdi;
-    for (auto &entry : table) {
-        const auto monrace_id = entry.index;
-        entry.prob2 = 0;
-        if (entry.prob1 <= 0) {
-            continue;
-        }
-
-        if (!hook_func(player_ptr, ct, monrace_id)) {
-            continue;
-        }
-
-        entry.prob2 = entry.prob1;
-        const auto in_random_quest = floor.is_in_quest() && !QuestType::is_fixed(floor.quest_number);
-        const auto cond = !system.is_phase_out() && floor.is_underground() && !in_random_quest;
-        if (cond && !restrict_monster_to_dungeon(dungeon, dungeon_level, monrace_id, false, true)) {
-            entry.update_prob2(dungeon.normal_monster_rate);
-        }
-
-        mfdi.update(entry.prob2, entry.level);
-    }
-
-    if (cheat_hear) {
-        msg_print(mfdi.to_string());
-    }
+    const auto can_appear = [player_ptr, &ct, hook_func](MonraceId monrace_id) { return hook_func(player_ptr, ct, monrace_id); };
+    prepare_monrace_allocation(player_ptr, can_appear, { .checks_depth = false, .is_chameleon_polymorph = true });
 }
 
 /*!
@@ -673,34 +590,8 @@ void get_mon_num_prep_chameleon(PlayerType *player_ptr, const ChameleonTransform
  */
 void get_mon_num_prep_bounty(PlayerType *player_ptr)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto dungeon_level = floor.dun_level;
-    const auto &system = AngbandSystem::get_instance();
-    auto &table = MonraceAllocationTable::get_instance();
-    MonraceFilterDebugInfo mfdi;
-    for (auto &entry : table) {
-        entry.prob2 = 0;
-        if (entry.prob1 <= 0) {
-            continue;
-        }
-
-        if (!system.is_phase_out()) {
-            if (!entry.is_permitted(dungeon_level)) {
-                continue;
-            }
-
-            if (floor.is_in_quest() && !entry.is_defeatable(dungeon_level)) {
-                continue;
-            }
-        }
-
-        entry.prob2 = entry.prob1;
-        mfdi.update(entry.prob2, entry.level);
-    }
-
-    if (cheat_hear) {
-        msg_print(mfdi.to_string());
-    }
+    const auto can_appear = [](MonraceId) { return true; };
+    prepare_monrace_allocation(player_ptr, can_appear, { .restricts_to_dungeon = false });
 }
 
 /*!
