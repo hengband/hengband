@@ -25,10 +25,21 @@
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
+#include <fmt/format.h>
+#include <string_view>
+
+//! 盲目のときに、モンスターが召喚呪文を唱えたことを伝えるメッセージ
+constexpr MSpellMessageFormat MUMBLES = _("{}が何かをつぶやいた。", "{} mumbles.");
 
 /* summoning number */
 constexpr int S_NUM_6 = 6;
 constexpr int S_NUM_4 = 4;
+
+//! 1 体を召喚する呪文で、盲目のプレイヤーに召喚されたことを伝えるメッセージ (S_ANGEL は 1 体だけ召喚できたときに使う)
+constexpr std::string_view HEAR_SOMETHING_APPEAR = _("何かが間近に現れた音がする。", "You hear something appear nearby.");
+
+//! 複数を召喚しようとする呪文で、盲目のプレイヤーに召喚されたことを伝えるメッセージ (1 体だけ召喚できたときも使う。S_ANGEL は 2 体以上召喚できたときに使う)
+constexpr std::string_view HEAR_MANY_THINGS_APPEAR = _("多くのものが間近に現れた音がする。", "You hear many things appear nearby.");
 
 /*!
  * @brief モンスターが召喚呪文を使った際にプレイヤーの連続行動を止める処理 /
@@ -47,39 +58,148 @@ static void summon_disturb(PlayerType *player_ptr, int target_type, bool known, 
 }
 
 /*!
- * @brief 特定条件のモンスター召喚のみPM_ALLOW_UNIQUEを許可する /
+ * @brief 召喚でユニーク・モンスターを許すかを決める
  * @param floor フロアへの参照
- * @param m_idx モンスターID
- * @return 召喚可能であればPM_ALLOW_UNIQUEを返す。
+ * @param m_idx 呪文を唱えるモンスターID
+ * @param target_type プレイヤーを対象とする場合MONSTER_TO_PLAYER、モンスターを対象とする場合MONSTER_TO_MONSTER
+ * @return 許すならPM_ALLOW_UNIQUE
+ * @details プレイヤーが対象なら常に許し、モンスターが対象なら唱えたモンスターがペットでないときだけ許す。
  */
-static BIT_FLAGS monster_u_mode(const FloorType &floor, MONSTER_IDX m_idx)
+static BIT_FLAGS decide_unique_mode(const FloorType &floor, MONSTER_IDX m_idx, int target_type)
 {
-    BIT_FLAGS u_mode = 0L;
-    const auto &monster = floor.m_list[m_idx];
-    bool pet = monster.is_pet();
-    if (!pet) {
-        u_mode |= PM_ALLOW_UNIQUE;
+    if ((target_type == MONSTER_TO_PLAYER) || !floor.m_list[m_idx].is_pet()) {
+        return PM_ALLOW_UNIQUE;
     }
-    return u_mode;
+
+    return 0;
 }
 
 /*!
- * @brief 救援召喚の通常処理。同シンボルのモンスターを召喚する。 /
+ * @brief 召喚呪文を唱えたメッセージを出し、プレイヤーの連続行動を止める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param m_idx 呪文を唱えるモンスターID
+ * @param t_idx 呪文を受けるモンスターID。プレイヤーの場合はdummyで0とする。
+ * @param target_type プレイヤーを対象とする場合MONSTER_TO_PLAYER、モンスターを対象とする場合MONSTER_TO_MONSTER
+ * @param to_player プレイヤーが対象で盲目でないときのメッセージ
+ * @param to_mons モンスターが対象で盲目でないときのメッセージ
+ * @details 盲目のときは、対象にかかわらず何かをつぶやいたと伝える。
+ * モンスターが対象のときは、唱えたモンスターと対象のどちらかがプレイヤーの近くにいて、かつどちらかが見えるときだけ、
+ * メッセージを出して連続行動を止める (どちらかが近くにいても、どちらも見えないときは物音を立てる)。
+ */
+static void announce_summon_spell(PlayerType *player_ptr, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type, MSpellMessageFormat to_player, MSpellMessageFormat to_mons)
+{
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
+    const auto known = monster_near_player(floor, m_idx, t_idx);
+    const mspell_cast_msg_blind msg(MUMBLES, to_player, to_mons);
+    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
+    summon_disturb(player_ptr, target_type, known, see_either);
+}
+
+/*!
+ * @brief 召喚呪文を唱えたメッセージを出し、プレイヤーの連続行動を止める (プレイヤーとモンスターのどちらが対象でも同じメッセージ)
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param m_idx 呪文を唱えるモンスターID
+ * @param t_idx 呪文を受けるモンスターID。プレイヤーの場合はdummyで0とする。
+ * @param target_type プレイヤーを対象とする場合MONSTER_TO_PLAYER、モンスターを対象とする場合MONSTER_TO_MONSTER
+ * @param message 盲目でないときのメッセージ
+ */
+static void announce_summon_spell(PlayerType *player_ptr, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type, MSpellMessageFormat message)
+{
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, message, message);
+}
+
+/*!
+ * @brief 指定したレベルでモンスターを召喚する
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param y 対象の地点のy座標
  * @param x 対象の地点のx座標
- * @param rlev 呪文を唱えるモンスターのレベル
+ * @param rlev 召喚のレベル
  * @param m_idx 呪文を唱えるモンスターID
- * @return 召喚したモンスターの数を返す。
+ * @param type 召喚するモンスターの種類
+ * @param num 召喚を試みる回数
+ * @param mode 召喚のモード
+ * @return 召喚できたモンスターの数
  */
-static MONSTER_NUMBER summon_Kin(PlayerType *player_ptr, POSITION y, POSITION x, int rlev, MONSTER_IDX m_idx)
+static int summon_monsters(PlayerType *player_ptr, POSITION y, POSITION x, DEPTH rlev, MONSTER_IDX m_idx, summon_type type, int num, BIT_FLAGS mode)
 {
-    int count = 0;
-    for (int k = 0; k < 4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_KIN, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
+    auto count = 0;
+    for (auto k = 0; k < num; k++) {
+        if (summon_specific(player_ptr, y, x, rlev, type, mode, m_idx)) {
+            count++;
+        }
     }
 
     return count;
+}
+
+/*!
+ * @brief 呪文を唱えたモンスターのレベルでモンスターを召喚する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param y 対象の地点のy座標
+ * @param x 対象の地点のx座標
+ * @param m_idx 呪文を唱えるモンスターID
+ * @param type 召喚するモンスターの種類
+ * @param num 召喚を試みる回数
+ * @param mode 召喚のモード
+ * @return 召喚できたモンスターの数
+ */
+static int summon_monsters(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, summon_type type, int num, BIT_FLAGS mode)
+{
+    const auto rlev = monster_level_idx(*player_ptr->current_floor_ptr, m_idx);
+    return summon_monsters(player_ptr, y, x, rlev, m_idx, type, num, mode);
+}
+
+/*!
+ * @brief 召喚した後に、盲目のプレイヤーに召喚されたことを伝え、モンスター同士なら物音を立てる (近くにいるかを渡す版)
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param t_idx 呪文を受けるモンスターID。プレイヤーの場合はdummyで0とする。
+ * @param target_type プレイヤーを対象とする場合MONSTER_TO_PLAYER、モンスターを対象とする場合MONSTER_TO_MONSTER
+ * @param count 召喚できたモンスターの数
+ * @param known 唱えたモンスターと対象のどちらかがプレイヤーの近くにいるか
+ * @param blind_message プレイヤーが対象で盲目のときに伝えるメッセージ
+ * @return 呪文の結果。プレイヤーが対象ならラーニング可。
+ * @details 盲目のときのメッセージと物音は、どちらも 1 体以上召喚できたときだけ行う。盲目のときのメッセージはプレイヤーが対象のときに伝え、
+ * 物音はモンスターが対象で、唱えたモンスターと対象のどちらかがプレイヤーの近くにいて、対象が見えないときに立てる。
+ */
+static MonsterSpellResult finish_summon_spell_with_nearness(PlayerType *player_ptr, MONSTER_IDX t_idx, int target_type, int count, bool known, std::string_view blind_message)
+{
+    auto res = MonsterSpellResult::make_valid();
+    res.learnable = target_type == MONSTER_TO_PLAYER;
+    if (count == 0) {
+        return res;
+    }
+
+    if (target_type == MONSTER_TO_PLAYER) {
+        if (player_ptr->effects()->blindness().is_active()) {
+            msg_print(blind_message);
+        }
+
+        return res;
+    }
+
+    if (known && !see_monster(player_ptr, t_idx)) {
+        player_ptr->current_floor_ptr->monster_noise = true;
+    }
+
+    return res;
+}
+
+/*!
+ * @brief 召喚した後に、盲目のプレイヤーに召喚されたことを伝え、モンスター同士なら物音を立てる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param m_idx 呪文を唱えるモンスターID
+ * @param t_idx 呪文を受けるモンスターID。プレイヤーの場合はdummyで0とする。
+ * @param target_type プレイヤーを対象とする場合MONSTER_TO_PLAYER、モンスターを対象とする場合MONSTER_TO_MONSTER
+ * @param count 召喚できたモンスターの数
+ * @param blind_message プレイヤーが対象で盲目のときに伝えるメッセージ
+ * @return 呪文の結果。プレイヤーが対象ならラーニング可。
+ * @details 近くにいるかは、召喚した後に求める。
+ */
+static MonsterSpellResult finish_summon_spell(PlayerType *player_ptr, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type, int count, std::string_view blind_message)
+{
+    const auto known = monster_near_player(*player_ptr->current_floor_ptr, m_idx, t_idx);
+    return finish_summon_spell_with_nearness(player_ptr, t_idx, target_type, count, known, blind_message);
 }
 
 static void decide_summon_kin_caster(
@@ -92,7 +212,7 @@ static void decide_summon_kin_caster(
     bool mon_to_player = target_type == MONSTER_TO_PLAYER;
 
     if (monster.r_idx == MonraceId::SERPENT || monster.r_idx == MonraceId::ZOMBI_SERPENT) {
-        mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
+        mspell_cast_msg_blind msg(MUMBLES,
             _("{}がダンジョンの主を召喚した。", "{} magically summons guardians of dungeons."),
             _("{}がダンジョンの主を召喚した。", "{} magically summons guardians of dungeons."));
 
@@ -144,11 +264,11 @@ MonsterSpellResult spell_RF6_S_KIN(PlayerType *player_ptr, POSITION y, POSITION 
 {
     auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
-    DEPTH rlev = monster_level_idx(floor, m_idx);
+    const auto rlev = monster_level_idx(floor, m_idx);
     const auto m_name = monster_name(player_ptr, m_idx);
 
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
+    const auto see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
+    const auto known = monster_near_player(floor, m_idx, t_idx);
 
     summon_disturb(player_ptr, target_type, known, see_either);
 
@@ -219,22 +339,11 @@ MonsterSpellResult spell_RF6_S_KIN(PlayerType *player_ptr, POSITION y, POSITION 
         count += summon_PEROROMINION(player_ptr, y, x, m_idx);
         break;
     default:
-        count += summon_Kin(player_ptr, y, x, rlev, m_idx);
+        count += summon_monsters(player_ptr, y, x, rlev, m_idx, SUMMON_KIN, S_NUM_4, PM_ALLOW_GROUP);
         break;
     }
 
-    if (player_ptr->effects()->blindness().is_active() && count && (target_type == MONSTER_TO_PLAYER)) {
-        msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-    }
-
-    if (known && !see_monster(player_ptr, t_idx) && count && (target_type == MONSTER_TO_MONSTER)) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    return finish_summon_spell_with_nearness(player_ptr, t_idx, target_type, count, known, HEAR_MANY_THINGS_APPEAR);
 }
 
 /*!
@@ -250,39 +359,13 @@ MonsterSpellResult spell_RF6_S_KIN(PlayerType *player_ptr, POSITION y, POSITION 
  */
 MonsterSpellResult spell_RF6_S_CYBER(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    const auto &monster = floor.m_list[m_idx];
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}がサイバーデーモンを召喚した！", "{} magically summons Cyberdemons!"),
-        _("{}がサイバーデーモンを召喚した！", "{} magically summons Cyberdemons!"));
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}がサイバーデーモンを召喚した！", "{} magically summons Cyberdemons!"));
 
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
+    const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
+    const auto is_friendly_to_monster = monster.is_friendly() && (target_type == MONSTER_TO_MONSTER);
+    const auto count = is_friendly_to_monster ? summon_monsters(player_ptr, y, x, m_idx, SUMMON_CYBER, 1, PM_ALLOW_GROUP) : summon_cyber(player_ptr, y, x, m_idx);
 
-    int count = 0;
-    if (monster.is_friendly() && mon_to_mon) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_CYBER, (PM_ALLOW_GROUP), m_idx) ? 1 : 0;
-    } else {
-        count += summon_cyber(player_ptr, y, x, m_idx);
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("重厚な足音が近くで聞こえる。", "You hear heavy steps nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, _("重厚な足音が近くで聞こえる。", "You hear heavy steps nearby."));
 }
 
 /*!
@@ -298,42 +381,16 @@ MonsterSpellResult spell_RF6_S_CYBER(PlayerType *player_ptr, POSITION y, POSITIO
  */
 MonsterSpellResult spell_RF6_S_MONSTER(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法で仲間を召喚した！", "{} magically summons help!"));
 
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."), _("{}が魔法で仲間を召喚した！", "{} magically summons help!"),
-        _("{}が魔法で仲間を召喚した！", "{} magically summons help!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (int k = 0; k < 1; k++) {
-        if (mon_to_player) {
-            count += summon_specific(player_ptr, y, x, rlev, SUMMON_NONE, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-        }
-
-        if (mon_to_mon) {
-            count += summon_specific(player_ptr, y, x, rlev, SUMMON_NONE, (monster_u_mode(floor, m_idx)), m_idx) ? 1 : 0;
-        }
+    // モンスターが対象のときは、群れでの召喚を許さない
+    auto mode = decide_unique_mode(*player_ptr->current_floor_ptr, m_idx, target_type);
+    if (target_type == MONSTER_TO_PLAYER) {
+        mode |= PM_ALLOW_GROUP;
     }
 
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("何かが間近に現れた音がする。", "You hear something appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_NONE, 1, mode);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_SOMETHING_APPEAR);
 }
 
 /*!
@@ -349,42 +406,10 @@ MonsterSpellResult spell_RF6_S_MONSTER(PlayerType *player_ptr, POSITION y, POSIT
  */
 MonsterSpellResult spell_RF6_S_MONSTERS(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法でモンスターを召喚した！", "{} magically summons monsters!"), _("{}が魔法でモンスターを召喚した！", "{} magically summons monsters!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_6; k++) {
-        if (mon_to_player) {
-            count += summon_specific(player_ptr, y, x, rlev, SUMMON_NONE, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-        }
-
-        if (mon_to_mon) {
-            count += summon_specific(player_ptr, y, x, rlev, SUMMON_NONE, (PM_ALLOW_GROUP | monster_u_mode(floor, m_idx)), m_idx) ? 1 : 0;
-        }
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でモンスターを召喚した！", "{} magically summons monsters!"));
+    const auto mode = PM_ALLOW_GROUP | decide_unique_mode(*player_ptr->current_floor_ptr, m_idx, target_type);
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_NONE, S_NUM_6, mode);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_MANY_THINGS_APPEAR);
 }
 
 /*!
@@ -400,36 +425,9 @@ MonsterSpellResult spell_RF6_S_MONSTERS(PlayerType *player_ptr, POSITION y, POSI
  */
 MonsterSpellResult spell_RF6_S_ANT(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."), _("{}が魔法でアリを召喚した。", "{} magically summons ants."),
-        _("{}が魔法でアリを召喚した。", "{} magically summons ants."));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_6; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_ANT, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でアリを召喚した。", "{} magically summons ants."));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_ANT, S_NUM_6, PM_ALLOW_GROUP);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_MANY_THINGS_APPEAR);
 }
 
 /*!
@@ -445,36 +443,9 @@ MonsterSpellResult spell_RF6_S_ANT(PlayerType *player_ptr, POSITION y, POSITION 
  */
 MonsterSpellResult spell_RF6_S_SPIDER(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."), _("{}が魔法でクモを召喚した。", "{} magically summons spiders."),
-        _("{}が魔法でクモを召喚した。", "{} magically summons spiders."));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_6; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_SPIDER, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でクモを召喚した。", "{} magically summons spiders."));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_SPIDER, S_NUM_6, PM_ALLOW_GROUP);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_MANY_THINGS_APPEAR);
 }
 
 /*!
@@ -490,36 +461,9 @@ MonsterSpellResult spell_RF6_S_SPIDER(PlayerType *player_ptr, POSITION y, POSITI
  */
 MonsterSpellResult spell_RF6_S_HOUND(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法でハウンドを召喚した。", "{} magically summons hounds."), _("{}が魔法でハウンドを召喚した。", "{} magically summons hounds."));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_HOUND, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でハウンドを召喚した。", "{} magically summons hounds."));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_HOUND, S_NUM_4, PM_ALLOW_GROUP);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_MANY_THINGS_APPEAR);
 }
 
 /*!
@@ -535,36 +479,9 @@ MonsterSpellResult spell_RF6_S_HOUND(PlayerType *player_ptr, POSITION y, POSITIO
  */
 MonsterSpellResult spell_RF6_S_HYDRA(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法でヒドラを召喚した。", "{} magically summons hydras."), _("{}が魔法でヒドラを召喚した。", "{} magically summons hydras."));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_HYDRA, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でヒドラを召喚した。", "{} magically summons hydras."));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_HYDRA, S_NUM_4, PM_ALLOW_GROUP);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_MANY_THINGS_APPEAR);
 }
 
 /*!
@@ -580,50 +497,17 @@ MonsterSpellResult spell_RF6_S_HYDRA(PlayerType *player_ptr, POSITION y, POSITIO
  */
 MonsterSpellResult spell_RF6_S_ANGEL(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法で天使を召喚した！", "{} magically summons an angel!"));
 
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法で天使を召喚した！", "{} magically summons an angel!"), _("{}が魔法で天使を召喚した！", "{} magically summons an angel!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    const auto &monster = floor.m_list[m_idx];
-    const auto &monrace = monster.get_monrace();
-    int num = 1;
+    const auto &monrace = player_ptr->current_floor_ptr->m_list[m_idx].get_monrace();
+    auto num = 1;
     if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
         num += monrace.level / 40;
     }
 
-    int count = 0;
-    for (int k = 0; k < num; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_ANGEL, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    const auto is_blind = player_ptr->effects()->blindness().is_active();
-    if (count < 2) {
-        if (is_blind && count && mon_to_player) {
-            msg_print(_("何かが間近に現れた音がする。", "You hear something appear nearby."));
-        }
-    } else {
-        if (is_blind && mon_to_player) {
-            msg_print(_("多くのものが間近に現れた音がする。", "You hear many things appear nearby."));
-        }
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_ANGEL, num, PM_ALLOW_GROUP);
+    const auto blind_message = (count < 2) ? HEAR_SOMETHING_APPEAR : HEAR_MANY_THINGS_APPEAR;
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, blind_message);
 }
 
 /*!
@@ -639,37 +523,9 @@ MonsterSpellResult spell_RF6_S_ANGEL(PlayerType *player_ptr, POSITION y, POSITIO
  */
 MonsterSpellResult spell_RF6_S_DEMON(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}は魔法で混沌の宮廷から悪魔を召喚した！", "{} magically summons a demon from the Courts of Chaos!"),
-        _("{}は魔法で混沌の宮廷から悪魔を召喚した！", "{} magically summons a demon from the Courts of Chaos!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (int k = 0; k < 1; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_DEMON, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("何かが間近に現れた音がする。", "You hear something appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}は魔法で混沌の宮廷から悪魔を召喚した！", "{} magically summons a demon from the Courts of Chaos!"));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_DEMON, 1, PM_ALLOW_GROUP);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_SOMETHING_APPEAR);
 }
 
 /*!
@@ -685,37 +541,10 @@ MonsterSpellResult spell_RF6_S_DEMON(PlayerType *player_ptr, POSITION y, POSITIO
  */
 MonsterSpellResult spell_RF6_S_UNDEAD(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法でアンデッドの強敵を召喚した！", "{} magically summons an undead adversary!"),
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でアンデッドの強敵を召喚した！", "{} magically summons an undead adversary!"),
         _("{}が魔法でアンデッドを召喚した。", "{} magically summons undead."));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (int k = 0; k < 1; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_UNDEAD, PM_ALLOW_GROUP, m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("何かが間近に現れた音がする。", "You hear something appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_UNDEAD, 1, PM_ALLOW_GROUP);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_SOMETHING_APPEAR);
 }
 
 /*!
@@ -731,40 +560,10 @@ MonsterSpellResult spell_RF6_S_UNDEAD(PlayerType *player_ptr, POSITION y, POSITI
  */
 MonsterSpellResult spell_RF6_S_DRAGON(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法でドラゴンを召喚した！", "{} magically summons a dragon!"), _("{}が魔法でドラゴンを召喚した！", "{} magically summons a dragon!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    if (mon_to_player) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_DRAGON, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-    }
-
-    if (mon_to_mon) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_DRAGON, (PM_ALLOW_GROUP | monster_u_mode(floor, m_idx)), m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("何かが間近に現れた音がする。", "You hear something appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法でドラゴンを召喚した！", "{} magically summons a dragon!"));
+    const auto mode = PM_ALLOW_GROUP | decide_unique_mode(*player_ptr->current_floor_ptr, m_idx, target_type);
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_DRAGON, 1, mode);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, HEAR_SOMETHING_APPEAR);
 }
 
 /*!
@@ -780,49 +579,25 @@ MonsterSpellResult spell_RF6_S_DRAGON(PlayerType *player_ptr, POSITION y, POSITI
  */
 MonsterSpellResult spell_RF6_S_HI_UNDEAD(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
+    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
+    const auto see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
+    const auto known = monster_near_player(floor, m_idx, t_idx);
     summon_disturb(player_ptr, target_type, known, see_either);
 
-    int count = 0;
-    if (monster.can_ring_boss_call_nazgul() && mon_to_player) {
-        count += summon_NAZGUL(player_ptr, y, x, m_idx);
+    auto count = 0;
+    if (monster.can_ring_boss_call_nazgul() && (target_type == MONSTER_TO_PLAYER)) {
+        count = summon_NAZGUL(player_ptr, y, x, m_idx);
     } else {
-        mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
+        mspell_cast_msg_blind msg(MUMBLES,
             _("{}が魔法で強力なアンデッドを召喚した！", "{} magically summons greater undead!"),
             _("{}が魔法でアンデッドを召喚した。", "{} magically summons undead."));
-
         monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-
-        for (auto k = 0; k < S_NUM_6; k++) {
-            if (mon_to_player) {
-                count += summon_specific(player_ptr, y, x, rlev, SUMMON_HI_UNDEAD, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-            }
-
-            if (mon_to_mon) {
-                count += summon_specific(player_ptr, y, x, rlev, SUMMON_HI_UNDEAD, (PM_ALLOW_GROUP | monster_u_mode(floor, m_idx)), m_idx) ? 1 : 0;
-            }
-        }
+        const auto mode = PM_ALLOW_GROUP | decide_unique_mode(floor, m_idx, target_type);
+        count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_HI_UNDEAD, S_NUM_6, mode);
     }
 
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("間近で何か多くのものが這い回る音が聞こえる。", "You hear many creepy things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, _("間近で何か多くのものが這い回る音が聞こえる。", "You hear many creepy things appear nearby."));
 }
 
 /*!
@@ -838,43 +613,10 @@ MonsterSpellResult spell_RF6_S_HI_UNDEAD(PlayerType *player_ptr, POSITION y, POS
  */
 MonsterSpellResult spell_RF6_S_HI_DRAGON(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法で古代ドラゴンを召喚した！", "{} magically summons ancient dragons!"),
-        _("{}が魔法で古代ドラゴンを召喚した！", "{} magically summons ancient dragons!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_4; k++) {
-        if (mon_to_player) {
-            count += summon_specific(player_ptr, y, x, rlev, SUMMON_HI_DRAGON, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-        }
-
-        if (mon_to_mon) {
-            count += summon_specific(player_ptr, y, x, rlev, SUMMON_HI_DRAGON, (PM_ALLOW_GROUP | monster_u_mode(floor, m_idx)), m_idx) ? 1 : 0;
-        }
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くの力強いものが間近に現れた音が聞こえる。", "You hear many powerful things appear nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法で古代ドラゴンを召喚した！", "{} magically summons ancient dragons!"));
+    const auto mode = PM_ALLOW_GROUP | decide_unique_mode(*player_ptr->current_floor_ptr, m_idx, target_type);
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_HI_DRAGON, S_NUM_4, mode);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, _("多くの力強いものが間近に現れた音が聞こえる。", "You hear many powerful things appear nearby."));
 }
 
 /*!
@@ -890,37 +632,9 @@ MonsterSpellResult spell_RF6_S_HI_DRAGON(PlayerType *player_ptr, POSITION y, POS
  */
 MonsterSpellResult spell_RF6_S_AMBERITES(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}がアンバーの王族を召喚した！", "{} magically summons Lords of Amber!"),
-        _("{}がアンバーの王族を召喚した！", "{} magically summons Lords of Amber!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    int count = 0;
-    for (auto k = 0; k < S_NUM_4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_AMBERITES, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("何者かが次元を超えて現れた気配がした。", "You feel shadow shifting by immortal beings."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}がアンバーの王族を召喚した！", "{} magically summons Lords of Amber!"));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_AMBERITES, S_NUM_4, PM_ALLOW_GROUP | PM_ALLOW_UNIQUE);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, _("何者かが次元を超えて現れた気配がした。", "You feel shadow shifting by immortal beings."));
 }
 
 /*!
@@ -936,31 +650,16 @@ MonsterSpellResult spell_RF6_S_AMBERITES(PlayerType *player_ptr, POSITION y, POS
  */
 MonsterSpellResult spell_RF6_S_UNIQUE(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    DEPTH rlev = monster_level_idx(floor, m_idx);
-    bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    bool see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    bool known = monster_near_player(floor, m_idx, t_idx);
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法で特別な強敵を召喚した！", "{} magically summons special opponents!"));
 
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法で特別な強敵を召喚した！", "{} magically summons special opponents!"),
-        _("{}が魔法で特別な強敵を召喚した！", "{} magically summons special opponents!"));
+    // 1 回目の召喚の途中で唱えたモンスターが倒れても、2 回目も同じレベルで召喚する
+    const auto rlev = monster_level_idx(*player_ptr->current_floor_ptr, m_idx);
+    constexpr BIT_FLAGS mode = PM_ALLOW_GROUP | PM_ALLOW_UNIQUE;
+    auto count = summon_monsters(player_ptr, y, x, rlev, m_idx, SUMMON_UNIQUE, S_NUM_4, mode);
+    const auto uniques_are_summoned = count > 0;
 
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    const auto &monster = floor.m_list[m_idx];
-    bool uniques_are_summoned = false;
-    int count = 0;
-    for (auto k = 0; k < S_NUM_4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_UNIQUE, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-    }
-
-    if (count) {
-        uniques_are_summoned = true;
-    }
-
+    // ユニーク・モンスターを召喚できなかった分は、唱えたモンスターの属性に応じたモンスターを召喚する
+    const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
     summon_type non_unique_type = SUMMON_HI_UNDEAD;
     if ((monster.sub_align & (SUB_ALIGN_GOOD | SUB_ALIGN_EVIL)) == (SUB_ALIGN_GOOD | SUB_ALIGN_EVIL)) {
         non_unique_type = SUMMON_NONE;
@@ -968,22 +667,10 @@ MonsterSpellResult spell_RF6_S_UNIQUE(PlayerType *player_ptr, POSITION y, POSITI
         non_unique_type = SUMMON_ANGEL;
     }
 
-    for (auto k = count; k < S_NUM_4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, non_unique_type, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE), m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くの{}が間近に現れた音が聞こえる。", "You hear many {} appear nearby."), uniques_are_summoned ? _("力強いもの", "powerful things") : _("もの", "things"));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    count += summon_monsters(player_ptr, y, x, rlev, m_idx, non_unique_type, S_NUM_4 - count, mode);
+    const auto blind_message = fmt::format(_("多くの{}が間近に現れた音が聞こえる。", "You hear many {} appear nearby."),
+        uniques_are_summoned ? _("力強いもの", "powerful things") : _("もの", "things"));
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, blind_message);
 }
 
 /*!
@@ -999,35 +686,7 @@ MonsterSpellResult spell_RF6_S_UNIQUE(PlayerType *player_ptr, POSITION y, POSITI
  */
 MonsterSpellResult spell_RF6_S_DEAD_UNIQUE(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx, MONSTER_IDX t_idx, int target_type)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    auto rlev = monster_level_idx(floor, m_idx);
-    auto mon_to_mon = (target_type == MONSTER_TO_MONSTER);
-    auto mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    auto see_either = see_monster(player_ptr, m_idx) || see_monster(player_ptr, t_idx);
-    auto known = monster_near_player(floor, m_idx, t_idx);
-
-    mspell_cast_msg_blind msg(_("{}が何かをつぶやいた。", "{} mumbles."),
-        _("{}が魔法で特別な強敵を蘇らせた！", "{} magically animates special opponents!"),
-        _("{}が魔法で特別な強敵を蘇らせた！", "{} magically animates special opponents!"));
-
-    monspell_message(player_ptr, m_idx, t_idx, msg, target_type);
-    summon_disturb(player_ptr, target_type, known, see_either);
-
-    auto count = 0;
-    for (auto k = 0; k < S_NUM_4; k++) {
-        count += summon_specific(player_ptr, y, x, rlev, SUMMON_DEAD_UNIQUE, (PM_ALLOW_GROUP | PM_ALLOW_UNIQUE | PM_CLONE), m_idx) ? 1 : 0;
-    }
-
-    if (player_ptr->effects()->blindness().is_active() && count && mon_to_player) {
-        msg_print(_("多くの力強いものが間近に蘇った音が聞こえる。", "You hear many powerful things animate nearby."));
-    }
-
-    if (monster_near_player(floor, m_idx, t_idx) && !see_monster(player_ptr, t_idx) && count && mon_to_mon) {
-        floor.monster_noise = true;
-    }
-
-    auto res = MonsterSpellResult::make_valid();
-    res.learnable = target_type == MONSTER_TO_PLAYER;
-
-    return res;
+    announce_summon_spell(player_ptr, m_idx, t_idx, target_type, _("{}が魔法で特別な強敵を蘇らせた！", "{} magically animates special opponents!"));
+    const auto count = summon_monsters(player_ptr, y, x, m_idx, SUMMON_DEAD_UNIQUE, S_NUM_4, PM_ALLOW_GROUP | PM_ALLOW_UNIQUE | PM_CLONE);
+    return finish_summon_spell(player_ptr, m_idx, t_idx, target_type, count, _("多くの力強いものが間近に蘇った音が聞こえる。", "You hear many powerful things animate nearby."));
 }
