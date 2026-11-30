@@ -749,7 +749,7 @@ static void register_wndclass()
 {
     WNDCLASSW wc{};
     wc.style = CS_CLASSDC;
-    wc.lpfnWndProc = angband_window_procedure;
+    wc.lpfnWndProc = main_window_procedure;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 4;
     wc.hInstance = hInstance;
@@ -763,7 +763,7 @@ static void register_wndclass()
         std::exit(1);
     }
 
-    wc.lpfnWndProc = AngbandListProc;
+    wc.lpfnWndProc = sub_window_procedure;
     wc.lpszMenuName = NULL;
     wc.lpszClassName = AngList;
 

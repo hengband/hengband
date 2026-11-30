@@ -68,7 +68,7 @@ bool ignore_key[256];
  * 呼び出し側がメッセージを取り切ったことを判定できるようにするためのもので、
  * main-gcu.cpp・main-x11.cpp・main-cap.cppのTERM_XTRA_EVENTと同じ約束である。
  */
-errr term_xtra_win_event(int v)
+int term_xtra_win_event(int v)
 {
     MSG msg;
     if (v) {
@@ -92,7 +92,7 @@ errr term_xtra_win_event(int v)
 /*!
  * @brief Process all pending events
  */
-errr term_xtra_win_flush()
+int term_xtra_win_flush()
 {
     MSG msg;
     while (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE)) {
@@ -106,7 +106,7 @@ errr term_xtra_win_flush()
 /*!
  * @brief Add a keypress to the "queue"
  */
-static errr term_keypress(int k)
+static int term_keypress(int k)
 {
     /* Refuse to enqueue non-keys */
     if (!k) {
@@ -407,9 +407,9 @@ static void keypress_wm_char(WCHAR wc)
 }
 
 /*!
- * @brief メインウインドウ用ウインドウプロシージャ
+ * @brief メインウィンドウのウィンドウ手続き
  */
-LRESULT PASCAL angband_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT PASCAL main_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     term_data *td = (term_data *)GetWindowLong(hWnd, 0);
 
@@ -673,9 +673,9 @@ LRESULT PASCAL angband_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPA
 }
 
 /*!
- * @brief サブウインドウ用ウインドウプロシージャ
+ * @brief サブウィンドウのウィンドウ手続き
  */
-LRESULT PASCAL AngbandListProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT PASCAL sub_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     term_data *td = (term_data *)GetWindowLong(hWnd, 0);
     if (handle_window_resize(td, uMsg, wParam, lParam)) {

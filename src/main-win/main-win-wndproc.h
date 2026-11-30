@@ -16,7 +16,7 @@ extern bool special_key[256];
 //! 修飾キーがあってもマクロにしないキー
 extern bool ignore_key[256];
 
-errr term_xtra_win_event(int v);
-errr term_xtra_win_flush();
-LRESULT PASCAL angband_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
-LRESULT PASCAL AngbandListProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+int term_xtra_win_event(int v);
+int term_xtra_win_flush();
+LRESULT PASCAL main_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+LRESULT PASCAL sub_window_procedure(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
