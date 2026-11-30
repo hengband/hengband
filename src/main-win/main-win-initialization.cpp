@@ -139,7 +139,7 @@ void WindowPreferenceSource::apply_term(int index, const TermLoadResult &loaded)
  */
 static void write_ini_value(const char *section, const char *key, const std::string &value, const char *ini_file)
 {
-    WritePrivateProfileStringA(section, key, value.c_str(), ini_file);
+    WritePrivateProfileStringA(section, key, value.data(), ini_file);
 }
 
 /*!
@@ -148,12 +148,12 @@ static void write_ini_value(const char *section, const char *key, const std::str
 static void write_term_record(int index, const TermSaveRecord &record, const char *ini_file)
 {
     const auto section = fmt::format("Term-{}", index);
-    const auto *section_name = section.c_str();
+    const auto *section_name = section.data();
     if (record.write_visible) {
         write_ini_value(section_name, "Visible", IniPreferences::flag(record.visible), ini_file);
     }
 
-    WritePrivateProfileStringA(section_name, "Font", record.font ? record.font->c_str() : nullptr, ini_file);
+    WritePrivateProfileStringA(section_name, "Font", record.font ? record.font->data() : nullptr, ini_file);
     write_ini_value(section_name, "FontWid", IniPreferences::number(record.font_wid), ini_file);
     write_ini_value(section_name, "FontHgt", IniPreferences::number(record.font_hgt), ini_file);
     write_ini_value(section_name, "FontWgt", IniPreferences::number(record.font_wgt), ini_file);
@@ -190,7 +190,7 @@ void save_prefs()
 
 #endif
     const auto ini_path = path_ini_file.string();
-    const auto *ini_file = ini_path.c_str();
+    const auto *ini_file = ini_path.data();
     write_ini_value("Angband", "Graphics", IniPreferences::number(arg_graphics), ini_file);
     write_ini_value("Angband", "Bigtile", IniPreferences::flag(arg_bigtile), ini_file);
     write_ini_value("Angband", "Original32MapZoom", IniPreferences::flag(original_tiles::double_map_size), ini_file);
@@ -221,7 +221,7 @@ static TermLoadInput read_term_input(int index, const char *ini_file)
 {
     const auto &td = data[index];
     const auto section = fmt::format("Term-{}", index);
-    const auto *section_name = section.c_str();
+    const auto *section_name = section.data();
     TermLoadInput input;
     if (index > 0) {
         input.visible = GetPrivateProfileIntA(section_name, "Visible", td.visible, ini_file) != 0;
@@ -262,7 +262,7 @@ void load_prefs()
 #else
     const auto ini_path = path_ini_file.string();
 #endif
-    const auto *ini_file = ini_path.c_str();
+    const auto *ini_file = ini_path.data();
     arg_graphics = static_cast<byte>(GetPrivateProfileIntA("Angband", "Graphics", enum2i(graphics_mode::GRAPHICS_NONE), ini_file));
     arg_bigtile = GetPrivateProfileIntA("Angband", "Bigtile", false, ini_file) != 0;
     original_tiles::double_map_size = GetPrivateProfileIntA("Angband", "Original32MapZoom", false, ini_file) != 0;
@@ -274,7 +274,7 @@ void load_prefs()
     use_pause_music_inactive = GetPrivateProfileIntA("Angband", "MusicPauseInactive", 0, ini_file) != 0;
     current_bg_mode = static_cast<bg_mode>(GetPrivateProfileIntA("Angband", "BackGround", 0, ini_file));
     char wallpaper[1024]{};
-    GetPrivateProfileStringA("Angband", "BackGroundBitmap", std::string(IniPreferences::default_background_file).c_str(), wallpaper, 1023, ini_file);
+    GetPrivateProfileStringA("Angband", "BackGroundBitmap", std::string(IniPreferences::default_background_file).data(), wallpaper, 1023, ini_file);
     wallpaper_path = wallpaper;
     char save_file[1024]{};
     GetPrivateProfileStringA("Angband", "SaveFile", "", save_file, 1023, ini_file);
