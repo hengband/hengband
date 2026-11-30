@@ -19,7 +19,9 @@
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
 #include "view/display-messages.h"
-#include <fmt/format.h>
+#include <string>
+#include <utility>
+#include <vector>
 
 static const char autoregister_header[] = "?:$AUTOREGISTER";
 
@@ -37,19 +39,12 @@ static bool clear_auto_register(std::string_view player_base_name)
         return true;
     }
 
-    char tmp_file[1024];
-    auto *tmp_fff = angband_fopen_temp(tmp_file, sizeof(tmp_file));
-    if (!tmp_fff) {
-        fclose(pref_fff);
-        msg_print(_("一時ファイル {} を作成できませんでした。", "Failed to create temporary file {}."), tmp_file);
-        msg_erase();
-        return false;
-    }
-
+    // 書き戻す行 (自動登録の部分より前の行)
+    std::vector<std::string> kept_lines;
     auto autoregister = false;
     auto num = 0;
     while (true) {
-        const auto buf = angband_fgets(pref_fff, MAX_LINELEN);
+        auto buf = angband_fgets(pref_fff, MAX_LINELEN);
         if (!buf) {
             break;
         }
@@ -64,12 +59,11 @@ static bool clear_auto_register(std::string_view player_base_name)
         if (streq(*buf, autoregister_header)) {
             autoregister = true;
         } else {
-            fmt::println(tmp_fff, "{}", *buf);
+            kept_lines.push_back(std::move(*buf));
         }
     }
 
     angband_fclose(pref_fff);
-    angband_fclose(tmp_fff);
 
     bool okay = true;
     if (num) {
@@ -84,22 +78,28 @@ static bool clear_auto_register(std::string_view player_base_name)
         }
     }
 
-    if (autoregister) {
-        tmp_fff = angband_fopen(tmp_file, FileOpenMode::READ);
-        pref_fff = angband_fopen(path_pref, FileOpenMode::WRITE);
-        while (true) {
-            const auto buf = angband_fgets(tmp_fff, MAX_LINELEN);
-            if (!buf) {
-                break;
-            }
-            fmt::println(pref_fff, "{}", *buf);
-        }
-
-        angband_fclose(pref_fff);
-        angband_fclose(tmp_fff);
+    if (!autoregister) {
+        return okay;
     }
 
-    fd_kill(tmp_file);
+    auto ofs = open_ofstream(path_pref);
+    if (!ofs) {
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref.string());
+        msg_erase();
+        return false;
+    }
+
+    for (const auto &line : kept_lines) {
+        ofs << line << '\n';
+    }
+
+    ofs.close();
+    if (!ofs) {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_pref.string());
+        msg_erase();
+        return false;
+    }
+
     return okay;
 }
 
@@ -167,29 +167,34 @@ bool autopick_autoregister(PlayerType *player_ptr, const ItemEntity *o_ptr)
 
     /* If file was not there.  Create one specific to the player. */
     const auto path_pref_append = !path_pref.empty() ? path_pref : path_build(ANGBAND_DIR_USER, pickpref_filename(player_ptr->base_name, PickType::WITH_PNAME));
-    pref_fff = angband_fopen(path_pref_append, FileOpenMode::APPEND);
-    if (!pref_fff) {
-        const auto filename_pref = path_pref_append.string();
-        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), filename_pref);
+    auto ofs = open_ofstream(path_pref_append, std::ios::app);
+    if (!ofs) {
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref_append.string());
         msg_erase();
         return false;
     }
 
     if (!player_ptr->autopick_autoregister) {
-        fmt::println(pref_fff, "{}", autoregister_header);
-
-        fmt::println(pref_fff, "{}", _("# *警告!!* 以降の行は自動登録されたものです。", "# *Warning!* The lines below will be deleted later."));
-        fmt::println(pref_fff, "{}", _("# 後で自動的に削除されますので、必要な行は上の方へ移動しておいてください。", "# Keep it by cut & paste if you need these lines for future characters."));
-        player_ptr->autopick_autoregister = true;
+        ofs << autoregister_header << '\n';
+        ofs << _("# *警告!!* 以降の行は自動登録されたものです。", "# *Warning!* The lines below will be deleted later.") << '\n';
+        ofs << _("# 後で自動的に削除されますので、必要な行は上の方へ移動しておいてください。", "# Keep it by cut & paste if you need these lines for future characters.") << '\n';
     }
 
     autopick_entry_from_object(player_ptr, entry, o_ptr);
     entry->action.clear();
     entry->action.set(AutopickMethod::AUTODESTROY);
-    autopick_list.push_back(*entry);
+    ofs << autopick_line_from_entry(*entry) << '\n';
+    ofs.close();
+    if (!ofs) {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_pref_append.string());
+        msg_erase();
+        return false;
+    }
 
-    const auto line = autopick_line_from_entry(*entry);
-    fmt::println(pref_fff, "{}", line);
-    fclose(pref_fff);
+    // 書き込めたときだけ、見出しを書いた印と登録を覚える。
+    // 書けなかったときは、見出しが一部だけファイルに残っていても、次の登録で消してよいかを尋ねてから見出しから書き直す
+    // (印を先に立てると、見出しが書けなかったときに次の登録の行が見出しの無い利用者の行になってしまう)
+    player_ptr->autopick_autoregister = true;
+    autopick_list.push_back(*entry);
     return true;
 }

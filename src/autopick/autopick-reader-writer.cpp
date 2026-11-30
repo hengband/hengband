@@ -125,34 +125,37 @@ static void prepare_default_pickpref(std::string_view player_base_name)
 
     msg_erase();
     const auto path_user = path_build(ANGBAND_DIR_USER, filename);
-    auto *user_fp = angband_fopen(path_user, FileOpenMode::WRITE);
-    if (!user_fp) {
+    auto ofs = open_ofstream(path_user);
+    if (!ofs) {
         return;
     }
 
-    fmt::println(user_fp, "#***");
+    ofs << "#***\n";
     for (const auto &message : messages) {
-        fmt::println(user_fp, "#***  {}", message);
+        ofs << "#***  " << message << '\n';
     }
 
-    fmt::println(user_fp, "#***\n\n");
+    ofs << "#***\n\n\n";
     const auto path_pref = path_build(ANGBAND_DIR_PREF, filename);
+    // 既定の設定ファイルが無ければ注記だけを書く
     auto *pref_fp = angband_fopen(path_pref, FileOpenMode::READ);
-    if (!pref_fp) {
-        angband_fclose(user_fp);
-        return;
-    }
-
-    while (true) {
-        const auto line_str = angband_fgets(pref_fp, MAX_LINELEN);
-        if (!line_str) {
-            break;
+    if (pref_fp) {
+        while (true) {
+            const auto line_str = angband_fgets(pref_fp, MAX_LINELEN);
+            if (!line_str) {
+                break;
+            }
+            ofs << *line_str << '\n';
         }
-        fmt::println(user_fp, "{}", *line_str);
+
+        angband_fclose(pref_fp);
     }
 
-    angband_fclose(user_fp);
-    angband_fclose(pref_fp);
+    ofs.close();
+    if (!ofs) {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_user.string());
+        msg_erase();
+    }
 }
 
 /*!
@@ -181,12 +184,13 @@ std::pair<PickType, std::vector<std::string>> read_pickpref_text_lines(std::stri
 }
 
 /*!
- * @brief Write whole lines of memory to a file.
+ * @brief メモリ上のすべての行をユーザーディレクトリのファイルに書き出す
+ * @return 書き出せた場合は true、ファイルを開けなかったか書き込めなかった場合は false
  */
 bool write_text_lines(std::string_view filename, const std::vector<std::string> &lines)
 {
     const auto path = path_build(ANGBAND_DIR_USER, filename);
-    auto ofs = std::ofstream(path);
+    auto ofs = open_ofstream(path);
     if (!ofs) {
         return false;
     }
@@ -195,5 +199,6 @@ bool write_text_lines(std::string_view filename, const std::vector<std::string> 
         ofs << line << '\n';
     }
 
-    return true;
+    ofs.close();
+    return static_cast<bool>(ofs);
 }

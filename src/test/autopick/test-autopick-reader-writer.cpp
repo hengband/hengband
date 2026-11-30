@@ -6,9 +6,11 @@
 
 #include "autopick/autopick-util.h"
 #include "io/files-util.h"
+#include "test/scoped-input-term.h"
 #include "test/scoped-restore.h"
 #include "test/string-helpers.h"
 #include "test/temporary-json-files.h"
+#include "view/display-messages.h"
 
 #include <doctest/doctest.h>
 #include <fmt/format.h>
@@ -82,6 +84,35 @@ TEST_CASE("read_pickpref_text_lines reads an existing empty file without falling
     CHECK(lines.empty());
 }
 
+TEST_CASE("read_pickpref_text_lines copies the default file with notes when no user file exists")
+{
+    // 初めて起動したことを知らせるメッセージは、メモリ上の端末を用意したうえで受け取る
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    const auto restore_user = test::scoped_restore(ANGBAND_DIR_USER);
+    const auto restore_pref = test::scoped_restore(ANGBAND_DIR_PREF);
+    ANGBAND_DIR_USER = files.directory / "user";
+    ANGBAND_DIR_PREF = files.directory / "pref";
+    std::filesystem::create_directories(ANGBAND_DIR_USER);
+    const auto filename = pickpref_filename(PLAYER_BASE_NAME, PickType::DEFAULT);
+    files.write_raw(std::filesystem::path("pref") / filename, "line1\nline2\n");
+
+    const auto [filename_mode, lines] = read_pickpref_text_lines(PLAYER_BASE_NAME);
+    CHECK_EQ(filename_mode, PickType::DEFAULT);
+    CHECK_EQ(messages.messages().size(), 3U);
+
+    // 注記の 5 行 (前後の「#***」と、メッセージの 3 行)・空行 2 行・コピーした 2 行
+    REQUIRE_EQ(lines.size(), 9U);
+    CHECK_EQ(lines[0], "#***");
+    CHECK_UNARY(lines[1].starts_with("#***  "));
+    CHECK_EQ(lines[4], "#***");
+    CHECK_UNARY(lines[5].empty());
+    CHECK_UNARY(lines[6].empty());
+    CHECK_EQ(lines[7], "line1");
+    CHECK_EQ(lines[8], "line2");
+}
+
 #ifdef JP
 TEST_CASE("read_pickpref_text_lines converts lines in another encoding to the system encoding")
 {
@@ -116,4 +147,14 @@ TEST_CASE("write_text_lines writes all the lines of many lines")
     }
 
     CHECK(written_lines == lines);
+}
+
+TEST_CASE("write_text_lines returns false when the file cannot be opened")
+{
+    test::TemporaryJsonFiles files;
+    const auto restore = test::scoped_restore(ANGBAND_DIR_USER);
+    // 無いディレクトリの中には開けない
+    ANGBAND_DIR_USER = files.directory / "missing";
+
+    CHECK_UNARY_FALSE(write_text_lines("written.prf", { "line1" }));
 }
