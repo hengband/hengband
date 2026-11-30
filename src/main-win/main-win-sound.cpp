@@ -10,9 +10,7 @@
 #include "main-win/main-win-utils.h"
 #include "main-win/wav-reader.h"
 #include "main/cfg-reader.h"
-#include "main/sound-definitions-table.h"
-#include "util/angband-files.h"
-#include "util/enum-converter.h"
+#include "main/sound-config.h"
 #include <memory>
 #include <mmsystem.h>
 #include <queue>
@@ -183,31 +181,13 @@ static bool play_sound_impl(const std::filesystem::path &path, int volume)
 }
 
 /*!
- * @brief action-valに対応する[Sound]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf 使用しない
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string> sound_key_at(int index)
-{
-    const auto sk = i2enum<SoundKind>(index);
-    if (sk >= SoundKind::MAX) {
-        return tl::nullopt;
-    }
-
-    return sound_names.at(sk);
-}
-
-/*!
  * @brief 効果音の設定を読み込む。
  * @details
  * "sound_debug.cfg"ファイルを優先して読み込む。無ければ"sound.cfg"ファイルを読み込む。
- * この処理は複数回実行されることを想定していない。複数回実行した場合には前回読み込まれた設定のメモリは解放されない。
  */
 void load_sound_prefs(void)
 {
-    CfgReader reader(ANGBAND_DIR_XTRA_SOUND, { "sound_debug.cfg", "sound.cfg" });
-    sound_cfg_data = reader.read_sections({ { "Sound", TERM_XTRA_SOUND, sound_key_at } });
+    sound_cfg_data = read_sound_cfg(ANGBAND_DIR_XTRA_SOUND);
 }
 
 /*!
@@ -229,17 +209,12 @@ void finalize_sound(void)
  */
 int play_sound(int val, int volume)
 {
-    if (!sound_cfg_data) {
+    const auto path = choose_sound_file(sound_cfg_data, ANGBAND_DIR_XTRA_SOUND, val);
+    if (!path) {
         return 1;
     }
 
-    auto filename = sound_cfg_data->get_rand(TERM_XTRA_SOUND, val);
-    if (!filename) {
-        return 1;
-    }
-
-    auto path = path_build(ANGBAND_DIR_XTRA_SOUND, *filename);
-    if (play_sound_impl(path, volume)) {
+    if (play_sound_impl(*path, volume)) {
         return 0;
     }
 

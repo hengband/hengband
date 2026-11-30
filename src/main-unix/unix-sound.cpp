@@ -7,23 +7,18 @@
  * @note 設計の都合上1~QueueLimit個のゾンビプロセスを残してしまう｡
  */
 #include "main-unix/unix-sound.h"
+#include "main-unix/unix-spawn-player.h"
 #include "main/cfg-reader.h"
+#include "main/sound-config.h"
 #include "main/sound-definitions-table.h"
-#include "main/sound-of-music.h"
-#include "term/z-term.h"
-#include "util/angband-files.h"
 #include "util/enum-converter.h"
 #include <cerrno>
 #include <cstdlib>
 #include <filesystem>
 #include <queue>
-#include <ranges>
-#include <spawn.h>
 #include <sys/wait.h>
 #include <tl/optional.hpp>
-#include <vector>
 
-extern char **environ;
 namespace unix_sound {
 
 /*
@@ -36,23 +31,6 @@ static std::filesystem::path sound_player;
 static std::filesystem::path ANGBAND_DIR_XTRA_SOUND;
 static std::queue<pid_t> sound_pids;
 static constexpr auto QueueLimit = 8;
-
-/*!
- * @brief action-valに対応する[Sound]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
- * @param buf 使用しない
- * @return 対応するキー名を返す
- */
-static tl::optional<std::string>
-sound_key_at(int index)
-{
-    const auto sk = i2enum<SoundKind>(index);
-    if (sk >= SoundKind::MAX) {
-        return tl::nullopt;
-    }
-
-    return sound_names.at(sk);
-}
 
 /*!
  * @brief cleanup finished child processes
@@ -83,10 +61,11 @@ void cleanup_processes()
 
 /*!
  * @brief 効果音の設定を読み込む。
- * @retval 正常に設定を読み込めたらtrueを返す
+ * @param sound_path 効果音の設定とファイルを置いたディレクトリ
+ * @param player 効果音を鳴らすプログラム
+ * @return 効果音を鳴らすプログラムがあれば true
  * @details
  * "sound_debug.cfg"ファイルを優先して読み込む。無ければ"sound.cfg"ファイルを読み込む。
- * この処理は複数回実行されることを想定していない。複数回実行した場合には前回読み込まれた設定のメモリは解放されない。
  */
 bool init_sound(std::filesystem::path sound_path, std::filesystem::path player)
 {
@@ -97,11 +76,7 @@ bool init_sound(std::filesystem::path sound_path, std::filesystem::path player)
     }
 
     sound_player = player;
-    CfgReader reader(sound_path, { "sound_debug.cfg", "sound.cfg" });
-    sound_cfg_data = reader.read_sections({ { "Sound", TERM_XTRA_SOUND, sound_key_at } });
-    if (!sound_cfg_data.has_value()) {
-        return false;
-    }
+    sound_cfg_data = read_sound_cfg(sound_path);
     return true;
 }
 
@@ -119,9 +94,6 @@ void finalize_sound()
  */
 bool play_sound(int val)
 {
-    if (!sound_cfg_data) {
-        return false;
-    }
     if ((val < 0) || (val >= enum2i(SoundKind::MAX))) {
         return false;
     }
@@ -134,28 +106,17 @@ bool play_sound(int val)
         return false;
     }
 
-    auto filename = sound_cfg_data->get_rand(TERM_XTRA_SOUND, val);
-    if (!filename) {
+    const auto path = choose_sound_file(sound_cfg_data, ANGBAND_DIR_XTRA_SOUND, val);
+    if (!path) {
         return false;
     }
 
-    auto path = path_build(ANGBAND_DIR_XTRA_SOUND, *filename);
-    auto sound_player_pid = 0;
-
-    auto argv_sound_player_buf = sound_player.string() | std::ranges::to<std::vector>();
-    argv_sound_player_buf.push_back('\0');
-    auto argv_path_sound_buf = path.string() | std::ranges::to<std::vector>();
-    argv_path_sound_buf.push_back('\0');
-    //  argv must has null end
-    char *const argv[] = { argv_sound_player_buf.data(), argv_path_sound_buf.data(), nullptr };
-    // explicitly pass environment
-    char **envp = environ;
-    auto ret = posix_spawnp(&sound_player_pid, sound_player.c_str(), nullptr, nullptr, argv, envp);
-    if (ret != 0) { // failed to spawn process
+    const auto sound_player_pid = spawn_player(sound_player, *path);
+    if (!sound_player_pid) {
         return false;
     }
 
-    sound_pids.push(sound_player_pid);
+    sound_pids.push(*sound_player_pid);
     return true;
 }
 };
