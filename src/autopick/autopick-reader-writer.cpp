@@ -138,17 +138,9 @@ static void prepare_default_pickpref(std::string_view player_base_name)
     ofs << "#***\n\n\n";
     const auto path_pref = path_build(ANGBAND_DIR_PREF, filename);
     // 既定の設定ファイルが無ければ注記だけを書く
-    auto *pref_fp = angband_fopen(path_pref, FileOpenMode::READ);
-    if (pref_fp) {
-        while (true) {
-            const auto line_str = angband_fgets(pref_fp, MAX_LINELEN);
-            if (!line_str) {
-                break;
-            }
-            ofs << *line_str << '\n';
-        }
-
-        angband_fclose(pref_fp);
+    auto ifs = open_ifstream(path_pref);
+    while (const auto line_str = angband_fgets(ifs, MAX_LINELEN)) {
+        ofs << *line_str << '\n';
     }
 
     ofs.close();
