@@ -281,7 +281,7 @@ bool write_auto_dump(const std::filesystem::path &path, std::string_view mark, c
     }
 
     const AppendRollback rollback(path);
-    auto ofs = open_ofstream(path, std::ios::app);
+    auto ofs = open_ofstream_to_append_lines(path);
     if (!ofs) {
         msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());
         msg_erase();

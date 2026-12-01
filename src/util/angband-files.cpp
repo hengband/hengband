@@ -303,6 +303,30 @@ std::ifstream open_ifstream(const std::filesystem::path &path, std::ios::openmod
 }
 
 /*!
+ * @brief 行を追記するために、テキストのファイルを追記のモードで開く
+ * @param path ファイルの相対パスまたは絶対パス (先頭の「~」は path_parse() で展開する)
+ * @return 開いたストリーム。開けなければ失敗の状態のストリーム
+ * @details ファイルが改行で終わっていなければ、最後の行の後ろに続けて書かないよう、改行を 1 つ書いてから返す。
+ * 手で編集した設定ファイルは、最後の行の後に改行が無いことがある。
+ */
+std::ofstream open_ofstream_to_append_lines(const std::filesystem::path &path)
+{
+    const auto parsed_path = path_parse(path);
+    auto ends_without_newline = false;
+    if (std::ifstream ifs(parsed_path, std::ios::binary); ifs.seekg(-1, std::ios::end)) {
+        char last = '\n';
+        ends_without_newline = ifs.get(last) && (last != '\n');
+    }
+
+    auto ofs = std::ofstream(parsed_path, std::ios::app);
+    if (ofs && ends_without_newline) {
+        ofs << '\n';
+    }
+
+    return ofs;
+}
+
+/*!
  * @brief 追記する前のファイルの状態を覚える
  * @param path_to_append 追記するファイルのパス (先頭の「~」は path_parse() で展開する)
  */
