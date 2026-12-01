@@ -1,4 +1,5 @@
 #include "io-dump/dump-remover.h"
+#include "io/files-util.h"
 #include "io/read-pref-file.h"
 #include "util/angband-files.h"
 #include "view/display-messages.h"
@@ -104,24 +105,5 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
         return true;
     }
 
-    // 読み取り専用のファイル等で開けなかった場合は書き戻さない (元のファイルは変更されない)
-    auto ofs = open_ofstream(orig_file);
-    if (!ofs) {
-        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), orig_file.string());
-        msg_erase();
-        return false;
-    }
-
-    for (const auto &line : kept_lines) {
-        ofs << line << '\n';
-    }
-
-    ofs.close();
-    if (!ofs) {
-        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), orig_file.string());
-        msg_erase();
-        return false;
-    }
-
-    return true;
+    return write_back_lines_or_report(orig_file, kept_lines);
 }

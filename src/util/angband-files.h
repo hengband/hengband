@@ -66,6 +66,15 @@ private:
 std::string convert_read_line(std::string line_buf);
 tl::optional<std::string> angband_fgets(std::istream &is, size_t n = std::string::npos);
 std::vector<std::string> read_converted_lines(std::istream &is);
+
+//! write_back_lines() の結果
+enum class WriteBackResult {
+    SUCCESS, //!< 書き戻した
+    CANNOT_OPEN, //!< ファイルか一時ファイルを書き込みで開けなかった (元のファイルは変わらない)
+    CANNOT_WRITE, //!< 書き込めなかった (一時ファイルに書けなければ元のファイルは変わらない。直接書き戻したときは途中まで書かれていることがある)
+};
+
+WriteBackResult write_back_lines(const std::filesystem::path &path, const std::vector<std::string> &lines);
 void fd_kill(const std::filesystem::path &path);
 void fd_move(const std::filesystem::path &path_from, const std::filesystem::path &path_to);
 int fd_make(const std::filesystem::path &path, bool can_write_group = false);

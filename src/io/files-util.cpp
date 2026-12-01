@@ -316,3 +316,27 @@ void read_dead_file()
         put_str(*buf, i++, 0);
     }
 }
+
+/*!
+ * @brief 設定ファイルに行を書き戻し、書き戻せなければその旨を表示する
+ * @param path 書き戻すファイルのパス
+ * @param lines 書き戻す行 (改行は含まない)
+ * @return 書き戻せたら true
+ * @details 途中で書き込めなくなっても利用者の行が欠けないよう、write_back_lines() で一時ファイルに書いてから置き換える。
+ */
+bool write_back_lines_or_report(const std::filesystem::path &path, const std::vector<std::string> &lines)
+{
+    const auto result = write_back_lines(path, lines);
+    if (result == WriteBackResult::SUCCESS) {
+        return true;
+    }
+
+    if (result == WriteBackResult::CANNOT_OPEN) {
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());
+    } else {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path.string());
+    }
+
+    msg_erase();
+    return false;
+}

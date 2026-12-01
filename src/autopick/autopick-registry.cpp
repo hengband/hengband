@@ -80,25 +80,7 @@ static bool clear_auto_register(std::string_view player_base_name)
         return okay;
     }
 
-    auto ofs = open_ofstream(path_pref);
-    if (!ofs) {
-        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref.string());
-        msg_erase();
-        return false;
-    }
-
-    for (const auto &line : kept_lines) {
-        ofs << line << '\n';
-    }
-
-    ofs.close();
-    if (!ofs) {
-        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_pref.string());
-        msg_erase();
-        return false;
-    }
-
-    return okay;
+    return write_back_lines_or_report(path_pref, kept_lines);
 }
 
 /*!
