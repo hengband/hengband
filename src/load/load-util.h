@@ -4,12 +4,13 @@
 
 #include <algorithm>
 #include <bitset>
+#include <iosfwd>
 #include <string>
 #include <string_view>
 
 enum class CharacterEncoding : uint8_t;
 
-extern FILE *loading_savefile;
+extern std::istream *loading_savefile;
 extern uint32_t loading_savefile_version;
 extern byte load_xor_byte;
 extern uint32_t v_check;

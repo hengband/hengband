@@ -14,8 +14,8 @@
 #include "test/system/dungeon-list-test-access.h"
 #include "util/enum-converter.h"
 #include "util/finalizer.h"
-#include <cstdio>
 #include <doctest/doctest.h>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -106,9 +106,7 @@ TEST_CASE("Dungeon recall save round trip preserves unlocked-only and visited re
     const test::DungeonListTestAccess restore_dungeons;
     ensure_dungeon_definitions();
     const auto restore_records = preserve_records();
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
     const auto restore_versions = preserve_save_versions();
     auto &records = DungeonRecords::get_instance();
@@ -116,15 +114,14 @@ TEST_CASE("Dungeon recall save round trip preserves unlocked-only and visited re
     records.get_record(DungeonId::ANGBAND).set_max_level(20);
     records.get_record(DungeonId::ANGBAND).mark_visited();
     records.get_record(DungeonId::GALGALS).set_max_level(30);
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     v_stamp = x_stamp = 0;
     wr_dungeons();
     wr_u32b(0x12345678);
     const auto expected_v = v_stamp;
     const auto expected_x = x_stamp;
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     v_check = x_check = 0;
     loading_savefile_version = SAVEFILE_VERSION;
@@ -152,20 +149,17 @@ TEST_CASE("Dungeon recall loader accepts legacy depths without consuming visit f
     const test::DungeonListTestAccess restore_dungeons;
     ensure_dungeon_definitions();
     const auto restore_records = preserve_records();
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
     const auto restore_versions = preserve_save_versions();
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     wr_byte(static_cast<uint8_t>(DungeonRecords::get_instance().size()));
     for (const auto id : DUNGEON_IDS) {
         wr_s16b(id == DungeonId::ANGBAND ? 20 : 0);
     }
     wr_u32b(0x12345678);
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     loading_savefile_version = 26;
     AngbandSystem::get_instance().set_version({ 3, 0, 2, 4 });
@@ -189,9 +183,7 @@ TEST_CASE("Dungeon recall loader clamps depths and consumes unsupported records 
         dungeons.emplace(id, std::move(definition));
     }
     const auto restore_records = preserve_records();
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
     const auto restore_versions = preserve_save_versions();
     auto &records = DungeonRecords::get_instance();
@@ -201,12 +193,11 @@ TEST_CASE("Dungeon recall loader clamps depths and consumes unsupported records 
     // The serialized records outnumber the definitions available to the loader.
     records.get_record(DungeonId::GALGALS).set_max_level(30);
     records.get_record(DungeonId::GALGALS).mark_visited();
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     wr_dungeons();
     wr_u32b(0x12345678);
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     loading_savefile_version = SAVEFILE_VERSION;
     AngbandSystem::get_instance().set_version({ 3, 0, 2, 5 });

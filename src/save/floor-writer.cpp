@@ -15,7 +15,9 @@
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
+#include "util/finalizer.h"
 #include <algorithm>
+#include <fstream>
 #include <ranges>
 #include <vector>
 
@@ -228,7 +230,7 @@ bool wr_dungeon(PlayerType *player_ptr)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param sf_ptr 保存フロア参照ポインタ
  */
-static bool save_floor_aux(PlayerType *player_ptr, saved_floor_type *sf_ptr)
+static void save_floor_aux(PlayerType *player_ptr, saved_floor_type *sf_ptr)
 {
     auto tmp8u = static_cast<uint8_t>(Rand_external(256));
     save_xor_byte = 0;
@@ -241,8 +243,6 @@ static bool save_floor_aux(PlayerType *player_ptr, saved_floor_type *sf_ptr)
     wr_saved_floor(player_ptr, sf_ptr);
     wr_u32b(v_stamp);
     wr_u32b(x_stamp);
-
-    return !ferror(saving_savefile) && (fflush(saving_savefile) != EOF);
 }
 /*!
  * @brief ゲームプレイ中のフロア一時保存出力処理メインルーチン / Attempt to save the temporarily saved-floor data
@@ -252,7 +252,7 @@ static bool save_floor_aux(PlayerType *player_ptr, saved_floor_type *sf_ptr)
  */
 bool save_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr, BIT_FLAGS mode)
 {
-    FILE *old_fff = nullptr;
+    std::ostream *old_fff = nullptr;
     byte old_xor_byte = 0;
     uint32_t old_v_stamp = 0;
     uint32_t old_x_stamp = 0;
@@ -268,7 +268,6 @@ bool save_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr, BIT_FLAGS mode
     safe_setuid_grab();
     fd_kill(floor_savefile);
     safe_setuid_drop();
-    saving_savefile = nullptr;
     safe_setuid_grab();
 
     auto fd = fd_make(floor_savefile);
@@ -277,16 +276,17 @@ bool save_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr, BIT_FLAGS mode
     if (fd >= 0) {
         (void)fd_close(fd);
         safe_setuid_grab();
-        saving_savefile = angband_fopen(floor_savefile, FileOpenMode::WRITE, true);
+        auto ofs = open_ofstream(floor_savefile, std::ios::binary);
         safe_setuid_drop();
-        if (saving_savefile) {
-            if (save_floor_aux(player_ptr, sf_ptr)) {
-                is_save_successful = true;
-            }
+        if (ofs) {
+            saving_savefile = &ofs;
+            // 例外で抜けても破棄した ofs を指したままにしない (SLF_SECOND なら呼び出し元のストリームに戻す)
+            const auto restore_stream = util::make_finalizer([old_fff] { saving_savefile = old_fff; });
+            save_floor_aux(player_ptr, sf_ptr);
 
-            if (angband_fclose(saving_savefile)) {
-                is_save_successful = false;
-            }
+            // 書けなかったバイトがあれば sf_put() が失敗の状態にしている。閉じるときの書き出しの失敗もここで分かる
+            ofs.close();
+            is_save_successful = static_cast<bool>(ofs);
         }
 
         if (!is_save_successful) {
@@ -297,7 +297,6 @@ bool save_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr, BIT_FLAGS mode
     }
 
     if ((mode & SLF_SECOND) != 0) {
-        saving_savefile = old_fff;
         save_xor_byte = old_xor_byte;
         v_stamp = old_v_stamp;
         x_stamp = old_x_stamp;

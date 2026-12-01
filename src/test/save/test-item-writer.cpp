@@ -7,9 +7,8 @@
 #include "system/baseitem/baseitem-records.h"
 #include "test/save/scoped-save-io.h"
 #include "test/scoped-vector-wrapper.h"
-#include "util/finalizer.h"
-#include <cstdio>
 #include <doctest/doctest.h>
+#include <sstream>
 #include <stdexcept>
 
 TEST_CASE("Baseitem records serialize 32768 entries independently of definitions")
@@ -25,18 +24,15 @@ TEST_CASE("Baseitem records serialize 32768 entries independently of definitions
     CHECK(records.get_record(32767).is_aware());
     CHECK_THROWS_AS(records.get_record(-1), std::logic_error);
 
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     v_stamp = x_stamp = 0;
     wr_baseitem_records();
     wr_u16b(0x1234);
 
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     v_check = x_check = 0;
     CHECK(rd_u16b() == 32768);
