@@ -236,54 +236,12 @@ std::filesystem::path path_build_inheriting_legacy_name(const std::filesystem::p
 #endif
 }
 
-static std::string make_file_mode(const FileOpenMode mode, const bool is_binary)
-{
-    std::stringstream ss;
-    switch (mode) {
-    case FileOpenMode::READ:
-        ss << 'r';
-        break;
-    case FileOpenMode::WRITE:
-        ss << 'w';
-        break;
-    case FileOpenMode::APPEND:
-        ss << 'a';
-        break;
-    default:
-        THROW_EXCEPTION(std::logic_error, "Invalid file mode is specified!");
-    }
-
-    if (is_binary) {
-        ss << 'b';
-    }
-
-    return ss.str();
-}
-
-/*!
- * @brief OSごとの差異を吸収してファイルを開く
- * @param path ファイルの相対パスまたは絶対パス
- * @param mode ファイルを開くモード
- * @param is_binary バイナリモードか否か (無指定の場合false：テキストモード)
- * @return ファイルポインタ
- */
-FILE *angband_fopen(const std::filesystem::path &path, const FileOpenMode mode, const bool is_binary)
-{
-    const auto &parsed_path = path_parse(path);
-    if (parsed_path.empty()) {
-        return nullptr;
-    }
-
-    const auto &open_mode = make_file_mode(mode, is_binary);
-    return fopen(parsed_path.string().data(), open_mode.data());
-}
-
 /*!
  * @brief OSごとの差異を吸収して、書き込み用のファイルのストリームを開く
  * @param path ファイルの相対パスまたは絶対パス (先頭の「~」は path_parse() で展開する)
  * @param mode 開くモード。追記なら std::ios::app を渡す (std::ios::out は常に付く)
  * @return 開いたストリーム。開けなければ失敗の状態のストリーム
- * @details angband_fopen() と同じく、既定はテキストモードで、既存のファイルは切り詰める。
+ * @details 既定はテキストモードで、既存のファイルは切り詰める。
  */
 std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmode mode)
 {
@@ -295,7 +253,7 @@ std::ofstream open_ofstream(const std::filesystem::path &path, std::ios::openmod
  * @param path ファイルの相対パスまたは絶対パス (先頭の「~」は path_parse() で展開する)
  * @param mode 開くモード。バイナリなら std::ios::binary を渡す (std::ios::in は常に付く)
  * @return 開いたストリーム。開けなければ失敗の状態のストリーム
- * @details angband_fopen() と同じく、既定はテキストモードで開く。
+ * @details 既定はテキストモードで開く。
  */
 std::ifstream open_ifstream(const std::filesystem::path &path, std::ios::openmode mode)
 {
@@ -367,20 +325,6 @@ void AppendRollback::rollback() const
     }
 }
 
-/*
- * Hack -- replacement for "fclose()"
- */
-errr angband_fclose(FILE *fff)
-{
-    if (!fff) {
-        return -1;
-    }
-    if (fclose(fff) == EOF) {
-        return 1;
-    }
-    return 0;
-}
-
 /*!
  * @brief 読み取った行を、システムのエンコーディングに変換する
  * @param line_buf 読み取った行 (改行は含まない)
@@ -401,40 +345,13 @@ std::string convert_read_line(std::string line_buf)
 }
 
 /*!
- * @brief ファイルから改行かEOFまでの文字列を読み取り、システムのエンコーディングに変換した結果を返す
- *
- * @param fp ファイルポインタ
- * @return 読み取った文字列 (改行は含まない)。1バイトも読み取らずファイルの終端に達した場合はtl::nullopt
- * @details
- * 行の途中に '\0' があれば、そこで行を切り、その行の残りは読み捨てる。
- * '\0' で始まる行は空の行になる (読み飛ばさないので、行の数は変わらない)。
- */
-static tl::optional<std::string> read_line(FILE *fp)
-{
-    std::string line_buf;
-    auto has_nul = false;
-    int ch;
-    while (((ch = std::fgetc(fp)) != EOF) && (ch != '\n')) {
-        // '\0' から後ろは、その行の残りとして溜めずに読み捨てる
-        has_nul = has_nul || (ch == '\0');
-        if (!has_nul) {
-            line_buf.push_back(static_cast<char>(ch));
-        }
-    }
-
-    if ((ch == EOF) && line_buf.empty() && !has_nul) {
-        return tl::nullopt;
-    }
-
-    return convert_read_line(std::move(line_buf));
-}
-
-/*!
  * @brief ストリームから改行かEOFまでの文字列を読み取り、システムのエンコーディングに変換した結果を返す
  *
  * @param is 入力のストリーム
  * @return 読み取った文字列 (改行は含まない)。1バイトも読み取らずストリームの終端に達した場合はtl::nullopt
- * @details '\0' の扱いは read_line(FILE *) と同じ。
+ * @details
+ * 行の途中に '\0' があれば、そこで行を切り、その行の残りは読み捨てる。
+ * '\0' で始まる行は空の行になる (読み飛ばさないので、行の数は変わらない)。
  */
 static tl::optional<std::string> read_line(std::istream &is)
 {
@@ -443,7 +360,7 @@ static tl::optional<std::string> read_line(std::istream &is)
         return tl::nullopt;
     }
 
-    // '\0' から後ろは、改行まで一度読んでから切り捨てる (返す行は FILE* 版と同じ)
+    // '\0' から後ろは、改行まで一度読んでから切り捨てる
     if (const auto nul_pos = line_buf.find('\0'); nul_pos != std::string::npos) {
         line_buf.resize(nul_pos);
     }
@@ -504,9 +421,9 @@ static std::string format_read_line(std::string_view sv, size_t n)
 }
 
 /*!
- * @brief ファイルから1行読み込む
+ * @brief ストリームから1行読み込む
  *
- * ファイルから1行読み込み、読み込んだ文字列に以下の処理を行い最大n-1バイトまでの文字列を返す。
+ * ストリームから1行読み込み、読み込んだ文字列に以下の処理を行い最大n-1バイトまでの文字列を返す。
  * - タブをスペースに変換する (表示幅で 8 桁ごとにそろえる)
  * - プリント可能文字以外を'?'に変換する
  * - 行末の改行を削除する
@@ -519,28 +436,11 @@ static std::string format_read_line(std::string_view sv, size_t n)
  *
  * 読み込んだ行で上記の変換を行いn-1バイトを超えた分は読み捨てられる。
  *
- * @param fp 読み込むファイルポインタ
+ * @param is 入力のストリーム
  * @param n 読み込む文字列の最大サイズ。
  * 呼び出し側で終端文字を扱う可能性を考慮し、文字列長としては最大n-1バイトまでの文字列を返す。
  * デフォルト引数（std::string::npos）の場合は巨大な値であるため実質的にサイズ制限なし。
- * @return 読み取った文字列。1バイトも読み取らずファイルの終端に達した場合はtl::nullopt
- */
-tl::optional<std::string> angband_fgets(FILE *fp, size_t n)
-{
-    const auto line = read_line(fp);
-    if (!line) {
-        return tl::nullopt;
-    }
-
-    return format_read_line(*line, n);
-}
-
-/*!
- * @brief ストリームから1行読み込む
- * @param is 入力のストリーム
- * @param n 読み込む文字列の最大サイズ (angband_fgets(FILE *, size_t) と同じ)
  * @return 読み取った文字列。1バイトも読み取らずストリームの終端に達した場合はtl::nullopt
- * @details 行の変換は angband_fgets(FILE *, size_t) と同じ。
  */
 tl::optional<std::string> angband_fgets(std::istream &is, size_t n)
 {
