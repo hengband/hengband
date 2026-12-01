@@ -34,6 +34,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <vector>
 
 TEST_CASE("Original tiles zoom the main map without changing text or subwindows")
 {
@@ -93,8 +94,9 @@ TEST_CASE("Original tiles zoom blocks repaint and erase safely from every covere
         bool old_buffer = false;
     } probe;
     terminal.data = &probe;
-    terminal.pict_hook = [](TERM_LEN x, TERM_LEN y, int n, const TERM_COLOR *a, concptr c, const TERM_COLOR *, concptr) -> errr {
+    terminal.pict_hook = [](TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &, std::string_view) -> errr {
         auto &p = *static_cast<Probe *>(game_term->data);
+        const auto n = static_cast<int>(a.size());
         for (auto i = 0; i < n; ++i) {
             if (!(a[i] & 0x80) || !(c[i] & 0x80) || term_is_tile_continuation({ a[i], c[i] })) {
                 continue;
@@ -237,8 +239,9 @@ TEST_CASE("Original tiles keep pending text separate across the lower zoom row")
             }
             return 0;
         };
-        terminal.pict_hook = [](TERM_LEN x, TERM_LEN y, int n, const TERM_COLOR *a, concptr c, const TERM_COLOR *, concptr) -> errr {
+        terminal.pict_hook = [](TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &, std::string_view) -> errr {
             auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
+            const auto n = static_cast<int>(a.size());
             for (auto i = 0; i < n; ++i) {
                 if (term_is_tile_continuation({ a[i], c[i] })) {
                     continue;
@@ -576,8 +579,9 @@ TEST_CASE("Original tiles survive incremental terminal refresh without continuat
         DisplaySymbolPair symbols{ {}, {} };
     } probe;
     terminal.data = &probe;
-    terminal.pict_hook = [](TERM_LEN x, TERM_LEN, int n, const TERM_COLOR *a, concptr c, const TERM_COLOR *ta, concptr tc) -> errr {
+    terminal.pict_hook = [](TERM_LEN x, TERM_LEN, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &ta, std::string_view tc) -> errr {
         auto &record = *static_cast<Probe *>(game_term->data);
+        const auto n = static_cast<int>(a.size());
         for (auto i = 0; i < n; ++i) {
             if (original_tiles::is_bigtile_continuation({ a[i], c[i] }) || !(a[i] & 0x80) || !(c[i] & 0x80)) {
                 continue;

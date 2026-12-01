@@ -9,6 +9,7 @@ extern std::filesystem::path ANGBAND_DIR_XTRA_SOUND;
 extern tl::optional<CfgData> sound_cfg_data;
 
 void load_sound_prefs();
+void change_sound_mode(bool new_mode);
 void finalize_sound();
 int play_sound(int val, int volume);
 

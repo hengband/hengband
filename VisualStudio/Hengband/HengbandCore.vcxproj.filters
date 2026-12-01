@@ -1338,19 +1338,52 @@
     <ClCompile Include="..\..\src\main-win\main-win-exception.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-initialization.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-menu.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-music.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-preference.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-state.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-term-draw.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-term-layout.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-term-window.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-term.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-utils.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-wndproc-decision.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-wndproc.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\stack-trace-win.cpp">
@@ -4149,7 +4182,19 @@
     <ClInclude Include="..\..\src\main-win\main-win-exception.h">
       <Filter>main-win</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-ini-file.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-initialization.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-mci.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-menu.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-menuitem.h">
@@ -4161,13 +4206,34 @@
     <ClInclude Include="..\..\src\main-win\main-win-music.h">
       <Filter>main-win</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-preference.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-sound.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-state.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-term-draw.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-term-layout.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-term-window.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-term.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-utils.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-wndproc-decision.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-wndproc.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\wav-reader.h">

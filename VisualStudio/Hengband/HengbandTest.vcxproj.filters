@@ -58,6 +58,9 @@
     <Filter Include="main">
       <UniqueIdentifier>{74de122d-b988-57b6-b73f-44f6c457da10}</UniqueIdentifier>
     </Filter>
+    <Filter Include="main-win">
+      <UniqueIdentifier>{03168b1b-cd6a-5649-a698-d556d6503297}</UniqueIdentifier>
+    </Filter>
     <Filter Include="market">
       <UniqueIdentifier>{c39c00e0-2243-5bfa-a98a-0989f0a30293}</UniqueIdentifier>
     </Filter>
@@ -352,6 +355,24 @@
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp">
       <Filter>lore</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-preference.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-wndproc-decision.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp">
       <Filter>main</Filter>
     </ClCompile>
@@ -616,6 +637,9 @@
     </ClInclude>
     <ClInclude Include="..\..\src\test\definitions-reader\scoped-reader-state.h">
       <Filter>definitions-reader</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\test\main-win\ini-file-fixture.h">
+      <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\test\save\scoped-save-io.h">
       <Filter>save</Filter>

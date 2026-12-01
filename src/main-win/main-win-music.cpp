@@ -134,3 +134,17 @@ void on_mci_notify(WPARAM wFlags, LONG lDevID, int volume)
 }
 
 }
+
+/*!
+ * @brief Initialize music
+ */
+void init_music()
+{
+    // Flag set once "music" has been initialized
+    static bool can_use_music = false;
+
+    if (!can_use_music) {
+        main_win_music::load_music_prefs();
+        can_use_music = true;
+    }
+}

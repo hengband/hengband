@@ -4,9 +4,11 @@
  * @brief Windows版固有実装(ターミナル)ヘッダ
  */
 
-#include "system/h-type.h"
 #include "term/z-term.h"
+#include <cstdint>
 #include <string>
+#include <string_view>
+#include <vector>
 #define NOMINMAX
 #include <windows.h>
 
@@ -34,10 +36,10 @@ protected:
 
 /*!
  * @struct term_data
- * @brief ターム情報構造体 / Extra "term" data
+ * @brief ターミナル情報構造体 / Extra "term" data
  * @details
  * <p>
- * pos_x / pos_y は各タームの左上点座標を指す。
+ * pos_x / pos_y は各ターミナルの左上点座標を指す。
  * </p>
  * <p>
  * tile_wid / tile_hgt は[ウィンドウ]メニューのタイルの幅/高さを～を
@@ -56,17 +58,17 @@ struct term_data {
     DWORD dwStyle{};
     DWORD dwExStyle{};
 
-    TERM_LEN rows{}; /* int -> uint */
-    TERM_LEN cols{};
+    int rows{}; //!< ターミナルの行数
+    int cols{}; //!< ターミナルの桁数
 
-    uint pos_x{}; //!< タームの左上X座標
-    uint pos_y{}; //!< タームの左上Y座標
-    uint size_wid{};
-    uint size_hgt{};
-    uint size_ow1{};
-    uint size_oh1{};
-    uint size_ow2{};
-    uint size_oh2{};
+    uint32_t pos_x{}; //!< ターミナルの左上X座標
+    uint32_t pos_y{}; //!< ターミナルの左上Y座標
+    uint32_t size_wid{}; //!< ウィンドウの幅
+    uint32_t size_hgt{}; //!< ウィンドウの高さ
+    uint32_t size_ow1{}; //!< クライアント領域の左余白
+    uint32_t size_oh1{}; //!< クライアント領域の上余白
+    uint32_t size_ow2{}; //!< クライアント領域の右余白
+    uint32_t size_oh2{}; //!< クライアント領域の下余白
 
     bool size_hack{};
     bool visible{};
@@ -124,3 +126,10 @@ struct term_data {
         graphics.dispose_offscreen();
     };
 };
+
+void term_inversed_area(HWND hWnd, int x, int y, int w, int h);
+int term_curs_win(int column, int row);
+int term_bigcurs_win(int column, int row);
+int term_wipe_win(int column, int row, int cell_count);
+int term_text_win(int column, int row, int cell_count, uint8_t color, std::string_view text);
+int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters, const std::vector<uint8_t> &background_attributes, std::string_view background_characters);

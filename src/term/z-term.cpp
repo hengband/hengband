@@ -17,7 +17,11 @@
 #include "term/tile-layout.h"
 #include "view/display-symbol.h"
 #include <algorithm>
+#include <cstdint>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 //! Special flags in the attr data
 constexpr auto AF_BIGTILE2 = 0xf0;
@@ -343,16 +347,15 @@ static errr term_text_hack(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, concptr 
 /*!
  * Fake hook for "term_pict()" (see above)
  */
-static errr term_pict_hack(TERM_LEN x, TERM_LEN y, int n, const TERM_COLOR *ap, concptr cp, const TERM_COLOR *tap, concptr tcp)
+static errr term_pict_hack(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters, const std::vector<uint8_t> &background_attributes, std::string_view background_characters)
 {
     /* Unused */
     (void)x;
     (void)y;
-    (void)n;
-    (void)ap;
-    (void)cp;
-    (void)tap;
-    (void)tcp;
+    (void)foreground_attributes;
+    (void)foreground_characters;
+    (void)background_attributes;
+    (void)background_characters;
 
     return -1;
 }
@@ -497,6 +500,31 @@ static const std::string &make_cells_front_bytes(const std::vector<TermChar> &cc
     }
 
     return bytes;
+}
+
+/*!
+ * @brief pict_hook に渡す、描くマスだけの属性を集める
+ * @param foreground_row 前景の1行。桁数は画面の幅として先に決まっている
+ * @param background_row 背景の1行
+ * @param x 範囲の先頭の桁
+ * @param count 範囲のマス数
+ * @return 前景と背景の属性。次にこの関数を呼ぶまで有効
+ * @details 行の一部分だけを、容量を残したバッファへ順に足す。前景と背景は別のバッファなので同時に渡せる。
+ */
+static std::pair<const std::vector<uint8_t> &, const std::vector<uint8_t> &> make_cell_attributes(const std::vector<TERM_COLOR> &foreground_row, const std::vector<TERM_COLOR> &background_row, TERM_LEN x, int count)
+{
+    static std::vector<uint8_t> foreground;
+    static std::vector<uint8_t> background;
+    const auto fill = [&](std::vector<uint8_t> &attributes, const std::vector<TERM_COLOR> &row) {
+        attributes.clear();
+        attributes.reserve(static_cast<size_t>(count));
+        for (auto column = x; column < x + count; ++column) {
+            attributes.push_back(row[column]);
+        }
+    };
+    fill(foreground, foreground_row);
+    fill(background, background_row);
+    return { foreground, background };
 }
 
 bool term_queue_scaled_bigchar(int x, int y, const DisplaySymbolPair &symbols, int scale)
@@ -751,7 +779,10 @@ static void term_fresh_row_pict(TERM_LEN y, TERM_LEN x1, TERM_LEN x2)
         }
 
         const auto &chars = make_cells_front_bytes(scr_cc, fx, fn);
-        (void)((*game_term->pict_hook)(fx, y, fn, &scr_aa[fx], chars.data(), &scr_taa[fx], &scr_tcc[fx]));
+        const auto foreground = std::string_view(chars);
+        const auto background = std::string_view(scr_tcc.data() + fx, static_cast<size_t>(fn));
+        const auto &[foreground_attributes, background_attributes] = make_cell_attributes(scr_aa, scr_taa, fx, fn);
+        (void)((*game_term->pict_hook)(fx, y, foreground_attributes, foreground, background_attributes, background));
         fn = 0;
     };
 
@@ -845,9 +876,9 @@ static void term_fresh_row_both(TERM_LEN y, int x1, int x2)
         if (is_tile_cell(na, scr_cc[x])) {
             flush();
             auto nc = scr_cc[x].front();
-            auto nta = scr_taa[x];
             auto ntc = scr_tcc[x];
-            (void)((*game_term->pict_hook)(x, y, 1, &na, &nc, &nta, &ntc));
+            const auto &[foreground_attributes, background_attributes] = make_cell_attributes(scr_aa, scr_taa, x, 1);
+            (void)((*game_term->pict_hook)(x, y, foreground_attributes, std::string_view(&nc, 1), background_attributes, std::string_view(&ntc, 1)));
             continue;
         }
 
@@ -1021,13 +1052,18 @@ void term_fresh()
             /* Use "term_pict()" always */
             if (game_term->always_pict) {
                 const auto &chars = make_cells_front_bytes(old_cc, tx, csize);
-                (void)((*game_term->pict_hook)(tx, ty, csize, &old_aa[tx], chars.data(), &old_taa[tx], &old_tcc[tx]));
+                const auto foreground = std::string_view(chars);
+                const auto background = std::string_view(old_tcc.data() + tx, static_cast<size_t>(csize));
+                const auto &[foreground_attributes, background_attributes] = make_cell_attributes(old_aa, old_taa, tx, csize);
+                (void)((*game_term->pict_hook)(tx, ty, foreground_attributes, foreground, background_attributes, background));
             }
 
             /* Use "term_pict()" sometimes */
             else if (game_term->higher_pict && is_tile_cell(old_aa[tx], old_cc[tx])) {
                 auto pict_char = old_cc[tx].front();
-                (void)((*game_term->pict_hook)(tx, ty, 1, &old_aa[tx], &pict_char, &old_taa[tx], &old_tcc[tx]));
+                auto background_char = old_tcc[tx];
+                const auto &[foreground_attributes, background_attributes] = make_cell_attributes(old_aa, old_taa, tx, 1);
+                (void)((*game_term->pict_hook)(tx, ty, foreground_attributes, std::string_view(&pict_char, 1), background_attributes, std::string_view(&background_char, 1)));
             }
 
             /*

@@ -8,9 +8,9 @@
  * are included in all such copies.
  */
 
-#include "system/angband.h"
 #include "system/h-basic.h"
 #include "term/term-char.h"
+#include <cstdint>
 #include <memory>
 #include <stack>
 #include <string>
@@ -121,8 +121,13 @@ struct term_type {
      */
     errr (*text_hook)(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, concptr s){};
     void (*resize_hook)(){}; //!< 画面リサイズ実装部
-    errr (*pict_hook)(TERM_LEN x, TERM_LEN y, int n, const TERM_COLOR *ap, concptr cp, const TERM_COLOR *tap,
-        concptr tcp){}; //!< タイル描画実装部 / Hook for drawing a sequence of special attr / char pairs
+    /*!
+     * @brief タイル描画実装部 / Hook for drawing a sequence of special attr / char pairs
+     * @details マス数は foreground_attributes の要素数。background_attributes と二つの文字配列も同じ長さで、行全体でも書き戻す先でもない。
+     * 文字配列は終端の '\0' では切らない。2マス幅の文字の右のマスは '\0' である。
+     */
+    errr (*pict_hook)(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
+        const std::vector<uint8_t> &background_attributes, std::string_view background_characters){};
 
     // std::unique_ptr をメンバに持つため、コピーはできない。
     // コピーコンストラクタ/コピー代入演算子が暗黙に削除されたという
