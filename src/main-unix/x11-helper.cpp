@@ -22,6 +22,8 @@
 #include "main-unix/x11-helper.h"
 #include <X11/Xutil.h>
 #include <fmt/format.h>
+#include <fstream>
+#include <istream>
 #include <math.h>
 #ifdef HAVE_LIBPNG
 #include <png.h>
@@ -204,29 +206,29 @@ struct RGBQUAD {
 
 /*** Helper functions for system independent file loading. ***/
 
-static byte get_byte(FILE *fff)
+static byte get_byte(std::istream &is)
 {
     /* Get a character, and return it */
-    return getc(fff) & 0xFF;
+    return is.get() & 0xFF;
 }
 
-static void rd_byte(FILE *fff, byte *ip)
+static void rd_byte(std::istream &is, byte *ip)
 {
-    *ip = get_byte(fff);
+    *ip = get_byte(is);
 }
 
-static void rd_u16b(FILE *fff, uint16_t *ip)
+static void rd_u16b(std::istream &is, uint16_t *ip)
 {
-    (*ip) = get_byte(fff);
-    (*ip) |= ((uint16_t)(get_byte(fff)) << 8);
+    (*ip) = get_byte(is);
+    (*ip) |= ((uint16_t)(get_byte(is)) << 8);
 }
 
-static void rd_u32b(FILE *fff, uint32_t *ip)
+static void rd_u32b(std::istream &is, uint32_t *ip)
 {
-    (*ip) = get_byte(fff);
-    (*ip) |= ((uint32_t)(get_byte(fff)) << 8);
-    (*ip) |= ((uint32_t)(get_byte(fff)) << 16);
-    (*ip) |= ((uint32_t)(get_byte(fff)) << 24);
+    (*ip) = get_byte(is);
+    (*ip) |= ((uint32_t)(get_byte(is)) << 8);
+    (*ip) |= ((uint32_t)(get_byte(is)) << 16);
+    (*ip) |= ((uint32_t)(get_byte(is)) << 24);
 }
 
 /*
@@ -242,8 +244,6 @@ XImage *ReadBMP(Display *dpy, char *Name)
     Visual *visual = DefaultVisual(dpy, DefaultScreen(dpy));
 
     int depth = DefaultDepth(dpy, DefaultScreen(dpy));
-
-    FILE *f;
 
     BITMAPFILEHEADER fileheader;
     BITMAPINFOHEADER infoheader;
@@ -263,10 +263,10 @@ XImage *ReadBMP(Display *dpy, char *Name)
     unsigned long clr_pixels[256];
 
     /* Open the BMP file */
-    f = fopen(Name, "r");
+    std::ifstream f(Name, std::ios::binary);
 
     /* No such file */
-    if (f == nullptr) {
+    if (!f) {
         return nullptr;
     }
 
@@ -291,7 +291,7 @@ XImage *ReadBMP(Display *dpy, char *Name)
     rd_u32b(f, &(infoheader.biClrImportand));
 
     /* Verify the header */
-    if (feof(f) || (fileheader.bfType != 19778) || (infoheader.biSize != 40)) {
+    if (f.eof() || (fileheader.bfType != 19778) || (infoheader.biSize != 40)) {
         quit(fmt::format("Incorrect BMP file format {}", Name));
     }
 
@@ -330,7 +330,6 @@ XImage *ReadBMP(Display *dpy, char *Name)
     /* Failure */
     if (Res == nullptr) {
         free(Data);
-        fclose(f);
         return nullptr;
     }
 
@@ -338,19 +337,19 @@ XImage *ReadBMP(Display *dpy, char *Name)
         int y2 = infoheader.biHeight - y - 1;
 
         for (x = 0; x < static_cast<int>(infoheader.biWidth); x++) {
-            int ch = getc(f);
+            int ch = f.get();
 
             /* Verify not at end of file XXX XXX */
-            if (feof(f)) {
+            if (f.eof()) {
                 quit(fmt::format("Unexpected end of file in {}", Name));
             }
 
             if (infoheader.biBitCount == 24) {
-                int c2 = getc(f);
-                int c3 = getc(f);
+                int c2 = f.get();
+                int c3 = f.get();
 
                 /* Verify not at end of file XXX XXX */
-                if (feof(f)) {
+                if (f.eof()) {
                     quit(fmt::format("Unexpected end of file in {}", Name));
                 }
 
@@ -367,8 +366,6 @@ XImage *ReadBMP(Display *dpy, char *Name)
             }
         }
     }
-
-    fclose(f);
 
     return Res;
 }
