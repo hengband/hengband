@@ -4,7 +4,6 @@
 #include "autopick/autopick-util.h"
 #include "io/files-util.h"
 #include "io/read-pref-file.h"
-#include "locale/character-encoding.h"
 #include "system/angband-exceptions.h"
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
@@ -89,21 +88,17 @@ std::string pickpref_filename(std::string_view player_base_name, PickType filena
 static tl::optional<std::vector<std::string>> read_text_lines(std::string_view filename)
 {
     const auto path = path_build_inheriting_legacy_name(ANGBAND_DIR_USER, filename);
-    auto ifs = std::ifstream(path);
+    auto ifs = open_ifstream(path);
     if (!ifs) {
         return tl::nullopt;
     }
 
+    // ゲームが設定ファイルを読むとき (angband_fgets()) と同じく文字コードを変換する。
+    // エディタでそのまま編集するので、タブの展開や表示できない文字の置き換え、長さの制限はしない
     std::vector<std::string> lines;
     std::string line;
     while (std::getline(ifs, line)) {
-#ifdef JP
-        // ゲームが設定ファイルを読むとき (angband_fgets()) と同じく、内部の文字コードでない行は推定して変換し、
-        // 波ダッシュ「〜」なども全角チルダ「～」などにそろえる
-        line = guess_convert_to_system_encoding(std::move(line));
-        normalize_to_ms_characters(line);
-#endif
-        lines.push_back(std::move(line));
+        lines.push_back(convert_read_line(std::move(line)));
     }
 
     return lines;
@@ -138,17 +133,9 @@ static void prepare_default_pickpref(std::string_view player_base_name)
     ofs << "#***\n\n\n";
     const auto path_pref = path_build(ANGBAND_DIR_PREF, filename);
     // 既定の設定ファイルが無ければ注記だけを書く
-    auto *pref_fp = angband_fopen(path_pref, FileOpenMode::READ);
-    if (pref_fp) {
-        while (true) {
-            const auto line_str = angband_fgets(pref_fp, MAX_LINELEN);
-            if (!line_str) {
-                break;
-            }
-            ofs << *line_str << '\n';
-        }
-
-        angband_fclose(pref_fp);
+    auto ifs = open_ifstream(path_pref);
+    while (const auto line_str = angband_fgets(ifs, MAX_LINELEN)) {
+        ofs << *line_str << '\n';
     }
 
     ofs.close();
