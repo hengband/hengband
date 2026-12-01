@@ -1299,6 +1299,7 @@ hengband_test_SOURCES = \
 	test/knowledge/test-knowledge-features.cpp \
 	test/load/test-angband-version-comparer.cpp \
 	test/load/test-floor-loader.cpp \
+	test/load/test-load-util.cpp \
 	test/locale/test-character-encoding.cpp \
 	test/locale/test-japanese.cpp \
 	test/locale/test-multibyte-char.cpp \

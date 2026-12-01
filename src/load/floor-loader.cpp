@@ -31,7 +31,7 @@
 #include "util/angband-files.h"
 #include "util/finalizer.h"
 #include <algorithm>
-#include <cstdio>
+#include <fstream>
 
 /*!
  * @brief 保存フロアの識別情報を読み込む
@@ -309,7 +309,7 @@ bool load_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr, BIT_FLAGS mode
      */
     loading_character_encoding = SYSTEM_CHARACTER_ENCODING;
 
-    FILE *old_fff = nullptr;
+    std::istream *old_fff = nullptr;
     byte old_xor_byte = 0;
     uint32_t old_v_check = 0;
     uint32_t old_x_check = 0;
@@ -327,28 +327,26 @@ bool load_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr, BIT_FLAGS mode
 
     const auto floor_savefile = get_saved_floor_name(sf_ptr->savefile_id);
     safe_setuid_grab();
-    loading_savefile = angband_fopen(floor_savefile, FileOpenMode::READ, true);
+    auto ifs = open_ifstream(floor_savefile, std::ios::binary);
     safe_setuid_drop();
 
-    bool is_save_successful = true;
-    if (!loading_savefile) {
-        is_save_successful = false;
-    }
-
+    // 例外で抜けても破棄した ifs を指したままにしない (SLF_SECOND なら呼び出し元のストリームに戻す)
+    const auto restore_stream = util::make_finalizer([old_fff] { loading_savefile = old_fff; });
+    bool is_save_successful = static_cast<bool>(ifs);
     if (is_save_successful) {
+        loading_savefile = &ifs;
         is_save_successful = load_floor_aux(player_ptr, sf_ptr);
-        if (ferror(loading_savefile)) {
+        if (ifs.bad()) {
             is_save_successful = false;
         }
 
-        angband_fclose(loading_savefile);
+        ifs.close();
         safe_setuid_grab();
         (void)fd_kill(floor_savefile);
         safe_setuid_drop();
     }
 
     if (mode & SLF_SECOND) {
-        loading_savefile = old_fff;
         load_xor_byte = old_xor_byte;
         v_check = old_v_check;
         x_check = old_x_check;
@@ -371,37 +369,36 @@ tl::optional<std::vector<byte>> read_saved_floor_data(const saved_floor_type &sf
 {
     const auto floor_savefile = get_saved_floor_name(sf.savefile_id);
     safe_setuid_grab();
-    auto *fff = angband_fopen(floor_savefile, FileOpenMode::READ, true);
+    auto ifs = open_ifstream(floor_savefile, std::ios::binary);
     safe_setuid_drop();
-    if (!fff) {
+    if (!ifs) {
         return tl::nullopt;
     }
 
-    const auto finalizer = util::make_finalizer([fff, old_fff = loading_savefile, old_xor_byte = load_xor_byte, old_v_check = v_check, old_x_check = x_check] {
-        angband_fclose(fff);
+    const auto finalizer = util::make_finalizer([old_fff = loading_savefile, old_xor_byte = load_xor_byte, old_v_check = v_check, old_x_check = x_check] {
         loading_savefile = old_fff;
         load_xor_byte = old_xor_byte;
         v_check = old_v_check;
         x_check = old_x_check;
     });
 
-    if (fseek(fff, 0, SEEK_END) != 0) {
+    if (!ifs.seekg(0, std::ios::end)) {
         return tl::nullopt;
     }
 
-    const auto file_size = ftell(fff);
-    if ((file_size < 0) || (fseek(fff, 0, SEEK_SET) != 0)) {
+    const auto file_size = static_cast<std::streamoff>(ifs.tellg());
+    if ((file_size < 0) || !ifs.seekg(0)) {
         return tl::nullopt;
     }
 
-    loading_savefile = fff;
+    loading_savefile = &ifs;
     if (!rd_saved_floor_file_sign() || (rd_saved_floor_header() != sf)) {
         return tl::nullopt;
     }
 
     // 残りはデータとチェックサム 2 つ
     constexpr auto checksums_size = 4 + 4;
-    const auto data_pos = ftell(fff);
+    const auto data_pos = static_cast<std::streamoff>(ifs.tellg());
     if (data_pos < 0) {
         return tl::nullopt;
     }
@@ -416,7 +413,7 @@ tl::optional<std::vector<byte>> read_saved_floor_data(const saved_floor_type &sf
         value = rd_byte();
     }
 
-    if (!rd_saved_floor_checksums() || ferror(fff)) {
+    if (!rd_saved_floor_checksums() || ifs.bad()) {
         return tl::nullopt;
     }
 

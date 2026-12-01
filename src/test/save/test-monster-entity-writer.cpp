@@ -10,28 +10,25 @@
 #include "test/save/scoped-save-io.h"
 #include "test/scoped-restore.h"
 #include "util/finalizer.h"
-#include <cstdio>
 #include <doctest/doctest.h>
+#include <sstream>
 
 namespace {
 MonsterEntity write_and_read(const MonsterEntity &monster)
 {
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
     const auto restore_version = test::scoped_restore(loading_savefile_version);
     auto &system = AngbandSystem::get_instance();
     const auto restore_system_version = util::make_finalizer([&system, old_version = system.get_version()] { system.set_version(old_version); });
 
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     v_stamp = x_stamp = 0;
     MonsterEntityWriter(monster).write_to_savedata();
     wr_u16b(0x1234);
 
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     v_check = x_check = 0;
     loading_savefile_version = SAVEFILE_VERSION;

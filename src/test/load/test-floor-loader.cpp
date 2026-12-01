@@ -15,10 +15,10 @@
 #include "test/scoped-restore.h"
 #include "test/system/monrace-list-test-access.h"
 #include "util/finalizer.h"
-#include <cstdio>
 #include <doctest/doctest.h>
 #include <functional>
 #include <memory>
+#include <sstream>
 
 namespace {
 /*!
@@ -29,21 +29,18 @@ namespace {
  */
 void write_and_read_floor(PlayerType &player, uint32_t version, const std::function<void()> &check_rest = [] {})
 {
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
     const auto restore_version = test::scoped_restore(loading_savefile_version);
     auto &system = AngbandSystem::get_instance();
     const auto restore_system_version = util::make_finalizer([&system, old_version = system.get_version()] { system.set_version(old_version); });
 
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     v_stamp = x_stamp = 0;
     wr_saved_floor(&player, nullptr);
 
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     v_check = x_check = 0;
     loading_savefile_version = version;

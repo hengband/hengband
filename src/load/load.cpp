@@ -58,9 +58,11 @@
 #include "term/z-util.h"
 #include "util/angband-files.h"
 #include "util/enum-converter.h"
+#include "util/finalizer.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <fmt/format.h>
+#include <fstream>
 #include <set>
 #include <sstream>
 #include <string>
@@ -368,23 +370,23 @@ static tl::expected<errr, std::string> exe_reading_savefile(PlayerType *player_p
 static tl::expected<errr, std::string> rd_savefile(PlayerType *player_ptr)
 {
     safe_setuid_grab();
-    loading_savefile = angband_fopen(savefile, FileOpenMode::READ, true);
+    auto ifs = open_ifstream(savefile, std::ios::binary);
     safe_setuid_drop();
-    if (!loading_savefile) {
+    if (!ifs) {
         return tl::unexpected(MSG_CANNOT_OPEN);
     }
 
+    loading_savefile = &ifs;
+    const auto finalizer = util::make_finalizer([] { loading_savefile = nullptr; });
     try {
         auto result = exe_reading_savefile(player_ptr);
-        if (ferror(loading_savefile)) {
+        if (ifs.bad()) {
             result = tl::unexpected<std::string>(MSG_CANNOT_READ);
         }
 
-        angband_fclose(loading_savefile);
         return result;
     } catch (SaveDataNotSupportedException const &e) {
         msg_print(e.what());
-        angband_fclose(loading_savefile);
         return 1;
     }
 }

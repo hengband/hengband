@@ -13,11 +13,10 @@
 #include "test/save/scoped-save-io.h"
 #include "test/scoped-restore.h"
 #include "util/enum-converter.h"
-#include "util/finalizer.h"
-#include <cstdio>
 #include <doctest/doctest.h>
 #include <functional>
 #include <memory>
+#include <sstream>
 
 namespace {
 /*!
@@ -28,20 +27,17 @@ namespace {
  */
 std::shared_ptr<spell_hex_data_type> write_and_read(const std::function<void()> &write, uint32_t version)
 {
-    auto *file = std::tmpfile();
-    REQUIRE(file != nullptr);
-    const auto close_file = util::make_finalizer([file] { std::fclose(file); });
+    std::stringstream file;
     const auto restore_io = test::preserve_save_io();
     const auto restore_version = test::scoped_restore(loading_savefile_version);
 
-    saving_savefile = file;
+    saving_savefile = &file;
     save_xor_byte = 0;
     v_stamp = x_stamp = 0;
     write();
     wr_u16b(0x1234);
 
-    std::rewind(file);
-    loading_savefile = file;
+    loading_savefile = &file;
     load_xor_byte = 0;
     v_check = x_check = 0;
     loading_savefile_version = version;

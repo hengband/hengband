@@ -2,8 +2,10 @@
 #include "locale/character-encoding.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
+#include <ios>
+#include <istream>
 
-FILE *loading_savefile;
+std::istream *loading_savefile = nullptr; //!< 読み込み中のセーブファイルのストリーム
 uint32_t loading_savefile_version;
 byte load_xor_byte; // Old "encryption" byte.
 uint32_t v_check = 0L; // Simple "checksum" on the actual values.
@@ -40,7 +42,16 @@ void load_note(std::string_view msg)
  */
 byte sf_get(void)
 {
-    byte c = getc(loading_savefile) & 0xFF;
+    // 1 バイトごとに get() の sentry を作らないよう、バッファから直接読む。終端では EOF を getc() と同じく 0xFF として扱う
+    auto ch = std::istream::traits_type::eof();
+    try {
+        ch = loading_savefile->rdbuf()->sbumpc();
+    } catch (const std::ios_base::failure &) {
+        // libstdc++ は読み込みのエラーで例外を投げる。get() と同じく失敗の状態にし、呼び出し元の bad() で失敗として扱う
+        loading_savefile->setstate(std::ios::badbit);
+    }
+
+    const auto c = static_cast<byte>(ch & 0xFF);
     byte v = c ^ load_xor_byte;
     load_xor_byte = c;
 
