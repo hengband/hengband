@@ -95,13 +95,7 @@ static tl::optional<std::vector<std::string>> read_text_lines(std::string_view f
 
     // ゲームが設定ファイルを読むとき (angband_fgets()) と同じく文字コードを変換する。
     // エディタでそのまま編集するので、タブの展開や表示できない文字の置き換え、長さの制限はしない
-    std::vector<std::string> lines;
-    std::string line;
-    while (std::getline(ifs, line)) {
-        lines.push_back(convert_read_line(std::move(line)));
-    }
-
-    return lines;
+    return read_converted_lines(ifs);
 }
 
 /*!

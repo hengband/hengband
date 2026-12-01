@@ -79,11 +79,8 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
         return false;
     }
 
-    std::vector<std::string> lines;
-    while (auto line = angband_fgets(ifs)) {
-        lines.push_back(std::move(*line));
-    }
-
+    // 利用者が書いたとおりに書き戻すので、表示用に整形せずに読む
+    auto lines = read_converted_lines(ifs);
     ifs.close();
     const auto header_mark_str = fmt::format(auto_dump_header, auto_dump_mark);
     const auto footer_mark_str = fmt::format(auto_dump_footer, auto_dump_mark);

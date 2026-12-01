@@ -19,7 +19,9 @@
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
 #include "view/display-messages.h"
+#include <algorithm>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -43,18 +45,19 @@ static bool clear_auto_register(std::string_view player_base_name)
     std::vector<std::string> kept_lines;
     auto autoregister = false;
     auto num = 0;
-    while (auto buf = angband_fgets(ifs, MAX_LINELEN)) {
+    // 利用者が書いたとおりに書き戻すので、表示用に整形せずに読む
+    for (auto &line : read_converted_lines(ifs)) {
         if (autoregister) {
-            if (!buf->starts_with('#') && !buf->starts_with('?')) {
+            if (!line.starts_with('#') && !line.starts_with('?')) {
                 num++;
             }
             continue;
         }
 
-        if (streq(*buf, autoregister_header)) {
+        if (streq(line, autoregister_header)) {
             autoregister = true;
         } else {
-            kept_lines.push_back(std::move(*buf));
+            kept_lines.push_back(std::move(line));
         }
     }
 
@@ -135,15 +138,9 @@ bool autopick_autoregister(PlayerType *player_ptr, const ItemEntity *o_ptr)
     }
 
     const auto path_pref = search_pickpref_path(player_ptr->base_name);
-    // 読めなければ (ファイルが無ければ)、見出しは無いものとする
-    player_ptr->autopick_autoregister = false;
+    // 読めなければ (ファイルが無ければ)、見出しは無いものとする。clear_auto_register() と同じく、整形していない行で探す
     auto ifs = open_ifstream(path_pref);
-    while (const auto buf = angband_fgets(ifs, MAX_LINELEN)) {
-        if (streq(*buf, autoregister_header)) {
-            player_ptr->autopick_autoregister = true;
-            break;
-        }
-    }
+    player_ptr->autopick_autoregister = std::ranges::contains(read_converted_lines(ifs), std::string_view(autoregister_header));
 
     // 追記のために開き直す前に閉じる
     ifs.close();

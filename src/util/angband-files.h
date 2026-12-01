@@ -7,6 +7,7 @@
 #include <string>
 #include <string_view>
 #include <tl/optional.hpp>
+#include <vector>
 
 /* Force definitions -- see fd_seek() */
 #ifndef SEEK_SET
@@ -64,6 +65,7 @@ private:
 
 std::string convert_read_line(std::string line_buf);
 tl::optional<std::string> angband_fgets(std::istream &is, size_t n = std::string::npos);
+std::vector<std::string> read_converted_lines(std::istream &is);
 void fd_kill(const std::filesystem::path &path);
 void fd_move(const std::filesystem::path &path_from, const std::filesystem::path &path_to);
 int fd_make(const std::filesystem::path &path, bool can_write_group = false);

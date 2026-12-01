@@ -452,6 +452,24 @@ tl::optional<std::string> angband_fgets(std::istream &is, size_t n)
     return format_read_line(*line, n);
 }
 
+/*!
+ * @brief ストリームの残りの行を、文字コードの変換だけをして読む
+ * @param is 入力のストリーム
+ * @return 読んだ行 (改行は含まない)
+ * @details angband_fgets() と同じく文字コードを変換するが、タブの展開や表示できない文字の置き換え、
+ * 長さの制限、'\0' での切り捨てはしない。読んだ行をファイルに書き戻すときや、エディタで編集するときに使う。
+ */
+std::vector<std::string> read_converted_lines(std::istream &is)
+{
+    std::vector<std::string> lines;
+    std::string line;
+    while (std::getline(is, line)) {
+        lines.push_back(convert_read_line(std::move(line)));
+    }
+
+    return lines;
+}
+
 /*
  * Several systems have no "O_BINARY" flag
  */

@@ -2,7 +2,7 @@
  * @brief 設定ファイルの自動書き出し (write_auto_dump()) のテスト
  *
  * 書いた内容が目印のヘッダとフッタで囲まれ、フッタに書いた行数が入ること、
- * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は残ること、
+ * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は書いたとおりに残ること、
  * 前回の部分が壊れていれば (フッタの行数が合わない、フッタが無い) ヘッダの行から残し、次に書き出しても増えないこと、
  * 開けなければ、またはファイルがあるのに読めなければ、その旨を表示して false を返すことを検証する。
  * 失敗したときに表示するメッセージは、メモリ上の端末を用意したうえで ScopedMessageCapture で受け取る。
@@ -80,6 +80,25 @@ TEST_CASE("write_auto_dump replaces the previous section with the same mark")
     CHECK_EQ(std::ranges::count(lines, std::string("# vvvvvvv== Test Dump ==vvvvvvv")), 1);
     CHECK_EQ(lines[4], "X:2");
     CHECK_EQ(lines[8], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+}
+
+TEST_CASE("write_auto_dump writes back the other lines as they are written")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    // 表示用に整形すると、タブは空白に、表示できない文字は ? になる
+    files.write_raw("test.prf", "\tA:indented\n# \x01 control\n");
+    const auto path = files.directory / "test.prf";
+    REQUIRE_UNARY(dump(path, "1"));
+    REQUIRE_UNARY(dump(path, "2"));
+    CHECK_UNARY(messages.messages().empty());
+
+    const auto lines = read_lines(path);
+    REQUIRE_EQ(lines.size(), 10U);
+    CHECK_EQ(lines[0], "\tA:indented");
+    CHECK_EQ(lines[1], "# \x01 control");
+    CHECK_EQ(lines[5], "X:2");
 }
 
 TEST_CASE("write_auto_dump accepts spaces around the parenthesis of the line count in the footer")

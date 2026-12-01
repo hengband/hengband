@@ -17,6 +17,7 @@
  * AppendRollback は、追記した分を取り消し、追記で作ったファイルは消すことを検証する。
  *
  * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことと、タブや表示できない文字を整形することを検証する。
+ * read_converted_lines() は、行を整形せずに読むことを検証する。
  *
  * Unix 系の日本語版では、rename_legacy_named_file() が旧版の EUC-JP の名前のファイルを
  * 今の名前に付け替えることを検証する。
@@ -311,6 +312,17 @@ TEST_CASE("open_ifstream reads lines of a text file with angband_fgets")
     REQUIRE_UNARY(second.has_value());
     CHECK_EQ(*second, "        xyz");
     CHECK_UNARY_FALSE(angband_fgets(ifs).has_value());
+}
+
+TEST_CASE("read_converted_lines reads lines without expanding tabs, replacing characters or cutting at NUL")
+{
+    using namespace std::literals::string_literals;
+    std::istringstream iss("\tindented\nnul\0kept\n\x01"
+                           "control\n\nlast"s);
+    const std::vector<std::string> expected{ "\tindented", "nul\0kept"s, "\x01"
+                                                                         "control",
+        "", "last" };
+    CHECK_EQ(read_converted_lines(iss), expected);
 }
 
 TEST_CASE("open_ofstream_to_append_lines adds a newline only when the file does not end with one")
