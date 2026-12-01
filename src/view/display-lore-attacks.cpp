@@ -167,7 +167,7 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
     const int max_attack_numbers = 4;
     bool any = false;
 
-    hooked_roff(_("[打撃] ", "[Melee] "));
+    lore_ptr->output.write(_("[打撃] ", "[Melee] "));
 
     for (int m = 0; m < max_attack_numbers; m++) {
         const auto &blow = lore_ptr->monrace->blows[m];
@@ -180,7 +180,7 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
         }
 
         if (any) {
-            hooked_roff(" | ");
+            lore_ptr->output.write(" | ");
         }
         any = true;
 
@@ -192,7 +192,7 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
         const auto effect_abbrev = build_melee_effect_abbrev(blow.effect);
 
         // 手段（pc）
-        hook_c_roff(lore_ptr->pc, method_abbrev);
+        lore_ptr->output.write(lore_ptr->pc, method_abbrev);
 
         const bool blow_seen = lore_ptr->know_everything || (lore_ptr->monrace->r_blows[m] != 0);
         const bool dmg_known = lore_ptr->know_everything || lore_ptr->is_blow_damage_known(m);
@@ -200,24 +200,24 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
         // ダイスあり
         if (blow.damage_dice.is_valid()) {
             if (dmg_known) {
-                hook_c_roff(TERM_L_WHITE, blow.damage_dice.to_string());
+                lore_ptr->output.write(TERM_L_WHITE, blow.damage_dice.to_string());
             } else {
-                hook_c_roff(TERM_L_WHITE, "??");
+                lore_ptr->output.write(TERM_L_WHITE, "??");
             }
             // ダイスなし（触る等）：既知なら 無表記、未知なら ??
         } else {
             if (!blow_seen) {
-                hook_c_roff(TERM_L_WHITE, "??");
+                lore_ptr->output.write(TERM_L_WHITE, "??");
             }
         }
 
         // 効果（qc）
         if (!effect_abbrev.empty()) {
-            hook_c_roff(lore_ptr->qc, effect_abbrev);
+            lore_ptr->output.write(lore_ptr->qc, effect_abbrev);
         }
     }
 
-    hooked_roff("\n");
+    lore_ptr->output.write("\n");
 
     // 退避復元
     lore_ptr->p = saved_p;
@@ -237,12 +237,12 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
 static void display_monster_blow_jp(lore_type *lore_ptr, int attack_numbers, const Dice &damage_dice, int m)
 {
     if (attack_numbers == 0) {
-        hooked_roff(fmt::format("{}は", str_upcase_first(Who::who(lore_ptr->msex))));
+        lore_ptr->output.write(fmt::format("{}は", str_upcase_first(Who::who(lore_ptr->msex))));
     }
 
     if (damage_dice.is_valid() && (lore_ptr->know_everything || lore_ptr->is_blow_damage_known(m))) {
-        hook_c_roff(TERM_L_WHITE, fmt::format(" {} ", damage_dice.to_string()));
-        hooked_roff("のダメージで");
+        lore_ptr->output.write(TERM_L_WHITE, fmt::format(" {} ", damage_dice.to_string()));
+        lore_ptr->output.write("のダメージで");
     }
 
     if (!lore_ptr->p) {
@@ -253,25 +253,25 @@ static void display_monster_blow_jp(lore_type *lore_ptr, int attack_numbers, con
     /* XXしてYYし/XXしてYYする/XXし/XXする */
     if (lore_ptr->q != nullptr) {
         const auto verb = conjugate_jverb(lore_ptr->p, JVerbConjugationType::TO);
-        hook_c_roff(lore_ptr->pc, verb);
+        lore_ptr->output.write(lore_ptr->pc, verb);
     } else if (attack_numbers != lore_ptr->count - 1) {
         const auto verb = conjugate_jverb(lore_ptr->p, JVerbConjugationType::AND);
-        hook_c_roff(lore_ptr->pc, verb);
+        lore_ptr->output.write(lore_ptr->pc, verb);
     } else {
-        hook_c_roff(lore_ptr->pc, lore_ptr->p);
+        lore_ptr->output.write(lore_ptr->pc, lore_ptr->p);
     }
 
     if (lore_ptr->q) {
         if (attack_numbers != lore_ptr->count - 1) {
             const auto verb = conjugate_jverb(lore_ptr->q, JVerbConjugationType::AND);
-            hook_c_roff(lore_ptr->qc, verb);
+            lore_ptr->output.write(lore_ptr->qc, verb);
         } else {
-            hook_c_roff(lore_ptr->qc, lore_ptr->q);
+            lore_ptr->output.write(lore_ptr->qc, lore_ptr->q);
         }
     }
 
     if (attack_numbers != lore_ptr->count - 1) {
-        hooked_roff("、");
+        lore_ptr->output.write("、");
     }
 }
 #else
@@ -285,11 +285,11 @@ static void display_monster_blow_jp(lore_type *lore_ptr, int attack_numbers, con
 static void display_monster_blow_en(lore_type *lore_ptr, int attack_numbers, const Dice &damage_dice, int m)
 {
     if (attack_numbers == 0) {
-        hooked_roff(fmt::format("{} can ", str_upcase_first(Who::who(lore_ptr->msex))));
+        lore_ptr->output.write(fmt::format("{} can ", str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (attack_numbers < lore_ptr->count - 1) {
-        hooked_roff(", ");
+        lore_ptr->output.write(", ");
     } else {
-        hooked_roff(", and ");
+        lore_ptr->output.write(", and ");
     }
 
     if (lore_ptr->p == nullptr) {
@@ -297,13 +297,13 @@ static void display_monster_blow_en(lore_type *lore_ptr, int attack_numbers, con
         lore_ptr->pc = TERM_VIOLET;
     }
 
-    hook_c_roff(lore_ptr->pc, lore_ptr->p);
+    lore_ptr->output.write(lore_ptr->pc, lore_ptr->p);
     if (lore_ptr->q != nullptr) {
-        hooked_roff(" to ");
-        hook_c_roff(lore_ptr->qc, lore_ptr->q);
+        lore_ptr->output.write(" to ");
+        lore_ptr->output.write(lore_ptr->qc, lore_ptr->q);
         if (damage_dice.is_valid() && (lore_ptr->know_everything || lore_ptr->is_blow_damage_known(m))) {
-            hooked_roff(" with damage");
-            hook_c_roff(TERM_L_WHITE, fmt::format(" {}", damage_dice.to_string()));
+            lore_ptr->output.write(" with damage");
+            lore_ptr->output.write(TERM_L_WHITE, fmt::format(" {}", damage_dice.to_string()));
         }
     }
 }
@@ -351,10 +351,10 @@ void display_monster_blows(lore_type *lore_ptr)
     }
 
     if (attack_numbers > 0) {
-        hooked_roff(_("。", ".  "));
+        lore_ptr->output.write(_("。", ".  "));
     } else if (lore_ptr->behavior_flags.has(MonsterBehaviorType::NEVER_BLOW)) {
-        hooked_roff(fmt::format(_("{}は物理的な攻撃方法を持たない。", "{} has no physical attacks.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        lore_ptr->output.write(fmt::format(_("{}は物理的な攻撃方法を持たない。", "{} has no physical attacks.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else {
-        hooked_roff(fmt::format(_("{}攻撃については何も知らない。", "Nothing is known about {} attack.  "), Who::whose(lore_ptr->msex)));
+        lore_ptr->output.write(fmt::format(_("{}攻撃については何も知らない。", "Nothing is known about {} attack.  "), Who::whose(lore_ptr->msex)));
     }
 }

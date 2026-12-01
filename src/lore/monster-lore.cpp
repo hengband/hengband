@@ -121,17 +121,18 @@ static void set_race_flags(lore_type *lore_ptr)
 
 /*!
  * @brief モンスターの思い出情報を表示するメインルーチン
- * Hack -- display monster information using "hooked_roff()"
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param r_idx モンスターの種族ID
  * @param mode 表示オプション
+ * @param output 思い出の文章の出力先
  * @details
  * This function should only be called with the cursor placed at the
  * left edge of the screen, on a cleared line, in which the recall is
  * to take place.  One extra blank line is left after the recall.
  */
-void process_monster_lore(PlayerType *player_ptr, MonraceId r_idx, monster_lore_mode mode)
+void process_monster_lore(PlayerType *player_ptr, MonraceId r_idx, monster_lore_mode mode, LoreOutputBase &output)
 {
-    lore_type tmp_lore(r_idx, mode);
+    lore_type tmp_lore(r_idx, mode, output);
     lore_type *lore_ptr = &tmp_lore;
     if (cheat_know || (mode == MONSTER_LORE_RESEARCH) || (mode == MONSTER_LORE_DEBUG)) {
         lore_ptr->know_everything = true;
@@ -150,7 +151,7 @@ void process_monster_lore(PlayerType *player_ptr, MonraceId r_idx, monster_lore_
         display_where_to_appear_summary(lore_ptr);
         display_monster_exp_summary(lore_ptr);
         display_monster_evolution_summary(lore_ptr);
-        hooked_roff("\n");
+        lore_ptr->output.write("\n");
         set_monster_aura_summary(lore_ptr);
         display_monster_behavior_summary(lore_ptr);
         display_monster_drops_summary(lore_ptr);
@@ -158,18 +159,18 @@ void process_monster_lore(PlayerType *player_ptr, MonraceId r_idx, monster_lore_
         display_monster_magic_rate(lore_ptr);
         display_monster_magic_tables(player_ptr, lore_ptr);
         display_monster_resistance_table(lore_ptr);
-        hook_c_roff(TERM_L_DARK, "------------------------------------------------------------\n");
+        lore_ptr->output.write(TERM_L_DARK, "------------------------------------------------------------\n");
     }
 
     display_kill_numbers(lore_ptr);
 
     if (!text.empty()) {
-        hooked_roff(text);
-        hooked_roff("\n");
+        lore_ptr->output.write(text);
+        lore_ptr->output.write("\n");
     }
 
     if (r_idx == MonraceId::KAGE) {
-        hooked_roff("\n");
+        lore_ptr->output.write("\n");
         return;
     }
 
@@ -180,18 +181,18 @@ void process_monster_lore(PlayerType *player_ptr, MonraceId r_idx, monster_lore_
     display_monster_move(lore_ptr);
     display_monster_never_move(lore_ptr);
     if (lore_ptr->old) {
-        hooked_roff(_("。", ".  "));
+        lore_ptr->output.write(_("。", ".  "));
         lore_ptr->old = false;
     }
 
     display_lore_this(player_ptr, lore_ptr);
     if (lore_ptr->special_flags.has(MonsterSpecialType::DIMINISH_MAX_DAMAGE)) {
-        hooked_roff(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
-        hook_c_roff(TERM_RED, _("致命的な威力の攻撃に対して大きな耐性を持っている。", "has the strong resistance for a critical damage.  "));
+        lore_ptr->output.write(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
+        lore_ptr->output.write(TERM_RED, _("致命的な威力の攻撃に対して大きな耐性を持っている。", "has the strong resistance for a critical damage.  "));
     }
     display_monster_aura(lore_ptr);
     if (lore_ptr->misc_flags.has(MonsterMiscType::REFLECTING)) {
-        hooked_roff(fmt::format(_("{}は矢の呪文を跳ね返す。", "{} reflects bolt spells.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        lore_ptr->output.write(fmt::format(_("{}は矢の呪文を跳ね返す。", "{} reflects bolt spells.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     }
 
     display_monster_collective(lore_ptr);

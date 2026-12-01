@@ -445,6 +445,7 @@ libhengband_a_SOURCES = \
 	\
 	lore/combat-types-setter.cpp lore/combat-types-setter.h \
 	lore/lore-calculator.cpp lore/lore-calculator.h \
+	lore/lore-output-factory.cpp lore/lore-output-factory.h lore/lore-output.h \
 	lore/lore-util.cpp lore/lore-util.h \
 	lore/magic-types-setter.cpp lore/magic-types-setter.h \
 	lore/monster-lore-snapshot.cpp lore/monster-lore-snapshot.h \
@@ -1313,6 +1314,7 @@ hengband_test_SOURCES = \
 	test/locale/test-character-encoding.cpp \
 	test/locale/test-japanese.cpp \
 	test/locale/test-multibyte-char.cpp \
+	test/lore/test-lore-output-factory.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
 	test/main-win/ini-file-fixture.h \
 	test/main-win/test-main-win-ini-file.cpp \

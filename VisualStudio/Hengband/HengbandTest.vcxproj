@@ -126,6 +126,7 @@
     <ClCompile Include="..\..\src\test\locale\test-character-encoding.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-japanese.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-multibyte-char.cpp" />
+    <ClCompile Include="..\..\src\test\lore\test-lore-output-factory.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp" />
