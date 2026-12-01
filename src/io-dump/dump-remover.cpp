@@ -2,77 +2,99 @@
 #include "io/read-pref-file.h"
 #include "util/angband-files.h"
 #include "view/display-messages.h"
+#include <algorithm>
+#include <charconv>
 #include <fmt/format.h>
 #include <fstream>
 #include <string>
+#include <string_view>
+#include <system_error>
+#include <tl/optional.hpp>
 #include <utility>
 #include <vector>
+
+namespace {
+/*!
+ * @brief 前回の自動書き出しの部分のフッタを探す
+ * @param lines 設定ファイルの行
+ * @param header_index ヘッダの行の位置
+ * @param footer_mark フッタの目印
+ * @return フッタの行の位置。フッタが無いか、フッタに書いた行数がヘッダとの間の行数と合わなければ nullopt
+ * @details 最初に見つけたフッタの行数が合わなければ、その先は探さない。
+ */
+tl::optional<size_t> find_auto_dump_footer(const std::vector<std::string> &lines, size_t header_index, std::string_view footer_mark)
+{
+    for (auto i = header_index + 1; i < lines.size(); i++) {
+        std::string_view line = lines[i];
+        if (!line.starts_with(footer_mark)) {
+            continue;
+        }
+
+        // フッタの目印の後ろは「 (行数)」。以前の sscanf(" (%d)") と同じく、'(' の前と後の空白と、数の前の '+' は読み飛ばす
+        const auto skip_spaces = [&line] { line.remove_prefix(std::min(line.find_first_not_of(" \t\n\v\f\r"), line.length())); };
+        line.remove_prefix(footer_mark.length());
+        skip_spaces();
+        if (!line.starts_with('(')) {
+            return tl::nullopt;
+        }
+
+        line.remove_prefix(1);
+        skip_spaces();
+        if (line.starts_with('+')) {
+            line.remove_prefix(1);
+        }
+
+        size_t line_num = 0;
+        const auto result = std::from_chars(line.data(), line.data() + line.length(), line_num);
+        if ((result.ec != std::errc{}) || (line_num != i - header_index - 1)) {
+            return tl::nullopt;
+        }
+
+        return i;
+    }
+
+    return tl::nullopt;
+}
+}
 
 /*!
  * @brief 設定ファイルから、前回の自動書き出しの部分を消す
  * @param orig_file 消去を行うファイル名
  * @param auto_dump_mark 出力するヘッダマーク
  * @return 消せたか、消す部分が無ければ true。書き戻すために開けなかったか書き込めなかったら、その旨を表示して false
+ * @details 前回の部分が壊れていれば (フッタが無い、フッタの行数が合わない)、ヘッダの次の行から利用者の行として残す。
  */
 bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view auto_dump_mark)
 {
-    bool between_mark = false;
-    bool changed = false;
-    int line_num = 0;
-    std::streampos header_location{};
-
-    const auto header_mark_str = fmt::format(auto_dump_header, auto_dump_mark);
-    const auto footer_mark_str = fmt::format(auto_dump_footer, auto_dump_mark);
-    size_t mark_len = footer_mark_str.length();
-
     auto ifs = open_ifstream(orig_file);
     if (!ifs) {
         return true;
     }
 
-    // 書き戻す行 (自動で書き出した部分を除いたもの)
-    std::vector<std::string> kept_lines;
-    while (true) {
-        auto buf = angband_fgets(ifs);
-        if (!buf) {
-            if (between_mark) {
-                // 終端に達した失敗の状態を戻してから、見出しの次の行に戻る
-                ifs.clear();
-                ifs.seekg(header_location);
-                between_mark = false;
-                continue;
-            } else {
-                break;
-            }
-        }
-
-        if (!between_mark) {
-            if (!strcmp(buf->data(), header_mark_str.data())) {
-                header_location = ifs.tellg();
-                line_num = 0;
-                between_mark = true;
-                changed = true;
-            } else {
-                kept_lines.push_back(std::move(*buf));
-            }
-
-            continue;
-        }
-
-        if (!strncmp(buf->data(), footer_mark_str.data(), mark_len)) {
-            int tmp;
-            if (!sscanf(buf->data() + mark_len, " (%d)", &tmp) || tmp != line_num) {
-                ifs.seekg(header_location);
-            }
-
-            between_mark = false;
-            continue;
-        }
-
-        line_num++;
+    std::vector<std::string> lines;
+    while (auto line = angband_fgets(ifs)) {
+        lines.push_back(std::move(*line));
     }
 
     ifs.close();
+    const auto header_mark_str = fmt::format(auto_dump_header, auto_dump_mark);
+    const auto footer_mark_str = fmt::format(auto_dump_footer, auto_dump_mark);
+
+    // 書き戻す行 (自動で書き出した部分を除いたもの)
+    std::vector<std::string> kept_lines;
+    auto changed = false;
+    for (size_t i = 0; i < lines.size(); i++) {
+        if (lines[i] != header_mark_str) {
+            kept_lines.push_back(std::move(lines[i]));
+            continue;
+        }
+
+        changed = true;
+        if (const auto footer_index = find_auto_dump_footer(lines, i, footer_mark_str)) {
+            i = *footer_index;
+        }
+    }
+
     if (!changed) {
         return true;
     }

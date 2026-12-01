@@ -32,21 +32,6 @@ std::vector<std::string> read_lines(const std::filesystem::path &path)
     return lines;
 }
 
-/*!
- * @brief テキストモードでファイルを書く
- * @details 前回の部分に戻る位置は、テキストモードで読むときの tellg() で覚える。Windows のテキストモードでは
- * 改行が LF だけのファイルの位置がずれることがあるので、ゲームが書く設定ファイルと同じくテキストモードで書く。
- * @param path 書くファイルのパス
- * @param data 書く内容
- */
-void write_text(const std::filesystem::path &path, std::string_view data)
-{
-    std::ofstream ofs(path);
-    ofs << data;
-    ofs.close();
-    REQUIRE_UNARY(static_cast<bool>(ofs));
-}
-
 bool dump(const std::filesystem::path &path, std::string_view value)
 {
     return write_auto_dump(path, "Test Dump", [value](AutoDumpWriter &writer) {
@@ -96,6 +81,20 @@ TEST_CASE("write_auto_dump replaces the previous section with the same mark")
     CHECK_EQ(lines[8], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
 }
 
+TEST_CASE("write_auto_dump accepts spaces around the parenthesis of the line count in the footer")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nX:0\n# ^^^^^^^== Test Dump ==^^^^^^^\t( 1)\n");
+    const auto path = files.directory / "test.prf";
+    REQUIRE_UNARY(dump(path, "1"));
+    const auto lines = read_lines(path);
+    REQUIRE_EQ(lines.size(), 9U);
+    CHECK_EQ(lines[0], "A:user line");
+    CHECK_EQ(lines[1], "# vvvvvvv== Test Dump ==vvvvvvv");
+}
+
 TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
 {
     test::ScopedInputTerm term;
@@ -106,7 +105,7 @@ TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
     SUBCASE("the line count in the footer does not match")
     {
         // 利用者が中の行を書き換えて行数が合わなくなった部分は、ヘッダだけを消してフッタまで残す
-        write_text(path, "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)\n");
+        files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)\n");
         REQUIRE_UNARY(dump(path, "1"));
         const auto lines = read_lines(path);
         REQUIRE_EQ(lines.size(), 11U);
@@ -119,8 +118,7 @@ TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
 
     SUBCASE("the footer with the mismatched line count is the last line without a newline")
     {
-        // 終端に達した状態からも、ヘッダの次の行に戻って残す
-        write_text(path, "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
+        files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
         REQUIRE_UNARY(dump(path, "1"));
         const auto lines = read_lines(path);
         REQUIRE_EQ(lines.size(), 11U);
@@ -132,8 +130,8 @@ TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
 
     SUBCASE("the footer is missing")
     {
-        // 終端まで読んでからヘッダの次の行に戻るので、改行で終わらない最終行も残る
-        write_text(path, "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:no footer");
+        // 改行で終わらない最終行も残る
+        files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:no footer");
         REQUIRE_UNARY(dump(path, "1"));
         const auto lines = read_lines(path);
         REQUIRE_EQ(lines.size(), 10U);
