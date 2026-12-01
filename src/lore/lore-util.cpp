@@ -6,7 +6,6 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
-#include "term/screen-processor.h"
 #include "term/term-color-types.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
@@ -28,11 +27,6 @@ const who_word_definition Who::words = {
             { true, { { MonsterSex::NONE, _("それら", "them") }, { MonsterSex::MALE, _("彼ら", "them") }, { MonsterSex::FEMALE, _("彼女ら", "them") } } },
         } },
 };
-
-/*
- * Prepare hook for c_roff(). It will be changed for spoiler generation in wizard1.c.
- */
-hook_c_roff_pf hook_c_roff = c_roff;
 
 lore_msg::lore_msg(std::string_view msg, byte color)
     : msg(msg)
@@ -248,13 +242,4 @@ std::vector<lore_msg> lore_type::build_random_movement_description() const
     }
 
     return texts;
-}
-
-/*!
- * @brief モンスターの思い出メッセージをあらかじめ指定された関数ポインタに基づき出力する
- * @param str 出力文字列
- */
-void hooked_roff(std::string_view str)
-{
-    hook_c_roff(TERM_WHITE, str);
 }

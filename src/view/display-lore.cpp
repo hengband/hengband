@@ -22,8 +22,8 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-record.h"
 #include "system/player-type-definition.h"
-#include "term/screen-processor.h"
 #include "term/term-color-types.h"
+#include "term/z-term.h"
 #include "tracking/lore-tracker.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -78,7 +78,6 @@ void screen_roff(PlayerType *player_ptr, MonraceId r_idx, monster_lore_mode mode
     output_bot_json_lore_snapshot(player_ptr, r_idx, mode);
     msg_erase();
     term_erase(0, 1);
-    hook_c_roff = c_roff;
     const auto output = LoreOutputFactory::create_screen();
     process_monster_lore(player_ptr, r_idx, mode, *output);
     roff_top(r_idx);
@@ -96,7 +95,6 @@ void display_roff(PlayerType *player_ptr)
     }
 
     term_gotoxy(0, 1);
-    hook_c_roff = c_roff;
     const auto &tracker = LoreTracker::get_instance();
     if (!tracker.is_tracking()) {
         return;

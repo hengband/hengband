@@ -105,11 +105,6 @@ private:
     std::vector<lore_msg> build_random_movement_description() const;
 };
 
-using hook_c_roff_pf = void (*)(TERM_COLOR attr, std::string_view str);
-extern hook_c_roff_pf hook_c_roff;
-
-void hooked_roff(std::string_view str);
-
 enum WHO_WORD_TYPE { WHO = 0,
     WHOSE = 1,
     WHOM = 2 };
