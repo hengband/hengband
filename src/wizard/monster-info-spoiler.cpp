@@ -1,12 +1,12 @@
 #include "wizard/monster-info-spoiler.h"
 #include "io/files-util.h"
 #include "locale/multibyte-char.h"
+#include "lore/lore-output-factory.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "util/angband-files.h"
 #include "util/buffer-shaper.h"
 #include "util/enum-converter.h"
-#include "util/finalizer.h"
 #include "view/display-lore.h"
 #include "wizard/spoiler-util.h"
 #include <algorithm>
@@ -135,21 +135,6 @@ SpoilerOutputResultType spoil_mon_desc(std::string_view filename, std::function<
     return ofs ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
 }
 
-//! モンスターの詳細の書き出し先。roff_func() は関数ポインタで渡すので、spoil_mon_info() の間だけここで書き出し先を渡す
-static std::ostream *mon_info_stream = nullptr;
-
-/*!
- * @brief 関数ポインタ用の出力関数 /
- * Hook function used in spoil_mon_info()
- * @param attr 未使用
- * @param str 文字列参照ポインタ
- */
-static void roff_func(TERM_COLOR attr, std::string_view str)
-{
-    (void)attr;
-    spoil_out(*mon_info_stream, str);
-}
-
 /*!
  * @brief モンスター詳細情報をスポイラー出力するメインルーチン /
  * Create a spoiler file for monsters (-SHAWN-)
@@ -163,8 +148,7 @@ SpoilerOutputResultType spoil_mon_info()
         return SpoilerOutputResultType::FILE_OPEN_FAILED;
     }
 
-    mon_info_stream = &ofs;
-    const auto reset_stream = util::make_finalizer([] { mon_info_stream = nullptr; });
+    const auto lore_output = LoreOutputFactory::create_spoiler(ofs);
     constexpr auto fmt_version = "Monster Spoilers for {}\n";
     spoil_out(ofs, fmt::format(fmt_version, AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL)));
     spoil_out(ofs, "------------------------------------------\n\n");
@@ -196,7 +180,7 @@ SpoilerOutputResultType spoil_mon_info()
 
         spoil_out(ofs, fmt::format("Ac:{}  ", monrace.ac));
         spoil_out(ofs, fmt::format("Exp:{}\n", monrace.mexp));
-        output_monster_spoiler(monrace_id, roff_func);
+        output_monster_spoiler(monrace_id, *lore_output);
         spoil_out(ofs, {}, true);
     }
 

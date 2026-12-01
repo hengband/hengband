@@ -40,9 +40,10 @@ lore_msg::lore_msg(std::string_view msg, byte color)
 {
 }
 
-lore_type::lore_type(MonraceId monrace_id, monster_lore_mode mode)
+lore_type::lore_type(MonraceId monrace_id, monster_lore_mode mode, LoreOutputBase &output)
     : monrace_id(monrace_id)
     , mode(mode)
+    , output(output)
     , msex(MonsterSex::NONE)
     , method(RaceBlowMethodType::NONE)
 {

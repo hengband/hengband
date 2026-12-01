@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lore/lore-output.h"
 #include "monster-attack/monster-attack-table.h"
 #include "monster-race/monster-aura-types.h"
 #include "monster-race/race-ability-flags.h"
@@ -42,7 +43,11 @@ struct lore_msg {
 };
 
 struct lore_type {
-    lore_type(MonraceId monrace_id, monster_lore_mode mode);
+    lore_type(MonraceId monrace_id, monster_lore_mode mode, LoreOutputBase &output);
+    lore_type(const lore_type &) = delete;
+    lore_type &operator=(const lore_type &) = delete;
+    lore_type(lore_type &&) = delete;
+    lore_type &operator=(lore_type &&) = delete;
 
 #ifndef JP
     bool sin = false;
@@ -65,6 +70,7 @@ struct lore_type {
 
     MonraceId monrace_id;
     BIT_FLAGS mode;
+    LoreOutputBase &output; //!< 思い出の文章の出力先
     MonsterSex msex;
     RaceBlowMethodType method;
 

@@ -375,6 +375,7 @@
     <ClCompile Include="..\..\src\locale\multibyte-char.cpp" />
     <ClCompile Include="..\..\src\lore\combat-types-setter.cpp" />
     <ClCompile Include="..\..\src\lore\lore-calculator.cpp" />
+    <ClCompile Include="..\..\src\lore\lore-output-factory.cpp" />
     <ClCompile Include="..\..\src\lore\lore-util.cpp" />
     <ClCompile Include="..\..\src\lore\magic-types-setter.cpp" />
     <ClCompile Include="..\..\src\lore\monster-lore-snapshot.cpp" />
@@ -1316,6 +1317,8 @@
     <ClInclude Include="..\..\src\locale\multibyte-char.h" />
     <ClInclude Include="..\..\src\lore\combat-types-setter.h" />
     <ClInclude Include="..\..\src\lore\lore-calculator.h" />
+    <ClInclude Include="..\..\src\lore\lore-output-factory.h" />
+    <ClInclude Include="..\..\src\lore\lore-output.h" />
     <ClInclude Include="..\..\src\lore\lore-util.h" />
     <ClInclude Include="..\..\src\lore\magic-types-setter.h" />
     <ClInclude Include="..\..\src\lore\monster-lore-snapshot.h" />

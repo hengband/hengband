@@ -2,12 +2,12 @@
  * @brief モンスターの思い出の表示のテスト
  */
 
+#include "lore/lore-output-factory.h"
 #include "lore/lore-util.h"
 #include "monster-race/race-kind-flags.h"
 #include "monster-race/race-sex.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
-#include "test/scoped-restore.h"
 #include "test/string-helpers.h"
 #include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"
@@ -19,13 +19,6 @@
 #include <string_view>
 
 namespace {
-
-std::string captured_text;
-
-void capture_roff(TERM_COLOR, std::string_view str)
-{
-    captured_text.append(str);
-}
 
 #ifdef JP
 const auto TAG_UNIQUE = test::cat("[", "\xe3\x83\xa6\xe3\x83\x8b\xe3\x83\xbc\xe3\x82\xaf", "]"); //!< [ユニーク]
@@ -41,15 +34,16 @@ const std::string TAG_FEMALE = "[female]";
 std::string kind_tags_of(MonsterSex sex, bool is_unique = false)
 {
     MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).init_sex(static_cast<uint32_t>(enum2i(sex)));
-    lore_type lore(static_cast<MonraceId>(1), MONSTER_LORE_NORMAL);
+    std::string text;
+    const auto output = LoreOutputFactory::create_text(text);
+    lore_type lore(static_cast<MonraceId>(1), MONSTER_LORE_NORMAL, *output);
     REQUIRE(lore.msex == sex);
     if (is_unique) {
         lore.kind_flags.set(MonsterKindType::UNIQUE);
     }
 
-    captured_text.clear();
     display_monster_kind_tags(&lore);
-    return captured_text;
+    return text;
 }
 
 }
@@ -59,8 +53,6 @@ TEST_CASE("display_monster_kind_tags shows the sex of the monster")
     test::MonraceListTestAccess monraces;
     test::MonraceRecordsTestAccess records;
     MonraceList::get_instance().emplace(static_cast<MonraceId>(1));
-    const auto restore_hook = test::scoped_restore(hook_c_roff);
-    hook_c_roff = capture_roff;
 
     CHECK(kind_tags_of(MonsterSex::MALE) == test::cat(TAG_MALE, "\n"));
     CHECK(kind_tags_of(MonsterSex::FEMALE) == test::cat(TAG_FEMALE, "\n"));

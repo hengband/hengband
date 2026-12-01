@@ -18,6 +18,7 @@
 #include "inventory/inventory-slot-types.h"
 #include "io/input-key-requester.h"
 #include "locale/character-encoding.h"
+#include "lore/lore-output-factory.h"
 #include "lore/lore-util.h"
 #include "lore/monster-lore.h"
 #include "mutation/mutation-flag-types.h"
@@ -3211,17 +3212,6 @@ void output_bot_json_power_list_snapshot(PlayerType *player_ptr, std::string_vie
     show_drawn_screen(player_ptr, "power_list", { { "kind", kind }, { "page", page }, { "browse_mode", browse_mode }, { "powers", std::move(powers) } }, build_started);
 }
 
-namespace {
-std::string *lore_capture_buffer = nullptr;
-
-void capture_lore_text(TERM_COLOR, std::string_view str)
-{
-    if (lore_capture_buffer != nullptr) {
-        lore_capture_buffer->append(str);
-    }
-}
-}
-
 /*!
  * @brief モンスターの思い出を表示したときのスナップショットを出力する
  * @param player_ptr プレイヤーへの参照ポインタ
@@ -3238,12 +3228,8 @@ void output_bot_json_lore_snapshot(PlayerType *player_ptr, MonraceId monrace_id,
 
     const auto build_started = BotJsonClock::now();
     std::string text;
-    const auto previous_hook = hook_c_roff;
-    lore_capture_buffer = &text;
-    hook_c_roff = capture_lore_text;
-    process_monster_lore(player_ptr, monrace_id, static_cast<monster_lore_mode>(lore_mode));
-    hook_c_roff = previous_hook;
-    lore_capture_buffer = nullptr;
+    const auto output = LoreOutputFactory::create_text(text);
+    process_monster_lore(player_ptr, monrace_id, static_cast<monster_lore_mode>(lore_mode), *output);
 
     const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
     auto lore = nlohmann::json{
