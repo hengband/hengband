@@ -4,7 +4,7 @@
  * 書いた内容が目印のヘッダとフッタで囲まれ、フッタに書いた行数が入ること、
  * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は書いたとおりに残ること、
  * 前回の部分が壊れていれば (フッタの行数が合わない、フッタが無い) ヘッダの行から残し、次に書き出しても増えないこと、
- * 開けなければ、またはファイルがあるのに読めなければ、その旨を表示して false を返すことを検証する。
+ * 開けなければ、ファイルがあるのに読めなければ、または読み込みの途中でエラーになれば、その旨を表示して false を返すことを検証する。
  * 失敗したときに表示するメッセージは、メモリ上の端末を用意したうえで ScopedMessageCapture で受け取る。
  */
 
@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <doctest/doctest.h>
 #include <filesystem>
+#include <fmt/format.h>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -207,5 +208,31 @@ TEST_CASE("write_auto_dump does not append to a file that exists but cannot be r
     std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
     std::ifstream ifs(path, std::ios::binary);
     CHECK_EQ(std::string(std::istreambuf_iterator<char>(ifs), std::istreambuf_iterator<char>()), contents);
+}
+#endif
+
+#ifndef _WIN32
+TEST_CASE("write_auto_dump reports that it cannot read the file to the end")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    // libstdc++ ではディレクトリを開けるが、読むと読み込みのエラー (bad()) になる
+    const auto path = files.directory / "test.prf";
+    std::filesystem::create_directory(path);
+    std::ifstream ifs(path);
+    std::string line;
+    std::getline(ifs, line);
+    const auto causes_read_error = ifs.bad();
+    ifs.close();
+    if (!causes_read_error) {
+        // libc++ などでは、読み込みのエラーを終端と区別できない
+        MESSAGE("skipped: reading the directory does not cause a read error");
+        return;
+    }
+
+    CHECK_UNARY_FALSE(dump(path, "1"));
+    REQUIRE_EQ(messages.messages().size(), 1U);
+    CHECK_EQ(messages.messages().front(), fmt::format(_("ファイル {} を読み込めませんでした。", "Failed to read file {}."), path.string()));
 }
 #endif

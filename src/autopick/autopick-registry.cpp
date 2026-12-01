@@ -41,12 +41,18 @@ static bool clear_auto_register(std::string_view player_base_name)
         return true;
     }
 
+    auto lines = read_lines_to_write_back_or_report(ifs, path_pref);
+    if (!lines) {
+        return false;
+    }
+
+    ifs.close();
+
     // 書き戻す行 (自動登録の部分より前の行)
     std::vector<std::string> kept_lines;
     auto autoregister = false;
     auto num = 0;
-    // 利用者が書いたとおりに書き戻すので、表示用に整形せずに読む
-    for (auto &line : read_converted_lines(ifs)) {
+    for (auto &line : *lines) {
         if (autoregister) {
             if (!line.starts_with('#') && !line.starts_with('?')) {
                 num++;
@@ -60,8 +66,6 @@ static bool clear_auto_register(std::string_view player_base_name)
             kept_lines.push_back(std::move(line));
         }
     }
-
-    ifs.close();
 
     bool okay = true;
     if (num) {
