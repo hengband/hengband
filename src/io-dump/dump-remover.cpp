@@ -61,14 +61,22 @@ tl::optional<size_t> find_auto_dump_footer(const std::vector<std::string> &lines
  * @brief 設定ファイルから、前回の自動書き出しの部分を消す
  * @param orig_file 消去を行うファイル名
  * @param auto_dump_mark 出力するヘッダマーク
- * @return 消せたか、消す部分が無ければ true。書き戻すために開けなかったか書き込めなかったら、その旨を表示して false
+ * @return 消せたか、消す部分が無ければ true。ファイルがあるのに読めなかったか、書き戻すために開けなかったか書き込めなかったら、その旨を表示して false
  * @details 前回の部分が壊れていれば (フッタが無い、フッタの行数が合わない)、ヘッダの行も含めて利用者の行として残す。
  */
 bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view auto_dump_mark)
 {
     auto ifs = open_ifstream(orig_file);
     if (!ifs) {
-        return true;
+        // 無ければ消す部分も無い。あるのに読めなければ、前回の部分を残したまま追記して同じ目印の部分が 2 つにならないよう、失敗にする
+        std::error_code ec;
+        if (!std::filesystem::exists(path_parse(orig_file), ec) && !ec) {
+            return true;
+        }
+
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), orig_file.string());
+        msg_erase();
+        return false;
     }
 
     std::vector<std::string> lines;

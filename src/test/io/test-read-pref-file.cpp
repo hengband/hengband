@@ -4,7 +4,7 @@
  * 書いた内容が目印のヘッダとフッタで囲まれ、フッタに書いた行数が入ること、
  * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は残ること、
  * 前回の部分が壊れていれば (フッタの行数が合わない、フッタが無い) ヘッダの行から残し、次に書き出しても増えないこと、
- * 開けなければその旨を表示して false を返すことを検証する。
+ * 開けなければ、またはファイルがあるのに読めなければ、その旨を表示して false を返すことを検証する。
  * 失敗したときに表示するメッセージは、メモリ上の端末を用意したうえで ScopedMessageCapture で受け取る。
  */
 
@@ -16,6 +16,7 @@
 #include <doctest/doctest.h>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -164,3 +165,28 @@ TEST_CASE("write_auto_dump reports that it cannot open the file")
     CHECK_EQ(messages.messages().size(), 1U);
     CHECK_UNARY_FALSE(std::filesystem::exists(path));
 }
+
+#ifndef _WIN32
+TEST_CASE("write_auto_dump does not append to a file that exists but cannot be read")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    constexpr std::string_view contents = "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nX:0\n# ^^^^^^^== Test Dump ==^^^^^^^ (1)\n";
+    files.write_raw("test.prf", contents);
+    const auto path = files.directory / "test.prf";
+    std::filesystem::permissions(path, std::filesystem::perms::owner_write);
+    if (std::ifstream(path)) {
+        // 権限を無視できる (root など) ときは、読めないファイルを作れない
+        MESSAGE("skipped: the file without the read permission can be read");
+        return;
+    }
+
+    // 前回の部分を消せないので、追記して同じ目印の部分を 2 つにしない
+    CHECK_UNARY_FALSE(dump(path, "1"));
+    CHECK_EQ(messages.messages().size(), 1U);
+    std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+    std::ifstream ifs(path, std::ios::binary);
+    CHECK_EQ(std::string(std::istreambuf_iterator<char>(ifs), std::istreambuf_iterator<char>()), contents);
+}
+#endif
