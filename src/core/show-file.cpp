@@ -16,10 +16,12 @@
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include <algorithm>
+#include <filesystem>
 #include <fmt/format.h>
 #include <fstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 /*!
  * @brief ファイル内容の一行をコンソールに出力する
@@ -495,8 +497,18 @@ bool FileDisplayer::try_display(bool show_version, std::string_view name_with_ta
                 continue;
             }
 
-            ifs = open_ifstream(path_reopen);
             const auto path_xtemp = path_build(ANGBAND_DIR_USER, *xtmp);
+
+            // 書き出し先は開いた時点で切り詰められるので、表示中のファイルには書き出さない
+            // (書き出し先がまだ無ければ equivalent() は ec を設定して false を返すので、そのまま書き出す)
+            std::error_code ec;
+            if (std::filesystem::equivalent(path_parse(path_reopen), path_parse(path_xtemp), ec)) {
+                msg_print(_("表示中のファイル {} には書き出せません。", "Cannot write to {} because it is being displayed."), path_xtemp.string());
+                msg_erase();
+                continue;
+            }
+
+            ifs = open_ifstream(path_reopen);
             auto ofs = open_ofstream(path_xtemp);
             if (!ifs || !ofs) {
                 msg_print(_("ファイルを開けません。", "Failed to open file."));
