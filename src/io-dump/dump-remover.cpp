@@ -3,6 +3,7 @@
 #include "util/angband-files.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
+#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -18,25 +19,26 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
     bool between_mark = false;
     bool changed = false;
     int line_num = 0;
-    long header_location = 0;
+    std::streampos header_location{};
 
     const auto header_mark_str = fmt::format(auto_dump_header, auto_dump_mark);
     const auto footer_mark_str = fmt::format(auto_dump_footer, auto_dump_mark);
     size_t mark_len = footer_mark_str.length();
 
-    FILE *orig_fff;
-    orig_fff = angband_fopen(orig_file, FileOpenMode::READ);
-    if (!orig_fff) {
+    auto ifs = open_ifstream(orig_file);
+    if (!ifs) {
         return true;
     }
 
     // 書き戻す行 (自動で書き出した部分を除いたもの)
     std::vector<std::string> kept_lines;
     while (true) {
-        auto buf = angband_fgets(orig_fff);
+        auto buf = angband_fgets(ifs);
         if (!buf) {
             if (between_mark) {
-                fseek(orig_fff, header_location, SEEK_SET);
+                // 終端に達した失敗の状態を戻してから、見出しの次の行に戻る
+                ifs.clear();
+                ifs.seekg(header_location);
                 between_mark = false;
                 continue;
             } else {
@@ -46,7 +48,7 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
 
         if (!between_mark) {
             if (!strcmp(buf->data(), header_mark_str.data())) {
-                header_location = ftell(orig_fff);
+                header_location = ifs.tellg();
                 line_num = 0;
                 between_mark = true;
                 changed = true;
@@ -60,7 +62,7 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
         if (!strncmp(buf->data(), footer_mark_str.data(), mark_len)) {
             int tmp;
             if (!sscanf(buf->data() + mark_len, " (%d)", &tmp) || tmp != line_num) {
-                fseek(orig_fff, header_location, SEEK_SET);
+                ifs.seekg(header_location);
             }
 
             between_mark = false;
@@ -70,7 +72,7 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
         line_num++;
     }
 
-    angband_fclose(orig_fff);
+    ifs.close();
     if (!changed) {
         return true;
     }

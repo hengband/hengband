@@ -3,6 +3,7 @@
  *
  * 書いた内容が目印のヘッダとフッタで囲まれ、フッタに書いた行数が入ること、
  * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は残ること、
+ * 前回の部分が壊れていれば (フッタの行数が合わない、フッタが無い) ヘッダの次の行から残すこと、
  * 開けなければその旨を表示して false を返すことを検証する。
  * 失敗したときに表示するメッセージは、メモリ上の端末を用意したうえで ScopedMessageCapture で受け取る。
  */
@@ -16,6 +17,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -28,6 +30,21 @@ std::vector<std::string> read_lines(const std::filesystem::path &path)
     }
 
     return lines;
+}
+
+/*!
+ * @brief テキストモードでファイルを書く
+ * @details 前回の部分に戻る位置は、テキストモードで読むときの tellg() で覚える。Windows のテキストモードでは
+ * 改行が LF だけのファイルの位置がずれることがあるので、ゲームが書く設定ファイルと同じくテキストモードで書く。
+ * @param path 書くファイルのパス
+ * @param data 書く内容
+ */
+void write_text(const std::filesystem::path &path, std::string_view data)
+{
+    std::ofstream ofs(path);
+    ofs << data;
+    ofs.close();
+    REQUIRE_UNARY(static_cast<bool>(ofs));
 }
 
 bool dump(const std::filesystem::path &path, std::string_view value)
@@ -77,6 +94,55 @@ TEST_CASE("write_auto_dump replaces the previous section with the same mark")
     CHECK_EQ(std::ranges::count(lines, std::string("# vvvvvvv== Test Dump ==vvvvvvv")), 1);
     CHECK_EQ(lines[4], "X:2");
     CHECK_EQ(lines[8], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+}
+
+TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
+{
+    test::ScopedInputTerm term;
+    ScopedMessageCapture messages;
+    test::TemporaryJsonFiles files;
+    const auto path = files.directory / "test.prf";
+
+    SUBCASE("the line count in the footer does not match")
+    {
+        // 利用者が中の行を書き換えて行数が合わなくなった部分は、ヘッダだけを消してフッタまで残す
+        write_text(path, "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)\n");
+        REQUIRE_UNARY(dump(path, "1"));
+        const auto lines = read_lines(path);
+        REQUIRE_EQ(lines.size(), 11U);
+        CHECK_EQ(lines[0], "A:user line");
+        CHECK_EQ(lines[1], "B:edited");
+        CHECK_EQ(lines[2], "# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
+        CHECK_EQ(lines[3], "# vvvvvvv== Test Dump ==vvvvvvv");
+        CHECK_EQ(lines[10], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+    }
+
+    SUBCASE("the footer with the mismatched line count is the last line without a newline")
+    {
+        // 終端に達した状態からも、ヘッダの次の行に戻って残す
+        write_text(path, "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
+        REQUIRE_UNARY(dump(path, "1"));
+        const auto lines = read_lines(path);
+        REQUIRE_EQ(lines.size(), 11U);
+        CHECK_EQ(lines[0], "A:user line");
+        CHECK_EQ(lines[1], "B:edited");
+        CHECK_EQ(lines[2], "# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
+        CHECK_EQ(lines[3], "# vvvvvvv== Test Dump ==vvvvvvv");
+    }
+
+    SUBCASE("the footer is missing")
+    {
+        // 終端まで読んでからヘッダの次の行に戻るので、改行で終わらない最終行も残る
+        write_text(path, "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:no footer");
+        REQUIRE_UNARY(dump(path, "1"));
+        const auto lines = read_lines(path);
+        REQUIRE_EQ(lines.size(), 10U);
+        CHECK_EQ(lines[0], "A:user line");
+        CHECK_EQ(lines[1], "B:no footer");
+        CHECK_EQ(lines[2], "# vvvvvvv== Test Dump ==vvvvvvv");
+    }
+
+    CHECK_UNARY(messages.messages().empty());
 }
 
 TEST_CASE("write_auto_dump reports that it cannot open the file")

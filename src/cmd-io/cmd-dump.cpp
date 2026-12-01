@@ -41,6 +41,7 @@
 #include "view/display-player.h" // 暫定。後で消す.
 #include "world/world.h"
 #include <fmt/format.h>
+#include <fstream>
 
 /*!
  * @brief 画面を再描画するコマンドのメインルーチン
@@ -288,8 +289,8 @@ void do_cmd_time(PlayerType *player_ptr)
         path = path_build(ANGBAND_DIR_FILE, _("timenorm_j.txt", "timenorm.txt"));
     }
 
-    auto *fff = angband_fopen(path, FileOpenMode::READ);
-    if (!fff) {
+    auto ifs = open_ifstream(path);
+    if (!ifs) {
         return;
     }
 
@@ -298,11 +299,7 @@ void do_cmd_time(PlayerType *player_ptr)
     auto start = 9999;
     auto end = -9999;
     auto num = 0;
-    while (true) {
-        const auto line_str = angband_fgets(fff);
-        if (!line_str) {
-            break;
-        }
+    while (const auto line_str = angband_fgets(ifs)) {
         const auto *buf = line_str->data();
         if (!buf[0] || (buf[0] == '#')) {
             continue;
@@ -337,5 +334,4 @@ void do_cmd_time(PlayerType *player_ptr)
     }
 
     msg_print(desc);
-    angband_fclose(fff);
 }
