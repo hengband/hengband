@@ -18,7 +18,6 @@
 #include <algorithm>
 #include <fmt/format.h>
 #include <fstream>
-#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -154,34 +153,28 @@ bool FileDisplayer::try_display(bool show_version, std::string_view name_with_ta
     auto tag = stripped_names.size() > 1 ? stripped_names[1] : "";
     std::filesystem::path path_reopen("");
     std::ifstream ifs;
-    std::stringstream caption;
+    std::string caption;
     if (!what.empty()) {
-        caption << what;
+        caption = what;
         path_reopen = name;
         ifs = open_ifstream(path_reopen);
     }
 
     if (!ifs.is_open()) {
-        caption.clear();
-        caption << _("ヘルプ・ファイル'", "Help file '");
-        caption << name << "'";
+        caption = fmt::format(_("ヘルプ・ファイル'{}'", "Help file '{}'"), name);
         path_reopen = path_build(ANGBAND_DIR_HELP, name);
         ifs = open_ifstream(path_reopen);
     }
 
     if (!ifs.is_open()) {
-        caption.clear();
-        caption << _("スポイラー・ファイル'", "Info file '");
-        caption << name << "'";
+        caption = fmt::format(_("スポイラー・ファイル'{}'", "Info file '{}'"), name);
         path_reopen = path_build(ANGBAND_DIR_INFO, name);
         ifs = open_ifstream(path_reopen);
     }
 
     if (!ifs.is_open()) {
-        caption.clear();
         path_reopen = path_build(ANGBAND_DIR, name);
-        caption << _("スポイラー・ファイル'", "Info file '");
-        caption << name << "'";
+        caption = fmt::format(_("スポイラー・ファイル'{}'", "Info file '{}'"), name);
         ifs = open_ifstream(path_reopen);
     }
 
@@ -189,7 +182,6 @@ bool FileDisplayer::try_display(bool show_version, std::string_view name_with_ta
         return false;
     }
 
-    const auto caption_str = caption.str();
     int skey;
     auto next = 0;
     auto back = 0;
@@ -312,10 +304,10 @@ bool FileDisplayer::try_display(bool show_version, std::string_view name_with_ta
         if (show_version) {
             constexpr auto title = _("[{}, {}, {}/{}]", "[{}, {}, Line {}/{}]");
             const auto version = AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL);
-            prt(fmt::format(title, version, caption_str, line, size), 0, 0);
+            prt(fmt::format(title, version, caption, line, size), 0, 0);
         } else {
             constexpr auto title = _("[{}, {}/{}]", "[{}, Line {}/{}]");
-            prt(fmt::format(title, caption_str, line, size), 0, 0);
+            prt(fmt::format(title, caption, line, size), 0, 0);
         }
 
         std::string_view key_guide;
@@ -513,7 +505,7 @@ bool FileDisplayer::try_display(bool show_version, std::string_view name_with_ta
                 break;
             }
 
-            ofs << this->player_name << ": " << (!what.empty() ? what : caption_str) << '\n';
+            ofs << this->player_name << ": " << caption << '\n';
             while (const auto line_str = angband_fgets(ifs)) {
                 ofs << *line_str << '\n';
             }
