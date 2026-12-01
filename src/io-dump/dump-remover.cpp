@@ -62,7 +62,7 @@ tl::optional<size_t> find_auto_dump_footer(const std::vector<std::string> &lines
  * @param orig_file 消去を行うファイル名
  * @param auto_dump_mark 出力するヘッダマーク
  * @return 消せたか、消す部分が無ければ true。書き戻すために開けなかったか書き込めなかったら、その旨を表示して false
- * @details 前回の部分が壊れていれば (フッタが無い、フッタの行数が合わない)、ヘッダの次の行から利用者の行として残す。
+ * @details 前回の部分が壊れていれば (フッタが無い、フッタの行数が合わない)、ヘッダの行も含めて利用者の行として残す。
  */
 bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view auto_dump_mark)
 {
@@ -84,15 +84,15 @@ bool remove_auto_dump(const std::filesystem::path &orig_file, std::string_view a
     std::vector<std::string> kept_lines;
     auto changed = false;
     for (size_t i = 0; i < lines.size(); i++) {
-        if (lines[i] != header_mark_str) {
+        // 壊れた部分は、利用者が手で書いた行かもしれないので、ヘッダの行から残す
+        const auto footer_index = (lines[i] == header_mark_str) ? find_auto_dump_footer(lines, i, footer_mark_str) : tl::nullopt;
+        if (!footer_index) {
             kept_lines.push_back(std::move(lines[i]));
             continue;
         }
 
         changed = true;
-        if (const auto footer_index = find_auto_dump_footer(lines, i, footer_mark_str)) {
-            i = *footer_index;
-        }
+        i = *footer_index;
     }
 
     if (!changed) {

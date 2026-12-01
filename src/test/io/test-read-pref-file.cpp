@@ -3,7 +3,7 @@
  *
  * 書いた内容が目印のヘッダとフッタで囲まれ、フッタに書いた行数が入ること、
  * 同じ目印で書き直すと前回の部分が置き換わり、自動書き出し以外の行は残ること、
- * 前回の部分が壊れていれば (フッタの行数が合わない、フッタが無い) ヘッダの次の行から残すこと、
+ * 前回の部分が壊れていれば (フッタの行数が合わない、フッタが無い) ヘッダの行から残し、次に書き出しても増えないこと、
  * 開けなければその旨を表示して false を返すことを検証する。
  * 失敗したときに表示するメッセージは、メモリ上の端末を用意したうえで ScopedMessageCapture で受け取る。
  */
@@ -101,31 +101,43 @@ TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
     ScopedMessageCapture messages;
     test::TemporaryJsonFiles files;
     const auto path = files.directory / "test.prf";
+    const auto check_kept = [&path](size_t kept_count) {
+        // 残した行の後に、新しい部分 (ヘッダ・警告 2 行・書いた 2 行・警告 2 行・フッタ) が続く
+        const auto lines = read_lines(path);
+        REQUIRE_EQ(lines.size(), kept_count + 8);
+        CHECK_EQ(lines[kept_count], "# vvvvvvv== Test Dump ==vvvvvvv");
+        CHECK_EQ(lines.back(), "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+        return lines;
+    };
 
     SUBCASE("the line count in the footer does not match")
     {
-        // 利用者が中の行を書き換えて行数が合わなくなった部分は、ヘッダだけを消してフッタまで残す
+        // 利用者が中の行を書き換えて行数が合わなくなった部分は、ヘッダからフッタまで残す
         files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)\n");
         REQUIRE_UNARY(dump(path, "1"));
-        const auto lines = read_lines(path);
-        REQUIRE_EQ(lines.size(), 11U);
+        const auto lines = check_kept(4);
         CHECK_EQ(lines[0], "A:user line");
-        CHECK_EQ(lines[1], "B:edited");
-        CHECK_EQ(lines[2], "# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
-        CHECK_EQ(lines[3], "# vvvvvvv== Test Dump ==vvvvvvv");
-        CHECK_EQ(lines[10], "# ^^^^^^^== Test Dump ==^^^^^^^ (6)");
+        CHECK_EQ(lines[1], "# vvvvvvv== Test Dump ==vvvvvvv");
+        CHECK_EQ(lines[2], "B:edited");
+        CHECK_EQ(lines[3], "# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
+
+        // 次に書き出すと、残した部分はそのままで、新しい部分だけが置き換わる
+        REQUIRE_UNARY(dump(path, "2"));
+        CHECK_EQ(check_kept(4), [&lines] {
+            auto expected = lines;
+            expected[7] = "X:2";
+            return expected;
+        }());
     }
 
     SUBCASE("the footer with the mismatched line count is the last line without a newline")
     {
         files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:edited\n# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
         REQUIRE_UNARY(dump(path, "1"));
-        const auto lines = read_lines(path);
-        REQUIRE_EQ(lines.size(), 11U);
-        CHECK_EQ(lines[0], "A:user line");
-        CHECK_EQ(lines[1], "B:edited");
-        CHECK_EQ(lines[2], "# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
-        CHECK_EQ(lines[3], "# vvvvvvv== Test Dump ==vvvvvvv");
+        const auto lines = check_kept(4);
+        CHECK_EQ(lines[1], "# vvvvvvv== Test Dump ==vvvvvvv");
+        CHECK_EQ(lines[2], "B:edited");
+        CHECK_EQ(lines[3], "# ^^^^^^^== Test Dump ==^^^^^^^ (5)");
     }
 
     SUBCASE("the footer is missing")
@@ -133,11 +145,10 @@ TEST_CASE("write_auto_dump keeps the lines of a broken previous section")
         // 改行で終わらない最終行も残る
         files.write_raw("test.prf", "A:user line\n# vvvvvvv== Test Dump ==vvvvvvv\nB:no footer");
         REQUIRE_UNARY(dump(path, "1"));
-        const auto lines = read_lines(path);
-        REQUIRE_EQ(lines.size(), 10U);
+        const auto lines = check_kept(3);
         CHECK_EQ(lines[0], "A:user line");
-        CHECK_EQ(lines[1], "B:no footer");
-        CHECK_EQ(lines[2], "# vvvvvvv== Test Dump ==vvvvvvv");
+        CHECK_EQ(lines[1], "# vvvvvvv== Test Dump ==vvvvvvv");
+        CHECK_EQ(lines[2], "B:no footer");
     }
 
     CHECK_UNARY(messages.messages().empty());
