@@ -107,6 +107,7 @@
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
+#include <concepts>
 #include <fmt/format.h>
 
 static bool is_martial_arts_mode(PlayerType *player_ptr);
@@ -2023,6 +2024,97 @@ static bool is_non_weapon_bonus_slot(PlayerType *player_ptr, inventory_slot_type
     return (slot != INVEN_BOW) && !has_melee_weapon(player_ptr, slot);
 }
 
+/*!
+ * @brief 忍者は武器以外の装備の正の修正を半分 (切り上げ) しか得られない
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param bonus 装備の修正値
+ * @return 職業に応じて補正した修正値
+ */
+static int adjust_ninja_equipment_bonus(PlayerType *player_ptr, int bonus)
+{
+    if (PlayerClass(player_ptr).equals(PlayerClassType::NINJA) && (bonus > 0)) {
+        return (bonus + 1) / 2;
+    }
+
+    return bonus;
+}
+
+/*!
+ * @brief 武器以外の装備 1 つの修正値のうち、指定した手が得る分を求める
+ * @param melee 打撃の形 (素手・武器・二刀流など)
+ * @param attack_hand 主に攻撃する手
+ * @param calc_hand 計算する手
+ * @param i_idx 装備のスロット
+ * @param bonus 装備の修正値 (忍者の補正の後)
+ * @return 指定した手が得る修正値
+ * @details 両手で 1 つの武器を持つとき (または両手の素手) は、攻撃に使う手がすべての修正を得る。
+ * 片手で戦うときは反対の手の指輪の修正を得ない。二刀流では、自分の手の指輪の修正をすべて得て、
+ * ほかの装備の正の修正を利き手が半分 (切り上げ)、反対の手が半分 (切り捨て) 得る。
+ */
+static int distribute_non_weapon_bonus(melee_type melee, player_hand attack_hand, player_hand calc_hand, inventory_slot_type i_idx, int bonus)
+{
+    switch (melee) {
+    case MELEE_TYPE_BAREHAND_TWO:
+    case MELEE_TYPE_WEAPON_TWOHAND:
+        return (calc_hand == attack_hand) ? bonus : 0;
+    case MELEE_TYPE_BAREHAND_MAIN:
+    case MELEE_TYPE_WEAPON_MAIN:
+        return ((calc_hand == PLAYER_HAND_MAIN) && (i_idx != INVEN_SUB_RING)) ? bonus : 0;
+    case MELEE_TYPE_BAREHAND_SUB:
+    case MELEE_TYPE_WEAPON_SUB:
+        return ((calc_hand == PLAYER_HAND_SUB) && (i_idx != INVEN_MAIN_RING)) ? bonus : 0;
+    case MELEE_TYPE_WEAPON_DOUBLE:
+        if (calc_hand == PLAYER_HAND_MAIN) {
+            if (i_idx == INVEN_MAIN_RING) {
+                return bonus;
+            }
+            return (i_idx == INVEN_SUB_RING) ? 0 : ((bonus > 0) ? (bonus + 1) / 2 : bonus);
+        }
+        if (calc_hand == PLAYER_HAND_SUB) {
+            if (i_idx == INVEN_SUB_RING) {
+                return bonus;
+            }
+            return (i_idx == INVEN_MAIN_RING) ? 0 : ((bonus > 0) ? bonus / 2 : bonus);
+        }
+        return 0;
+    case MELEE_TYPE_SHIELD_DOUBLE:
+    default:
+        return 0;
+    }
+}
+
+/*!
+ * @brief 武器以外の装備の修正値 (命中またはダメージ) のうち、指定した手が得る分の合計を求める
+ * @tparam F 装備から命中またはダメージの修正値 (int に変換できる値) を取り出す関数の型
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param calc_hand 計算する手
+ * @param is_real_value 本当の値を求めるなら true、表示する値 (未鑑定の装備を除く) なら false
+ * @param get_bonus 装備から修正値を取り出す関数
+ * @return 修正値の合計
+ */
+template <std::invocable<const ItemEntity &> F>
+static int calc_non_weapon_bonus_for_hand(PlayerType *player_ptr, player_hand calc_hand, bool is_real_value, F get_bonus)
+{
+    const auto melee = player_melee_type(player_ptr);
+    const auto attack_hand = main_attack_hand(player_ptr);
+    auto total = 0;
+    for (const auto i_idx : INVEN_WIELDING_SLOTS) {
+        if (!is_non_weapon_bonus_slot(player_ptr, i_idx)) {
+            continue;
+        }
+
+        const auto &item = *player_ptr->inventory[i_idx];
+        if (!item.is_known() && !is_real_value) {
+            continue;
+        }
+
+        const auto bonus = adjust_ninja_equipment_bonus(player_ptr, get_bonus(item));
+        total += distribute_non_weapon_bonus(melee, attack_hand, calc_hand, i_idx, bonus);
+    }
+
+    return total;
+}
+
 static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_real_value)
 {
     const auto *o_ptr = player_ptr->inventory[slot].get();
@@ -2079,70 +2171,7 @@ static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_
         }
     }
 
-    for (const auto i_idx : INVEN_WIELDING_SLOTS) {
-        int bonus_to_d = 0;
-        o_ptr = player_ptr->inventory[i_idx].get();
-        if (!is_non_weapon_bonus_slot(player_ptr, i_idx)) {
-            continue;
-        }
-
-        if (!o_ptr->is_known() && !is_real_value) {
-            continue;
-        }
-        bonus_to_d = o_ptr->to_d;
-
-        if (pc.equals(PlayerClassType::NINJA)) {
-            if (o_ptr->to_d > 0) {
-                bonus_to_d = (o_ptr->to_d + 1) / 2;
-            }
-        }
-
-        switch (player_melee_type(player_ptr)) {
-        case MELEE_TYPE_BAREHAND_TWO:
-        case MELEE_TYPE_WEAPON_TWOHAND:
-            if (calc_hand == main_attack_hand(player_ptr)) {
-                damage += (int16_t)bonus_to_d;
-            }
-            break;
-
-        case MELEE_TYPE_BAREHAND_MAIN:
-        case MELEE_TYPE_WEAPON_MAIN:
-            if ((calc_hand == PLAYER_HAND_MAIN) && (i_idx != INVEN_SUB_RING)) {
-                damage += (int16_t)bonus_to_d;
-            }
-            break;
-
-        case MELEE_TYPE_BAREHAND_SUB:
-        case MELEE_TYPE_WEAPON_SUB:
-            if ((calc_hand == PLAYER_HAND_SUB) && (i_idx != INVEN_MAIN_RING)) {
-                damage += (int16_t)bonus_to_d;
-            }
-            break;
-
-        case MELEE_TYPE_WEAPON_DOUBLE:
-            if (calc_hand == PLAYER_HAND_MAIN) {
-                if (i_idx == INVEN_MAIN_RING) {
-                    damage += (int16_t)bonus_to_d;
-                } else if (i_idx != INVEN_SUB_RING) {
-                    damage += (bonus_to_d > 0) ? (bonus_to_d + 1) / 2 : bonus_to_d;
-                }
-            }
-            if (calc_hand == PLAYER_HAND_SUB) {
-                if (i_idx == INVEN_SUB_RING) {
-                    damage += (int16_t)bonus_to_d;
-                } else if (i_idx != INVEN_MAIN_RING) {
-                    damage += (bonus_to_d > 0) ? bonus_to_d / 2 : bonus_to_d;
-                }
-            }
-            break;
-
-        case MELEE_TYPE_SHIELD_DOUBLE:
-            break;
-
-        default:
-            break;
-        }
-    }
+    damage += calc_non_weapon_bonus_for_hand(player_ptr, calc_hand, is_real_value, [](const ItemEntity &item) { return item.to_d; });
 
     if (main_attack_hand(player_ptr) == calc_hand) {
         if (is_bare_knuckle(player_ptr) || !has_disable_two_handed_bonus(player_ptr, calc_hand)) {
@@ -2314,73 +2343,7 @@ static short calc_to_hit(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_rea
     }
 
     /* Bonuses from inventory */
-    for (const auto i_idx : INVEN_WIELDING_SLOTS) {
-        auto *o_ptr = player_ptr->inventory[i_idx].get();
-
-        if (!is_non_weapon_bonus_slot(player_ptr, i_idx)) {
-            continue;
-        }
-
-        /* Fake value does not include unknown objects' value */
-        if (!o_ptr->is_known() && !is_real_value) {
-            continue;
-        }
-
-        int bonus_to_h = o_ptr->to_h;
-
-        /* When wields only a weapon */
-        if (pc.equals(PlayerClassType::NINJA)) {
-            if (o_ptr->to_h > 0) {
-                bonus_to_h = (o_ptr->to_h + 1) / 2;
-            }
-        }
-
-        switch (player_melee_type(player_ptr)) {
-        case MELEE_TYPE_BAREHAND_TWO:
-        case MELEE_TYPE_WEAPON_TWOHAND:
-            if (calc_hand == main_attack_hand(player_ptr)) {
-                hit += (int16_t)bonus_to_h;
-            }
-            break;
-
-        case MELEE_TYPE_BAREHAND_MAIN:
-        case MELEE_TYPE_WEAPON_MAIN:
-            if ((calc_hand == PLAYER_HAND_MAIN) && (i_idx != INVEN_SUB_RING)) {
-                hit += (int16_t)bonus_to_h;
-            }
-            break;
-
-        case MELEE_TYPE_BAREHAND_SUB:
-        case MELEE_TYPE_WEAPON_SUB:
-            if ((calc_hand == PLAYER_HAND_SUB) && (i_idx != INVEN_MAIN_RING)) {
-                hit += (int16_t)bonus_to_h;
-            }
-            break;
-
-        case MELEE_TYPE_WEAPON_DOUBLE:
-            if (calc_hand == PLAYER_HAND_MAIN) {
-                if (i_idx == INVEN_MAIN_RING) {
-                    hit += (int16_t)bonus_to_h;
-                } else if (i_idx != INVEN_SUB_RING) {
-                    hit += (bonus_to_h > 0) ? (bonus_to_h + 1) / 2 : bonus_to_h;
-                }
-            }
-            if (calc_hand == PLAYER_HAND_SUB) {
-                if (i_idx == INVEN_SUB_RING) {
-                    hit += (int16_t)bonus_to_h;
-                } else if (i_idx != INVEN_MAIN_RING) {
-                    hit += (bonus_to_h > 0) ? bonus_to_h / 2 : bonus_to_h;
-                }
-            }
-            break;
-
-        case MELEE_TYPE_SHIELD_DOUBLE:
-            break;
-
-        default:
-            break;
-        }
-    }
+    hit += calc_non_weapon_bonus_for_hand(player_ptr, calc_hand, is_real_value, [](const ItemEntity &item) { return item.to_h; });
 
     /* Martial arts bonus */
     if (is_martial_arts_mode(player_ptr) && (!heavy_armor(player_ptr) || !pc.equals(PlayerClassType::BERSERKER))) {
@@ -2450,23 +2413,16 @@ static int16_t calc_to_hit_bow(PlayerType *player_ptr, bool is_real_value)
 
     // 武器以外の装備による修正
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
-        int bonus_to_h;
-        o_ptr = player_ptr->inventory[i_idx].get();
         if (!is_non_weapon_bonus_slot(player_ptr, i_idx)) {
             continue;
         }
 
-        bonus_to_h = o_ptr->to_h;
-
-        if (PlayerClass(player_ptr).equals(PlayerClassType::NINJA)) {
-            if (o_ptr->to_h > 0) {
-                bonus_to_h = (o_ptr->to_h + 1) / 2;
-            }
+        const auto &item = *player_ptr->inventory[i_idx];
+        if (!item.is_known() && !is_real_value) {
+            continue;
         }
 
-        if (is_real_value || o_ptr->is_known()) {
-            pow += (int16_t)bonus_to_h;
-        }
+        pow += static_cast<int16_t>(adjust_ninja_equipment_bonus(player_ptr, item.to_h));
     }
 
     pow -= calc_riding_bow_penalty(player_ptr);
@@ -2476,23 +2432,14 @@ static int16_t calc_to_hit_bow(PlayerType *player_ptr, bool is_real_value)
 
 static int16_t calc_to_damage_misc(PlayerType *player_ptr)
 {
-    ItemEntity *o_ptr;
-
     int16_t to_dam = 0;
-
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
-        o_ptr = player_ptr->inventory[i_idx].get();
         if (!is_non_weapon_bonus_slot(player_ptr, i_idx)) {
             continue;
         }
 
-        int bonus_to_d = o_ptr->to_d;
-        if (PlayerClass(player_ptr).equals(PlayerClassType::NINJA)) {
-            if (o_ptr->to_d > 0) {
-                bonus_to_d = (o_ptr->to_d + 1) / 2;
-            }
-        }
-        to_dam += (int16_t)bonus_to_d;
+        const auto &item = *player_ptr->inventory[i_idx];
+        to_dam += static_cast<int16_t>(adjust_ninja_equipment_bonus(player_ptr, item.to_d));
     }
 
     if (is_shero(player_ptr)) {
@@ -2506,23 +2453,14 @@ static int16_t calc_to_damage_misc(PlayerType *player_ptr)
 
 static int16_t calc_to_hit_misc(PlayerType *player_ptr)
 {
-    ItemEntity *o_ptr;
-
     int16_t to_hit = 0;
-
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
-        o_ptr = player_ptr->inventory[i_idx].get();
         if (!is_non_weapon_bonus_slot(player_ptr, i_idx)) {
             continue;
         }
 
-        int bonus_to_h = o_ptr->to_h;
-        if (PlayerClass(player_ptr).equals(PlayerClassType::NINJA)) {
-            if (o_ptr->to_h > 0) {
-                bonus_to_h = (o_ptr->to_h + 1) / 2;
-            }
-        }
-        to_hit += (int16_t)bonus_to_h;
+        const auto &item = *player_ptr->inventory[i_idx];
+        to_hit += static_cast<int16_t>(adjust_ninja_equipment_bonus(player_ptr, item.to_h));
     }
 
     if (is_blessed(player_ptr)) {
