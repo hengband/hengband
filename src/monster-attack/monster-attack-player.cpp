@@ -313,20 +313,20 @@ void MonsterAttackPlayer::describe_silly_attacks()
  */
 void MonsterAttackPlayer::select_cut_stun()
 {
-    if ((this->do_cut == 0) || (this->do_stun == 0)) {
+    if (!this->do_cut || !this->do_stun) {
         return;
     }
 
     if (one_in_(2)) {
-        this->do_cut = 0;
+        this->do_cut = false;
     } else {
-        this->do_stun = 0;
+        this->do_stun = false;
     }
 }
 
 void MonsterAttackPlayer::calc_player_cut()
 {
-    if (this->do_cut == 0) {
+    if (!this->do_cut) {
         return;
     }
 
@@ -347,7 +347,7 @@ void MonsterAttackPlayer::calc_player_cut()
  */
 void MonsterAttackPlayer::process_player_stun()
 {
-    if (this->do_stun == 0) {
+    if (!this->do_stun) {
         return;
     }
 

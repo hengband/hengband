@@ -65,8 +65,8 @@ void describe_monster_attack_method(MonsterAttackPlayer *monap_ptr)
 {
     const auto traits = get_blow_method_traits(monap_ptr->method);
     monap_ptr->touched = traits.touches;
-    monap_ptr->do_cut = traits.cuts ? 1 : 0;
-    monap_ptr->do_stun = traits.stuns ? 1 : 0;
+    monap_ptr->do_cut = traits.cuts;
+    monap_ptr->do_stun = traits.stuns;
     switch (monap_ptr->method) {
     case RaceBlowMethodType::HIT: {
         monap_ptr->act = _("殴られた。", "hits you.");

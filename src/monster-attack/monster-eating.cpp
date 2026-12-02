@@ -287,7 +287,7 @@ void process_drain_mana(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
         return;
     }
 
-    monap_ptr->do_cut = 0;
+    monap_ptr->do_cut = false;
     player_ptr->csp -= monap_ptr->damage;
     if (player_ptr->csp < 0) {
         player_ptr->csp = 0;
