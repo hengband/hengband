@@ -385,15 +385,17 @@ XImage *ReadBMP(Display *dpy, char *Name)
             }
 
             if (infoheader.biBitCount == 24) {
-                int c2 = f.get();
-                int c3 = f.get();
+                // 24 ビットの BMP の画素は、青・緑・赤の順に並ぶ
+                const auto blue = ch;
+                const auto green = f.get();
+                const auto red = f.get();
 
                 /* Verify not at end of file XXX XXX */
                 if (f.eof()) {
                     quit(fmt::format("Unexpected end of file in {}", Name));
                 }
 
-                XPutPixel(Res, x, y2, create_pixel_value(dpy, ch, c2, c3));
+                XPutPixel(Res, x, y2, create_pixel_value(dpy, static_cast<uint8_t>(red), static_cast<uint8_t>(green), static_cast<uint8_t>(blue)));
             } else if (infoheader.biBitCount == 8) {
                 XPutPixel(Res, x, y2, clr_pixels[ch]);
             } else if (infoheader.biBitCount == 4) {
