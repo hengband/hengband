@@ -24,6 +24,7 @@
 #include <fmt/format.h>
 #include <fstream>
 #include <istream>
+#include <iterator>
 #include <math.h>
 #ifdef HAVE_LIBPNG
 #include <png.h>
@@ -204,6 +205,10 @@ struct RGBQUAD {
     unsigned char filler;
 };
 
+//! 読み込む BMP の幅と高さの上限。幅 × 高さ × 4 バイト (1 画素の最大) が int に収まるようにする
+//! (Xlib の XPutPixel() は画素の位置を int で求め、32 ビットの環境では size_t も 32 ビットになる)
+constexpr uint32_t MAX_BMP_SIDE = 16384;
+
 /*** Helper functions for system independent file loading. ***/
 
 static byte get_byte(std::istream &is)
@@ -254,13 +259,14 @@ XImage *ReadBMP(Display *dpy, char *Name)
 
     int ncol;
 
-    int total;
+    size_t total;
 
     int i, j;
 
     int x, y;
 
-    unsigned long clr_pixels[256];
+    // パレットに無い番号の画素は、画素値 0 (黒) にする
+    unsigned long clr_pixels[256]{};
 
     /* Open the BMP file */
     std::ifstream f(Name, std::ios::binary);
@@ -295,10 +301,26 @@ XImage *ReadBMP(Display *dpy, char *Name)
         quit(fmt::format("Incorrect BMP file format {}", Name));
     }
 
+    // 読めないビット数の BMP は、画像の領域を確保する前に弾く (ヘッダの値だけで決まる確かめは、ここにまとめる)
+    if ((infoheader.biBitCount != 4) && (infoheader.biBitCount != 8) && (infoheader.biBitCount != 24)) {
+        quit(fmt::format("Illegal biBitCount {} in {}", infoheader.biBitCount, Name));
+    }
+
+    // 大きさが 0 の BMP や、大きすぎて画像の大きさの計算があふれる BMP は読まない
+    // (上から下に並べた BMP は高さが負になり、符号なしで読むと大きすぎる値になる)
+    if ((infoheader.biWidth == 0) || (infoheader.biHeight == 0) || (infoheader.biWidth > MAX_BMP_SIDE) || (infoheader.biHeight > MAX_BMP_SIDE)) {
+        quit(fmt::format("Incorrect BMP file format {}", Name));
+    }
+
     /* The two headers above occupy 54 bytes total */
     /* The "bfOffBits" field says where the data starts */
     /* The "biClrUsed" field does not seem to be reliable */
     /* Compute number of colors recorded */
+    // ヘッダより前を指していたり、パレットが 256 色を超えたりする BMP は、clr_pixels に入らないので読まない
+    if ((fileheader.bfOffBits < 54) || ((fileheader.bfOffBits - 54) / 4 > std::size(clr_pixels))) {
+        quit(fmt::format("Incorrect BMP file format {}", Name));
+    }
+
     ncol = (fileheader.bfOffBits - 54) / 4;
 
     for (i = 0; i < ncol; i++) {
@@ -320,10 +342,13 @@ XImage *ReadBMP(Display *dpy, char *Name)
     while (j >>= 1) {
         i <<= 1;
     }
-    total = infoheader.biWidth * infoheader.biHeight * i;
+    total = static_cast<size_t>(infoheader.biWidth) * infoheader.biHeight * i;
 
     /* Allocate image memory */
     Data = (char *)malloc(total);
+    if (Data == nullptr) {
+        return nullptr;
+    }
 
     Res = XCreateImage(dpy, visual, depth, ZPixmap, 0 /*offset*/, Data, infoheader.biWidth, infoheader.biHeight, 8 /*bitmap_pad*/, 0 /*bytes_per_line*/);
 
@@ -359,7 +384,11 @@ XImage *ReadBMP(Display *dpy, char *Name)
             } else if (infoheader.biBitCount == 4) {
                 XPutPixel(Res, x, y2, clr_pixels[ch / 16]);
                 x++;
-                XPutPixel(Res, x, y2, clr_pixels[ch % 16]);
+
+                // 幅が奇数のときは、行の最後のバイトの下位 4 ビットは画像の外なので描かない
+                if (x < static_cast<int>(infoheader.biWidth)) {
+                    XPutPixel(Res, x, y2, clr_pixels[ch % 16]);
+                }
             } else {
                 /* Technically 1 bit is legal too */
                 quit(fmt::format("Illegal biBitCount {} in {}", infoheader.biBitCount, Name));
