@@ -64,6 +64,16 @@
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "wizard/wizard-messages.h"
+#include <algorithm>
+#include <string_view>
+#include <utility>
+
+//! 射撃のクリティカルの強度 (矢弾の重量 × 1d500) を決めるダイスの面数
+constexpr auto SHOT_CRITICAL_DIE_SIDES = 500;
+//! 射撃のクリティカルの強度が、これ以上で「かなりの手ごたえ」になる
+constexpr auto SHOT_CRITICAL_GREAT_HIT = 900;
+//! 射撃のクリティカルの強度が、これ以上で「会心の一撃」になる
+constexpr auto SHOT_CRITICAL_SUPERB_HIT = 1350;
 
 /*!
  * @brief 矢弾の属性を定義する
@@ -1015,7 +1025,26 @@ bool test_hit_fire(PlayerType *player_ptr, int chance, const MonsterEntity &mons
 }
 
 /*!
+ * @brief 射撃のクリティカルの強度に応じたダメージを求める
+ * @param k クリティカルの強度 (矢弾の重量 × 1d500)
+ * @param dam クリティカルを適用する前のダメージ
+ * @return クリティカルを適用したダメージと、クリティカルのときに表示するメッセージ
+ * @details 強度の境目は calc_expect_crit_shot() の期待値の計算でも使う
+ */
+static std::pair<int, std::string_view> apply_critical_shot_damage(int k, int dam)
+{
+    if (k < SHOT_CRITICAL_GREAT_HIT) {
+        return { dam + (dam / 2), _("手ごたえがあった！", "It was a good hit!") };
+    }
+    if (k < SHOT_CRITICAL_SUPERB_HIT) {
+        return { dam * 2, _("かなりの手ごたえがあった！", "It was a great hit!") };
+    }
+    return { dam * 3, _("会心の一撃だ！", "It was a superb hit!") };
+}
+
+/*!
  * @brief プレイヤーからモンスターへの射撃クリティカル判定
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param weight 矢弾の重量
  * @param plus_ammo 矢弾の命中修正
  * @param plus_bow 弓の命中修正
@@ -1023,6 +1052,25 @@ bool test_hit_fire(PlayerType *player_ptr, int chance, const MonsterEntity &mons
  * @return クリティカル修正が入ったダメージ値
  */
 int critical_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus_bow, int dam)
+{
+    if (randint1(10000) > calc_crit_ratio_shot(player_ptr, plus_ammo, plus_bow)) {
+        return dam;
+    }
+
+    const auto [critical_dam, msg] = apply_critical_shot_damage(weight * randint1(SHOT_CRITICAL_DIE_SIDES), dam);
+    msg_print(msg);
+    return critical_dam;
+}
+
+/*!
+ * @brief 射撃のクリティカルの発生率を求める (スナイパーの集中処理と武器経験値)
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param plus_ammo 矢弾の命中修正
+ * @param plus_bow 弓の命中修正
+ * @return クリティカルの発生率 (1 万分率。負にはならない)
+ * @details 弓を装備していないとき (投擲) は、ItemKindType::NONE の武器経験値 (ふつうは 0) を使う
+ */
+int calc_crit_ratio_shot(PlayerType *player_ptr, int plus_ammo, int plus_bow)
 {
     const auto &item = *player_ptr->inventory[INVEN_BOW];
     const auto bonus = player_ptr->to_h_b + plus_ammo;
@@ -1056,99 +1104,31 @@ int critical_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus
 
     /* Good bow makes more critical */
     power += plus_bow * 8 * (sniper_concent + 5);
-    if (randint1(10000) > power) {
-        return dam;
-    }
-
-    const auto k = weight * randint1(500);
-    if (k < 900) {
-        msg_print(_("手ごたえがあった！", "It was a good hit!"));
-        dam += (dam / 2);
-    } else if (k < 1350) {
-        msg_print(_("かなりの手ごたえがあった！", "It was a great hit!"));
-        dam *= 2;
-    } else {
-        msg_print(_("会心の一撃だ！", "It was a superb hit!"));
-        dam *= 3;
-    }
-
-    return dam;
+    return std::max(power, 0);
 }
 
 /*!
- * @brief 射撃時クリティカルによるダメージ期待値修正計算（スナイパーの集中処理と武器経験値） / critical happens at i / 10000
+ * @brief 射撃時クリティカルによるダメージ期待値修正計算（重量依存部分）
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param plus_ammo 矢弾のダメージ修正
- * @param plus_bow 弓のダメージ修正
- * @return ダメージ期待値
- * @note 基本ダメージ量と重量はこの部位では計算に加わらない。
- */
-int calc_crit_ratio_shot(PlayerType *player_ptr, int plus_ammo, int plus_bow)
-{
-    auto *j_ptr = player_ptr->inventory[INVEN_BOW].get();
-
-    /* Extract "shot" power */
-    auto i = player_ptr->to_h_b + plus_ammo;
-    const auto tval = j_ptr->bi_key.tval();
-    const auto sval = *j_ptr->bi_key.sval();
-    if (player_ptr->tval_ammo == ItemKindType::BOLT) {
-        i = (player_ptr->skill_thb + (player_ptr->weapon_exp[tval][sval] / 400 + i) * BTH_PLUS_ADJ);
-    } else {
-        i = (player_ptr->skill_thb + ((player_ptr->weapon_exp[tval][sval] - (PlayerSkill::weapon_exp_at(PlayerSkillRank::MASTER) / 2)) / 200 + i) * BTH_PLUS_ADJ);
-    }
-
-    PlayerClass pc(player_ptr);
-    auto sniper_data = pc.get_specific_data<SniperData>();
-    auto sniper_concent = sniper_data ? sniper_data->concent : 0;
-
-    /* Snipers can shot more critically with crossbows */
-    i += ((i * sniper_concent) / 5);
-    if (pc.equals(PlayerClassType::SNIPER) && (player_ptr->tval_ammo == ItemKindType::BOLT)) {
-        i *= 2;
-    }
-
-    /* Good bow makes more critical */
-    i += plus_bow * 8 * (sniper_concent + 5);
-
-    if (i < 0) {
-        i = 0;
-    }
-
-    return i;
-}
-
-/*!
- * @brief 射撃時クリティカルによるダメージ期待値修正計算（重量依存部分） / critical happens at i / 10000
- * @param weight 武器の重量
- * @param plus_ammo 矢弾のダメージ修正
- * @param plus_bow 弓のダメージ修正
+ * @param weight 矢弾の重量
+ * @param plus_ammo 矢弾の命中修正
+ * @param plus_bow 弓の命中修正
  * @param dam 基本ダメージ量
  * @return ダメージ期待値
+ * @details 強度 (重量 × 1d500) がそれぞれの段階に入る 1d500 の目の数を、境目を重量で割って数える
  */
 int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus_bow, int dam)
 {
-    uint32_t num;
-    int i, k, crit;
-    i = calc_crit_ratio_shot(player_ptr, plus_ammo, plus_bow);
+    const auto i = calc_crit_ratio_shot(player_ptr, plus_ammo, plus_bow);
+    const auto good_hits = std::min(SHOT_CRITICAL_DIE_SIDES, SHOT_CRITICAL_GREAT_HIT / weight);
+    const auto great_hits = std::min(SHOT_CRITICAL_DIE_SIDES, SHOT_CRITICAL_SUPERB_HIT / weight) - good_hits;
+    const auto superb_hits = SHOT_CRITICAL_DIE_SIDES - good_hits - great_hits;
 
-    k = 0;
-    num = 0;
-
-    crit = std::min(500, 900 / weight);
-    num += dam * 3 / 2 * crit;
-    k = crit;
-
-    crit = std::min(500, 1350 / weight);
-    crit -= k;
-    num += dam * 2 * crit;
-    k += crit;
-
-    if (k < 500) {
-        crit = 500 - k;
-        num += dam * 3 * crit;
-    }
-
-    num /= 500;
+    uint32_t num = 0;
+    num += apply_critical_shot_damage(SHOT_CRITICAL_GREAT_HIT - 1, dam).first * good_hits;
+    num += apply_critical_shot_damage(SHOT_CRITICAL_GREAT_HIT, dam).first * great_hits;
+    num += apply_critical_shot_damage(SHOT_CRITICAL_SUPERB_HIT, dam).first * superb_hits;
+    num /= SHOT_CRITICAL_DIE_SIDES;
 
     num *= i;
     num += (10000 - i) * dam;
