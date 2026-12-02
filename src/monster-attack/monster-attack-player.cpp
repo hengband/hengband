@@ -233,9 +233,6 @@ bool MonsterAttackPlayer::process_monster_attack_hit()
         return false;
     }
 
-    this->do_cut = 0;
-    this->do_stun = 0;
-    this->touched = false;
     describe_monster_attack_method(this);
     this->describe_silly_attacks();
     this->obvious = true;
@@ -403,26 +400,13 @@ void MonsterAttackPlayer::monster_explode()
  */
 void MonsterAttackPlayer::process_monster_attack_evasion()
 {
-    switch (this->method) {
-    case RaceBlowMethodType::HIT:
-    case RaceBlowMethodType::TOUCH:
-    case RaceBlowMethodType::PUNCH:
-    case RaceBlowMethodType::KICK:
-    case RaceBlowMethodType::CLAW:
-    case RaceBlowMethodType::BITE:
-    case RaceBlowMethodType::STING:
-    case RaceBlowMethodType::SLASH:
-    case RaceBlowMethodType::BUTT:
-    case RaceBlowMethodType::CRUSH:
-    case RaceBlowMethodType::ENGULF:
-    case RaceBlowMethodType::CHARGE:
-        this->describe_attack_evasion();
-        this->gain_armor_exp();
-        this->damage = 0;
-        return;
-    default:
+    if (!get_blow_method_traits(this->method).can_be_evaded) {
         return;
     }
+
+    this->describe_attack_evasion();
+    this->gain_armor_exp();
+    this->damage = 0;
 }
 
 void MonsterAttackPlayer::describe_attack_evasion()

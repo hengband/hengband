@@ -41,6 +41,18 @@ enum class RaceBlowMethodType {
     MAX, /*!< enum バリアント数 */
 };
 
+/*!
+ * @brief 打撃方法の性質
+ */
+struct RaceBlowMethodTraits {
+    bool touches; //!< 相手の体に触れる (オーラの反撃を受ける)
+    bool can_be_evaded; //!< 外れたときに相手が避けたことになる
+    bool cuts; //!< プレイヤーに当たると切り傷を負わせうる
+    bool stuns; //!< プレイヤーに当たると朦朧とさせうる
+};
+
+RaceBlowMethodTraits get_blow_method_traits(RaceBlowMethodType method);
+
 struct mbe_info_type {
     int power; /* The attack "power" */
     AttributeType explode_type; /* Explosion effect */
