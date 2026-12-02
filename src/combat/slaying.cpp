@@ -27,37 +27,40 @@
  * @param mult 算出前の基本倍率(/10倍)
  * @param flags スレイフラグ配列
  * @param m_ptr 目標モンスターの構造体参照ポインタ
+ * @param attack_type 倍率を打撃・投擲と射撃のどちらのものにするか
  * @return スレイング加味後の倍率(/10倍)
  */
-MULTIPLY mult_slaying(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags, const MonsterEntity &monster)
+MULTIPLY mult_slaying(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags, const MonsterEntity &monster, SlayingAttackType attack_type)
 {
     static const struct slay_table_t {
         tr_type slay_flag;
         MonsterKindType affect_race_flag;
         MULTIPLY slay_mult;
+        MULTIPLY shot_mult;
     } slay_table[] = {
-        { TR_SLAY_ANIMAL, MonsterKindType::ANIMAL, 25 },
-        { TR_KILL_ANIMAL, MonsterKindType::ANIMAL, 40 },
-        { TR_SLAY_EVIL, MonsterKindType::EVIL, 20 },
-        { TR_KILL_EVIL, MonsterKindType::EVIL, 35 },
-        { TR_SLAY_GOOD, MonsterKindType::GOOD, 20 },
-        { TR_KILL_GOOD, MonsterKindType::GOOD, 35 },
-        { TR_SLAY_HUMAN, MonsterKindType::HUMAN, 25 },
-        { TR_KILL_HUMAN, MonsterKindType::HUMAN, 40 },
-        { TR_SLAY_UNDEAD, MonsterKindType::UNDEAD, 30 },
-        { TR_KILL_UNDEAD, MonsterKindType::UNDEAD, 50 },
-        { TR_SLAY_DEMON, MonsterKindType::DEMON, 30 },
-        { TR_KILL_DEMON, MonsterKindType::DEMON, 50 },
-        { TR_SLAY_ORC, MonsterKindType::ORC, 30 },
-        { TR_KILL_ORC, MonsterKindType::ORC, 50 },
-        { TR_SLAY_TROLL, MonsterKindType::TROLL, 30 },
-        { TR_KILL_TROLL, MonsterKindType::TROLL, 50 },
-        { TR_SLAY_GIANT, MonsterKindType::GIANT, 30 },
-        { TR_KILL_GIANT, MonsterKindType::GIANT, 50 },
-        { TR_SLAY_DRAGON, MonsterKindType::DRAGON, 30 },
-        { TR_KILL_DRAGON, MonsterKindType::DRAGON, 50 },
+        { TR_SLAY_ANIMAL, MonsterKindType::ANIMAL, 25, 17 },
+        { TR_KILL_ANIMAL, MonsterKindType::ANIMAL, 40, 27 },
+        { TR_SLAY_EVIL, MonsterKindType::EVIL, 20, 15 },
+        { TR_KILL_EVIL, MonsterKindType::EVIL, 35, 25 },
+        { TR_SLAY_GOOD, MonsterKindType::GOOD, 20, 15 },
+        { TR_KILL_GOOD, MonsterKindType::GOOD, 35, 25 },
+        { TR_SLAY_HUMAN, MonsterKindType::HUMAN, 25, 17 },
+        { TR_KILL_HUMAN, MonsterKindType::HUMAN, 40, 27 },
+        { TR_SLAY_UNDEAD, MonsterKindType::UNDEAD, 30, 20 },
+        { TR_KILL_UNDEAD, MonsterKindType::UNDEAD, 50, 30 },
+        { TR_SLAY_DEMON, MonsterKindType::DEMON, 30, 20 },
+        { TR_KILL_DEMON, MonsterKindType::DEMON, 50, 30 },
+        { TR_SLAY_ORC, MonsterKindType::ORC, 30, 20 },
+        { TR_KILL_ORC, MonsterKindType::ORC, 50, 30 },
+        { TR_SLAY_TROLL, MonsterKindType::TROLL, 30, 20 },
+        { TR_KILL_TROLL, MonsterKindType::TROLL, 50, 30 },
+        { TR_SLAY_GIANT, MonsterKindType::GIANT, 30, 20 },
+        { TR_KILL_GIANT, MonsterKindType::GIANT, 50, 30 },
+        { TR_SLAY_DRAGON, MonsterKindType::DRAGON, 30, 20 },
+        { TR_KILL_DRAGON, MonsterKindType::DRAGON, 50, 30 },
     };
 
+    const auto is_shot = attack_type == SlayingAttackType::SHOT;
     auto &monrace = monster.get_monrace();
     for (size_t i = 0; i < sizeof(slay_table) / sizeof(slay_table[0]); ++i) {
         const struct slay_table_t *p = &slay_table[i];
@@ -70,7 +73,7 @@ MULTIPLY mult_slaying(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flag
             monrace.r_kind_flags.set(p->affect_race_flag);
         }
 
-        mult = std::max(mult, p->slay_mult);
+        mult = std::max(mult, is_shot ? p->shot_mult : p->slay_mult);
     }
 
     return mult;
@@ -82,10 +85,14 @@ MULTIPLY mult_slaying(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flag
  * @param mult 算出前の基本倍率(/10倍)
  * @param flags スレイフラグ配列
  * @param m_ptr 目標モンスターの構造体参照ポインタ
+ * @param attack_type 倍率を打撃・投擲と射撃のどちらのものにするか
  * @return スレイング加味後の倍率(/10倍)
  */
-MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags, const MonsterEntity &monster)
+MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags, const MonsterEntity &monster, SlayingAttackType attack_type)
 {
+    const auto is_shot = attack_type == SlayingAttackType::SHOT;
+    const auto brand_mult = is_shot ? MULTIPLY{ 17 } : MULTIPLY{ 25 };
+    const auto hurt_mult = is_shot ? MULTIPLY{ 25 } : MULTIPLY{ 50 };
     static const struct brand_table_t {
         tr_type brand_flag;
         EnumClassFlagGroup<MonsterResistanceType> resist_mask;
@@ -121,11 +128,11 @@ MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags,
                 monrace.r_resistance_flags.set(p->hurt_flag);
             }
 
-            mult = std::max<short>(mult, 50);
+            mult = std::max(mult, hurt_mult);
             continue;
         }
 
-        mult = std::max<short>(mult, 25);
+        mult = std::max(mult, brand_mult);
     }
 
     return mult;
@@ -198,9 +205,9 @@ int calc_attack_damage_with_slay(PlayerType *player_ptr, ItemEntity *o_ptr, int 
     case ItemKindType::SWORD:
     case ItemKindType::DIGGING:
     case ItemKindType::LITE: {
-        mult = mult_slaying(player_ptr, mult, flags, monster);
+        mult = mult_slaying(player_ptr, mult, flags, monster, SlayingAttackType::MELEE);
 
-        mult = mult_brand(player_ptr, mult, flags, monster);
+        mult = mult_brand(player_ptr, mult, flags, monster, SlayingAttackType::MELEE);
 
         PlayerClass pc(player_ptr);
         if (pc.equals(PlayerClassType::SAMURAI)) {

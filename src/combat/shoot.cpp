@@ -2,6 +2,7 @@
 #include "artifact/fixed-art-types.h"
 #include "avatar/avatar.h"
 #include "combat/attack-criticality.h"
+#include "combat/slaying.h"
 #include "core/stuff-handler.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
@@ -24,10 +25,8 @@
 #include "monster-floor/monster-death.h"
 #include "monster-floor/monster-move.h"
 #include "monster-race/race-flags-resistance.h"
-#include "monster-race/race-resistance-mask.h"
 #include "monster/monster-damage.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
 #include "monster/monster-update.h"
@@ -167,278 +166,16 @@ static MULTIPLY calc_shot_damage_with_slay(
     case ItemKindType::SHOT:
     case ItemKindType::ARROW:
     case ItemKindType::BOLT: {
-        if ((flags.has(TR_SLAY_ANIMAL)) && monrace.kind_flags.has(MonsterKindType::ANIMAL)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::ANIMAL);
-            }
-            if (mult < 17) {
-                mult = 17;
-            }
+        mult = mult_slaying(player_ptr, mult, flags, monster, SlayingAttackType::SHOT);
+
+        const auto can_eliminate_smaug = flags.has(TR_KILL_DRAGON) && monrace.kind_flags.has(MonsterKindType::DRAGON) &&
+                                         arrow_ptr->is_specific_artifact(FixedArtifactId::BARD_ARROW) &&
+                                         player_ptr->is_wielding(FixedArtifactId::BARD) && (monster.r_idx == MonraceId::SMAUG);
+        if (can_eliminate_smaug) {
+            mult *= 5;
         }
 
-        if ((flags.has(TR_KILL_ANIMAL)) && monrace.kind_flags.has(MonsterKindType::ANIMAL)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::ANIMAL);
-            }
-            if (mult < 27) {
-                mult = 27;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_EVIL)) && monrace.kind_flags.has(MonsterKindType::EVIL)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::EVIL);
-            }
-            if (mult < 15) {
-                mult = 15;
-            }
-        }
-
-        if ((flags.has(TR_KILL_EVIL)) && monrace.kind_flags.has(MonsterKindType::EVIL)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::EVIL);
-            }
-            if (mult < 25) {
-                mult = 25;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_GOOD)) && monrace.kind_flags.has(MonsterKindType::GOOD)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::GOOD);
-            }
-            if (mult < 15) {
-                mult = 15;
-            }
-        }
-
-        if ((flags.has(TR_KILL_GOOD)) && monrace.kind_flags.has(MonsterKindType::GOOD)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::GOOD);
-            }
-            if (mult < 25) {
-                mult = 25;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_HUMAN)) && monrace.kind_flags.has(MonsterKindType::HUMAN)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::HUMAN);
-            }
-            if (mult < 17) {
-                mult = 17;
-            }
-        }
-
-        if ((flags.has(TR_KILL_HUMAN)) && monrace.kind_flags.has(MonsterKindType::HUMAN)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::HUMAN);
-            }
-            if (mult < 27) {
-                mult = 27;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_UNDEAD)) && monrace.kind_flags.has(MonsterKindType::UNDEAD)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::UNDEAD);
-            }
-            if (mult < 20) {
-                mult = 20;
-            }
-        }
-
-        if ((flags.has(TR_KILL_UNDEAD)) && monrace.kind_flags.has(MonsterKindType::UNDEAD)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::UNDEAD);
-            }
-            if (mult < 30) {
-                mult = 30;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_DEMON)) && monrace.kind_flags.has(MonsterKindType::DEMON)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::DEMON);
-            }
-            if (mult < 20) {
-                mult = 20;
-            }
-        }
-
-        if ((flags.has(TR_KILL_DEMON)) && monrace.kind_flags.has(MonsterKindType::DEMON)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::DEMON);
-            }
-            if (mult < 30) {
-                mult = 30;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_ORC)) && monrace.kind_flags.has(MonsterKindType::ORC)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::ORC);
-            }
-            if (mult < 20) {
-                mult = 20;
-            }
-        }
-
-        if ((flags.has(TR_KILL_ORC)) && monrace.kind_flags.has(MonsterKindType::ORC)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::ORC);
-            }
-            if (mult < 30) {
-                mult = 30;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_TROLL)) && monrace.kind_flags.has(MonsterKindType::TROLL)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::TROLL);
-            }
-
-            if (mult < 20) {
-                mult = 20;
-            }
-        }
-
-        if ((flags.has(TR_KILL_TROLL)) && monrace.kind_flags.has(MonsterKindType::TROLL)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::TROLL);
-            }
-            if (mult < 30) {
-                mult = 30;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_GIANT)) && monrace.kind_flags.has(MonsterKindType::GIANT)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::GIANT);
-            }
-            if (mult < 20) {
-                mult = 20;
-            }
-        }
-
-        if ((flags.has(TR_KILL_GIANT)) && monrace.kind_flags.has(MonsterKindType::GIANT)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::GIANT);
-            }
-            if (mult < 30) {
-                mult = 30;
-            }
-        }
-
-        if ((flags.has(TR_SLAY_DRAGON)) && monrace.kind_flags.has(MonsterKindType::DRAGON)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::DRAGON);
-            }
-            if (mult < 20) {
-                mult = 20;
-            }
-        }
-
-        if ((flags.has(TR_KILL_DRAGON)) && monrace.kind_flags.has(MonsterKindType::DRAGON)) {
-            if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_kind_flags.set(MonsterKindType::DRAGON);
-            }
-            if (mult < 30) {
-                mult = 30;
-            }
-
-            auto can_eliminate_smaug = arrow_ptr->is_specific_artifact(FixedArtifactId::BARD_ARROW);
-            can_eliminate_smaug &= player_ptr->is_wielding(FixedArtifactId::BARD);
-            can_eliminate_smaug &= monster.r_idx == MonraceId::SMAUG;
-            if (can_eliminate_smaug) {
-                mult *= 5;
-            }
-        }
-
-        if (flags.has(TR_BRAND_ACID)) {
-            /* Notice immunity */
-            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_ACID_MASK)) {
-                if (is_original_ap_and_seen(player_ptr, monster)) {
-                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_ACID_MASK);
-                }
-            } else {
-                if (mult < 17) {
-                    mult = 17;
-                }
-            }
-        }
-
-        if (flags.has(TR_BRAND_ELEC)) {
-            /* Notice immunity */
-            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_ELEC_MASK)) {
-                if (is_original_ap_and_seen(player_ptr, monster)) {
-                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_ELEC_MASK);
-                }
-            } else {
-                if (mult < 17) {
-                    mult = 17;
-                }
-            }
-        }
-
-        if (flags.has(TR_BRAND_FIRE)) {
-            /* Notice immunity */
-            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_FIRE_MASK)) {
-                if (is_original_ap_and_seen(player_ptr, monster)) {
-                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_FIRE_MASK);
-                }
-            }
-            /* Otherwise, take the damage */
-            else {
-                if (monrace.resistance_flags.has(MonsterResistanceType::HURT_FIRE)) {
-                    if (mult < 25) {
-                        mult = 25;
-                    }
-                    if (is_original_ap_and_seen(player_ptr, monster)) {
-                        monrace.r_resistance_flags.set(MonsterResistanceType::HURT_FIRE);
-                    }
-                } else if (mult < 17) {
-                    mult = 17;
-                }
-            }
-        }
-
-        if (flags.has(TR_BRAND_COLD)) {
-            /* Notice immunity */
-            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_COLD_MASK)) {
-                if (is_original_ap_and_seen(player_ptr, monster)) {
-                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_COLD_MASK);
-                }
-            }
-            /* Otherwise, take the damage */
-            else {
-                if (monrace.resistance_flags.has(MonsterResistanceType::HURT_COLD)) {
-                    if (mult < 25) {
-                        mult = 25;
-                    }
-                    if (is_original_ap_and_seen(player_ptr, monster)) {
-                        monrace.r_resistance_flags.set(MonsterResistanceType::HURT_COLD);
-                    }
-                } else if (mult < 17) {
-                    mult = 17;
-                }
-            }
-        }
-
-        if (flags.has(TR_BRAND_POIS)) {
-            /* Notice immunity */
-            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_POISON_MASK)) {
-                if (is_original_ap_and_seen(player_ptr, monster)) {
-                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_POISON_MASK);
-                }
-            }
-            /* Otherwise, take the damage */
-            else {
-                if (mult < 17) {
-                    mult = 17;
-                }
-            }
-        }
+        mult = mult_brand(player_ptr, mult, flags, monster, SlayingAttackType::SHOT);
 
         if ((flags.has(TR_FORCE_WEAPON)) && (player_ptr->csp > (player_ptr->msp / 30))) {
             player_ptr->csp -= (1 + (player_ptr->msp / 30));
