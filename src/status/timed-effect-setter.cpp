@@ -90,9 +90,7 @@ tl::optional<bool> notice_change(PlayerType *player_ptr, TIME_EFFECT current, TI
         }
 
         msg_print(setting.end_message);
-        if (setting.plays_end_sound) {
-            sound(SoundKind::BUFF_EXPIRE);
-        }
+        sound(SoundKind::BUFF_EXPIRE);
 
         if (setting.on_end != nullptr) {
             setting.on_end(player_ptr);

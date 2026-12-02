@@ -133,7 +133,6 @@ bool set_tim_sh_force(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
     static constexpr TimedEffectSetting setting{
         .start_message = _("体が闘気のオーラで覆われた。", "You are enveloped by an aura of the Force!"),
         .end_message = _("闘気が消えた。", "The aura of the Force disappeared."),
-        .plays_end_sound = false,
         .recalculation = {},
     };
     return set_timed_effect(player_ptr, player_ptr->tim_sh_touki, v, do_dec, setting);
