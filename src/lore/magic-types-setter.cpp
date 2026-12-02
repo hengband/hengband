@@ -13,65 +13,30 @@
 #include <string_view>
 
 namespace {
-using DamageSkillFormat = fmt::format_string<std::string_view>; //!< ダメージを伴う能力の名前の書式。{} でダメージを受ける
-
-//! ダメージを伴う能力の思い出の文言
-struct DamageSkillLore {
-    // 書式の型は既定のコンストラクタを持たないので、集成体にせずコンストラクタを定義する (MSVC の警告 C4623 を避ける)
-    DamageSkillLore(MonsterAbilityType ability_type, DamageSkillFormat format, byte msg_color)
-        : ability(ability_type)
-        , msg(format)
-        , color(msg_color)
-    {
-    }
-
-    MonsterAbilityType ability;
-    DamageSkillFormat msg;
-    byte color;
-};
-
-//! ダメージを伴わない能力の思い出の文言
-struct AbilityLore {
-    MonsterAbilityType ability;
-    std::string_view msg;
-    byte color;
-};
-
 /*!
- * @brief モンスターが持つ、ダメージを伴う能力の文言を、表の順に思い出に加える
+ * @brief モンスターが持つ能力の名前を、表の順に思い出に加える
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param lore_ptr モンスターの思い出
- * @param lores 能力ごとの文言の表
+ * @param labels 能力ごとの名前と色の表
  */
-void add_damage_skill_lores(PlayerType *player_ptr, lore_type *lore_ptr, std::span<const DamageSkillLore> lores)
+void add_ability_lores(PlayerType *player_ptr, lore_type *lore_ptr, std::span<const MonsterAbilityLabel> labels)
 {
-    for (const auto &lore : lores) {
-        if (lore_ptr->ability_flags.has(lore.ability)) {
-            add_lore_of_damage_skill(player_ptr, lore_ptr, lore.ability, lore.msg, lore.color);
+    for (const auto &label : labels) {
+        if (lore_ptr->ability_flags.has(label.ability)) {
+            lore_ptr->lore_msgs.emplace_back(format_ability_label(player_ptr, lore_ptr, label.ability, label.format), label.color);
         }
     }
+}
+
 }
 
 /*!
- * @brief モンスターが持つ、ダメージを伴わない能力の文言を、表の順に思い出に加える
- * @param lore_ptr モンスターの思い出
- * @param lores 能力ごとの文言の表
+ * @brief ブレスの名前と色の表を返す
+ * @return ブレスの名前と色の表 (思い出に載せる順)
  */
-void add_ability_lores(lore_type *lore_ptr, std::span<const AbilityLore> lores)
+std::span<const MonsterAbilityLabel> get_breath_labels()
 {
-    for (const auto &lore : lores) {
-        if (lore_ptr->ability_flags.has(lore.ability)) {
-            lore_ptr->lore_msgs.emplace_back(lore.msg, lore.color);
-        }
-    }
-}
-}
-
-void set_breath_types(PlayerType *player_ptr, lore_type *lore_ptr)
-{
-    lore_ptr->lore_msgs.clear();
-
-    static const auto lores = std::to_array<DamageSkillLore>({
+    static const auto labels = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::BR_ACID, _("酸{}", "acid{}"), TERM_GREEN },
         { MonsterAbilityType::BR_ELEC, _("稲妻{}", "lightning{}"), TERM_BLUE },
         { MonsterAbilityType::BR_FIRE, _("火炎{}", "fire{}"), TERM_RED },
@@ -97,12 +62,18 @@ void set_breath_types(PlayerType *player_ptr, lore_type *lore_ptr)
         { MonsterAbilityType::BR_VOID, _("虚無{}", "void{}"), TERM_L_DARK },
         { MonsterAbilityType::BR_ABYSS, _("深淵{}", "abyss{}"), TERM_L_DARK },
     });
-    add_damage_skill_lores(player_ptr, lore_ptr, lores);
+    return labels;
+}
+
+void set_breath_types(PlayerType *player_ptr, lore_type *lore_ptr)
+{
+    lore_ptr->lore_msgs.clear();
+    add_ability_lores(player_ptr, lore_ptr, get_breath_labels());
 }
 
 void set_ball_types(PlayerType *player_ptr, lore_type *lore_ptr)
 {
-    static const auto lores = std::to_array<DamageSkillLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::BA_ACID, _("アシッド・ボール{}", "produce acid balls{}"), TERM_GREEN },
         { MonsterAbilityType::BA_ELEC, _("サンダー・ボール{}", "produce lightning balls{}"), TERM_BLUE },
         { MonsterAbilityType::BA_FIRE, _("ファイア・ボール{}", "produce fire balls{}"), TERM_RED },
@@ -119,7 +90,7 @@ void set_ball_types(PlayerType *player_ptr, lore_type *lore_ptr)
         { MonsterAbilityType::BA_ABYSS, _("深淵の嵐{}", "invoke abyss storms{}"), TERM_L_DARK },
         { MonsterAbilityType::BA_METEOR, _("メテオスウォーム{}", "invoke meteor swarm{}"), TERM_UMBER },
     });
-    add_damage_skill_lores(player_ptr, lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
 
 void set_particular_types(PlayerType *player_ptr, lore_type *lore_ptr)
@@ -128,7 +99,7 @@ void set_particular_types(PlayerType *player_ptr, lore_type *lore_ptr)
         lore_ptr->lore_msgs.emplace_back(_("破滅の手(40%-60%)", "invoke the Hand of Doom(40%-60%)"), TERM_VIOLET);
     }
 
-    static const auto lores = std::to_array<DamageSkillLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::PSY_SPEAR, _("光の剣{}", "psycho-spear{}"), TERM_YELLOW },
         { MonsterAbilityType::DRAIN_MANA, _("魔力吸収{}", "drain mana{}"), TERM_SLATE },
         { MonsterAbilityType::MIND_BLAST, _("精神攻撃{}", "cause mind blasting{}"), TERM_L_RED },
@@ -138,12 +109,12 @@ void set_particular_types(PlayerType *player_ptr, lore_type *lore_ptr)
         { MonsterAbilityType::CAUSE_3, _("致命傷＋呪い{}", "cause critical wounds and cursing{}"), TERM_L_WHITE },
         { MonsterAbilityType::CAUSE_4, _("秘孔を突く{}", "cause mortal wounds{}"), TERM_L_WHITE },
     });
-    add_damage_skill_lores(player_ptr, lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
 
 void set_bolt_types(PlayerType *player_ptr, lore_type *lore_ptr)
 {
-    static const auto lores = std::to_array<DamageSkillLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::BO_ACID, _("アシッド・ボルト{}", "produce acid bolts{}"), TERM_GREEN },
         { MonsterAbilityType::BO_ELEC, _("サンダー・ボルト{}", "produce lightning bolts{}"), TERM_BLUE },
         { MonsterAbilityType::BO_FIRE, _("ファイア・ボルト{}", "produce fire bolts{}"), TERM_RED },
@@ -159,12 +130,12 @@ void set_bolt_types(PlayerType *player_ptr, lore_type *lore_ptr)
         { MonsterAbilityType::BO_LITE, _("スターライトアロー{}", "produce starlight arrow{}"), TERM_YELLOW },
         { MonsterAbilityType::MISSILE, _("マジックミサイル{}", "produce magic missiles{}"), TERM_SLATE },
     });
-    add_damage_skill_lores(player_ptr, lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
 
-void set_status_types(lore_type *lore_ptr)
+void set_status_types(PlayerType *player_ptr, lore_type *lore_ptr)
 {
-    static const auto lores = std::to_array<AbilityLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::SCARE, _("恐怖", "terrify"), TERM_SLATE },
         { MonsterAbilityType::BLIND, _("目くらまし", "blind"), TERM_L_DARK },
         { MonsterAbilityType::CONF, _("混乱", "confuse"), TERM_L_UMBER },
@@ -175,15 +146,15 @@ void set_status_types(lore_type *lore_ptr)
         { MonsterAbilityType::INVULNER, _("無敵化", "make invulnerable"), TERM_WHITE },
         { MonsterAbilityType::DISPEL, _("魔力消去", "dispel-magic"), TERM_L_WHITE },
     });
-    add_ability_lores(lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
 
 /*!
  * @details 間にザ・ワールドが入っているが、元々こうなので敢えて修正はしない
  */
-void set_teleport_types(lore_type *lore_ptr)
+void set_teleport_types(PlayerType *player_ptr, lore_type *lore_ptr)
 {
-    static const auto lores = std::to_array<AbilityLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::BLINK, _("ショートテレポート", "blink-self"), TERM_UMBER },
         { MonsterAbilityType::TPORT, _("テレポート", "teleport-self"), TERM_ORANGE },
         { MonsterAbilityType::WORLD, _("時を止める", "stop time"), TERM_L_BLUE },
@@ -191,7 +162,7 @@ void set_teleport_types(lore_type *lore_ptr)
         { MonsterAbilityType::TELE_AWAY, _("テレポートアウェイ", "teleport away"), TERM_UMBER },
         { MonsterAbilityType::TELE_LEVEL, _("テレポート・レベル", "teleport level"), TERM_ORANGE },
     });
-    add_ability_lores(lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
 
 void set_floor_types(PlayerType *player_ptr, lore_type *lore_ptr)
@@ -204,17 +175,17 @@ void set_floor_types(PlayerType *player_ptr, lore_type *lore_ptr)
         }
     }
 
-    static const auto lores = std::to_array<AbilityLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::TRAPS, _("トラップ", "create traps"), TERM_BLUE },
         { MonsterAbilityType::FORGET, _("記憶消去", "cause amnesia"), TERM_BLUE },
         { MonsterAbilityType::RAISE_DEAD, _("死者復活", "raise dead"), TERM_RED },
     });
-    add_ability_lores(lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
 
-void set_summon_types(lore_type *lore_ptr)
+void set_summon_types(PlayerType *player_ptr, lore_type *lore_ptr)
 {
-    static const auto lores = std::to_array<AbilityLore>({
+    static const auto lores = std::to_array<MonsterAbilityLabel>({
         { MonsterAbilityType::S_MONSTER, _("モンスター一体召喚", "summon a monster"), TERM_SLATE },
         { MonsterAbilityType::S_MONSTERS, _("モンスター複数召喚", "summon monsters"), TERM_L_WHITE },
         { MonsterAbilityType::S_KIN, _("救援召喚", "summon aid"), TERM_ORANGE },
@@ -233,5 +204,5 @@ void set_summon_types(lore_type *lore_ptr)
         { MonsterAbilityType::S_UNIQUE, _("ユニーク・モンスター召喚", "summon Unique Monsters"), TERM_VIOLET },
         { MonsterAbilityType::S_DEAD_UNIQUE, _("ユニーク・モンスター口寄せ", "animate Unique Monsters"), TERM_VIOLET },
     });
-    add_ability_lores(lore_ptr, lores);
+    add_ability_lores(player_ptr, lore_ptr, lores);
 }
