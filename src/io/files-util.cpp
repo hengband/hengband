@@ -316,3 +316,48 @@ void read_dead_file()
         put_str(*buf, i++, 0);
     }
 }
+
+/*!
+ * @brief 書き戻すための設定ファイルの行を読み、読めなければその旨を表示する
+ * @param is 読むファイルのストリーム
+ * @param path 読むファイルのパス (表示用)
+ * @return 読んだ行。途中で読めなくなったら nullopt
+ * @details 利用者が書いたとおりに書き戻すので、表示用に整形せずに読む。
+ * 途中までの行を書き戻すと、読めなかった後ろの行が消えるので、途中で読めなくなったら失敗にする
+ * (読み込みのエラーで bad() になるのは libstdc++ だけで、libc++・MSVC ではエラーを終端と区別できない)。
+ */
+tl::optional<std::vector<std::string>> read_lines_to_write_back_or_report(std::istream &is, const std::filesystem::path &path)
+{
+    auto lines = read_converted_lines(is);
+    if (!is.bad()) {
+        return lines;
+    }
+
+    msg_print(_("ファイル {} を読み込めませんでした。", "Failed to read file {}."), path.string());
+    msg_erase();
+    return tl::nullopt;
+}
+
+/*!
+ * @brief 設定ファイルに行を書き戻し、書き戻せなければその旨を表示する
+ * @param path 書き戻すファイルのパス
+ * @param lines 書き戻す行 (改行は含まない)
+ * @return 書き戻せたら true
+ * @details 途中で書き込めなくなっても利用者の行が欠けないよう、write_back_lines() で一時ファイルに書いてから置き換える。
+ */
+bool write_back_lines_or_report(const std::filesystem::path &path, const std::vector<std::string> &lines)
+{
+    const auto result = write_back_lines(path, lines);
+    if (result == WriteBackResult::SUCCESS) {
+        return true;
+    }
+
+    if (result == WriteBackResult::CANNOT_OPEN) {
+        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());
+    } else {
+        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path.string());
+    }
+
+    msg_erase();
+    return false;
+}

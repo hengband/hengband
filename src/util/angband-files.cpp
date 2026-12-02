@@ -452,6 +452,129 @@ tl::optional<std::string> angband_fgets(std::istream &is, size_t n)
     return format_read_line(*line, n);
 }
 
+/*!
+ * @brief ストリームの残りの行を、文字コードの変換だけをして読む
+ * @param is 入力のストリーム
+ * @return 読んだ行 (改行は含まない)
+ * @details angband_fgets() と同じく文字コードを変換するが、タブの展開や表示できない文字の置き換え、
+ * 長さの制限、'\0' での切り捨てはしない。読んだ行をファイルに書き戻すときや、エディタで編集するときに使う。
+ */
+std::vector<std::string> read_converted_lines(std::istream &is)
+{
+    std::vector<std::string> lines;
+    std::string line;
+    while (std::getline(is, line)) {
+        lines.push_back(convert_read_line(std::move(line)));
+    }
+
+    return lines;
+}
+
+/*!
+ * @brief 書き戻すための一時ファイルの名前を選ぶ
+ * @param path 書き戻すファイルのパス
+ * @return 同じディレクトリにある、まだ無いファイルのパス。選べなければ nullopt
+ * @details 利用者のファイルを上書きしないよう、無い名前を選ぶ。
+ */
+static tl::optional<std::filesystem::path> find_unused_temp_path(const std::filesystem::path &path)
+{
+    constexpr auto max_attempts = 100;
+    for (auto i = 0; i < max_attempts; i++) {
+        auto temp_path = path;
+        temp_path += fmt::format(".tmp{}", i);
+        // リンク先の無いシンボリックリンクも、置き換えると設定ファイルがリンクになるので、使っている名前として扱う
+        std::error_code ec;
+        if (std::filesystem::symlink_status(temp_path, ec).type() == std::filesystem::file_type::not_found) {
+            return temp_path;
+        }
+    }
+
+    return tl::nullopt;
+}
+
+/*!
+ * @brief 開いたファイルに行を書いて閉じる
+ * @param ofs 書くファイルのストリーム
+ * @param lines 書く行 (改行は含まない)
+ * @return 書いて閉じられたら true
+ */
+static bool write_lines(std::ofstream &ofs, const std::vector<std::string> &lines)
+{
+    for (const auto &line : lines) {
+        ofs << line << '\n';
+    }
+
+    ofs.close();
+    return static_cast<bool>(ofs);
+}
+
+/*!
+ * @brief 行をファイルに書き戻す
+ * @param path 書き戻すファイルのパス (先頭の「~」は path_parse() で展開する)
+ * @param lines 書き戻す行 (改行は含まない)
+ * @return 書き戻した結果
+ * @details 途中で書き込めなくなっても元のファイルの行が欠けないよう、同じディレクトリの一時ファイルに書いてから置き換える。
+ * 置き換えても、直接書き戻していたときと同じになるようにする。
+ * - 書き込めないファイル (読み取り専用など) は書き戻さない (置き換えるとディレクトリが書き込めれば書けてしまう)
+ * - シンボリックリンクはリンクのまま残し、リンク先を置き換える。リンク先を解決できなければ書き戻さない
+ * - 置き換えたファイルの権限は元のファイルにそろえる (書いた行をほかの利用者から読めないよう、書く前にそろえる。
+ *   一時ファイルを作ってからそろえるまでの間に、ほかの利用者が開いた場合は防げない)
+ *
+ * 置き換えられなければ (Windows でほかのプロセスが開いているときなど)、元のファイルに直接書き戻す
+ * (このときは、途中で書き込めなくなると行が欠ける)。
+ *
+ * 別のファイルで置き換えるので、元のファイルの持ち主・ACL・拡張属性・ハードリンクは保たない。
+ * 設定ファイルは利用者が自分のディレクトリに持つものなので、これらは扱わない。
+ */
+WriteBackResult write_back_lines(const std::filesystem::path &path, const std::vector<std::string> &lines)
+{
+    auto target_path = path_parse(path);
+    std::error_code ec;
+    // canonical() はドライブによっては (Windows の一部のネットワークドライブなど) 失敗するので、シンボリックリンクのときだけ使う
+    if (std::filesystem::is_symlink(std::filesystem::symlink_status(target_path, ec))) {
+        target_path = std::filesystem::canonical(target_path, ec);
+        if (ec) {
+            return WriteBackResult::CANNOT_OPEN;
+        }
+    }
+
+    // 書き込めるかを、中身を変えずに追記のモードで開いて確かめる
+    if (!std::ofstream(target_path, std::ios::app)) {
+        return WriteBackResult::CANNOT_OPEN;
+    }
+
+    const auto temp_path = find_unused_temp_path(target_path);
+    if (!temp_path) {
+        return WriteBackResult::CANNOT_OPEN;
+    }
+
+    std::ofstream ofs(*temp_path);
+    if (!ofs) {
+        return WriteBackResult::CANNOT_OPEN;
+    }
+
+    // 権限を写せなくても、書き戻す内容は同じなので置き換える
+    if (const auto status = std::filesystem::status(target_path, ec); !ec) {
+        std::filesystem::permissions(*temp_path, status.permissions(), ec);
+    }
+
+    if (!write_lines(ofs, lines)) {
+        std::filesystem::remove(*temp_path, ec);
+        return WriteBackResult::CANNOT_WRITE;
+    }
+
+    std::filesystem::rename(*temp_path, target_path, ec);
+    if (!ec) {
+        return WriteBackResult::SUCCESS;
+    }
+
+    // Windows では、ほかのプロセス (ウイルス対策ソフトやエディタなど) が開いていると置き換えられないことがある。
+    // そのときは、書き戻せなくならないよう、置き換える前と同じく元のファイルに直接書き戻す
+    std::filesystem::remove(*temp_path, ec);
+    std::ofstream direct_ofs(target_path);
+    return write_lines(direct_ofs, lines) ? WriteBackResult::SUCCESS : WriteBackResult::CANNOT_WRITE;
+}
+
 /*
  * Several systems have no "O_BINARY" flag
  */

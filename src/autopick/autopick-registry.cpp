@@ -19,11 +19,24 @@
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
 #include "view/display-messages.h"
+#include <algorithm>
+#include <filesystem>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 static const char autoregister_header[] = "?:$AUTOREGISTER";
+
+/*!
+ * @brief 自動拾いの設定ファイルを開けなかったことを表示する
+ * @param path 開けなかったファイルのパス
+ */
+static void report_cannot_open(const std::filesystem::path &path)
+{
+    msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());
+    msg_erase();
+}
 
 /*!
  * @brief Clear auto registered lines in the picktype.prf .
@@ -36,29 +49,37 @@ static bool clear_auto_register(std::string_view player_base_name)
     }
     auto ifs = open_ifstream(path_pref);
     if (!ifs) {
-        return true;
+        // search_pickpref_path() はあるファイルだけを返すので、開けなければ読めない (読み取りの権限が無いなど) ものとする。
+        // 前回の自動登録の部分を残したまま追記して見出しが 2 つにならないよう、失敗にする
+        report_cannot_open(path_pref);
+        return false;
     }
+
+    auto lines = read_lines_to_write_back_or_report(ifs, path_pref);
+    if (!lines) {
+        return false;
+    }
+
+    ifs.close();
 
     // 書き戻す行 (自動登録の部分より前の行)
     std::vector<std::string> kept_lines;
     auto autoregister = false;
     auto num = 0;
-    while (auto buf = angband_fgets(ifs, MAX_LINELEN)) {
+    for (auto &line : *lines) {
         if (autoregister) {
-            if (!buf->starts_with('#') && !buf->starts_with('?')) {
+            if (!line.starts_with('#') && !line.starts_with('?')) {
                 num++;
             }
             continue;
         }
 
-        if (streq(*buf, autoregister_header)) {
+        if (streq(line, autoregister_header)) {
             autoregister = true;
         } else {
-            kept_lines.push_back(std::move(*buf));
+            kept_lines.push_back(std::move(line));
         }
     }
-
-    ifs.close();
 
     bool okay = true;
     if (num) {
@@ -77,25 +98,7 @@ static bool clear_auto_register(std::string_view player_base_name)
         return okay;
     }
 
-    auto ofs = open_ofstream(path_pref);
-    if (!ofs) {
-        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref.string());
-        msg_erase();
-        return false;
-    }
-
-    for (const auto &line : kept_lines) {
-        ofs << line << '\n';
-    }
-
-    ofs.close();
-    if (!ofs) {
-        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path_pref.string());
-        msg_erase();
-        return false;
-    }
-
-    return okay;
+    return write_back_lines_or_report(path_pref, kept_lines);
 }
 
 /*!
@@ -135,26 +138,34 @@ bool autopick_autoregister(PlayerType *player_ptr, const ItemEntity *o_ptr)
     }
 
     const auto path_pref = search_pickpref_path(player_ptr->base_name);
-    // 読めなければ (ファイルが無ければ)、見出しは無いものとする
-    player_ptr->autopick_autoregister = false;
-    auto ifs = open_ifstream(path_pref);
-    while (const auto buf = angband_fgets(ifs, MAX_LINELEN)) {
-        if (streq(*buf, autoregister_header)) {
-            player_ptr->autopick_autoregister = true;
-            break;
+    // ファイルが無ければ、見出しは無いものとする。clear_auto_register() と同じく、整形していない行で探す
+    auto has_header = false;
+    if (!path_pref.empty()) {
+        auto ifs = open_ifstream(path_pref);
+        if (!ifs) {
+            // あるのに読めなければ、見出しがあるか分からないので、見出しを重ねて書かないよう追記しない
+            report_cannot_open(path_pref);
+            return false;
         }
+
+        // 途中で読めなくなったときも、見出しがあるか分からないので追記しない
+        // (ifs は、追記のために開き直す前に、このブロックを抜けるところで閉じる)
+        const auto lines = read_lines_to_write_back_or_report(ifs, path_pref);
+        if (!lines) {
+            return false;
+        }
+
+        has_header = std::ranges::contains(*lines, std::string_view(autoregister_header));
     }
 
-    // 追記のために開き直す前に閉じる
-    ifs.close();
+    player_ptr->autopick_autoregister = has_header;
 
     /* If file was not there.  Create one specific to the player. */
     const auto path_pref_append = !path_pref.empty() ? path_pref : path_build(ANGBAND_DIR_USER, pickpref_filename(player_ptr->base_name, PickType::WITH_PNAME));
     const AppendRollback rollback(path_pref_append);
     auto ofs = open_ofstream_to_append_lines(path_pref_append);
     if (!ofs) {
-        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path_pref_append.string());
-        msg_erase();
+        report_cannot_open(path_pref_append);
         return false;
     }
 

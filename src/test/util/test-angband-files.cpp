@@ -17,6 +17,9 @@
  * AppendRollback は、追記した分を取り消し、追記で作ったファイルは消すことを検証する。
  *
  * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことと、タブや表示できない文字を整形することを検証する。
+ * read_converted_lines() は、行を整形せずに読むことを検証する。
+ * write_back_lines() は、一時ファイルを残さずに置き換え、書き込めないファイルは変えず、
+ * シンボリックリンクと権限を保つことを検証する。
  *
  * Unix 系の日本語版では、rename_legacy_named_file() が旧版の EUC-JP の名前のファイルを
  * 今の名前に付け替えることを検証する。
@@ -25,6 +28,7 @@
 #include "test/string-helpers.h"
 #include "test/temporary-json-files.h"
 #include "util/angband-files.h"
+#include "util/finalizer.h"
 #include <doctest/doctest.h>
 #include <filesystem>
 #include <fmt/format.h>
@@ -313,6 +317,17 @@ TEST_CASE("open_ifstream reads lines of a text file with angband_fgets")
     CHECK_UNARY_FALSE(angband_fgets(ifs).has_value());
 }
 
+TEST_CASE("read_converted_lines reads lines without expanding tabs, replacing characters or cutting at NUL")
+{
+    using namespace std::literals::string_literals;
+    std::istringstream iss("\tindented\nnul\0kept\n\x01"
+                           "control\n\nlast"s);
+    const std::vector<std::string> expected{ "\tindented", "nul\0kept"s, "\x01"
+                                                                         "control",
+        "", "last" };
+    CHECK_EQ(read_converted_lines(iss), expected);
+}
+
 TEST_CASE("open_ofstream_to_append_lines adds a newline only when the file does not end with one")
 {
     const test::TemporaryJsonFiles dir;
@@ -408,5 +423,92 @@ TEST_CASE("AppendRollback removes the file created through a dangling symlink an
     rollback.rollback();
     CHECK_UNARY_FALSE(std::filesystem::exists(target));
     CHECK_UNARY(std::filesystem::is_symlink(std::filesystem::symlink_status(link)));
+}
+#endif
+
+namespace {
+/*!
+ * @brief ディレクトリにあるファイルの数を数える
+ * @param directory ディレクトリのパス
+ * @return ファイルの数
+ */
+size_t count_files(const std::filesystem::path &directory)
+{
+    return static_cast<size_t>(std::ranges::distance(std::filesystem::directory_iterator(directory), std::filesystem::directory_iterator()));
+}
+}
+
+TEST_CASE("write_back_lines replaces the contents of the file and leaves no temporary file")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "pref.prf";
+    dir.write_raw(path.filename(), "old\n");
+
+    CHECK_EQ(write_back_lines(path, { "first", "second" }), WriteBackResult::SUCCESS);
+    CHECK_EQ(read_text_file(path), fmt::format("first{0}second{0}", text_newline));
+    CHECK_EQ(count_files(dir.directory), 1U);
+}
+
+TEST_CASE("write_back_lines does not write back to a read-only file")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "pref.prf";
+    dir.write_raw(path.filename(), "old\n");
+    std::filesystem::permissions(path, std::filesystem::perms::owner_read);
+    const auto restore_permissions = util::make_finalizer([&path] {
+        // Windows では読み取り専用のファイルを消せないので、後片付けの前に戻す
+        std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+    });
+    if (std::ofstream(path, std::ios::app)) {
+        // 権限を無視できる (root など) ときは、書き込めないファイルを作れない
+        MESSAGE("skipped: the read-only file can be written");
+        return;
+    }
+
+    // ディレクトリは書き込めるが、置き換えずに今までどおり失敗にする
+    CHECK_EQ(write_back_lines(path, { "new" }), WriteBackResult::CANNOT_OPEN);
+    CHECK_EQ(read_text_file(path), "old\n");
+    CHECK_EQ(count_files(dir.directory), 1U);
+}
+
+#ifndef _WIN32
+TEST_CASE("write_back_lines replaces the target of a symlink and keeps the symlink")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto target = dir.directory / "target.prf";
+    const auto link = dir.directory / "link.prf";
+    dir.write_raw(target.filename(), "old\n");
+    std::filesystem::create_symlink(target, link);
+
+    CHECK_EQ(write_back_lines(link, { "new" }), WriteBackResult::SUCCESS);
+    CHECK_UNARY(std::filesystem::is_symlink(std::filesystem::symlink_status(link)));
+    CHECK_EQ(read_text_file(target), "new\n");
+}
+
+TEST_CASE("write_back_lines does not use the name of a dangling symlink for the temporary file")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "pref.prf";
+    dir.write_raw(path.filename(), "old\n");
+    auto temp_link = path;
+    temp_link += ".tmp0";
+    std::filesystem::create_symlink(dir.directory / "missing.prf", temp_link);
+
+    CHECK_EQ(write_back_lines(path, { "new" }), WriteBackResult::SUCCESS);
+    CHECK_UNARY_FALSE(std::filesystem::is_symlink(std::filesystem::symlink_status(path)));
+    CHECK_EQ(read_text_file(path), "new\n");
+    CHECK_UNARY_FALSE(std::filesystem::exists(dir.directory / "missing.prf"));
+}
+
+TEST_CASE("write_back_lines keeps the permissions of the file")
+{
+    const test::TemporaryJsonFiles dir;
+    const auto path = dir.directory / "pref.prf";
+    dir.write_raw(path.filename(), "old\n");
+    constexpr auto perms = std::filesystem::perms::owner_read | std::filesystem::perms::owner_write | std::filesystem::perms::group_read;
+    std::filesystem::permissions(path, perms);
+
+    CHECK_EQ(write_back_lines(path, { "new" }), WriteBackResult::SUCCESS);
+    CHECK_EQ(std::filesystem::status(path).permissions(), perms);
 }
 #endif
