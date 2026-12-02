@@ -21,6 +21,7 @@
 #include "main-unix/x11-gamma-builder.h"
 #include "main-unix/x11-helper.h"
 #include <X11/Xutil.h>
+#include <algorithm>
 #include <fmt/format.h>
 #include <fstream>
 #include <istream>
@@ -241,8 +242,7 @@ static void rd_u32b(std::istream &is, uint32_t *ip)
  *
  * This function replaces the old ReadRaw and RemapColors functions.
  *
- * Assumes that the bitmap has a size such that no padding is needed in
- * various places.  Currently only handles bitmaps with 3 to 256 colors.
+ * 無圧縮の 4・8・24 ビットの BMP を読む (パレットは 256 色まで)。各行の後ろの詰め物は読み飛ばす。
  */
 XImage *ReadBMP(Display *dpy, char *Name)
 {
@@ -297,7 +297,8 @@ XImage *ReadBMP(Display *dpy, char *Name)
     rd_u32b(f, &(infoheader.biClrImportand));
 
     /* Verify the header */
-    if (f.eof() || (fileheader.bfType != 19778) || (infoheader.biSize != 40)) {
+    // 圧縮した BMP (RLE など) の画素は読めない
+    if (f.eof() || (fileheader.bfType != 19778) || (infoheader.biSize != 40) || (infoheader.biCompresion != 0)) {
         quit(fmt::format("Incorrect BMP file format {}", Name));
     }
 
@@ -316,12 +317,14 @@ XImage *ReadBMP(Display *dpy, char *Name)
     /* The "bfOffBits" field says where the data starts */
     /* The "biClrUsed" field does not seem to be reliable */
     /* Compute number of colors recorded */
-    // ヘッダより前を指していたり、パレットが 256 色を超えたりする BMP は、clr_pixels に入らないので読まない
-    if ((fileheader.bfOffBits < 54) || ((fileheader.bfOffBits - 54) / 4 > std::size(clr_pixels))) {
+    // ヘッダより前を指す BMP は読まない
+    if (fileheader.bfOffBits < 54) {
         quit(fmt::format("Incorrect BMP file format {}", Name));
     }
 
-    ncol = (fileheader.bfOffBits - 54) / 4;
+    // パレットは clr_pixels に入る 256 色までを読む。bfOffBits がもっと後ろを指していれば、
+    // そこまでは画素のデータの前の隙間として読み飛ばす
+    ncol = static_cast<int>(std::min<size_t>((fileheader.bfOffBits - 54) / 4, std::size(clr_pixels)));
 
     for (i = 0; i < ncol; i++) {
         RGBQUAD clrg;
@@ -357,6 +360,18 @@ XImage *ReadBMP(Display *dpy, char *Name)
         free(Data);
         return nullptr;
     }
+
+    // 画素のデータは、パレットの直後ではなく bfOffBits の位置から始まる (間に隙間があることがある)
+    // パレットの途中で終わっていると、ストリームは失敗の状態のまま seekg() も失敗する
+    // (seekg() は eofbit だけを消すので、この後の f.eof() では途中で終わったことを見分けられない)
+    f.seekg(fileheader.bfOffBits);
+    if (!f) {
+        quit(fmt::format("Unexpected end of file in {}", Name));
+    }
+
+    // 各行は 4 バイトの倍数になるよう、後ろに詰め物が付いている
+    const auto row_bytes = (static_cast<size_t>(infoheader.biWidth) * infoheader.biBitCount + 7) / 8;
+    const auto row_padding = static_cast<std::streamsize>((4 - row_bytes % 4) % 4);
 
     for (y = 0; y < static_cast<int>(infoheader.biHeight); y++) {
         int y2 = infoheader.biHeight - y - 1;
@@ -394,6 +409,8 @@ XImage *ReadBMP(Display *dpy, char *Name)
                 quit(fmt::format("Illegal biBitCount {} in {}", infoheader.biBitCount, Name));
             }
         }
+
+        f.ignore(row_padding);
     }
 
     return Res;
