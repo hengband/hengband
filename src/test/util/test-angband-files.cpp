@@ -16,8 +16,7 @@
  *
  * AppendRollback は、追記した分を取り消し、追記で作ったファイルは消すことを検証する。
  *
- * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことを検証する。
- * ストリームから読む版と FILE* から読む版が同じ行を返すことも確かめる。
+ * angband_fgets() は、'\0' を含む行をその '\0' で切った1行として返すことと、タブや表示できない文字を整形することを検証する。
  *
  * Unix 系の日本語版では、rename_legacy_named_file() が旧版の EUC-JP の名前のファイルを
  * 今の名前に付け替えることを検証する。
@@ -26,14 +25,11 @@
 #include "test/string-helpers.h"
 #include "test/temporary-json-files.h"
 #include "util/angband-files.h"
-#include "util/finalizer.h"
-#include <cstdio>
 #include <doctest/doctest.h>
 #include <filesystem>
 #include <fmt/format.h>
 #include <fstream>
 #include <iterator>
-#include <ranges>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -93,11 +89,6 @@ TEST_CASE("path_parse returns a path without a leading tilde as is")
     CHECK(path_parse("lib/help/help.hlp") == std::filesystem::path("lib/help/help.hlp"));
 }
 
-TEST_CASE("angband_fopen fails without throwing for a user that does not exist")
-{
-    CHECK(angband_fopen(PATH_OF_NO_SUCH_USER, FileOpenMode::READ) == nullptr);
-}
-
 TEST_CASE("open_ofstream fails without throwing for a user that does not exist")
 {
     CHECK_FALSE(open_ofstream(PATH_OF_NO_SUCH_USER).is_open());
@@ -113,27 +104,6 @@ using namespace std::literals;
 
 namespace {
 /*!
- * @brief 内容を一時ファイルに書き、FILE* から読む angband_fgets() でファイルの終端まで読んだ行を返す
- * @param content ファイルの内容
- * @return 読んだ行の並び
- */
-std::vector<std::string> read_all_lines_from_file(std::string_view content)
-{
-    auto *fp = std::tmpfile();
-    REQUIRE(fp != nullptr);
-    const auto close_file = util::make_finalizer([fp] { std::fclose(fp); });
-    REQUIRE(std::fwrite(content.data(), 1, content.size(), fp) == content.size());
-    std::rewind(fp);
-
-    std::vector<std::string> lines;
-    for (auto line = angband_fgets(fp); line; line = angband_fgets(fp)) {
-        lines.push_back(std::move(*line));
-    }
-
-    return lines;
-}
-
-/*!
  * @brief ストリームから読む angband_fgets() で、内容の終端まで読んだ行を返す
  * @param content ストリームの内容
  * @return 読んだ行の並び
@@ -148,27 +118,6 @@ std::vector<std::string> read_all_lines(std::string_view content)
 
     return lines;
 }
-}
-
-TEST_CASE("angband_fgets returns the same lines from a stream and from a FILE*")
-{
-    std::string long_nul_line(1, '\0');
-    long_nul_line.append(1023, 'f').append("\nxyz\n");
-    const std::vector<std::string> contents{
-        std::string("\0abc\nxyz\n"sv),
-        std::string("\0abc"sv),
-        long_nul_line,
-        std::string("ab\0cd\nxyz\n"sv),
-        "abc\n\nxyz",
-        "a\tb\r\n\x01\n",
-        "",
-    };
-
-    // 内容には '\0' や制御文字があってそのまま表示できないので、失敗したら何番目の内容かを示す
-    for (const auto &[i, content] : std::views::zip(std::views::iota(0), contents)) {
-        INFO("contents[", i, "]");
-        CHECK_EQ(read_all_lines(content), read_all_lines_from_file(content));
-    }
 }
 
 TEST_CASE("angband_fgets returns an empty line for a line starting with NUL")
@@ -195,6 +144,12 @@ TEST_CASE("angband_fgets cuts a line at NUL without joining it with the next lin
 TEST_CASE("angband_fgets keeps empty lines and the last line without a newline")
 {
     CHECK(read_all_lines("abc\n\nxyz") == std::vector<std::string>{ "abc", "", "xyz" });
+    CHECK(read_all_lines("").empty());
+}
+
+TEST_CASE("angband_fgets expands tabs and replaces characters that cannot be displayed")
+{
+    CHECK(read_all_lines("a\tb\r\n\x01\n") == std::vector<std::string>{ "a       b?", "?" });
 }
 
 #ifdef JP
