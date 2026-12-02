@@ -31,7 +31,6 @@ struct TimedEffectSetting {
     bool (*can_notice_end)(PlayerType *) = nullptr; //!< 終わりを伝えるか (nullptr なら常に伝える)
     void (*on_start)(PlayerType *) = nullptr; //!< 始まりを伝えた後の処理 (継続時間を変える前に行う)
     void (*on_end)(PlayerType *) = nullptr; //!< 終わりを伝えた後の処理 (継続時間を変える前に行う)
-    bool plays_end_sound = true; //!< 終わりを伝えるときに効果音を鳴らすか
     EnumClassFlagGroup<StatusRecalculatingFlag> recalculation{ StatusRecalculatingFlag::BONUS }; //!< 始まり・終わりを伝えたときに求める再計算
     void (*finish)(PlayerType *) = nullptr; //!< 始まり・終わりを伝えたときの最後の処理 (nullptr なら finish_timed_effect_change())
 };
