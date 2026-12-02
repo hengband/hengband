@@ -54,8 +54,6 @@
 #include "spell/spells-execution.h"
 #include "spell/spells-summon.h"
 #include "status/action-setter.h"
-#include "status/bad-status-setter.h"
-#include "status/base-status.h"
 #include "status/experience.h"
 #include "system/baseitem/baseitem-key.h"
 #include "system/deferred-update-requests.h"
@@ -72,6 +70,7 @@
 #include "view/display-util.h"
 #include <fmt/format.h>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 concptr KWD_DAM = _("損傷:", "dam ");
@@ -899,6 +898,31 @@ void do_cmd_study(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief MP が足りないまま唱えたときに変化する徳を、呪文の領域から求める
+ * @param realm 呪文の領域
+ * @return 変化する徳と変化量
+ */
+static std::pair<Virtue, int> get_over_exertion_virtue(RealmType realm)
+{
+    switch (realm) {
+    case RealmType::LIFE:
+        return { Virtue::VITALITY, -10 };
+    case RealmType::DEATH:
+        return { Virtue::UNLIFE, -10 };
+    case RealmType::DAEMON:
+        return { Virtue::JUSTICE, 10 };
+    case RealmType::NATURE:
+        return { Virtue::NATURE, -10 };
+    case RealmType::CRUSADE:
+        return { Virtue::JUSTICE, -10 };
+    case RealmType::HEX:
+        return { Virtue::COMPASSION, 10 };
+    default:
+        return { Virtue::KNOWLEDGE, -10 };
+    }
+}
+
+/*!
  * @brief 魔法を詠唱するコマンドのメインルーチン /
  * Cast a spell
  * @param player_ptr プレイヤーへの参照ポインタ
@@ -1281,40 +1305,8 @@ bool do_cmd_cast(PlayerType *player_ptr)
 
     /* Over-exert the player */
     if (over_exerted) {
-        player_ptr->csp = 0;
-        player_ptr->csp_frac = 0;
-        msg_print(_("精神を集中しすぎて気を失ってしまった！", "You faint from the effort!"));
-        (void)BadStatusSetter(player_ptr).mod_paralysis(roll_spell_over_exertion_duration(need_mana));
-        switch (use_realm) {
-        case RealmType::LIFE:
-            chg_virtue(player_ptr, Virtue::VITALITY, -10);
-            break;
-        case RealmType::DEATH:
-            chg_virtue(player_ptr, Virtue::UNLIFE, -10);
-            break;
-        case RealmType::DAEMON:
-            chg_virtue(player_ptr, Virtue::JUSTICE, 10);
-            break;
-        case RealmType::NATURE:
-            chg_virtue(player_ptr, Virtue::NATURE, -10);
-            break;
-        case RealmType::CRUSADE:
-            chg_virtue(player_ptr, Virtue::JUSTICE, -10);
-            break;
-        case RealmType::HEX:
-            chg_virtue(player_ptr, Virtue::COMPASSION, 10);
-            break;
-        default:
-            chg_virtue(player_ptr, Virtue::KNOWLEDGE, -10);
-            break;
-        }
-
-        /* Damage CON (possibly permanently) */
-        if (one_in_(2)) {
-            const auto perm = one_in_(4);
-            msg_print(_("体を悪くしてしまった！", "You have damaged your health!"));
-            (void)dec_stat(player_ptr, A_CON, 15 + randint1(10), perm);
-        }
+        const auto [virtue, amount] = get_over_exertion_virtue(use_realm);
+        process_spell_over_exertion(player_ptr, need_mana, virtue, amount);
     }
 
     DeferredUpdateRequests::get_instance().set_flag(SubWindowRedrawingFlag::PLAYER);
