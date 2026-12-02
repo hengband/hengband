@@ -259,7 +259,7 @@ static const std::vector<AbilityCellDef> &breath_defs()
         { MonsterAbilityType::BR_PLAS, "プラズマ{}", "plasma{}", TERM_L_RED },
         { MonsterAbilityType::BR_FORC, "フォース{}", "force{}", TERM_UMBER },
         { MonsterAbilityType::BR_MANA, "魔力{}", "mana{}", TERM_L_BLUE },
-        { MonsterAbilityType::BR_NUKE, "放射性廃棄物{}", "nuke{}", TERM_L_GREEN },
+        { MonsterAbilityType::BR_NUKE, "放射性廃棄物{}", "toxic waste{}", TERM_L_GREEN },
         { MonsterAbilityType::BR_DISI, "分解{}", "disintegration{}", TERM_SLATE },
         { MonsterAbilityType::BR_VOID, "虚無{}", "void{}", TERM_L_DARK },
         { MonsterAbilityType::BR_ABYSS, "深淵{}", "abyss{}", TERM_L_DARK },
