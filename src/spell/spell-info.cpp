@@ -1,4 +1,5 @@
 #include "spell/spell-info.h"
+#include "avatar/avatar.h"
 #include "bot/bot-json-output.h"
 #include "io/input-key-requester.h"
 #include "player-base/player-class.h"
@@ -10,6 +11,8 @@
 #include "player/player-status.h"
 #include "realm/realm-types.h"
 #include "spell/spells-execution.h"
+#include "status/bad-status-setter.h"
+#include "status/base-status.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
@@ -71,6 +74,28 @@ TIME_EFFECT roll_spell_over_exertion_duration(MANA_POINT need_mana)
     const auto maximum = std::clamp<int64_t>(5LL * need_mana + 1, 1, std::numeric_limits<int>::max());
     // 抽選後に上限へ丸め、shortへの変換で負の麻痺時間にならないようにする。
     return static_cast<TIME_EFFECT>(std::min(randint1(static_cast<int>(maximum)), 10000));
+}
+
+/*!
+ * @brief MP が足りないまま唱えたときに、気絶して体を悪くする
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param need_mana 唱えるのに必要だった MP
+ * @param virtue 変化する徳
+ * @param virtue_amount 徳の変化量
+ * @details MP を 0 にし、MP に応じた時間だけ麻痺する。徳が変わり、1/2 の確率で耐久力が下がる (さらに 1/4 の確率で永続的に)。
+ */
+void process_spell_over_exertion(PlayerType *player_ptr, MANA_POINT need_mana, Virtue virtue, int virtue_amount)
+{
+    player_ptr->csp = 0;
+    player_ptr->csp_frac = 0;
+    msg_print(_("精神を集中しすぎて気を失ってしまった！", "You faint from the effort!"));
+    (void)BadStatusSetter(player_ptr).mod_paralysis(roll_spell_over_exertion_duration(need_mana));
+    chg_virtue(player_ptr, virtue, virtue_amount);
+    if (one_in_(2)) {
+        const auto perm = one_in_(4);
+        msg_print(_("体を悪くしてしまった！", "You have damaged your health!"));
+        (void)dec_stat(player_ptr, A_CON, 15 + randint1(10), perm);
+    }
 }
 
 /*!
