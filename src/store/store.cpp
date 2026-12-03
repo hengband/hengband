@@ -8,7 +8,6 @@
 #include "core/asking-player.h"
 #include "flavor/flavor-describer.h"
 #include "game-option/birth-options.h"
-#include "game-option/game-play-options.h"
 #include "io/command-repeater.h"
 #include "locale/japanese.h"
 #include "main/sound-of-music.h"
@@ -112,30 +111,12 @@ int store_check_num(const ItemEntity *o_ptr, const Store &store)
 {
     const auto store_num = store.get_sale_type();
     if ((store_num == StoreSaleType::HOME) || (store_num == StoreSaleType::MUSEUM)) {
-        bool old_stack_force_notes = stack_force_notes;
-        bool old_stack_force_costs = stack_force_costs;
-        if (store_num != StoreSaleType::HOME) {
-            stack_force_notes = false;
-            stack_force_costs = false;
-        }
-
+        const auto allow_stack_force = store.allows_stack_force();
         for (auto i = 0; i < store.stock_num; i++) {
             const auto &item = *store.stock[i];
-            if (!item.is_similar(*o_ptr)) {
-                continue;
+            if (item.is_similar(*o_ptr, allow_stack_force)) {
+                return -1;
             }
-
-            if (store_num != StoreSaleType::HOME) {
-                stack_force_notes = old_stack_force_notes;
-                stack_force_costs = old_stack_force_costs;
-            }
-
-            return -1;
-        }
-
-        if (store_num != StoreSaleType::HOME) {
-            stack_force_notes = old_stack_force_notes;
-            stack_force_costs = old_stack_force_costs;
         }
     } else {
         for (auto i = 0; i < store.stock_num; i++) {

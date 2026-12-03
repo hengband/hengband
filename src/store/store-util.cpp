@@ -213,3 +213,12 @@ const owner_type &Store::get_owner() const
 {
     return owners.at(this->sale_type).at(this->owner);
 }
+
+/*!
+ * @brief 我が家・博物館で品を重ねるときに、銘と割引を無視して重ねるオプションに従うかを返す
+ * @return 我が家なら従う (博物館では銘と割引が同じ品だけを重ねる)
+ */
+bool Store::allows_stack_force() const
+{
+    return this->sale_type == StoreSaleType::HOME;
+}

@@ -1037,21 +1037,23 @@ void ItemEntity::track_baseitem() const
 /*!
  * @brief アイテムを同一スロットへ重ねることができるかどうかを返す
  * @param other 検証したいアイテムへの参照
+ * @param allow_stack_force 銘と割引を無視して重ねるオプションに従うか (偽ならオプションを無効にしたときと同じに比べる)
  * @return 重ね合わせ可能ならばTRUE
  */
-bool ItemEntity::is_similar(const ItemEntity &other) const
+bool ItemEntity::is_similar(const ItemEntity &other, bool allow_stack_force) const
 {
     const auto total = this->number + other.number;
-    const auto max_num = this->is_similar_part(other);
+    const auto max_num = this->is_similar_part(other, allow_stack_force);
     return (max_num != 0) && (total <= max_num);
 }
 
 /*!
  * @brief 両オブジェクトをスロットに重ね合わせ可能な最大数を返す
  * @param other 検証したいアイテムへの参照
+ * @param allow_stack_force 銘と割引を無視して重ねるオプションに従うか (偽ならオプションを無効にしたときと同じに比べる)
  * @return 重ね合わせ可能なアイテム数
  */
-int ItemEntity::is_similar_part(const ItemEntity &other) const
+int ItemEntity::is_similar_part(const ItemEntity &other, bool allow_stack_force) const
 {
     if (this->bi_id != other.bi_id) {
         return 0;
@@ -1186,11 +1188,11 @@ int ItemEntity::is_similar_part(const ItemEntity &other) const
         return 0;
     }
 
-    if (!stack_force_notes && (this->inscription != other.inscription)) {
+    if (!(allow_stack_force && stack_force_notes) && (this->inscription != other.inscription)) {
         return 0;
     }
 
-    if (!stack_force_costs && (this->discount != other.discount)) {
+    if (!(allow_stack_force && stack_force_costs) && (this->discount != other.discount)) {
         return 0;
     }
 
@@ -1537,10 +1539,11 @@ bool ItemEntity::try_become_artifact(int dungeon_level)
 /*!
  * @brief 両オブジェクトをスロットに重ね合わせる
  * @param other 重ね合わせ元アイテムへの参照
+ * @param allow_stack_force 銘と割引を無視して重ねるオプションに従うか (偽ならオプションを無効にしたときと同じに比べる)
  */
-void ItemEntity::absorb(ItemEntity &other)
+void ItemEntity::absorb(ItemEntity &other, bool allow_stack_force)
 {
-    int max_num = this->is_similar_part(other);
+    int max_num = this->is_similar_part(other, allow_stack_force);
     int total = this->number + other.number;
     int diff = (total > max_num) ? total - max_num : 0;
 
