@@ -63,78 +63,63 @@ static void monster_attack_show(MonsterAttackPlayer *monap_ptr)
 
 void describe_monster_attack_method(MonsterAttackPlayer *monap_ptr)
 {
+    const auto traits = get_blow_method_traits(monap_ptr->method);
+    monap_ptr->touched = traits.touches;
+    monap_ptr->do_cut = traits.cuts;
+    monap_ptr->do_stun = traits.stuns;
     switch (monap_ptr->method) {
     case RaceBlowMethodType::HIT: {
         monap_ptr->act = _("殴られた。", "hits you.");
-        monap_ptr->do_cut = monap_ptr->do_stun = 1;
-        monap_ptr->touched = true;
         sound(SoundKind::ENEMY_HIT);
         break;
     }
     case RaceBlowMethodType::TOUCH: {
         monap_ptr->act = _("触られた。", "touches you.");
-        monap_ptr->touched = true;
         sound(SoundKind::TOUCH);
         break;
     }
     case RaceBlowMethodType::PUNCH: {
         monap_ptr->act = _("パンチされた。", "punches you.");
-        monap_ptr->touched = true;
-        monap_ptr->do_stun = 1;
         sound(SoundKind::ENEMY_HIT);
         break;
     }
     case RaceBlowMethodType::KICK: {
         monap_ptr->act = _("蹴られた。", "kicks you.");
-        monap_ptr->touched = true;
-        monap_ptr->do_stun = 1;
         sound(SoundKind::ENEMY_HIT);
         break;
     }
     case RaceBlowMethodType::CLAW: {
         monap_ptr->act = _("ひっかかれた。", "claws you.");
-        monap_ptr->touched = true;
-        monap_ptr->do_cut = 1;
         sound(SoundKind::CLAW);
         break;
     }
     case RaceBlowMethodType::BITE: {
         monap_ptr->act = _("噛まれた。", "bites you.");
-        monap_ptr->do_cut = 1;
-        monap_ptr->touched = true;
         sound(SoundKind::BITE);
         break;
     }
     case RaceBlowMethodType::STING: {
         monap_ptr->act = _("刺された。", "stings you.");
-        monap_ptr->touched = true;
         sound(SoundKind::STING);
         break;
     }
     case RaceBlowMethodType::SLASH: {
         monap_ptr->act = _("斬られた。", "slashes you.");
-        monap_ptr->touched = true;
-        monap_ptr->do_cut = 1;
         sound(SoundKind::CLAW);
         break;
     }
     case RaceBlowMethodType::BUTT: {
         monap_ptr->act = _("角で突かれた。", "butts you.");
-        monap_ptr->do_stun = 1;
-        monap_ptr->touched = true;
         sound(SoundKind::ENEMY_HIT);
         break;
     }
     case RaceBlowMethodType::CRUSH: {
         monap_ptr->act = _("押し潰された。", "crushes you.");
-        monap_ptr->do_stun = 1;
-        monap_ptr->touched = true;
         sound(SoundKind::CRUSH);
         break;
     }
     case RaceBlowMethodType::ENGULF: {
         monap_ptr->act = _("飲み込まれた。", "engulfs you.");
-        monap_ptr->touched = true;
         sound(SoundKind::CRUSH);
         break;
     }
@@ -143,7 +128,6 @@ void describe_monster_attack_method(MonsterAttackPlayer *monap_ptr)
         monap_ptr->abbreviate = -1;
 #endif
         monap_ptr->act = _("は請求書をよこした。", "charges you.");
-        monap_ptr->touched = true;
 
         /* このコメントはジョークが効いているので残しておく / Note! This is "charges", not "charges at". */
         sound(SoundKind::BUY);
@@ -154,7 +138,6 @@ void describe_monster_attack_method(MonsterAttackPlayer *monap_ptr)
         monap_ptr->abbreviate = -1;
 #endif
         monap_ptr->act = _("が体の上を這い回った。", "crawls on you.");
-        monap_ptr->touched = true;
         sound(SoundKind::SLIME);
         break;
     }

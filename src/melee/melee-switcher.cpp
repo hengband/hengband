@@ -49,80 +49,66 @@ static bool monster_has_chaos_resist(PlayerType *player_ptr, const MonsterEntity
 
 void describe_melee_method(PlayerType *player_ptr, mam_type *mam_ptr)
 {
+    mam_ptr->touched = get_blow_method_traits(mam_ptr->method).touches;
     switch (mam_ptr->method) {
     case RaceBlowMethodType::HIT: {
         mam_ptr->act = MonsterBlowFormat(_("{}を殴った。", "hits {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::TOUCH: {
         mam_ptr->act = MonsterBlowFormat(_("{}を触った。", "touches {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::PUNCH: {
         mam_ptr->act = MonsterBlowFormat(_("{}をパンチした。", "punches {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::KICK: {
         mam_ptr->act = MonsterBlowFormat(_("{}を蹴った。", "kicks {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::CLAW: {
         mam_ptr->act = MonsterBlowFormat(_("{}をひっかいた。", "claws {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::BITE: {
         mam_ptr->act = MonsterBlowFormat(_("{}を噛んだ。", "bites {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::STING: {
         mam_ptr->act = MonsterBlowFormat(_("{}を刺した。", "stings {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::SLASH: {
         mam_ptr->act = MonsterBlowFormat(_("{}を斬った。", "slashes {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::BUTT: {
         mam_ptr->act = MonsterBlowFormat(_("{}を角で突いた。", "butts {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::CRUSH: {
         mam_ptr->act = MonsterBlowFormat(_("{}を押し潰した。", "crushes {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::ENGULF: {
         mam_ptr->act = MonsterBlowFormat(_("{}を飲み込んだ。", "engulfs {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::CHARGE: {
         mam_ptr->act = MonsterBlowFormat(_("{}に請求書をよこした。", "charges {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::CRAWL: {
         mam_ptr->act = MonsterBlowFormat(_("{}の体の上を這い回った。", "crawls on {}."));
-        mam_ptr->touched = true;
         break;
     }
     case RaceBlowMethodType::DROOL: {
         mam_ptr->act = MonsterBlowFormat(_("{}によだれをたらした。", "drools on {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::SPIT: {
         mam_ptr->act = MonsterBlowFormat(_("{}に唾を吐いた。", "spits on {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::EXPLODE: {
@@ -132,47 +118,38 @@ void describe_melee_method(PlayerType *player_ptr, mam_type *mam_ptr)
 
         mam_ptr->act = MonsterBlowFormat(_("爆発した。", "explodes."));
         mam_ptr->explode = true;
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::GAZE: {
         mam_ptr->act = MonsterBlowFormat(_("{}をにらんだ。", "gazes at {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::WAIL: {
         mam_ptr->act = MonsterBlowFormat(_("{}に泣きついた。", "wails at {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::SPORE: {
         mam_ptr->act = MonsterBlowFormat(_("{}に胞子を飛ばした。", "releases spores at {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::XXX4: {
         mam_ptr->act = MonsterBlowFormat(_("{}にXXX4を飛ばした。", "projects XXX4's at {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::BEG: {
         mam_ptr->act = MonsterBlowFormat(_("{}に金をせがんだ。", "begs {} for money."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::INSULT: {
         mam_ptr->act = MonsterBlowFormat(_("{}を侮辱した。", "insults {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::MOAN: {
         mam_ptr->act = MonsterBlowFormat(_("{}にむかってうめいた。", "moans at {}."));
-        mam_ptr->touched = false;
         break;
     }
     case RaceBlowMethodType::SHOW: {
         mam_ptr->act = MonsterBlowFormat(_("{}にむかって歌った。", "sings to {}."));
-        mam_ptr->touched = false;
         break;
     }
 
@@ -333,31 +310,16 @@ void decide_monster_attack_effect(PlayerType *player_ptr, mam_type *mam_ptr)
 
 void describe_monster_missed_monster(FloorType &floor, mam_type *mam_ptr)
 {
-    switch (mam_ptr->method) {
-    case RaceBlowMethodType::HIT:
-    case RaceBlowMethodType::TOUCH:
-    case RaceBlowMethodType::PUNCH:
-    case RaceBlowMethodType::KICK:
-    case RaceBlowMethodType::CLAW:
-    case RaceBlowMethodType::BITE:
-    case RaceBlowMethodType::STING:
-    case RaceBlowMethodType::SLASH:
-    case RaceBlowMethodType::BUTT:
-    case RaceBlowMethodType::CRUSH:
-    case RaceBlowMethodType::ENGULF:
-    case RaceBlowMethodType::CHARGE: {
-        (void)set_monster_csleep(floor, mam_ptr->t_idx, 0);
-        if (mam_ptr->see_m) {
-#ifdef JP
-            msg_print("{}は{}の攻撃をかわした。", mam_ptr->t_name, str_upcase_first(mam_ptr->m_name));
-#else
-            msg_print("{} misses {}.", str_upcase_first(mam_ptr->m_name), mam_ptr->t_name);
-#endif
-        }
-
+    if (!get_blow_method_traits(mam_ptr->method).can_be_evaded) {
         return;
     }
-    default:
-        return;
+
+    (void)set_monster_csleep(floor, mam_ptr->t_idx, 0);
+    if (mam_ptr->see_m) {
+#ifdef JP
+        msg_print("{}は{}の攻撃をかわした。", mam_ptr->t_name, str_upcase_first(mam_ptr->m_name));
+#else
+        msg_print("{} misses {}.", str_upcase_first(mam_ptr->m_name), mam_ptr->t_name);
+#endif
     }
 }

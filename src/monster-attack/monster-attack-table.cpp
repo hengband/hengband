@@ -194,3 +194,48 @@ const mbe_info_type mbe_info[static_cast<int>(RaceBlowEffectType::MAX)] = {
         AttributeType::NONE,
     }, /* FLAVOR */
 };
+
+/*!
+ * @brief 打撃方法の性質を返す
+ * @param method 打撃方法
+ * @return 打撃方法の性質 (NONE と MAX はすべて持たない)
+ */
+RaceBlowMethodTraits get_blow_method_traits(RaceBlowMethodType method)
+{
+    switch (method) {
+    case RaceBlowMethodType::HIT:
+        return { .touches = true, .can_be_evaded = true, .cuts = true, .stuns = true };
+    case RaceBlowMethodType::CLAW:
+    case RaceBlowMethodType::BITE:
+    case RaceBlowMethodType::SLASH:
+        return { .touches = true, .can_be_evaded = true, .cuts = true, .stuns = false };
+    case RaceBlowMethodType::PUNCH:
+    case RaceBlowMethodType::KICK:
+    case RaceBlowMethodType::BUTT:
+    case RaceBlowMethodType::CRUSH:
+        return { .touches = true, .can_be_evaded = true, .cuts = false, .stuns = true };
+    case RaceBlowMethodType::TOUCH:
+    case RaceBlowMethodType::STING:
+    case RaceBlowMethodType::ENGULF:
+    case RaceBlowMethodType::CHARGE:
+        return { .touches = true, .can_be_evaded = true, .cuts = false, .stuns = false };
+    case RaceBlowMethodType::CRAWL:
+        return { .touches = true, .can_be_evaded = false, .cuts = false, .stuns = false };
+    case RaceBlowMethodType::DROOL:
+    case RaceBlowMethodType::SPIT:
+    case RaceBlowMethodType::EXPLODE:
+    case RaceBlowMethodType::GAZE:
+    case RaceBlowMethodType::WAIL:
+    case RaceBlowMethodType::SPORE:
+    case RaceBlowMethodType::XXX4:
+    case RaceBlowMethodType::BEG:
+    case RaceBlowMethodType::INSULT:
+    case RaceBlowMethodType::MOAN:
+    case RaceBlowMethodType::SHOW:
+    case RaceBlowMethodType::NONE:
+    case RaceBlowMethodType::MAX:
+        return {};
+    }
+
+    return {};
+}
