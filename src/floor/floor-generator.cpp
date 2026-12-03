@@ -52,63 +52,73 @@
 #include <stack>
 
 /*!
- * @brief 闘技場用のアリーナ地形を作成する / Builds the on_defeat_arena_monster after it is entered -KMW-
+ * @brief 闘技場のフロアの土台を作る
  * @param player_ptr プレイヤーへの参照ポインタ
+ * @details フロア全体を光る永久壁で埋め、画面に収まる範囲の内側を床にする
+ */
+static void build_arena_ground(PlayerType *player_ptr)
+{
+    auto &floor = *player_ptr->current_floor_ptr;
+    for (const auto &pos : Rect2D(0, 0, MAX_HGT - 1, MAX_WID - 1)) {
+        auto &grid = floor.get_grid(pos);
+        place_grid(player_ptr, grid, GB_SOLID_PERM);
+        grid.add_info(CAVE_GLOW | CAVE_MARK);
+    }
+
+    for (const auto &pos : Rect2D(0, 0, SCREEN_HGT - 1, SCREEN_WID - 1).resized(-1)) {
+        floor.get_grid(pos).set_terrain_id(TerrainTag::FLOOR);
+    }
+}
+
+/*!
+ * @brief 闘技場を囲む壁と四隅の柱を作る
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param bottom_wall_rows 下の壁の厚さ (段数、1 以上)
+ * @return 壁を含めた闘技場の範囲
+ * @details 上の壁の厚さは 6 段 (範囲の上端から 5 段下まで) で、闘技場の門と観客席のガラスの壁はこれに合わせて置く
+ */
+static Rect2D build_arena_walls(PlayerType *player_ptr, int bottom_wall_rows)
+{
+    const Rect2D arena({ SCREEN_HGT / 2, SCREEN_WID / 2 }, Pos2DVec(10, 32));
+    const auto y_height = arena.top_left.y;
+    const auto y_depth = arena.bottom_right.y;
+    const auto x_left = arena.top_left.x;
+    const auto x_right = arena.bottom_right.x;
+    auto &floor = *player_ptr->current_floor_ptr;
+    const auto place_wall = [&](const Pos2D &pos) {
+        auto &grid = floor.get_grid(pos);
+        place_grid(player_ptr, grid, GB_EXTRA_PERM);
+        grid.add_info(CAVE_GLOW | CAVE_MARK);
+    };
+    const auto place_walls = [&](const Rect2D &rect) {
+        for (const auto &pos : rect) {
+            place_wall(pos);
+        }
+    };
+
+    place_walls({ y_height, x_left, y_height + 5, x_right });
+    place_walls({ y_depth - bottom_wall_rows + 1, x_left, y_depth, x_right });
+    place_walls({ y_height, x_left, y_depth, x_left + 17 });
+    place_walls({ y_height, x_right - 17, y_depth, x_right });
+    place_wall({ y_height + 6, x_left + 18 });
+    place_wall({ y_depth - bottom_wall_rows, x_left + 18 });
+    place_wall({ y_height + 6, x_right - 18 });
+    place_wall({ y_depth - bottom_wall_rows, x_right - 18 });
+    return arena;
+}
+
+/*!
+ * @brief 闘技場用のアリーナ地形を作成する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return プレイヤーを置く位置 (闘技場の門)
  */
 static Pos2D build_arena(PlayerType *player_ptr)
 {
-    const auto yval = SCREEN_HGT / 2;
-    const auto xval = SCREEN_WID / 2;
-    const auto y_height = yval - 10;
-    const auto y_depth = yval + 10;
-    const auto x_left = xval - 32;
-    const auto x_right = xval + 32;
-    auto &floor = *player_ptr->current_floor_ptr;
-    for (auto y = y_height; y <= y_height + 5; y++) {
-        for (auto x = x_left; x <= x_right; x++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto y = y_depth; y >= y_depth - 5; y--) {
-        for (auto x = x_left; x <= x_right; x++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto x = x_left; x <= x_left + 17; x++) {
-        for (auto y = y_height; y <= y_depth; y++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto x = x_right; x >= x_right - 17; x--) {
-        for (auto y = y_height; y <= y_depth; y++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    place_bold(player_ptr, y_height + 6, x_left + 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_height + 6, x_left + 18 }).info |= CAVE_GLOW | CAVE_MARK;
-    place_bold(player_ptr, y_depth - 6, x_left + 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_depth - 6, x_left + 18 }).info |= CAVE_GLOW | CAVE_MARK;
-    place_bold(player_ptr, y_height + 6, x_right - 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_height + 6, x_right - 18 }).info |= CAVE_GLOW | CAVE_MARK;
-    place_bold(player_ptr, y_depth - 6, x_right - 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_depth - 6, x_right - 18 }).info |= CAVE_GLOW | CAVE_MARK;
-
-    const Pos2D pos(y_height + 5, xval);
-    auto &grid = floor.get_grid(pos);
+    const auto arena = build_arena_walls(player_ptr, 6);
+    const Pos2D pos(arena.top_left.y + 5, arena.center().x);
+    auto &grid = player_ptr->current_floor_ptr->get_grid(pos);
     grid.feat = TerrainList::get_instance().get_terrain_id("ARENA_GATE");
-    grid.info |= CAVE_GLOW | CAVE_MARK;
+    grid.add_info(CAVE_GLOW | CAVE_MARK);
     return pos;
 }
 
@@ -123,19 +133,7 @@ static void generate_challenge_arena(PlayerType *player_ptr)
     auto &floor = *player_ptr->current_floor_ptr;
     floor.height = SCREEN_HGT;
     floor.width = SCREEN_WID;
-    for (auto y = 0; y < MAX_HGT; y++) {
-        for (auto x = 0; x < MAX_WID; x++) {
-            place_bold(player_ptr, y, x, GB_SOLID_PERM);
-            floor.get_grid({ y, x }).add_info(CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto y = 1; y < SCREEN_HGT - 1; y++) {
-        for (auto x = 1; x < SCREEN_WID - 1; x++) {
-            floor.get_grid({ y, x }).set_terrain_id(TerrainTag::FLOOR);
-        }
-    }
-
+    build_arena_ground(player_ptr);
     const auto pos = build_arena(player_ptr);
     if (!player_ptr->try_set_position(pos)) {
         return;
@@ -153,91 +151,37 @@ static void generate_challenge_arena(PlayerType *player_ptr)
 }
 
 /*!
- * @brief モンスター闘技場のフロア生成 / Builds the on_defeat_arena_monster after it is entered -KMW-
+ * @brief モンスター闘技場のフロア生成
  * @param player_ptr プレイヤーへの参照ポインタ
+ * @return プレイヤーを置く位置 (観客席の入口)
  */
 static Pos2D build_battle(PlayerType *player_ptr)
 {
-    const auto yval = SCREEN_HGT / 2;
-    const auto xval = SCREEN_WID / 2;
-    const auto y_height = yval - 10;
-    const auto y_depth = yval + 10;
-    const auto x_left = xval - 32;
-    const auto x_right = xval + 32;
+    const auto arena = build_arena_walls(player_ptr, 4);
+    const auto y_height = arena.top_left.y;
     auto &floor = *player_ptr->current_floor_ptr;
-    for (auto y = y_height; y <= y_height + 5; y++) {
-        for (auto x = x_left; x <= x_right; x++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto y = y_depth; y >= y_depth - 3; y--) {
-        for (auto x = x_left; x <= x_right; x++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto x = x_left; x <= x_left + 17; x++) {
-        for (auto y = y_height; y <= y_depth; y++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (auto x = x_right; x >= x_right - 17; x--) {
-        for (auto y = y_height; y <= y_depth; y++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, pos.y, pos.x, GB_EXTRA_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    place_bold(player_ptr, y_height + 6, x_left + 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_height + 6, x_left + 18 }).info |= CAVE_GLOW | CAVE_MARK;
-    place_bold(player_ptr, y_depth - 4, x_left + 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_depth - 4, x_left + 18 }).info |= CAVE_GLOW | CAVE_MARK;
-    place_bold(player_ptr, y_height + 6, x_right - 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_height + 6, x_right - 18 }).info |= CAVE_GLOW | CAVE_MARK;
-    place_bold(player_ptr, y_depth - 4, x_right - 18, GB_EXTRA_PERM);
-    floor.get_grid({ y_depth - 4, x_right - 18 }).info |= CAVE_GLOW | CAVE_MARK;
-
     for (auto y = y_height + 1; y <= y_height + 5; y++) {
-        for (auto x = x_left + 20 + 2 * (y_height + 5 - y); x <= x_right - 20 - 2 * (y_height + 5 - y); x++) {
+        const auto inset = 20 + 2 * (y_height + 5 - y);
+        for (auto x = arena.top_left.x + inset; x <= arena.bottom_right.x - inset; x++) {
             floor.get_grid({ y, x }).set_terrain_id(TerrainTag::PERMANENT_GLASS_WALL);
         }
     }
 
-    const Pos2D pos(y_height + 1, xval);
-    floor.get_grid(pos).feat = TerrainList::get_instance().get_terrain_id("BUILDING_3");
-    floor.get_grid(pos).info |= CAVE_GLOW | CAVE_MARK;
+    const Pos2D pos(y_height + 1, arena.center().x);
+    auto &grid = floor.get_grid(pos);
+    grid.feat = TerrainList::get_instance().get_terrain_id("BUILDING_3");
+    grid.add_info(CAVE_GLOW | CAVE_MARK);
     return pos;
 }
 
 /*!
- * @brief モンスター闘技場への導入処理 / Town logic flow for generation of on_defeat_arena_monster -KMW-
+ * @brief モンスター闘技場への導入処理
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 static void generate_gambling_arena(PlayerType *player_ptr)
 {
     auto &floor = *player_ptr->current_floor_ptr;
-    for (auto y = 0; y < MAX_HGT; y++) {
-        for (auto x = 0; x < MAX_WID; x++) {
-            const Pos2D pos(y, x);
-            place_bold(player_ptr, y, x, GB_SOLID_PERM);
-            floor.get_grid(pos).info |= (CAVE_GLOW | CAVE_MARK);
-        }
-    }
-
-    for (Pos2D pos_arena(1, 1); pos_arena.y < SCREEN_HGT - 1; pos_arena.y++) {
-        for (pos_arena.x = 1; pos_arena.x < SCREEN_WID - 1; pos_arena.x++) {
-            floor.get_grid(pos_arena).set_terrain_id(TerrainTag::FLOOR);
-        }
-    }
-
+    build_arena_ground(player_ptr);
     const auto pos = build_battle(player_ptr);
     if (!player_ptr->try_set_position(pos)) {
         return;
