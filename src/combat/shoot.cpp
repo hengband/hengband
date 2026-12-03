@@ -1029,7 +1029,7 @@ bool test_hit_fire(PlayerType *player_ptr, int chance, const MonsterEntity &mons
  * @param k クリティカルの強度 (矢弾の重量 × 1d500)
  * @param dam クリティカルを適用する前のダメージ
  * @return クリティカルを適用したダメージと、クリティカルのときに表示するメッセージ
- * @details 強度の境目は calc_expect_crit_shot() の期待値の計算でも使う
+ * @details calc_expect_crit_shot() の期待値の計算でも、1d500 のすべての目についてこの関数を呼ぶ
  */
 static std::pair<int, std::string_view> apply_critical_shot_damage(int k, int dam)
 {
@@ -1115,19 +1115,15 @@ int calc_crit_ratio_shot(PlayerType *player_ptr, int plus_ammo, int plus_bow)
  * @param plus_bow 弓の命中修正
  * @param dam 基本ダメージ量
  * @return ダメージ期待値
- * @details 強度 (重量 × 1d500) がそれぞれの段階に入る 1d500 の目の数を、境目を重量で割って数える
+ * @details 1d500 のすべての目について、強度 (重量 × 目) の段階でのダメージを平均する
  */
 int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus_bow, int dam)
 {
     const auto i = calc_crit_ratio_shot(player_ptr, plus_ammo, plus_bow);
-    const auto good_hits = std::min(SHOT_CRITICAL_DIE_SIDES, SHOT_CRITICAL_GREAT_HIT / weight);
-    const auto great_hits = std::min(SHOT_CRITICAL_DIE_SIDES, SHOT_CRITICAL_SUPERB_HIT / weight) - good_hits;
-    const auto superb_hits = SHOT_CRITICAL_DIE_SIDES - good_hits - great_hits;
-
     uint32_t num = 0;
-    num += apply_critical_shot_damage(SHOT_CRITICAL_GREAT_HIT - 1, dam).first * good_hits;
-    num += apply_critical_shot_damage(SHOT_CRITICAL_GREAT_HIT, dam).first * great_hits;
-    num += apply_critical_shot_damage(SHOT_CRITICAL_SUPERB_HIT, dam).first * superb_hits;
+    for (auto die = 1; die <= SHOT_CRITICAL_DIE_SIDES; ++die) {
+        num += apply_critical_shot_damage(weight * die, dam).first;
+    }
     num /= SHOT_CRITICAL_DIE_SIDES;
 
     num *= i;
