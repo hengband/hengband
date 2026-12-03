@@ -3,6 +3,8 @@
  * @brief unix用のBGM処理
  * @details "./playmusic.sh"に音楽のファイルパスを渡し､signalを送ることで制御する｡
  *  シェルは/hengband/直下を想定｡
+ *  シェルは曲を止めるまで終わらずに待つこと (下の例の wait)。シェルが終わると曲も終わったとみなし、
+ *  同じ曲を求められたときに鳴らし直す。
  *
  *  playmusic.shの実装例(ffmpeg)
  *  #!/usr/bin/bash
@@ -67,12 +69,40 @@ void init_music(std::filesystem::path music_path)
     music_cfg_data = read_music_cfg(create_music_cfg_reader(ANGBAND_DIR_XTRA_MUSIC));
 }
 
-bool is_music_player_exist()
+/*!
+ * @brief BGM を鳴らしているプレイヤーが動いているかを返す
+ * @return 動いていれば true
+ * @details 終わったプレイヤーは回収し、プレイヤーが居ないことにする。
+ * kill(pid, 0) は、終わった後に回収していない子プロセスにも成功するので、終わったことを確かめられない。
+ */
+static bool is_music_player_exist()
 {
-    if (music_player_pid > 0) {
-        return kill(music_player_pid, 0) == 0;
+    if (music_player_pid <= 0) {
+        return false;
     }
+
+    auto status = 0;
+    if (waitpid(music_player_pid, &status, WNOHANG) == 0) {
+        return true;
+    }
+
+    music_player_pid = 0;
     return false;
+}
+
+/*!
+ * @brief BGM を鳴らしているプレイヤーを終わらせる
+ * @details 再生中の曲として覚えたものは変えない。曲を替えるときは、新しい曲を覚えた後に呼ぶため。
+ */
+static void terminate_music_player()
+{
+    if (is_music_player_exist()) {
+        auto status = 0;
+        kill(music_player_pid, SIGTERM);
+        waitpid(music_player_pid, &status, 0);
+    }
+
+    music_player_pid = 0;
 }
 
 /*
@@ -80,14 +110,7 @@ bool is_music_player_exist()
  */
 void stop_music()
 {
-    auto status = 0;
-    if (!is_music_player_exist()) {
-        return;
-    }
-
-    kill(music_player_pid, SIGTERM);
-    waitpid(music_player_pid, &status, 0);
-    music_player_pid = 0;
+    terminate_music_player();
     current_music.reset();
 }
 
@@ -101,26 +124,27 @@ bool play_music(int type, int val)
         return true;
     }
 
+    // プレイヤーが終わっていれば、同じ曲を求められたときに鳴らし直すよう、覚えた曲を忘れる
+    if (!is_music_player_exist()) {
+        current_music.reset();
+    }
+
     const auto [result, path_music] = current_music.request(music_cfg_data, ANGBAND_DIR_XTRA_MUSIC, type, val);
     if (result != MusicRequestResult::START) {
         return result == MusicRequestResult::ALREADY_PLAYING;
     }
 
-    // kill the player when change music
-    if (music_player_pid) {
-        stop_music();
-    }
+    // 曲を替えるので、前の曲のプレイヤーを終わらせる
+    terminate_music_player();
 
     const auto pid = spawn_player("./playmusic.sh", path_music);
-    if (!pid) {
-        music_player_pid = 0;
+    if (!pid || (kill(*pid, 0) == -1)) { // Test signal 0 (no action)
+        // 鳴らせなかった曲を再生中として覚えたままにすると、次に同じ曲を求められても鳴らさないので忘れる
+        current_music.reset();
         return false;
     }
+
     music_player_pid = *pid;
-    if (kill(music_player_pid, 0) == -1) { // Test signal 0 (no action)
-        music_player_pid = 0;
-        return false;
-    }
     return true;
 }
 
