@@ -133,6 +133,7 @@ bool exchange_cash(PlayerType *player_ptr)
 
             autopick_alter_item(player_ptr, inventory_new, false);
             change = true;
+            break;
         }
     }
 
