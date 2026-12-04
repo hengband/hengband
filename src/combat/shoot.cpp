@@ -888,10 +888,7 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
         return dam;
     }
 
-    int i = (weight + (meichuu * 3 + plus * 5) + player_ptr->skill_thn);
-    if (i < 0) {
-        i = 0;
-    }
+    const auto i = std::max(calc_critical_norm_power(player_ptr, weight, plus, meichuu), 0);
 
     int64_t num = 0;
 
@@ -912,11 +909,7 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
         num = sum / CRITICAL_DIE_SIDES;
     }
 
-    int pow = PlayerClass(player_ptr).equals(PlayerClassType::NINJA) ? 4444 : 5000;
-    if (impact) {
-        pow /= 2;
-    }
-
+    const auto pow = calc_critical_norm_denominator(player_ptr, impact);
     num *= i;
     num += (pow - i) * dam;
     num /= pow;
