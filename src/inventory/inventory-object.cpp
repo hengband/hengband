@@ -190,19 +190,7 @@ void combine_pack(PlayerType *player_ptr)
                     std::rotate(first, first + 1, last + 1);
                     (*last)->wipe();
                 } else {
-                    int old_num = item1.number;
-                    int remain = item2.number + item1.number - max_num;
-                    item2.absorb(item1);
-                    item1.number = remain;
-                    const auto tval = item1.bi_key.tval();
-                    if (tval == ItemKindType::ROD) {
-                        item1.pval = item1.pval * remain / old_num;
-                        item1.timeout = item1.timeout * remain / old_num;
-                    }
-
-                    if (tval == ItemKindType::WAND) {
-                        item1.pval = item1.pval * remain / old_num;
-                    }
+                    item2.absorb_partially(item1);
                 }
 
                 DeferredUpdateRequests::get_instance().set_flag(SubWindowRedrawingFlag::INVENTORY);

@@ -1584,6 +1584,30 @@ void ItemEntity::absorb(ItemEntity &other, bool allow_stack_force)
     }
 }
 
+/*!
+ * @brief 重ね合わせられるだけ重ね合わせ、残りを重ね合わせ元に残す
+ * @param other 重ね合わせ元アイテムへの参照。重ね合わせられなかった数が残る
+ * @param allow_stack_force 銘と割引を無視して重ねるオプションに従うか (偽ならオプションを無効にしたときと同じに比べる)
+ * @details 重ね合わせられる (is_similar_part() が 0 でない) が、全部は重ね合わせられないときに呼ぶ。
+ * 重ね合わせ先の個数は重ね合わせられる最大数より少ないこと (1 つも重ね合わせられないと、残す側の充填数が増える)。
+ * 全部を重ね合わせられるときは absorb() を使い、重ね合わせ元のスロットを空ける。
+ * ロッドと魔法棒は、充填数 (とロッドの充填までの時間) のうち残した数の割合の分を重ね合わせ元に残す。
+ */
+void ItemEntity::absorb_partially(ItemEntity &other, bool allow_stack_force)
+{
+    const auto old_num = other.number;
+    const auto remain = this->number + other.number - this->is_similar_part(other, allow_stack_force);
+    this->absorb(other, allow_stack_force);
+    other.number = remain;
+    const auto tval = other.bi_key.tval();
+    if (tval == ItemKindType::ROD) {
+        other.pval = other.pval * remain / old_num;
+        other.timeout = other.timeout * remain / old_num;
+    } else if (tval == ItemKindType::WAND) {
+        other.pval = other.pval * remain / old_num;
+    }
+}
+
 void ItemEntity::set_fixed_artifact_generated(bool new_state) const
 {
     ArtifactRecords::get_instance().set_generated(this->fa_id, new_state);
