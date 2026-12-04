@@ -64,11 +64,7 @@ static bool exe_combine_store_items(Store &store, ItemEntity &item2, const int m
     }
 
     item2.absorb(item1, allow_stack_force);
-    const auto begin = store.stock.begin();
-    std::rotate(begin + i, begin + i + 1, begin + store.stock_num);
-
-    store.stock_num--;
-    store.stock[store.stock_num]->wipe();
+    store.remove_item(static_cast<short>(i));
     return true;
 }
 
