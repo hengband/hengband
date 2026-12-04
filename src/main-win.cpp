@@ -93,6 +93,7 @@
 #include "main-win/main-win-mci.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-menuitem.h"
+#include "main-win/main-win-module-path.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
@@ -131,7 +132,6 @@
 #include <commdlg.h>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <direct.h>
 #include <filesystem>
 #include <fmt/format.h>
@@ -644,20 +644,13 @@ static void hook_quit(std::string_view str)
 static void init_stuff()
 {
     char path[MAIN_WIN_MAX_PATH];
-    DWORD path_len = GetModuleFileNameA(hInstance, path, MAIN_WIN_MAX_PATH);
-    strcpy(path + path_len - 4, ".INI");
-    path_ini_file = path;
+    const DWORD path_len = GetModuleFileNameA(hInstance, path, MAIN_WIN_MAX_PATH);
+    const ModulePath module_path(std::string_view(path, path_len));
+    path_ini_file = module_path.ini_file();
 
-    int i = path_len;
-    for (; i > 0; i--) {
-        if (path[i] == '\\') {
-            break;
-        }
-    }
-
-    strcpy(path + i + 1, "lib\\");
-    validate_dir(path, true);
-    init_file_paths(path);
+    const std::string lib_directory = module_path.lib_directory();
+    validate_dir(lib_directory, true);
+    init_file_paths(lib_directory);
     validate_dir(ANGBAND_DIR_APEX, false);
     validate_dir(ANGBAND_DIR_BONE, false);
     if (!is_directory(ANGBAND_DIR_EDIT)) {
@@ -685,11 +678,11 @@ static void init_stuff()
     ANGBAND_DIR_XTRA_MUSIC = path_build(ANGBAND_DIR_XTRA, "music");
     validate_dir(ANGBAND_DIR_XTRA_MUSIC, false);
 
-    for (i = 0; special_key_list[i]; ++i) {
+    for (int i = 0; special_key_list[i]; ++i) {
         special_key[special_key_list[i]] = true;
     }
 
-    for (i = 0; ignore_key_list[i]; ++i) {
+    for (int i = 0; ignore_key_list[i]; ++i) {
         ignore_key[ignore_key_list[i]] = true;
     }
 

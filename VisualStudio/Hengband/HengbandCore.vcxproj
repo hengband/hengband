@@ -390,6 +390,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-menu.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-module-path.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-music.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-preference.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp" />
@@ -1347,6 +1348,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-menu.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menuitem.h" />
     <ClInclude Include="..\..\src\main-win\main-win-mmsystem.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-module-path.h" />
     <ClInclude Include="..\..\src\main-win\main-win-music.h" />
     <ClInclude Include="..\..\src\main-win\main-win-preference.h" />
     <ClInclude Include="..\..\src\main-win\main-win-sound.h" />
