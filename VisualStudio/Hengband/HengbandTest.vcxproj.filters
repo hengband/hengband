@@ -196,6 +196,9 @@
     <ClCompile Include="..\..\src\test\combat\test-ac-damage-reduction.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\combat\test-slaying.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\core\test-asking-player.cpp">
       <Filter>core</Filter>
     </ClCompile>
