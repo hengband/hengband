@@ -17,6 +17,8 @@ extern TERM_LEN command_gap;
 extern int16_t command_wrk;
 extern int16_t command_new;
 
+void start_command_repeat();
+
 enum class KeymapMode;
 class PlayerType;
 class SpecialMenuContent;

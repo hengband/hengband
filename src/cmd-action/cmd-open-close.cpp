@@ -19,7 +19,6 @@
 #include "specific-object/chest.h"
 #include "status/action-setter.h"
 #include "status/experience.h"
-#include "system/deferred-update-requests.h"
 #include "system/enums/grid-count-kind.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -118,11 +117,7 @@ void do_cmd_open(PlayerType *player_ptr)
         }
     }
 
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     if (const auto dir = get_rep_dir(player_ptr, true)) {
         const auto pos = player_ptr->get_neighbor(dir);
@@ -167,11 +162,7 @@ void do_cmd_close(PlayerType *player_ptr)
         }
     }
 
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     auto more = false;
     if (const auto dir = get_rep_dir(player_ptr)) {
@@ -216,11 +207,7 @@ void do_cmd_disarm(PlayerType *player_ptr)
         }
     }
 
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     auto more = false;
     if (const auto dir = get_rep_dir(player_ptr, true)) {
@@ -268,11 +255,7 @@ void do_cmd_bash(PlayerType *player_ptr)
     }
 
     PlayerClass(player_ptr).break_samurai_stance({ SamuraiStanceType::MUSOU });
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     auto more = false;
     if (const auto dir = get_rep_dir(player_ptr)) {
