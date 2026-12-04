@@ -90,6 +90,7 @@
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-exception.h"
 #include "main-win/main-win-initialization.h"
+#include "main-win/main-win-keyboard.h"
 #include "main-win/main-win-mci.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-menuitem.h"
@@ -644,11 +645,11 @@ static void hook_quit(std::string_view str)
 static void init_stuff()
 {
     char path[MAIN_WIN_MAX_PATH];
-    const DWORD path_len = GetModuleFileNameA(hInstance, path, MAIN_WIN_MAX_PATH);
+    const auto path_len = GetModuleFileNameA(hInstance, path, MAIN_WIN_MAX_PATH);
     const ModulePath module_path(std::string_view(path, path_len));
     path_ini_file = module_path.ini_file();
 
-    const std::string lib_directory = module_path.lib_directory();
+    const auto lib_directory = module_path.lib_directory();
     validate_dir(lib_directory, true);
     init_file_paths(lib_directory);
     validate_dir(ANGBAND_DIR_APEX, false);
@@ -678,33 +679,19 @@ static void init_stuff()
     ANGBAND_DIR_XTRA_MUSIC = path_build(ANGBAND_DIR_XTRA, "music");
     validate_dir(ANGBAND_DIR_XTRA_MUSIC, false);
 
-    for (int i = 0; special_key_list[i]; ++i) {
+    for (auto i = 0; special_key_list[i]; ++i) {
         special_key[special_key_list[i]] = true;
     }
 
-    for (int i = 0; ignore_key_list[i]; ++i) {
+    for (auto i = 0; ignore_key_list[i]; ++i) {
         ignore_key[ignore_key_list[i]] = true;
     }
 
     ANGBAND_SYS = "win";
-    if (7 != GetKeyboardType(0)) {
-        ANGBAND_KEYBOARD = "0";
-    } else {
-        switch (GetKeyboardType(1)) {
-        case 0x0D01:
-        case 0x0D02:
-        case 0x0D03:
-        case 0x0D04:
-        case 0x0D05:
-        case 0x0D06:
-            /* NEC PC-98x1 */
-            ANGBAND_KEYBOARD = "NEC98";
-            break;
-        default:
-            /* PC/AT */
-            ANGBAND_KEYBOARD = "JAPAN";
-        }
-    }
+    const auto keyboard_type = GetKeyboardType(0);
+    const auto keyboard_subtype = GetKeyboardType(1);
+    const KeyboardName keyboard_name(keyboard_type, keyboard_subtype);
+    ANGBAND_KEYBOARD = keyboard_name.name();
 }
 
 /*!
