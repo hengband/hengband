@@ -204,11 +204,7 @@ bool do_cmd_riding(PlayerType *player_ptr, bool force)
         }
 
         if (grid.has_monster()) {
-            PlayerEnergy(player_ptr).set_player_turn_energy(100);
-
-            msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-
-            do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+            attack_blocking_monster(player_ptr, pos);
             return false;
         }
 

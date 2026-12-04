@@ -126,9 +126,7 @@ void do_cmd_open(PlayerType *player_ptr)
         if (grid.get_terrain(TerrainKind::MIMIC).flags.has_not(TerrainCharacteristics::OPEN) && !o_idx) {
             msg_print(_("そこには開けるものが見当たらない。", "You see nothing there to open."));
         } else if (grid.has_monster() && !floor.m_list[grid.m_idx].is_riding()) {
-            PlayerEnergy(player_ptr).set_player_turn_energy(100);
-            msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-            do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+            attack_blocking_monster(player_ptr, pos);
         } else if (o_idx) {
             more = exe_open_chest(player_ptr, pos, o_idx);
         } else {
@@ -171,9 +169,7 @@ void do_cmd_close(PlayerType *player_ptr)
         if (grid.get_terrain(TerrainKind::MIMIC).flags.has_not(TerrainCharacteristics::CLOSE)) {
             msg_print(_("そこには閉じるものが見当たらない。", "You see nothing there to close."));
         } else if (grid.has_monster()) {
-            PlayerEnergy(player_ptr).set_player_turn_energy(100);
-            msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-            do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+            attack_blocking_monster(player_ptr, pos);
         } else {
             more = exe_close(player_ptr, pos);
         }
@@ -217,8 +213,7 @@ void do_cmd_disarm(PlayerType *player_ptr)
         if (!floor.has_trap_at(pos) && !o_idx) {
             msg_print(_("そこには解除するものが見当たらない。", "You see nothing there to disarm."));
         } else if (grid.has_monster() && !floor.m_list[grid.m_idx].is_riding()) {
-            msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-            do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+            attack_blocking_monster(player_ptr, pos);
         } else if (o_idx) {
             more = exe_disarm_chest(player_ptr, pos.y, pos.x, o_idx);
         } else {
@@ -264,9 +259,7 @@ void do_cmd_bash(PlayerType *player_ptr)
         if (grid.get_terrain(TerrainKind::MIMIC).flags.has_not(TerrainCharacteristics::BASH)) {
             msg_print(_("そこには体当たりするものが見当たらない。", "You see nothing there to bash."));
         } else if (grid.has_monster()) {
-            PlayerEnergy(player_ptr).set_player_turn_energy(100);
-            msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-            do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+            attack_blocking_monster(player_ptr, pos);
         } else {
             more = exe_bash(player_ptr, pos.y, pos.x, dir);
         }
@@ -334,9 +327,7 @@ void do_cmd_spike(PlayerType *player_ptr)
     } else if (!get_spike(player_ptr, &i_idx)) {
         msg_print(_("くさびを持っていない！", "You have no spikes!"));
     } else if (grid.has_monster()) {
-        PlayerEnergy(player_ptr).set_player_turn_energy(100);
-        msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-        do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+        attack_blocking_monster(player_ptr, pos);
     } else {
         PlayerEnergy(player_ptr).set_player_turn_energy(100);
         msg_print(_("{}にくさびを打ち込んだ。", "You jam the {} with a spike."), terrain_mimic.name);
