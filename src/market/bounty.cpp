@@ -45,22 +45,25 @@ static bool exchange_items(PlayerType *player_ptr, const auto &slots, const auto
 {
     auto found = false;
     for (const auto i_idx : slots) {
-        const auto &item = *player_ptr->inventory[i_idx];
-        if (!can_exchange(item)) {
-            continue;
-        }
+        // 換金して持ち物から無くなると後ろのアイテムが詰まってくるので、同じスロットをもう一度確かめる
+        while (true) {
+            const auto &item = *player_ptr->inventory[i_idx];
+            if (!can_exchange(item)) {
+                break;
+            }
 
-        found = true;
-        const auto item_name = describe_flavor(player_ptr, item, 0);
-        if (!input_check(fmt::format(_("{} を換金しますか？", "Convert {} into money? "), item_name))) {
-            continue;
-        }
+            found = true;
+            const auto item_name = describe_flavor(player_ptr, item, 0);
+            if (!input_check(fmt::format(_("{} を換金しますか？", "Convert {} into money? "), item_name))) {
+                break;
+            }
 
-        const auto reward_money = unit_price * item.number;
-        player_ptr->au += reward_money;
-        DeferredUpdateRequests::get_instance().request_gold_redrawing();
-        msg_print(_("賞金 {}＄を手に入れた。", "You get {}gp."), reward_money);
-        vary_item(player_ptr, i_idx, -item.number);
+            const auto reward_money = unit_price * item.number;
+            player_ptr->au += reward_money;
+            DeferredUpdateRequests::get_instance().request_gold_redrawing();
+            msg_print(_("賞金 {}＄を手に入れた。", "You get {}gp."), reward_money);
+            vary_item(player_ptr, i_idx, -item.number);
+        }
     }
 
     return found;
@@ -130,6 +133,7 @@ bool exchange_cash(PlayerType *player_ptr)
 
             autopick_alter_item(player_ptr, inventory_new, false);
             change = true;
+            break;
         }
     }
 
