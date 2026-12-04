@@ -804,7 +804,7 @@ int critical_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param plus_ammo 矢弾の命中修正
  * @param plus_bow 弓の命中修正
- * @return クリティカルの発生率 (1 万分率。負にはならない)
+ * @return クリティカルの発生率 (1 万分率。0 以上 10000 以下)
  * @details 弓を装備していないとき (投擲) は、ItemKindType::NONE の武器経験値 (ふつうは 0) を使う
  */
 int calc_crit_ratio_shot(PlayerType *player_ptr, int plus_ammo, int plus_bow)
@@ -841,7 +841,9 @@ int calc_crit_ratio_shot(PlayerType *player_ptr, int plus_ammo, int plus_bow)
 
     /* Good bow makes more critical */
     power += plus_bow * 8 * (sniper_concent + 5);
-    return std::max(power, 0);
+
+    // 10000 以上では必ずクリティカルになるので、期待値と表示のために 10000 で止める
+    return std::clamp(power, 0, 10000);
 }
 
 /*!
