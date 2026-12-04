@@ -871,7 +871,7 @@ int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, 
 }
 
 /*!
- * @brief 攻撃時クリティカルによるダメージ期待値修正計算（重量と毒針処理） / critical happens at i / 10000
+ * @brief 攻撃時クリティカルによるダメージ期待値修正計算（重量と毒針処理）
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param weight 武器の重量
  * @param plus 武器の命中修正
@@ -881,6 +881,7 @@ int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, 
  * @param impact 強撃かどうか
  * @param mult 期待値計算時のdam倍率
  * @return ダメージ期待値
+ * @details 強度 i のとき、クリティカルは i / pow の割合で起きる (pow は 5000、忍者は 4444、強撃では半分)
  */
 int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, int16_t meichuu, bool dokubari, bool impact, int mult)
 {
@@ -888,7 +889,10 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
         return dam;
     }
 
-    const auto i = std::max(calc_critical_norm_power(player_ptr, weight, plus, meichuu), 0);
+    const auto pow = calc_critical_norm_denominator(player_ptr, impact);
+
+    // critical_norm() は randint1(pow) <= i でクリティカルになるので、pow 以上では必ずクリティカルになる
+    const auto i = std::clamp(calc_critical_norm_power(player_ptr, weight, plus, meichuu), 0, pow);
 
     int64_t num = 0;
 
@@ -909,7 +913,6 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
         num = sum / CRITICAL_DIE_SIDES;
     }
 
-    const auto pow = calc_critical_norm_denominator(player_ptr, impact);
     num *= i;
     num += (pow - i) * dam;
     num /= pow;
@@ -918,7 +921,7 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
 }
 
 /*!
- * @brief 攻撃時スレイによるダメージ期待値修正計算 / critical happens at i / 10000
+ * @brief 攻撃時スレイによるダメージ期待値修正計算
  * @param dam 基本ダメージ
  * @param mult スレイ倍率（掛け算部分）
  * @param div スレイ倍率（割り算部分）

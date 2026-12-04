@@ -1252,6 +1252,7 @@ hengband_test_SOURCES = \
 	test/cmd-action/test-cmd-hissatsu.cpp \
 	test/cmd-item/test-cmd-item.cpp \
 	test/combat/test-ac-damage-reduction.cpp \
+	test/combat/test-shoot.cpp \
 	test/combat/test-slaying.cpp \
 	test/core/test-asking-player.cpp \
 	test/core/test-score-file.cpp \
