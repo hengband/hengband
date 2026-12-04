@@ -1198,6 +1198,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-menu.cpp main-win/main-win-menu.h \
 	main-win/main-win-menuitem.h \
 	main-win/main-win-mmsystem.h \
+	main-win/main-win-module-path.cpp main-win/main-win-module-path.h \
 	main-win/main-win-music.cpp main-win/main-win-music.h \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
@@ -1323,6 +1324,7 @@ hengband_test_SOURCES = \
 	test/main-win/ini-file-fixture.h \
 	test/main-win/test-main-win-ini-file.cpp \
 	test/main-win/test-main-win-menu-policy.cpp \
+	test/main-win/test-main-win-module-path.cpp \
 	test/main-win/test-main-win-preference.cpp \
 	test/main-win/test-main-win-term-draw.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
