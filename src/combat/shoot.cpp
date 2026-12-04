@@ -954,6 +954,7 @@ static int calc_slaydam(int dam, int mult, int div, bool force)
  * @param to_h 武器以外の命中修正
  * @param o_ptr 武器への参照ポインタ
  * @return ダメージ期待値
+ * @details キャラクター情報の表示に使うので、鑑定していない武器の命中修正は 0 として扱う
  */
 uint32_t calc_expect_dice(
     PlayerType *player_ptr, uint32_t dam, int16_t to_h, ItemEntity *o_ptr)
@@ -981,7 +982,8 @@ uint32_t calc_expect_dice(
     is_force &= player_ptr->csp > (o_ptr->damage_dice.maxroll() / 5);
 
     dam = calc_slaydam(dam, 1, 1, is_force);
-    dam = calc_expect_crit(player_ptr, o_ptr->weight, o_ptr->to_h, dam, to_h, false, impact);
+    const auto weapon_to_h = o_ptr->is_known() ? o_ptr->to_h : 0;
+    dam = calc_expect_crit(player_ptr, o_ptr->weight, weapon_to_h, dam, to_h, false, impact);
     dam = calc_slaydam(dam, vorpal_mult, vorpal_div, false);
     return dam;
 }
