@@ -21,9 +21,17 @@ public:
     static constexpr auto HEAVY_HIT_DIVISOR = 4; //!< 最大 HP のこの割合を超える被弾を大きな被弾とする
     static constexpr auto AUDIENCE_BONUS_PERCENT = 10; //!< 観客 1 体あたりの回避の上乗せ (%)
     static constexpr auto MAX_AUDIENCE_BONUS_PERCENT = 100; //!< 観客による回避の上乗せの上限 (%)
+    static constexpr auto EVASION_PERCENT_PER_BEAT = 4; //!< 見切りで拍 1 あたりに軽減する範囲攻撃のダメージ (%)
+    static constexpr auto AFTERIMAGE_PERCENT_PER_BEAT = 5; //!< 拍 1 あたりの残像に惑わせる確率 (%)
+    static constexpr auto TRAP_LEAP_PERCENT_PER_BEAT = 8; //!< 拍 1 あたりの罠を跳び越える確率 (%)
+    static constexpr auto LIGHT_STEP_BEAT = 5; //!< 軽い足取りが効く拍
+    static constexpr auto LIGHT_STEP_ENERGY = 80; //!< 軽い足取りのときの歩く行動力
 
     static int calc_stage_cap(int floor_count, bool has_heavy_armor);
     static int calc_move_gain(const Pos2DVec &last_move, const Pos2DVec &move);
     static int calc_audience_bonus_percent(int audience);
     static int calc_ac_bonus(int beat, int audience, int level);
+    static int calc_evaded_damage(int beat, int damage);
+    static int calc_afterimage_chance(int beat, int monster_level, bool is_unique);
+    static int calc_light_bonus(int beat);
 };
