@@ -14,6 +14,7 @@ public:
 
     std::string_view preferred() const;
     bool has_fallback() const;
+    bool fallback_needed(const bool preferred_failed) const;
     std::string_view fallback() const;
 
 private:
