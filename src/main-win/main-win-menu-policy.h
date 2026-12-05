@@ -124,6 +124,7 @@ struct MenuAppearance {
 enum class GraphicsMode : uint8_t;
 
 //! メニュー表示と、実行前の分岐を決めるときのゲーム側の状態
+enum class GraphicsMode : uint8_t;
 struct MenuSnapshot {
     bool game_in_progress = false;
     bool movie_in_progress = false;
