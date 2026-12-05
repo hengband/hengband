@@ -382,6 +382,9 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-keyboard.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-lib-directory.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
