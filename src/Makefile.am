@@ -1193,6 +1193,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-define.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
 	main-win/main-win-ini-file.cpp main-win/main-win-ini-file.h \
+	main-win/main-win-init-stuff.cpp main-win/main-win-init-stuff.h \
 	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
 	main-win/main-win-keyboard.cpp main-win/main-win-keyboard.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
