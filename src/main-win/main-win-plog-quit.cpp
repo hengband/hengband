@@ -5,10 +5,10 @@
 
 #include "main-win/main-win-plog-quit.h"
 #include "bot/bot-control-server.h"
-#include "locale/language-switcher.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-initialization.h"
+#include "main-win/main-win-plog-quit-plan.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
@@ -19,15 +19,32 @@
 #include <windows.h>
 
 /*!
+ * @brief ダイアログの種類から、MessageBoxW のフラグを決める
+ * @param style 警告またはエラー
+ * @return エラーは注意と停止。それ以外は注意と OK
+ */
+static UINT message_box_flags(const StatusDialogStyle style)
+{
+    if (style == StatusDialogStyle::Error) {
+        return MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP;
+    }
+
+    return MB_ICONEXCLAMATION | MB_OK;
+}
+
+/*!
  * @brief 警告をメインウィンドウのオーナーで表示する
  * @param str 表示する文字列。空なら表示しない
  * @details MessageBoxW のオーナーは data[0].w。題は「警告！」。
  */
 void hook_plog(std::string_view str)
 {
-    if (!str.empty()) {
-        MessageBoxW(data[0].w, to_wchar(str).wc_str(), _(L"警告！", L"Warning"), MB_ICONEXCLAMATION | MB_OK);
+    const auto dialog = StatusDialogPlan(str).warning();
+    if (!dialog.show) {
+        return;
     }
+
+    MessageBoxW(data[0].w, to_wchar(dialog.message).wc_str(), dialog.title.data(), message_box_flags(dialog.style));
 }
 
 /*!
@@ -40,20 +57,35 @@ void hook_plog(std::string_view str)
  */
 void hook_quit(std::string_view str)
 {
-    if (!str.empty()) {
-        MessageBoxW(data[0].w, to_wchar(str).wc_str(), _(L"エラー！", L"Error"), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
+    const auto dialog = StatusDialogPlan(str).error();
+    if (dialog.show) {
+        MessageBoxW(data[0].w, to_wchar(dialog.message).wc_str(), dialog.title.data(), message_box_flags(dialog.style));
     }
 
     shutdown_bot_control_server();
     save_prefs();
-    for (int i = MAX_TERM_DATA - 1; i >= 0; --i) {
-        term_force_font(&data[i]);
-        data[i].font_want = "";
-        if (data[i].w) {
-            DestroyWindow(data[i].w);
+    const auto order = TerminalShutdownOrder::indices();
+    const auto actions = TerminalShutdownOrder::actions();
+    for (const auto index : order) {
+        const auto window_open = data[index].w != nullptr;
+        for (const auto action : actions) {
+            switch (action) {
+            case TerminalCloseAction::RestoreFont:
+                term_force_font(&data[index]);
+                break;
+            case TerminalCloseAction::ClearFontRequest:
+                data[index].font_want = "";
+                break;
+            case TerminalCloseAction::DestroyWindow:
+                if (window_open) {
+                    DestroyWindow(data[index].w);
+                }
+                break;
+            case TerminalCloseAction::ClearHandle:
+                data[index].w = 0;
+                break;
+            }
         }
-
-        data[i].w = 0;
     }
 
     DeleteObject(hbrYellow);
@@ -62,7 +94,7 @@ void hook_quit(std::string_view str)
     finalize_sound();
 
     UnregisterClassW(AppName, hInstance);
-    if (hIcon) {
+    if (hIcon != nullptr) {
         DestroyIcon(hIcon);
     }
 

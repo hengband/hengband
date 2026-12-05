@@ -6,8 +6,8 @@
 #include "main-win/main-win-game-start.h"
 #include "io/files-util.h"
 #include "io/signal-handlers.h"
-#include "locale/language-switcher.h"
 #include "main-win/commandline-win.h"
+#include "main-win/main-win-game-start-plan.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-utils.h"
 #include "main/angband-initializer.h"
@@ -23,11 +23,12 @@
  */
 static void check_for_save_file(const std::string &savefile_option)
 {
-    if (savefile_option.empty()) {
+    const auto choice = SavefileOption(savefile_option).choice();
+    if (choice.kind != SavefileChoiceKind::Adopt) {
         return;
     }
 
-    savefile = savefile_option;
+    savefile = choice.path;
     validate_file(savefile);
     game_in_progress = true;
 }
@@ -49,8 +50,9 @@ void prepare_game_start(const bool shows_file_menu_prompt)
     initialized = true;
 
     check_for_save_file(command_line.get_savefile_option());
-    if (shows_file_menu_prompt) {
-        prt(_("[ファイル] メニューの [新規] または [開く] を選択してください。", "[Choose 'New' or 'Open' from the 'File' menu]"), 23, _(8, 17));
+    const auto prompt = FileMenuPromptPlan(shows_file_menu_prompt).prompt();
+    if (prompt.show) {
+        prt(prompt.text, prompt.row, prompt.column);
         term_fresh();
     }
 }

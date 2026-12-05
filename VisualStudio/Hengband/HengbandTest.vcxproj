@@ -133,11 +133,13 @@
     <ClCompile Include="..\..\src\test\lore\test-lore-output-factory.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-commandline-win.cpp" />
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-game-start-plan.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-keyboard.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-lib-directory.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-module-path.cpp" />
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-plog-quit-plan.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-preference.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-hook.cpp" />
