@@ -8,11 +8,9 @@
  */
 
 #include "main-win/main-win-menuitem.h"
+#include "system/gamevalue.h"
 
 #include <array>
-
-//! メニューが扱うターミナルの数。gameterm.h の MAX_TERM_DATA と同じ
-constexpr int MENU_TERM_COUNT = 8;
 
 //! graphics_mode の並び。graphics-win.h は windows.h を含むので、ここでは値だけを持つ
 constexpr int MENU_GRAPHICS_NONE = 0;
@@ -109,7 +107,7 @@ struct MenuAppearance {
     bool file_new_enabled = false;
     bool file_open_enabled = false;
     bool file_save_enabled = false;
-    std::array<MenuTermAppearance, MENU_TERM_COUNT> terms{};
+    std::array<MenuTermAppearance, MAX_TERM_DATA> terms{};
     bool keep_subwindows_checked = false;
     bool graphics_none_checked = false;
     bool graphics_original_checked = false;
@@ -136,7 +134,7 @@ struct MenuSnapshot {
     bool movie_in_progress = false;
     bool character_generated = false;
     bool can_save = false;
-    std::array<MenuTermState, MENU_TERM_COUNT> terms{};
+    std::array<MenuTermState, MAX_TERM_DATA> terms{};
     bool keep_subwindows = false;
     int graphics_mode = MENU_GRAPHICS_NONE;
     bool original_terrain_double_size = false;

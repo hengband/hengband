@@ -80,7 +80,7 @@ MenuAppearance MenuSnapshot::appearance() const
     result.file_new_enabled = !this->character_generated;
     result.file_open_enabled = !this->character_generated;
     result.file_save_enabled = this->character_generated;
-    for (int i = 0; i < MENU_TERM_COUNT; ++i) {
+    for (int i = 0; i < MAX_TERM_DATA; ++i) {
         result.terms[i] = this->terms[i].appearance();
     }
 
