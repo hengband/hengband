@@ -27,6 +27,13 @@ public:
     static constexpr auto LIGHT_STEP_BEAT = 5; //!< 軽い足取りが効く拍
     static constexpr auto LIGHT_STEP_ENERGY = 80; //!< 軽い足取りのときの歩く行動力
     static constexpr auto FOOTWORK_BLOW_LEVEL_DIVISOR = 15; //!< 足さばきの攻撃回数がこのレベルごとに 1 回増える
+    static constexpr auto LURE_PERCENT_PER_BEAT = 6; //!< 拍 1 あたりの誘いの舞で呪文・射撃・ブレスをやめさせる確率 (%)
+    static constexpr auto BEWILDER_PERCENT_PER_BEAT = 3; //!< 拍 1 あたりの惑わしの舞で観客を混乱させようとする確率 (%)
+    static constexpr auto BEWILDER_POWER_PER_BEAT = 5; //!< 拍 1 あたりの惑わしの舞の混乱の強さ
+    static constexpr auto DISCERN_RANGE_PER_BEAT = 2; //!< 拍 1 あたりの見切りの舞で感知する距離
+    static constexpr auto MAX_INSPIRE_SPEED = 5; //!< 鼓舞の舞の加速の上限
+    static constexpr auto DAZZLE_AFTERIMAGE_BONUS_PERCENT = 50; //!< 幻惑の舞で残像に惑わせる確率を上乗せする割合 (%)
+    static constexpr auto DAZZLE_DEFLECT_PERCENT_PER_BEAT = 4; //!< 拍 1 あたりの幻惑の舞でボルト・ビームを逸らす確率 (%)
 
     static int calc_stage_cap(int floor_count, bool has_heavy_armor);
     static int calc_move_gain(const Pos2DVec &last_move, const Pos2DVec &move);
@@ -36,4 +43,10 @@ public:
     static int calc_afterimage_chance(int beat, int monster_level, bool is_unique);
     static int calc_light_bonus(int beat);
     static int calc_footwork_blows(int level, int normal_blows);
+    static int calc_lure_chance(int beat, int monster_level, bool is_unique);
+    static int calc_bewilder_power(int beat, int level);
+    static int calc_discern_range(int beat);
+    static int calc_inspire_speed(int beat);
+    static int calc_dazzled_afterimage_chance(int chance);
+    static int calc_deflect_chance(int beat, int monster_level, bool is_unique);
 };

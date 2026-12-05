@@ -103,3 +103,38 @@ TEST_CASE("Dancer footwork blows grow with level but stay below normal blows")
         CHECK_EQ(DancerBeat::calc_footwork_blows(30, 1), 1);
     }
 }
+
+TEST_CASE("Dancer dances grow stronger with beat")
+{
+    // 誘いの舞はレベルの高いモンスターとユニークに効きにくい
+    CHECK_EQ(DancerBeat::calc_lure_chance(0, 0, false), 0);
+    CHECK_EQ(DancerBeat::calc_lure_chance(10, 0, false), 60);
+    CHECK_EQ(DancerBeat::calc_lure_chance(10, 40, false), 40);
+    CHECK_EQ(DancerBeat::calc_lure_chance(10, 40, true), 20);
+    CHECK_EQ(DancerBeat::calc_lure_chance(1, 40, false), 0);
+
+    CHECK_EQ(DancerBeat::calc_bewilder_power(0, 20), 20);
+    CHECK_EQ(DancerBeat::calc_bewilder_power(10, 20), 70);
+
+    CHECK_EQ(DancerBeat::calc_discern_range(0), 0);
+    CHECK_EQ(DancerBeat::calc_discern_range(10), 20);
+
+    // 鼓舞の舞は拍 2 につき +1、最大 +5
+    CHECK_EQ(DancerBeat::calc_inspire_speed(0), 0);
+    CHECK_EQ(DancerBeat::calc_inspire_speed(1), 0);
+    CHECK_EQ(DancerBeat::calc_inspire_speed(5), 2);
+    CHECK_EQ(DancerBeat::calc_inspire_speed(10), DancerBeat::MAX_INSPIRE_SPEED);
+}
+
+TEST_CASE("Dancer dazzle raises the afterimage chance and deflects bolts")
+{
+    CHECK_EQ(DancerBeat::calc_dazzled_afterimage_chance(0), 0);
+    CHECK_EQ(DancerBeat::calc_dazzled_afterimage_chance(40), 60);
+    CHECK_EQ(DancerBeat::calc_dazzled_afterimage_chance(80), 100);
+
+    CHECK_EQ(DancerBeat::calc_deflect_chance(0, 0, false), 0);
+    CHECK_EQ(DancerBeat::calc_deflect_chance(10, 0, false), 40);
+    CHECK_EQ(DancerBeat::calc_deflect_chance(10, 40, false), 30);
+    CHECK_EQ(DancerBeat::calc_deflect_chance(10, 40, true), 15);
+    CHECK_EQ(DancerBeat::calc_deflect_chance(1, 40, false), 0);
+}
