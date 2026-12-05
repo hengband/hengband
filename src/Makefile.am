@@ -1215,6 +1215,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-spoiler.cpp main-win/main-win-spoiler.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
+	main-win/main-win-startup-plan.cpp main-win/main-win-startup-plan.h \
 	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
 	main-win/main-win-term-hook.cpp main-win/main-win-term-hook.h \
 	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
@@ -1347,6 +1348,7 @@ hengband_test_SOURCES = \
 	test/main-win/test-main-win-module-path.cpp \
 	test/main-win/test-main-win-preference.cpp \
 	test/main-win/test-main-win-plog-quit-plan.cpp \
+	test/main-win/test-main-win-startup-plan.cpp \
 	test/main-win/test-main-win-term-draw.cpp \
 	test/main-win/test-main-win-term-hook.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
