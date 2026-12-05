@@ -4,21 +4,10 @@
  * @brief Windows版固有実装(タイル、イメージファイルの読み込み)ヘッダ
  */
 
-#include "system/h-type.h"
+#include "main-win/graphics-mode.h"
 #include <filesystem>
 #define NOMINMAX
 #include <windows.h>
-
-/*
- * Available graphic modes
- */
-enum class graphics_mode : byte {
-    GRAPHICS_NONE = 0, //!< None
-    GRAPHICS_ORIGINAL = 1, //!< Old tiles
-    GRAPHICS_ADAM_BOLT = 2, //!< Adam Bolt's tiles
-    GRAPHICS_HENGBAND = 3, //!< 新タイル
-    GRAPHICS_ORIGINAL_TERRAIN = 4, //!< オリジナル地形32x32
-};
 
 /*!
  * @struct tile_info
@@ -64,14 +53,14 @@ public:
      * @brief 現在のモードを取得する
      * @return 現在のモード
      */
-    graphics_mode get_mode();
+    GraphicsMode get_mode();
 
     /*!
      * @brief 指定モードのタイルに変更する / Change graphics (tile)
-     * @param arg graphics_mode
+     * @param arg GraphicsMode
      * @return 変更後のモードを返す。失敗した場合は「なし」のモードを返す。
      */
-    graphics_mode change_graphics(graphics_mode arg);
+    GraphicsMode change_graphics(GraphicsMode arg);
 
     /*!
      * @brief 現在のタイル情報を取得する

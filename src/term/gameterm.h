@@ -1,6 +1,7 @@
 #pragma once
 
 #include "system/angband.h"
+#include "system/gamevalue.h"
 #include "util/point-2d.h"
 #include <array>
 #include <map>
@@ -9,7 +10,6 @@
 #include <utility>
 #include <xoshiro.h>
 
-constexpr auto MAX_TERM_DATA = 8; //!< Maximum number of terminals
 constexpr auto TERM_DEFAULT_COLS = 80;
 constexpr auto TERM_DEFAULT_ROWS = 24;
 constexpr auto MAIN_TERM_MIN_COLS = TERM_DEFAULT_COLS;
@@ -34,12 +34,12 @@ extern const concptr ident_info[];
 TermSize get_term_min_size(int index);
 bool is_valid_term_size(int index, const TermSize &size);
 
-extern std::array<term_type *, 8> angband_terms;
+extern std::array<term_type *, MAX_TERM_DATA> angband_terms;
 #define term_screen (angband_terms[0])
 
 extern std::array<DisplaySymbol, 256> ds_bolt;
 extern TERM_COLOR tval_to_attr[128];
-extern const char angband_term_name[8][16];
+extern const char angband_term_name[MAX_TERM_DATA][16];
 extern byte angband_color_table[256][4];
 
 enum class AttributeType : int;
