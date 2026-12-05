@@ -1,3 +1,8 @@
+/*!
+ * @file monster-attack-player.h
+ * @brief モンスターからプレイヤーへの直接攻撃処理
+ */
+
 #pragma once
 
 #include "system/angband.h"
@@ -46,6 +51,7 @@ private:
 
     static int stat_value(const int raw);
     bool check_no_blow();
+    bool attack_afterimage();
     bool process_monster_blows();
     bool check_monster_continuous_attack();
     bool process_monster_attack_hit();
