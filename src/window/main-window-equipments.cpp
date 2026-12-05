@@ -7,6 +7,7 @@
 #include "inventory/inventory-util.h"
 #include "io/input-key-requester.h"
 #include "locale/multibyte-char.h"
+#include "mind/mind-snatcher.h"
 #include "object/item-tester-hooker.h"
 #include "object/item-use-flags.h"
 #include "object/object-info.h"
@@ -57,6 +58,10 @@ COMMAND_CODE show_equipment(PlayerType *player_ptr, int target_item, BIT_FLAGS m
         if (is_two_handed) {
             out_desc[k] = _("(武器を両手持ち)", "(wielding with two-hands)");
             out_color[k] = TERM_WHITE;
+        } else if (!item.is_valid() && is_snatcher(player_ptr) && !can_snatcher_wield(player_ptr, i_idx)) {
+            // 憑依術師の身体が装備できない部位
+            out_desc[k] = _("(装備不可)", "(Disable)");
+            out_color[k] = TERM_L_DARK;
         } else {
             out_desc[k] = item_name;
             out_color[k] = tval_to_attr[enum2i(item.bi_key.tval()) % 128];

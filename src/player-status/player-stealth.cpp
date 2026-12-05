@@ -1,5 +1,6 @@
 #include "player-status/player-stealth.h"
 #include "mind/mind-ninja.h"
+#include "mind/mind-snatcher.h"
 #include "mutation/mutation-flag-types.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
@@ -69,6 +70,11 @@ int16_t PlayerStealth::class_base_bonus()
 int16_t PlayerStealth::class_bonus()
 {
     PlayerClass pc(this->player_ptr);
+    if (pc.equals(PlayerClassType::SNATCHER)) {
+        const auto *symbol_bonus = find_snatcher_symbol_bonus(get_snatcher_monrace(this->player_ptr));
+        return symbol_bonus ? symbol_bonus->stl : 0;
+    }
+
     if (!pc.equals(PlayerClassType::NINJA)) {
         return 0;
     }

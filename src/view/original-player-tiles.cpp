@@ -10,7 +10,7 @@ int player_tile_index(PlayerClassType player_class, player_sex sex)
 {
     const auto job = static_cast<int>(player_class);
     const auto gender = static_cast<int>(sex);
-    if (job < 0 || job >= PLAYER_CLASS_TYPE_MAX || gender < 0 || gender >= MAX_SEXES) {
+    if (job < 0 || job >= PLAYER_TILE_CLASSES || gender < 0 || gender >= MAX_SEXES) {
         return -1;
     }
     return job * MAX_SEXES + gender;

@@ -294,6 +294,7 @@ void initialize_virtues(PlayerType *player_ptr)
     case PlayerClassType::ELEMENTALIST:
         player_ptr->vir_types[i++] = Virtue::NATURE;
         break;
+    case PlayerClassType::SNATCHER:
     case PlayerClassType::MAX:
         break;
     };

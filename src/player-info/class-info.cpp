@@ -223,6 +223,11 @@ const std::map<PlayerClassType, player_class_info> class_info = {
         { { "元素使い", "Elementalist" },
             { -3, 1, 3, 0, -1, 0 },
             30, 40, 38, 3, 16, 20, 34, 20, 7, 15, 11, 0, 0, 0, 6, 7, 0, 30, 25, 3, 100, 2 } },
+
+    { PlayerClassType::SNATCHER,
+        { { "憑依術師", "Snatcher" },
+            { 2, 2, 0, 1, 0, 1 },
+            30, 35, 36, 2, 18, 16, 50, 25, 7, 10, 10, 0, 0, 0, 15, 11, 2, 30, 25, 4, 70, 3 } },
 };
 
 /*!
@@ -637,5 +642,20 @@ const std::map<PlayerClassType, std::vector<std::string>> player_titles = {
             _("魔道師", "Sorcerer"),
             _("イプシシマス", "Ipsissimus"),
             _("大魔道師", "Archmage"),
+        } },
+
+    // 憑依術師の称号には、憑依している身体のモンスター名が表示される。この表は使われない
+    { PlayerClassType::SNATCHER,
+        {
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
+            _("(なし)", "(None)"),
         } },
 };

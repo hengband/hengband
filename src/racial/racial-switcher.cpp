@@ -37,6 +37,7 @@
 #include "mind/mind-monk.h"
 #include "mind/mind-ninja.h"
 #include "mind/mind-priest.h"
+#include "mind/mind-snatcher.h"
 #include "mind/mind-samurai.h"
 #include "mind/mind-warrior-mage.h"
 #include "mind/mind-warrior.h"
@@ -121,6 +122,21 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
         fire_beam(player_ptr, PlayerRealm(player_ptr).realm1().is_good_attribute() ? AttributeType::HOLY_FIRE : AttributeType::HELL_FIRE, dir, player_ptr->lev * 3);
         return true;
     }
+    case PlayerClassType::SNATCHER:
+        if (command == -3) {
+            const auto dir = get_aim_dir(player_ptr);
+            if (!dir) {
+                return false;
+            }
+
+            msg_print(_("チェーンジ！", "SNAAAAAATCH!!!"));
+            fire_bolt(player_ptr, AttributeType::SNATCH, dir, 0);
+        } else if (command == -4) {
+            msg_print(_("ムムムッ！", "Mmmm!"));
+            teleport_player(player_ptr, 5, TELEPORT_SPONTANEOUS);
+        }
+
+        return true;
     case PlayerClassType::WARRIOR_MAGE:
         if (command == -3) {
             return comvert_hp_to_mp(player_ptr);

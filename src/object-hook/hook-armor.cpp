@@ -1,5 +1,6 @@
 #include "object-hook/hook-armor.h"
 #include "inventory/inventory-slot-types.h"
+#include "mind/mind-snatcher.h"
 #include "object/object-info.h"
 #include "player/player-sex.h"
 #include "sv-definition/sv-armor-types.h"
@@ -19,8 +20,14 @@ bool item_tester_hook_wear(PlayerType *player_ptr, const ItemEntity *o_ptr)
         }
     }
 
+    // 憑依術師は、憑依先の身体が装備できない部位のものは装備できない
+    const auto slot = wield_slot(player_ptr, *o_ptr);
+    if (is_snatcher(player_ptr) && !can_snatcher_wield(player_ptr, slot)) {
+        return false;
+    }
+
     /* Check for a usable slot */
-    if (wield_slot(player_ptr, *o_ptr) >= INVEN_MAIN_HAND) {
+    if (slot >= INVEN_MAIN_HAND) {
         return true;
     }
 

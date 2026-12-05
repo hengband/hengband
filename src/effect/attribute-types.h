@@ -110,6 +110,7 @@ enum class AttributeType : int {
     PLAYER_MELEE = 122, /*!< 属性取得用: プレイヤーの近接攻撃>*/
     MONSTER_SHOOT = 123, /*!< 属性取得用: モンスターの射撃/投擲>*/
     MONSTER_MELEE = 124, /*!< 属性取得用: モンスターの近接攻撃>*/
+    SNATCH = 125, /*!< 魔法効果: 憑依*/
     MAX /*!< 欠番を無視した最大サイズ (直上の値+1) */
 };
 

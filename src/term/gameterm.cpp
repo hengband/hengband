@@ -529,6 +529,7 @@ static TERM_COLOR spell_color(xso::rng32 &rng, AttributeType type)
         case AttributeType::HAND_DOOM:
             return 0x07;
         case AttributeType::CAPTURE:
+        case AttributeType::SNATCH:
             return 0x0E;
         case AttributeType::IDENTIFY:
             return 0x01;

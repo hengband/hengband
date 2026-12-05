@@ -25,6 +25,7 @@
 #include "market/arena-entry.h"
 #include "mind/mind-force-trainer.h"
 #include "mind/mind-ninja.h"
+#include "mind/mind-snatcher.h"
 #include "mind/mind-priest.h"
 #include "monster-floor/monster-lite.h"
 #include "monster-floor/monster-remover.h"
@@ -683,6 +684,17 @@ static void update_max_mana(PlayerType *player_ptr)
     use_direct_level |= pc.equals(PlayerClassType::MIRROR_MASTER);
     use_direct_level |= pc.equals(PlayerClassType::BLUE_MAGE);
     use_direct_level |= pc.equals(PlayerClassType::ELEMENTALIST);
+    use_direct_level |= pc.equals(PlayerClassType::SNATCHER);
+
+    // 憑依術師は魔法を使えない身体ではMPを持たない
+    if (pc.equals(PlayerClassType::SNATCHER) && !has_snatcher_spells(player_ptr)) {
+        player_ptr->csp = 0;
+        player_ptr->csp_frac = 0;
+        player_ptr->msp = 0;
+        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::MP);
+        return;
+    }
+
     if (use_direct_level) {
         levels = player_ptr->lev;
     } else {
@@ -717,6 +729,16 @@ static void update_max_mana(PlayerType *player_ptr)
         }
         if (msp && pc.equals(PlayerClassType::SORCERER)) {
             msp += msp * (25 + player_ptr->lev) / 100;
+        }
+        if (msp && pc.equals(PlayerClassType::SNATCHER)) {
+            // 賢い身体は魔力が高く、愚かな身体は魔力が低い
+            const auto &behavior = get_snatcher_monrace(player_ptr).behavior_flags;
+            if (behavior.has(MonsterBehaviorType::SMART)) {
+                msp += msp / 4;
+            }
+            if (behavior.has(MonsterBehaviorType::STUPID)) {
+                msp -= msp / 4;
+            }
         }
     }
 
@@ -1021,6 +1043,7 @@ static ACTION_SKILL_POWER calc_disarming(PlayerType *player_ptr)
     pow += ((cp_ptr->x_dis * player_ptr->lev / 10) + (ap_ptr->a_dis * player_ptr->lev / 50));
     pow += adj_dex_dis[player_ptr->stat_index[A_DEX]];
     pow += adj_int_dis[player_ptr->stat_index[A_INT]];
+    pow += get_snatcher_skill_bonus(player_ptr).dis;
     return pow;
 }
 
@@ -1069,6 +1092,7 @@ static ACTION_SKILL_POWER calc_device_ability(PlayerType *player_ptr)
     if (is_shero(player_ptr)) {
         pow -= 20;
     }
+    pow += get_snatcher_skill_bonus(player_ptr).dev;
     return pow;
 }
 
@@ -1150,6 +1174,7 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
         pow /= 2;
     }
 
+    pow += get_snatcher_skill_bonus(player_ptr).sav;
     return pow;
 }
 
@@ -1200,6 +1225,7 @@ static ACTION_SKILL_POWER calc_search(PlayerType *player_ptr)
         pow -= 15;
     }
 
+    pow += get_snatcher_skill_bonus(player_ptr).srh;
     return pow;
 }
 
@@ -1249,6 +1275,7 @@ static ACTION_SKILL_POWER calc_search_freq(PlayerType *player_ptr)
         pow += 15;
     }
 
+    pow += get_snatcher_skill_bonus(player_ptr).fos;
     return pow;
 }
 
@@ -1273,6 +1300,8 @@ static ACTION_SKILL_POWER calc_to_hit_melee(PlayerType *player_ptr)
 
     pow = tmp_rp_ptr->r_thn + player_class.c_thn + player_personality.a_thn;
     pow += ((player_class.x_thn * player_ptr->lev / 10) + (player_personality.a_thn * player_ptr->lev / 50));
+    pow += get_snatcher_skill_bonus(player_ptr).thn;
+    pow += get_snatcher_melee_skill_bonus(player_ptr);
     return pow;
 }
 
@@ -1297,6 +1326,7 @@ static ACTION_SKILL_POWER calc_to_hit_shoot(PlayerType *player_ptr)
 
     pow = tmp_rp_ptr->r_thb + player_class.c_thb + player_personality.a_thb;
     pow += ((player_class.x_thb * player_ptr->lev / 10) + (player_personality.a_thb * player_ptr->lev / 50));
+    pow += get_snatcher_skill_bonus(player_ptr).thb;
     return pow;
 }
 
@@ -1327,6 +1357,7 @@ static ACTION_SKILL_POWER calc_to_hit_throw(PlayerType *player_ptr)
         pow -= 20;
     }
 
+    pow += get_snatcher_skill_bonus(player_ptr).thb;
     return pow;
 }
 
@@ -1623,6 +1654,7 @@ static ARMOUR_CLASS calc_base_ac(PlayerType *player_ptr)
         ac += player_ptr->skill_exp[PlayerSkillKindType::SHIELD] * (1 + player_ptr->lev / 22) / 2000;
     }
 
+    ac += get_snatcher_ac_bonus(player_ptr);
     return ac;
 }
 
@@ -2690,6 +2722,15 @@ void check_experience(PlayerType *player_ptr)
     if (player_ptr->exp > PY_MAX_EXP) {
         player_ptr->exp = PY_MAX_EXP;
     }
+
+    // 憑依術師は現在の身体のレベル上限を超える経験値を得られない
+    if (is_snatcher(player_ptr)) {
+        const auto max_exp_for_body = calc_next_level_exp(get_snatcher_max_level(player_ptr), player_ptr->expfact, false) - 1;
+        if (player_ptr->exp > max_exp_for_body) {
+            player_ptr->exp = max_exp_for_body;
+        }
+    }
+
     if (player_ptr->max_exp > PY_MAX_EXP) {
         player_ptr->max_exp = PY_MAX_EXP;
     }
@@ -2715,7 +2756,7 @@ void check_experience(PlayerType *player_ptr)
         dur.request_player_status_recalculation();
         dur.set_flag(StatusRecalculatingFlag::TORCH); // 一時的な発光の明るさもレベルで決まる
     };
-    while ((player_ptr->lev > 1) && (player_ptr->exp < calc_next_level_exp(player_ptr->lev - 1, player_ptr->expfact, android))) {
+    while ((player_ptr->lev > 1) && ((player_ptr->exp < calc_next_level_exp(player_ptr->lev - 1, player_ptr->expfact, android)) || (is_snatcher(player_ptr) && (player_ptr->lev > get_snatcher_max_level(player_ptr))))) {
         player_ptr->lev--;
         request_level_change_recalculation();
         static constexpr auto flags_mwrf = {
@@ -2731,6 +2772,10 @@ void check_experience(PlayerType *player_ptr)
     bool level_mutation = false;
     bool level_inc_stat = false;
     while ((player_ptr->lev < PY_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->lev, player_ptr->expfact, android))) {
+        if (is_snatcher_level_capped(player_ptr)) {
+            break;
+        }
+
         player_ptr->lev++;
         if (player_ptr->lev > player_ptr->max_plv) {
             player_ptr->max_plv = player_ptr->lev;
@@ -2815,6 +2860,10 @@ void check_experience(PlayerType *player_ptr)
         if (level_reward) {
             patron_list[player_ptr->chaos_patron].gain_level_reward(player_ptr, 0);
             level_reward = false;
+        }
+
+        if (is_snatcher_level_capped(player_ptr) && (player_ptr->lev < PY_MAX_LEVEL)) {
+            msg_print(_("この身体ではこれ以上強くなれない。", "Can not level up with this body."));
         }
 
         request_level_change_recalculation();

@@ -8,6 +8,7 @@
 #include "player-info/ninja-data-type.h"
 #include "player-info/samurai-data-type.h"
 #include "player-info/smith-data-type.h"
+#include "player-info/snatcher-data-type.h"
 #include "player-info/sniper-data-type.h"
 #include "player-info/spell-hex-data-type.h"
 #include "save/save-util.h"
@@ -70,6 +71,11 @@ void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<mane_data_t
 void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<SniperData> &sniper_data) const
 {
     wr_s16b(sniper_data->concent);
+}
+
+void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<SnatcherData> &snatcher_data) const
+{
+    wr_s16b(static_cast<int16_t>(snatcher_data->monrace_id));
 }
 
 void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<samurai_data_type> &samurai_data) const

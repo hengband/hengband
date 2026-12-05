@@ -11,6 +11,7 @@ class MagicEaterDataList;
 struct bard_data_type;
 struct mane_data_type;
 class SniperData;
+class SnatcherData;
 struct samurai_data_type;
 struct monk_data_type;
 struct ninja_data_type;
@@ -26,6 +27,7 @@ public:
     void operator()(const std::shared_ptr<bard_data_type> &bird_data) const;
     void operator()(const std::shared_ptr<mane_data_type> &mane_data) const;
     void operator()(const std::shared_ptr<SniperData> &sniper_data) const;
+    void operator()(const std::shared_ptr<SnatcherData> &snatcher_data) const;
     void operator()(const std::shared_ptr<samurai_data_type> &samurai_data) const;
     void operator()(const std::shared_ptr<monk_data_type> &monk_data) const;
     void operator()(const std::shared_ptr<ninja_data_type> &ninja_data) const;

@@ -9,6 +9,8 @@
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/mind-mirror-master.h"
+#include "mind/mind-snatcher.h"
+#include "monster-race/race-flags-resistance.h"
 #include "mutation/mutation-investor-remover.h"
 #include "object-enchant/object-curse.h"
 #include "object/object-broken.h"
@@ -543,6 +545,12 @@ void effect_player_disintegration(PlayerType *player_ptr, EffectPlayerType *ep_p
 {
     if (player_ptr->effects()->blindness().is_active()) {
         msg_print(_("純粋なエネルギーで攻撃された！", "You are hit by pure energy!"));
+    }
+
+    // 岩石に弱い身体 (憑依術師) は、分解で大ダメージを受ける
+    if (has_snatcher_resistance_flag(player_ptr, MonsterResistanceType::HURT_ROCK)) {
+        msg_print(_("皮膚がただれた！", "Loses some skin!"));
+        ep_ptr->dam *= 2;
     }
 
     ep_ptr->get_damage = take_hit(player_ptr, DAMAGE_ATTACK, ep_ptr->dam, ep_ptr->killer);

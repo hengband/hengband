@@ -1,5 +1,6 @@
 #include "birth/birth-stat.h"
 #include "birth/auto-roller.h"
+#include "mind/mind-snatcher.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
@@ -12,7 +13,9 @@
 #include "sv-definition/sv-weapon-types.h"
 #include "system/deferred-update-requests.h"
 #include "system/inner-game-data.h"
+#include "system/monrace/monrace-list.h"
 #include "system/player-type-definition.h"
+#include "util/enum-converter.h"
 #include <array>
 
 namespace {
@@ -152,6 +155,12 @@ void get_extra(PlayerType *player_ptr, bool roll_hitdie)
 
     const auto r_mhp = is_sorcerer ? rp_ptr->r_mhp / 2 : rp_ptr->r_mhp;
     player_ptr->hit_dice = Dice(1, r_mhp + cp_ptr->c_mhp + ap_ptr->a_mhp);
+    if (PlayerClass(player_ptr).equals(PlayerClassType::SNATCHER)) {
+        // 憑依術師のヒットダイスは、憑依先 (最初は見習戦士) の身体と職業だけで決まる
+        const auto &first_body = MonraceList::get_instance().get_monrace(i2enum<MonraceId>(SNATCHER_FIRST_MONRACE_ID));
+        player_ptr->hit_dice = Dice(1, cp_ptr->c_mhp + get_snatcher_monster_hit_dice(first_body));
+    }
+
     if (roll_hitdie) {
         roll_hitdice(player_ptr, SPOP_NO_UPDATE);
     }

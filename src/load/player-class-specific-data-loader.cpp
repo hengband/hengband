@@ -9,6 +9,7 @@
 #include "player-info/ninja-data-type.h"
 #include "player-info/samurai-data-type.h"
 #include "player-info/smith-data-type.h"
+#include "player-info/snatcher-data-type.h"
 #include "player-info/sniper-data-type.h"
 #include "player-info/spell-hex-data-type.h"
 #include "util/enum-converter.h"
@@ -163,6 +164,11 @@ void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<SniperData> &snip
     } else {
         sniper_data->concent = rd_s16b();
     }
+}
+
+void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<SnatcherData> &snatcher_data) const
+{
+    snatcher_data->monrace_id = i2enum<MonraceId>(rd_s16b());
 }
 
 void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<samurai_data_type> &samurai_data) const

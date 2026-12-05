@@ -15,3 +15,4 @@ ProcessResult effect_monster_charm_living(PlayerType *player_ptr, EffectMonster 
 ProcessResult effect_monster_domination(PlayerType *player_ptr, EffectMonster *em_ptr);
 ProcessResult effect_monster_crusade(PlayerType *player_ptr, EffectMonster *em_ptr);
 ProcessResult effect_monster_capture(PlayerType *player_ptr, EffectMonster *em_ptr, tl::optional<CapturedMonsterType *> cap_mon_ptr);
+ProcessResult effect_monster_snatch(PlayerType *player_ptr, EffectMonster *em_ptr);

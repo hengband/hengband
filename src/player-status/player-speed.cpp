@@ -1,4 +1,5 @@
 #include "player-status/player-speed.h"
+#include "mind/mind-snatcher.h"
 #include "artifact/fixed-art-types.h"
 #include "inventory/inventory-slot-types.h"
 #include "monster/monster-status.h"
@@ -108,6 +109,10 @@ int16_t PlayerSpeed::class_bonus()
         if (!has_speed) {
             bonus += (this->player_ptr->lev) / 10;
         }
+    }
+
+    if (pc.equals(PlayerClassType::SNATCHER)) {
+        bonus += get_snatcher_speed_bonus(this->player_ptr);
     }
 
     if (pc.equals(PlayerClassType::BERSERKER)) {

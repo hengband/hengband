@@ -1,5 +1,6 @@
 #include "racial/class-racial-switcher.h"
 #include "cmd-action/cmd-spell.h"
+#include "mind/mind-snatcher.h"
 #include "mind/mind-elementalist.h"
 #include "player/player-realm.h"
 #include "racial/racial-util.h"
@@ -96,6 +97,26 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
             rpi.stat = A_WIS;
             rpi.fail = 30;
             rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
+        }
+
+        break;
+    case PlayerClassType::SNATCHER:
+        rpi = rpi_type(_("ボディ・チェンジ", "Body Snatching"));
+        rpi.text = _("弱った敵の身体を乗っ取る。MPがあれば全MPを、なければHPの1/3を消費する。元の身体には戻れない。",
+            "Snatches the body of a weakened monster. Costs all your SP, or 1/3 of your HP when you have no SP. You can never return to the previous body.");
+        rpi.min_level = 1;
+        rpi.cost = (player_ptr->csp > 0) ? player_ptr->csp : player_ptr->chp / 3;
+        rpi.stat = A_INT;
+        rpi.fail = 0;
+        rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
+        if (!can_snatcher_move(player_ptr)) {
+            rpi = rpi_type(_("フェイズ・ドア", "Phase door"));
+            rpi.text = _("短距離のテレポートをする。動けない身体でも使える。", "Teleports you a short range. Usable even in a body that cannot walk.");
+            rpi.min_level = 1;
+            rpi.cost = 5;
+            rpi.stat = A_INT;
+            rpi.fail = 15;
+            rc_ptr->add_power(rpi, RC_IDX_CLASS_1);
         }
 
         break;
