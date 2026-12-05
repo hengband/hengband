@@ -1214,6 +1214,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
+	main-win/main-win-window-creation.cpp main-win/main-win-window-creation.h \
 	main-win/main-win-window-defaults.cpp main-win/main-win-window-defaults.h \
 	main-win/main-win-wndclass.cpp main-win/main-win-wndclass.h \
 	main-win/main-win-wndproc-decision.cpp main-win/main-win-wndproc-decision.h \
@@ -1340,6 +1341,7 @@ hengband_test_SOURCES = \
 	test/main-win/test-main-win-term-draw.cpp \
 	test/main-win/test-main-win-term-hook.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
+	test/main-win/test-main-win-window-creation.cpp \
 	test/main-win/test-main-win-window-defaults.cpp \
 	test/main-win/test-main-win-wndproc-decision.cpp \
 	test/main/test-cfg-reader.cpp \
