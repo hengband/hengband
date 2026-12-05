@@ -101,6 +101,7 @@
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
+#include "main-win/main-win-window-defaults.h"
 #include "main-win/main-win-wndproc.h"
 #include "main/angband-initializer.h"
 #include "main/sound-of-music.h"
@@ -142,11 +143,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-/*
- * Window names
- */
-LPCWSTR win_term_name[] = { L"Hengband", L"Term-1", L"Term-2", L"Term-3", L"Term-4", L"Term-5", L"Term-6", L"Term-7" };
 
 /*
  * An icon
@@ -439,56 +435,40 @@ static void term_data_link(term_data *td)
  */
 static void init_windows()
 {
-    term_data *td;
-    td = &data[0];
-    *td = {};
-    td->name = win_term_name[0];
-
-    td->rows = MAIN_TERM_MIN_ROWS;
-    td->cols = MAIN_TERM_MIN_COLS;
-    td->visible = true;
-    td->size_ow1 = 2;
-    td->size_ow2 = 2;
-    td->size_oh1 = 2;
-    td->size_oh2 = 2;
-    td->pos_x = 7 * 30;
-    td->pos_y = 7 * 20;
-    td->posfix = false;
-
-    for (int i = 1; i < MAX_TERM_DATA; i++) {
-        td = &data[i];
+    for (auto i = 0; i < MAX_TERM_DATA; i++) {
+        auto *td = &data[i];
         *td = {};
-        td->name = win_term_name[i];
-        td->rows = TERM_DEFAULT_ROWS;
-        td->cols = TERM_DEFAULT_COLS;
-        td->visible = false;
-        td->size_ow1 = 1;
-        td->size_ow2 = 1;
-        td->size_oh1 = 1;
-        td->size_oh2 = 1;
-        td->pos_x = (7 - i) * 30;
-        td->pos_y = (7 - i) * 20;
-        td->posfix = false;
+        const WindowDefaults defaults(i);
+        const auto geometry = defaults.geometry();
+        td->name = geometry.name.data();
+        td->rows = geometry.rows;
+        td->cols = geometry.cols;
+        td->visible = geometry.visible;
+        td->size_ow1 = geometry.margin;
+        td->size_ow2 = geometry.margin;
+        td->size_oh1 = geometry.margin;
+        td->size_oh2 = geometry.margin;
+        td->pos_x = geometry.pos_x;
+        td->pos_y = geometry.pos_y;
+        td->posfix = geometry.position_fixed;
     }
 
     load_prefs();
 
-    /* Atrributes of main window */
-    td = &data[0];
-    td->dwStyle = (WS_OVERLAPPED | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CAPTION | WS_VISIBLE);
-    td->dwExStyle = 0;
-    td->visible = true;
-
-    /* Attributes of sub windows */
-    for (int i = 1; i < MAX_TERM_DATA; i++) {
-        td = &data[i];
-        td->dwStyle = (WS_OVERLAPPED | WS_THICKFRAME | WS_SYSMENU);
-        td->dwExStyle = (WS_EX_TOOLWINDOW);
+    for (auto i = 0; i < MAX_TERM_DATA; i++) {
+        auto *td = &data[i];
+        const WindowDefaults defaults(i);
+        const auto style = defaults.style();
+        td->dwStyle = style.style;
+        td->dwExStyle = style.extended_style;
+        if (style.force_visible) {
+            td->visible = true;
+        }
     }
 
     /* Font of each window */
-    for (int i = 0; i < MAX_TERM_DATA; i++) {
-        td = &data[i];
+    for (auto i = 0; i < MAX_TERM_DATA; i++) {
+        auto *td = &data[i];
         wcsncpy(td->lf.lfFaceName, to_wchar(td->font_want).wc_str(), LF_FACESIZE);
         td->lf.lfCharSet = _(SHIFTJIS_CHARSET, DEFAULT_CHARSET);
         td->lf.lfPitchAndFamily = FIXED_PITCH | FF_DONTCARE;
@@ -504,8 +484,8 @@ static void init_windows()
     }
 
     /* Create sub windows */
-    for (int i = MAX_TERM_DATA - 1; i >= 1; --i) {
-        td = &data[i];
+    for (auto i = MAX_TERM_DATA - 1; i >= 1; --i) {
+        auto *td = &data[i];
 
         my_td = td;
         td->w = CreateWindowExW(
@@ -542,7 +522,7 @@ static void init_windows()
     }
 
     /* Create main window */
-    td = &data[0];
+    auto *td = &data[0];
     my_td = td;
     td->w = CreateWindowExW(
         td->dwExStyle, AppName, _(L"変愚蛮怒", td->name), td->dwStyle,
