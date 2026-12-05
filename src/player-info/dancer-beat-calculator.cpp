@@ -9,6 +9,18 @@
 #include <algorithm>
 
 namespace dancer_beat {
+namespace {
+    /*!
+     * @brief 拍を 0〜MAX_BEAT に収める
+     * @param beat 拍
+     * @return 収めた拍
+     */
+    int clamp_beat(int beat)
+    {
+        return std::clamp(beat, 0, MAX_BEAT);
+    }
+}
+
 /*!
  * @brief 舞台の広さから拍の上限を求める
  * @param floor_count 周囲の通れる床の数 (自分のマスを除く 5×5 の範囲)
@@ -57,5 +69,45 @@ int calc_ac_bonus(int beat, int audience, int level)
 {
     const auto base = beat * (level + 10) / 10;
     return base * (100 + calc_audience_bonus_percent(audience)) / 100;
+}
+
+/*!
+ * @brief 見切りで軽減した後の範囲攻撃のダメージを求める
+ * @param beat 拍
+ * @param damage 軽減する前のダメージ
+ * @return 軽減した後のダメージ
+ */
+int calc_evaded_damage(int beat, int damage)
+{
+    const auto percent = clamp_beat(beat) * EVASION_PERCENT_PER_BEAT;
+    return damage * (100 - percent) / 100;
+}
+
+/*!
+ * @brief モンスターを残像に惑わせる確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ * @details レベルの高いモンスターほど見破りやすく、ユニークはほぼ見破る
+ */
+int calc_afterimage_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(clamp_beat(beat) * AFTERIMAGE_PERCENT_PER_BEAT - monster_level / 3, 0);
+    return is_unique ? chance / 4 : chance;
+}
+
+/*!
+ * @brief スポットライトによる光源の半径の上乗せを求める
+ * @param beat 拍
+ * @return 光源の半径の上乗せ
+ */
+int calc_light_bonus(int beat)
+{
+    if (beat >= MAX_BEAT) {
+        return 2;
+    }
+
+    return beat >= LIGHT_STEP_BEAT ? 1 : 0;
 }
 }

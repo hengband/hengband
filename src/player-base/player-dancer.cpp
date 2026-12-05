@@ -18,9 +18,12 @@
 #include "system/gamevalue.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
+#include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
+#include "term/z-rand.h"
+#include "view/display-messages.h"
 #include <algorithm>
 
 namespace {
@@ -144,6 +147,10 @@ void PlayerDancer::reset_beat()
  */
 void PlayerDancer::on_damaged(int damage)
 {
+    if (!this->data || this->data->is_evading) {
+        return;
+    }
+
     if (damage * dancer_beat::HEAVY_HIT_DIVISOR > this->player_ptr->mhp) {
         this->set_beat(this->data->beat - dancer_beat::HEAVY_HIT_PENALTY);
     }
@@ -174,6 +181,98 @@ void PlayerDancer::update_stage()
 }
 
 /*!
+ * @brief スポットライトによる光源の半径の上乗せを求める
+ * @return 光源の半径の上乗せ (踊り子でなければ 0)
+ */
+int PlayerDancer::calc_light_bonus() const
+{
+    return this->data ? dancer_beat::calc_light_bonus(this->data->beat) : 0;
+}
+
+/*!
+ * @brief 軽い足取り (歩く行動力が少なくなる) が効いているかを返す
+ * @return 効いているなら true
+ */
+bool PlayerDancer::has_light_step() const
+{
+    return this->data && (this->data->beat >= dancer_beat::LIGHT_STEP_BEAT);
+}
+
+/*!
+ * @brief 軽業で罠を跳び越えられるかを判定する
+ * @return 跳び越えたなら true
+ */
+bool PlayerDancer::try_leap_over_trap()
+{
+    if (!this->data || (this->data->beat == 0)) {
+        return false;
+    }
+
+    return randint0(100) < (this->data->beat * dancer_beat::TRAP_LEAP_PERCENT_PER_BEAT);
+}
+
+/*!
+ * @brief 範囲攻撃を見切り、拍を 1 使ってダメージを軽減する
+ * @param damage 軽減する前のダメージ
+ * @return 軽減した後のダメージ
+ * @details 軽減した被弾では大きな被弾による拍の減少を起こさない。被弾を処理し終えたら finish_evasion() を呼ぶこと
+ */
+int PlayerDancer::evade_area_attack(int damage)
+{
+    if (!this->data || (this->data->beat == 0) || (damage <= 0)) {
+        return damage;
+    }
+
+    const auto evaded_damage = dancer_beat::calc_evaded_damage(this->data->beat, damage);
+    msg_print(_("攻撃を見切った！", "You see through the attack!"));
+    this->set_beat(this->data->beat - 1);
+    this->data->is_evading = true;
+    return evaded_damage;
+}
+
+/*!
+ * @brief 範囲攻撃の見切りを終える
+ */
+void PlayerDancer::finish_evasion()
+{
+    if (this->data) {
+        this->data->is_evading = false;
+    }
+}
+
+/*!
+ * @brief モンスターが残像に惑わされるかを判定する
+ * @param monster 攻撃しようとしているモンスター
+ * @return 惑わされたなら残像の位置、惑わされなければ nullopt
+ * @details 残像は、直前の行動が移動だったときだけ、直前にいたマスに出る (その後に別の手段で動いていたら出ない)
+ */
+tl::optional<Pos2D> PlayerDancer::roll_afterimage(const MonsterEntity &monster) const
+{
+    if (!this->data || !this->data->has_afterimage()) {
+        return tl::nullopt;
+    }
+
+    // 直前の移動の後にテレポートや階の移動で動いていたら、残像はもう無い
+    const auto &prev_pos = this->data->prev_pos;
+    if (!this->player_ptr->is_located_at(prev_pos + this->data->last_move)) {
+        return tl::nullopt;
+    }
+
+    if (!this->player_ptr->current_floor_ptr->contains(prev_pos, FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
+        return tl::nullopt;
+    }
+
+    const auto &monrace = monster.get_monrace();
+    const auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE);
+    const auto chance = dancer_beat::calc_afterimage_chance(this->data->beat, monrace.level, is_unique);
+    if (randint0(100) >= chance) {
+        return tl::nullopt;
+    }
+
+    return prev_pos;
+}
+
+/*!
  * @brief 拍を変え、変わったら能力の再計算と表示を要求する
  * @param beat 新しい拍 (0〜MAX_BEAT に収める)
  */
@@ -184,8 +283,12 @@ void PlayerDancer::set_beat(int beat)
         return;
     }
 
+    const auto old_light_bonus = dancer_beat::calc_light_bonus(this->data->beat);
     this->data->beat = new_beat;
     request_status_update();
+    if (dancer_beat::calc_light_bonus(new_beat) != old_light_bonus) {
+        DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::TORCH);
+    }
 }
 
 /*!

@@ -1,7 +1,8 @@
 /*!
+ * @file monster-attack-player.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief モンスターからプレイヤーへの直接攻撃処理
- * @date 2020/05/23
- * @author Hourier
  */
 
 #include "monster-attack/monster-attack-player.h"
@@ -17,6 +18,7 @@
 #include "inventory/inventory-slot-types.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
+#include "melee/monster-attack-monster.h"
 #include "mind/mind-ninja.h"
 #include "mind/mind-samurai.h"
 #include "monster-attack/monster-attack-describer.h"
@@ -32,6 +34,7 @@
 #include "object/item-tester-hooker.h"
 #include "pet/pet-fall-off.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/samurai-data-type.h"
 #include "player/attack-defense-types.h"
 #include "player/player-damage.h"
@@ -88,6 +91,10 @@ void MonsterAttackPlayer::make_attack_normal()
         }
     }
 
+    if (this->attack_afterimage()) {
+        return;
+    }
+
     auto can_activate_kawarimi = randint0(55) < (this->player_ptr->lev * 3 / 5 + 20);
     if (can_activate_kawarimi && kawarimi(this->player_ptr, true)) {
         return;
@@ -99,6 +106,33 @@ void MonsterAttackPlayer::make_attack_normal()
     }
 
     this->postprocess_monster_blows();
+}
+
+/*!
+ * @brief 踊り子の残像に惑わされたら、残像のマスを攻撃する
+ * @return 残像を攻撃したら true
+ * @details 隣の残像のマスにほかのモンスターがいればそのモンスターを殴り、いなければ空を切る
+ */
+bool MonsterAttackPlayer::attack_afterimage()
+{
+    const auto afterimage = PlayerDancer(this->player_ptr).roll_afterimage(*this->m_ptr);
+    if (!afterimage) {
+        return false;
+    }
+
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    const auto t_idx = floor.get_grid(*afterimage).m_idx;
+    // 残像のマスが隣にあるときだけ、そこにいる別のモンスターを殴る
+    const auto is_adjacent = Grid::calc_distance(this->m_ptr->get_position(), *afterimage) == 1;
+    if (is_adjacent && (t_idx > 0) && (t_idx != this->m_idx)) {
+        const auto t_name = monster_desc(this->player_ptr, floor.m_list[t_idx], 0);
+        msg_print(_("{}は残像に惑わされ、{}に襲いかかった！", "{} is fooled by your afterimage and attacks {}!"), str_upcase_first(this->m_name), t_name);
+        (void)monst_attack_monst(this->player_ptr, this->m_idx, t_idx);
+        return true;
+    }
+
+    msg_print(_("{}は残像に向かって空を切った。", "{} swings at your afterimage."), str_upcase_first(this->m_name));
+    return true;
 }
 
 /*!
