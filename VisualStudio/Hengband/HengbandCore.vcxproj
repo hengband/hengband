@@ -386,6 +386,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-cfg-reader.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-exception.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-init-stuff.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-initialization.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-keyboard.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp" />
@@ -1345,6 +1346,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-define.h" />
     <ClInclude Include="..\..\src\main-win\main-win-exception.h" />
     <ClInclude Include="..\..\src\main-win\main-win-ini-file.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-init-stuff.h" />
     <ClInclude Include="..\..\src\main-win\main-win-initialization.h" />
     <ClInclude Include="..\..\src\main-win\main-win-keyboard.h" />
     <ClInclude Include="..\..\src\main-win\main-win-mci.h" />

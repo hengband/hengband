@@ -89,12 +89,11 @@
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-exception.h"
+#include "main-win/main-win-init-stuff.h"
 #include "main-win/main-win-initialization.h"
-#include "main-win/main-win-keyboard.h"
 #include "main-win/main-win-mci.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-menuitem.h"
-#include "main-win/main-win-module-path.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
@@ -117,7 +116,6 @@
 #include "term/term-color-types.h"
 #include "term/tile-layout.h"
 #include "term/z-util.h"
-#include "util/angband-files.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -135,9 +133,6 @@
 #include <commdlg.h>
 #include <cstdio>
 #include <cstdlib>
-#include <direct.h>
-#include <filesystem>
-#include <fmt/format.h>
 #include <locale>
 #include <map>
 #include <string>
@@ -154,23 +149,6 @@ static HICON hIcon;
  * Name of sub-window type
  */
 static LPCWSTR AngList = L"AngList";
-
-/*!
- * @brief Validate a directory
- */
-static void validate_dir(const std::filesystem::path &s, bool vital)
-{
-    if (std::filesystem::is_directory(s)) {
-        return;
-    }
-
-    const auto &dir = s.string();
-    if (vital) {
-        quit(fmt::format(_("必要なディレクトリ[{}]が見あたりません。", "Cannot find required directory:\n{}"), dir));
-    } else if (mkdir(dir.data())) {
-        quit(fmt::format("Unable to create directory:\n{}", dir));
-    }
-}
 
 /*!
  * @brief Create the windows
@@ -365,61 +343,6 @@ static void hook_quit(std::string_view str)
     }
 
     std::exit(0);
-}
-
-/*!
- * @brief Init some stuff
- */
-static void init_stuff()
-{
-    char path[MAIN_WIN_MAX_PATH];
-    const auto path_len = GetModuleFileNameA(hInstance, path, MAIN_WIN_MAX_PATH);
-    const ModulePath module_path(std::string_view(path, path_len));
-    path_ini_file = module_path.ini_file();
-
-    const auto lib_directory = module_path.lib_directory();
-    validate_dir(lib_directory, true);
-    init_file_paths(lib_directory);
-    validate_dir(ANGBAND_DIR_APEX, false);
-    validate_dir(ANGBAND_DIR_BONE, false);
-    if (!is_directory(ANGBAND_DIR_EDIT)) {
-        validate_dir(ANGBAND_DIR_DATA, true);
-    } else {
-        validate_dir(ANGBAND_DIR_DATA, false);
-    }
-
-    validate_dir(ANGBAND_DIR_FILE, true);
-    validate_dir(ANGBAND_DIR_HELP, false);
-    validate_dir(ANGBAND_DIR_INFO, false);
-    validate_dir(ANGBAND_DIR_PREF, true);
-    validate_dir(ANGBAND_DIR_SAVE, false);
-    validate_dir(ANGBAND_DIR_USER, true);
-    validate_dir(ANGBAND_DIR_XTRA, true);
-    const auto path_news = path_build(ANGBAND_DIR_FILE, _("news_j.txt", "news.txt"));
-    validate_file(path_news);
-
-    ANGBAND_DIR_XTRA_GRAF = path_build(ANGBAND_DIR_XTRA, "graf");
-    validate_dir(ANGBAND_DIR_XTRA_GRAF, true);
-
-    ANGBAND_DIR_XTRA_SOUND = path_build(ANGBAND_DIR_XTRA, "sound");
-    validate_dir(ANGBAND_DIR_XTRA_SOUND, false);
-
-    ANGBAND_DIR_XTRA_MUSIC = path_build(ANGBAND_DIR_XTRA, "music");
-    validate_dir(ANGBAND_DIR_XTRA_MUSIC, false);
-
-    for (const auto key : special_key_list) {
-        special_key[key] = true;
-    }
-
-    for (const auto key : ignore_key_list) {
-        ignore_key[key] = true;
-    }
-
-    ANGBAND_SYS = "win";
-    const auto keyboard_type = GetKeyboardType(0);
-    const auto keyboard_subtype = GetKeyboardType(1);
-    const KeyboardName keyboard_name(keyboard_type, keyboard_subtype);
-    ANGBAND_KEYBOARD = keyboard_name.name();
 }
 
 /*!
