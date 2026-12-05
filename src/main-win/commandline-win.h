@@ -36,6 +36,9 @@ public:
      * @return コマンドラインで指定されているセーブファイル名。設定されていなければ空文字列を返す。
      */
     const std::string &get_savefile_option();
+
+private:
+    std::string savefile_option;
 };
 
 //! 引数の並びから --headless の有無を決める。先頭はプログラム名として除く
