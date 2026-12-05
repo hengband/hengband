@@ -5,12 +5,23 @@
  */
 
 #include "player-base/player-dancer.h"
+#include "cmd-action/cmd-attack.h"
+#include "combat/combat-options-type.h"
 #include "dungeon/dungeon-flag-types.h"
+#include "effect/attribute-types.h"
+#include "effect/effect-characteristics.h"
+#include "effect/effect-processor.h"
+#include "floor/geometry.h"
 #include "inventory/inventory-slot-types.h"
+#include "monster-race/race-ability-mask.h"
+#include "monster/monster-flag-types.h"
+#include "monster/monster-status-setter.h"
+#include "monster/monster-update.h"
 #include "player-base/player-class.h"
 #include "player-info/dancer-beat-calculator.h"
 #include "player-info/dancer-data-type.h"
 #include "player-info/equipment-info.h"
+#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/enums/terrain/terrain-characteristics.h"
@@ -26,6 +37,7 @@
 #include "timed-effect/timed-effects.h"
 #include "view/display-messages.h"
 #include <algorithm>
+#include <ranges>
 
 /*!
  * @brief 拍・観客・舞が変わったときに、能力の再計算と状態の欄の描き直しを要求する
@@ -89,6 +101,9 @@ void PlayerDancer::on_move(const Pos2D &pos_from, const Pos2D &pos_to)
     this->data->last_move = move;
     this->data->prev_pos = pos_from;
     this->data->moved_this_turn = true;
+    if (this->is_dancing(DancerDanceType::BLADE)) {
+        this->dance_with_blades();
+    }
 }
 
 /*!
@@ -108,6 +123,7 @@ void PlayerDancer::finish_action()
 
     this->data->moved_this_turn = false;
     this->update_stage();
+    this->perform_dance();
 }
 
 /*!
@@ -288,12 +304,367 @@ tl::optional<Pos2D> PlayerDancer::roll_afterimage(const MonsterEntity &monster) 
 
     const auto &monrace = monster.get_monrace();
     const auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE);
-    const auto chance = dancer_beat::calc_afterimage_chance(this->data->beat, monrace.level, is_unique);
+    auto chance = dancer_beat::calc_afterimage_chance(this->data->beat, monrace.level, is_unique);
+    if (this->is_dancing(DancerDanceType::DAZZLE)) {
+        chance = dancer_beat::calc_dazzled_afterimage_chance(chance);
+    }
+
     if (randint0(100) >= chance) {
         return tl::nullopt;
     }
 
     return prev_pos;
+}
+
+/*!
+ * @brief 幻惑の舞で、自分を狙ったボルト・ビームが逸れるかを判定する
+ * @param monster ボルト・ビームを放とうとしているモンスター
+ * @return 逸れたなら狙いが逸れた先のマス、逸れなければ nullopt
+ * @details 逸れた先は隣のマスのうち、モンスターからの射線が自分を通らないもの
+ */
+tl::optional<Pos2D> PlayerDancer::roll_deflection(const MonsterEntity &monster) const
+{
+    if (!this->is_dancing(DancerDanceType::DAZZLE)) {
+        return tl::nullopt;
+    }
+
+    const auto &monrace = monster.get_monrace();
+    const auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE);
+    if (randint0(100) >= dancer_beat::calc_deflect_chance(this->data->beat, monrace.level, is_unique)) {
+        return tl::nullopt;
+    }
+
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    const auto p_pos = this->player_ptr->get_position();
+    const auto m_pos = monster.get_position();
+    const auto directions = Direction::directions_8();
+    const auto num_directions = static_cast<int>(directions.size());
+    const auto start = randint0(num_directions);
+    for (auto i = 0; i < num_directions; i++) {
+        const auto pos = p_pos + directions[(start + i) % num_directions].vec();
+        if (!floor.contains(pos, FloorBoundary::OUTER_WALL_INCLUSIVE)) {
+            continue;
+        }
+
+        // ビームは狙ったマスを越えて進むので、越えた先も含めて自分を通らないかを確かめる
+        const ProjectionPath path(floor, AngbandSystem::get_instance().get_max_range(), p_pos, m_pos, pos, PROJECT_THRU);
+        if (std::ranges::find(path, p_pos) == path.end()) {
+            return pos;
+        }
+    }
+
+    return tl::nullopt;
+}
+
+DancerDanceType PlayerDancer::get_dance() const
+{
+    return this->data ? this->data->dance : DancerDanceType::NONE;
+}
+
+/*!
+ * @brief 舞を切り替える
+ * @param dance 新しく舞う舞
+ * @details 舞っている舞を選んだら舞をやめる。舞を切り替えると拍が半分になる
+ */
+void PlayerDancer::switch_dance(DancerDanceType dance)
+{
+    if (!this->data) {
+        return;
+    }
+
+    if (this->data->dance == dance) {
+        msg_print(_("舞をやめた。", "You stop dancing."));
+        this->data->dance = DancerDanceType::NONE;
+    } else {
+        msg_print(_("{}を舞い始めた。", "You begin the {}."), get_dance_name(dance));
+        this->data->dance = dance;
+        this->set_beat(this->data->beat / 2);
+    }
+
+    request_status_update();
+}
+
+/*!
+ * @brief モンスターが誘いの舞に乗せられ、呪文・射撃・ブレスをやめるかを判定する
+ * @param monster 呪文などを使おうとしているモンスター
+ * @return やめるなら true
+ */
+bool PlayerDancer::is_lured(const MonsterEntity &monster) const
+{
+    if (!this->is_dancing(DancerDanceType::LURE) || !this->is_audience(monster)) {
+        return false;
+    }
+
+    const auto &monrace = monster.get_monrace();
+    const auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE);
+    return randint0(100) < dancer_beat::calc_lure_chance(this->data->beat, monrace.level, is_unique);
+}
+
+/*!
+ * @brief 鼓舞の舞による加速を求める
+ * @return 加速 (踊り子でなければ 0)
+ */
+int PlayerDancer::calc_speed_bonus() const
+{
+    return this->is_dancing(DancerDanceType::INSPIRE) ? dancer_beat::calc_inspire_speed(this->data->beat) : 0;
+}
+
+/*!
+ * @brief モンスターの放つボルト・ビームを、残像や幻惑の舞で逸らす
+ * @param spell 放つ特技
+ * @param monster 放つモンスター
+ * @return 逸らした先のマスと、幻惑の舞で逸れたか (逸らさなければ nullopt)
+ * @details 残像に惑わされると、ボルトを残像のマスへ放つ。射線上にプレイヤーがいれば当たる。
+ * ロケットは残像のマスで爆発してもプレイヤーを巻き込むので、残像に逸らさない。
+ * 幻惑の舞を舞っていると、残像に関係なくボルト・ビームが隣のマスへ逸れることがある。
+ */
+tl::optional<std::pair<Pos2D, bool>> PlayerDancer::redirect_spell(MonsterAbilityType spell, const MonsterEntity &monster) const
+{
+    const auto is_bolt = RF_ABILITY_BOLT_MASK.has(spell) && (spell != MonsterAbilityType::ROCKET);
+    if (is_bolt) {
+        if (const auto afterimage = this->roll_afterimage(monster)) {
+            return std::make_pair(*afterimage, false);
+        }
+    }
+
+    if (is_bolt || RF_ABILITY_BEAM_MASK.has(spell)) {
+        if (const auto pos_deflected = this->roll_deflection(monster)) {
+            return std::make_pair(*pos_deflected, true);
+        }
+    }
+
+    return tl::nullopt;
+}
+
+/*!
+ * @brief 隣に見えている敵がいるかを返す
+ * @return いれば true
+ */
+bool PlayerDancer::has_adjacent_enemy() const
+{
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    const auto p_pos = this->player_ptr->get_position();
+    return std::ranges::any_of(Direction::directions_8(), [&](const Direction &dir) { return is_visible_enemy_at(floor, p_pos + dir.vec()); });
+}
+
+/*!
+ * @brief 隣の見えている敵すべてを 1 回ずつ攻撃する
+ * @return 攻撃した敵の数
+ * @details 透明な敵がいると分からないように、見えている敵だけを狙う。
+ * 攻撃で地震が起きるなどして動いたら、元の位置の周りの敵は隣にいないので、そこで打ち切る
+ */
+int PlayerDancer::attack_adjacent_enemies()
+{
+    const auto p_pos = this->player_ptr->get_position();
+    auto count = 0;
+    for (const auto &dir : Direction::directions_8()) {
+        if (this->player_ptr->is_dead || this->player_ptr->leaving || !this->player_ptr->is_located_at(p_pos)) {
+            break;
+        }
+
+        const auto pos = p_pos + dir.vec();
+        if (!is_visible_enemy_at(*this->player_ptr->current_floor_ptr, pos)) {
+            continue;
+        }
+
+        (void)do_cmd_attack(this->player_ptr, pos.y, pos.x, DANCER_SINGLE_BLOW);
+        count++;
+    }
+
+    return count;
+}
+
+/*!
+ * @brief 観客に効果を及ぼす
+ * @param audience 観客のモンスター ID の一覧
+ * @param type 効果の属性
+ * @param power 効果の強さ
+ * @param chance 1 体ごとに効果を及ぼす確率 (%)
+ */
+void PlayerDancer::project_audience(const std::vector<short> &audience, AttributeType type, int power, int chance)
+{
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    for (const auto m_idx : audience) {
+        // 前のモンスターへの効果で倒れたり動いたりしていることがある
+        const auto &monster = floor.m_list[m_idx];
+        if (!monster.is_valid() || ((chance < 100) && (randint0(100) >= chance))) {
+            continue;
+        }
+
+        const auto m_pos = monster.get_position();
+        (void)project(this->player_ptr, 0, 0, m_pos.y, m_pos.x, power, type, PROJECT_JUMP | PROJECT_KILL | PROJECT_HIDE);
+    }
+}
+
+/*!
+ * @brief 見えている敵がいるマスかを返す
+ * @param floor フロアへの参照
+ * @param pos 調べるマス
+ * @return 見えている敵がいれば true
+ */
+bool is_visible_enemy_at(const FloorType &floor, const Pos2D &pos)
+{
+    if (!floor.contains(pos, FloorBoundary::OUTER_WALL_INCLUSIVE)) {
+        return false;
+    }
+
+    const auto &grid = floor.get_grid(pos);
+    if (!grid.has_monster()) {
+        return false;
+    }
+
+    const auto &monster = floor.m_list[grid.m_idx];
+    return monster.ml && monster.is_hostile();
+}
+
+/*!
+ * @brief 舞の名前を返す
+ * @param dance 舞の種類
+ * @return 舞の名前
+ */
+std::string_view get_dance_name(DancerDanceType dance)
+{
+    switch (dance) {
+    case DancerDanceType::LURE:
+        return _("誘いの舞", "Dance of Luring");
+    case DancerDanceType::BEWILDER:
+        return _("惑わしの舞", "Dance of Bewilderment");
+    case DancerDanceType::DISCERN:
+        return _("見切りの舞", "Dance of Discernment");
+    case DancerDanceType::INSPIRE:
+        return _("鼓舞の舞", "Dance of Inspiration");
+    case DancerDanceType::DAZZLE:
+        return _("幻惑の舞", "Dance of Dazzlement");
+    case DancerDanceType::BLADE:
+        return _("剣の舞", "Dance of Blades");
+    default:
+        return "";
+    }
+}
+
+/*!
+ * @brief 舞の短い名前 (状態の欄に出す 1 文字) を返す
+ * @param dance 舞の種類
+ * @return 短い名前 (舞っていなければ拍を表す文字)
+ */
+std::string_view get_dance_short_name(DancerDanceType dance)
+{
+    switch (dance) {
+    case DancerDanceType::LURE:
+        return _("誘", "Lu");
+    case DancerDanceType::BEWILDER:
+        return _("惑", "Bw");
+    case DancerDanceType::DISCERN:
+        return _("見", "Ds");
+    case DancerDanceType::INSPIRE:
+        return _("鼓", "In");
+    case DancerDanceType::DAZZLE:
+        return _("幻", "Dz");
+    case DancerDanceType::BLADE:
+        return _("剣", "Bl");
+    default:
+        return _("拍", "Bt");
+    }
+}
+
+/*!
+ * @brief 行動の後に、維持している舞の効果を及ぼす
+ */
+void PlayerDancer::perform_dance()
+{
+    if (this->data->beat == 0) {
+        return;
+    }
+
+    switch (this->data->dance) {
+    case DancerDanceType::BEWILDER:
+        this->bewilder_audience();
+        return;
+    case DancerDanceType::DISCERN:
+        this->discern_monsters();
+        return;
+    case DancerDanceType::INSPIRE:
+        this->inspire_pets();
+        return;
+    default:
+        return;
+    }
+}
+
+/*!
+ * @brief 惑わしの舞: 観客を確率で混乱させる
+ */
+void PlayerDancer::bewilder_audience()
+{
+    const auto chance = this->data->beat * dancer_beat::BEWILDER_PERCENT_PER_BEAT;
+    const auto power = dancer_beat::calc_bewilder_power(this->data->beat, this->player_ptr->lev);
+    this->project_audience(this->collect_audience(), AttributeType::OLD_CONF, power, chance);
+}
+
+/*!
+ * @brief 見切りの舞: 視線の通るモンスターを、見えないものも含めて感知する
+ */
+void PlayerDancer::discern_monsters()
+{
+    const auto range = dancer_beat::calc_discern_range(this->data->beat);
+    auto &floor = *this->player_ptr->current_floor_ptr;
+    const auto p_pos = this->player_ptr->get_position();
+    for (short m_idx = 1; m_idx < floor.m_max; m_idx++) {
+        auto &monster = floor.m_list[m_idx];
+        if (!monster.is_valid() || (monster.cdis > range) || !projectable(floor, p_pos, monster.get_position())) {
+            continue;
+        }
+
+        monster.mflag2.set({ MonsterConstantFlagType::MARK, MonsterConstantFlagType::SHOW });
+        update_monster(this->player_ptr, m_idx, false);
+    }
+}
+
+/*!
+ * @brief 鼓舞の舞: 視界のペットを加速させる
+ */
+void PlayerDancer::inspire_pets()
+{
+    auto &floor = *this->player_ptr->current_floor_ptr;
+    const auto p_pos = this->player_ptr->get_position();
+    for (short m_idx = 1; m_idx < floor.m_max; m_idx++) {
+        const auto &monster = floor.m_list[m_idx];
+        if (!monster.is_valid() || !monster.is_pet() || monster.is_accelerated()) {
+            continue;
+        }
+
+        if ((monster.cdis > MAX_PLAYER_SIGHT) || !projectable(floor, p_pos, monster.get_position())) {
+            continue;
+        }
+
+        (void)set_monster_fast(floor, m_idx, this->data->beat);
+    }
+}
+
+/*!
+ * @brief 剣の舞: 動いた先で、隣の見えている敵すべてを 1 回ずつ攻撃する
+ */
+void PlayerDancer::dance_with_blades()
+{
+    // 恐怖などで攻撃できないときは、断られるメッセージを隣の敵の数だけ出したり、眠っている敵を起こしたりしない
+    if (this->is_melee_blocked()) {
+        return;
+    }
+
+    // 攻撃は行動力を 100 にするが、剣の舞は移動のついでなので、移動の行動力 (木の 2 倍など) を残す
+    const auto energy_use = this->player_ptr->energy_use;
+    (void)this->attack_adjacent_enemies();
+    this->player_ptr->energy_use = energy_use;
+}
+
+/*!
+ * @brief 拍が溜まった状態で、指定の舞を舞っているかを返す
+ * @param dance 舞の種類
+ * @return 舞っていて、拍が 1 以上なら true
+ */
+bool PlayerDancer::is_dancing(DancerDanceType dance) const
+{
+    return this->data && (this->data->dance == dance) && (this->data->beat > 0);
 }
 
 /*!
@@ -316,29 +687,50 @@ void PlayerDancer::set_beat(int beat)
 }
 
 /*!
- * @brief 観客 (視線が通り、起きていて、敵対しているモンスター) を数える
+ * @brief 観客 (見えていて、視線が通り、起きていて、敵対しているモンスター) を集める
+ * @return 観客のモンスター ID の一覧
+ */
+std::vector<short> PlayerDancer::collect_audience() const
+{
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    std::vector<short> audience;
+    for (short m_idx = 1; m_idx < floor.m_max; m_idx++) {
+        const auto &monster = floor.m_list[m_idx];
+        if (monster.is_valid() && this->is_audience(monster)) {
+            audience.push_back(m_idx);
+        }
+    }
+
+    return audience;
+}
+
+/*!
+ * @brief モンスターが観客 (自分を見ている敵対モンスター) かを返す
+ * @param monster 調べるモンスター
+ * @return 観客なら true
+ * @details 見えていないモンスターまで数えると、状態欄や AC で透明なモンスターがいると分かってしまう
+ */
+bool PlayerDancer::is_audience(const MonsterEntity &monster) const
+{
+    if (!monster.ml || !monster.is_hostile() || monster.is_asleep()) {
+        return false;
+    }
+
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    return (monster.cdis <= MAX_PLAYER_SIGHT) && projectable(floor, monster.get_position(), this->player_ptr->get_position());
+}
+
+/*!
+ * @brief 観客を数える
  * @return 観客の数
  */
 int PlayerDancer::count_audience() const
 {
     const auto &floor = *this->player_ptr->current_floor_ptr;
-    const auto p_pos = this->player_ptr->get_position();
-    auto count = 0;
-    for (short m_idx = 1; m_idx < floor.m_max; m_idx++) {
+    return static_cast<int>(std::ranges::count_if(std::views::iota(1, static_cast<int>(floor.m_max)), [&](int m_idx) {
         const auto &monster = floor.m_list[m_idx];
-        // 見えていないモンスターまで数えると、状態欄や AC で透明なモンスターがいると分かってしまう
-        if (!monster.is_valid() || !monster.ml || !monster.is_hostile() || monster.is_asleep()) {
-            continue;
-        }
-
-        if ((monster.cdis > MAX_PLAYER_SIGHT) || !projectable(floor, monster.get_position(), p_pos)) {
-            continue;
-        }
-
-        count++;
-    }
-
-    return count;
+        return monster.is_valid() && this->is_audience(monster);
+    }));
 }
 
 /*!

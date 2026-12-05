@@ -17,6 +17,8 @@ enum class DancerDanceType : uint8_t {
     BEWILDER = 2, //!< 惑わしの舞
     DISCERN = 3, //!< 見切りの舞
     INSPIRE = 4, //!< 鼓舞の舞
+    DAZZLE = 5, //!< 幻惑の舞
+    BLADE = 6, //!< 剣の舞
 };
 
 struct dancer_data_type {

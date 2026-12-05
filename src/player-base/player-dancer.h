@@ -6,12 +6,24 @@
 #pragma once
 
 #include "util/point-2d.h"
+#include <cstdint>
 #include <memory>
+#include <string_view>
 #include <tl/optional.hpp>
+#include <utility>
+#include <vector>
 
+enum class AttributeType : int;
+enum class DancerDanceType : uint8_t;
+enum class MonsterAbilityType;
+class FloorType;
 class MonsterEntity;
 class PlayerType;
 struct dancer_data_type;
+std::string_view get_dance_name(DancerDanceType dance);
+std::string_view get_dance_short_name(DancerDanceType dance);
+bool is_visible_enemy_at(const FloorType &floor, const Pos2D &pos);
+
 class PlayerDancer {
 public:
     explicit PlayerDancer(PlayerType *player_ptr);
@@ -35,12 +47,29 @@ public:
     void finish_evasion();
     bool is_melee_blocked() const;
     tl::optional<Pos2D> roll_afterimage(const MonsterEntity &monster) const;
+    tl::optional<Pos2D> roll_deflection(const MonsterEntity &monster) const;
+    DancerDanceType get_dance() const;
+    void switch_dance(DancerDanceType dance);
+    bool is_lured(const MonsterEntity &monster) const;
+    int calc_speed_bonus() const;
+    tl::optional<std::pair<Pos2D, bool>> redirect_spell(MonsterAbilityType spell, const MonsterEntity &monster) const;
+    bool has_adjacent_enemy() const;
+    int attack_adjacent_enemies();
+    void project_audience(const std::vector<short> &audience, AttributeType type, int power, int chance = 100);
 
 private:
     PlayerType *player_ptr;
     std::shared_ptr<dancer_data_type> data;
 
     void set_beat(int beat);
+    bool is_dancing(DancerDanceType dance) const;
+    bool is_audience(const MonsterEntity &monster) const;
     int count_audience() const;
+    std::vector<short> collect_audience() const;
+    void perform_dance();
+    void bewilder_audience();
+    void discern_monsters();
+    void inspire_pets();
+    void dance_with_blades();
     int count_stage_floor() const;
 };

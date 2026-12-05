@@ -91,5 +91,11 @@ enum class MindNinjaType : int {
 
 enum class MindDancerType : int {
     STEP_SLASH = 0,
-    PASS_BY = 1,
+    LURE = 1,
+    BEWILDER = 2,
+    DISCERN = 3,
+    PASS_BY = 4,
+    INSPIRE = 5,
+    DAZZLE = 6,
+    BLADE = 7,
 };

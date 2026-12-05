@@ -84,3 +84,38 @@ TEST_CASE("Dancer shines brighter with beat")
     CHECK(dancer_beat::calc_light_bonus(9) == 1);
     CHECK(dancer_beat::calc_light_bonus(10) == 2);
 }
+
+TEST_CASE("Dancer dances grow stronger with beat")
+{
+    // 誘いの舞はレベルの高いモンスターとユニークに効きにくい
+    CHECK(dancer_beat::calc_lure_chance(0, 0, false) == 0);
+    CHECK(dancer_beat::calc_lure_chance(10, 0, false) == 60);
+    CHECK(dancer_beat::calc_lure_chance(10, 40, false) == 40);
+    CHECK(dancer_beat::calc_lure_chance(10, 40, true) == 20);
+    CHECK(dancer_beat::calc_lure_chance(1, 40, false) == 0);
+
+    CHECK(dancer_beat::calc_bewilder_power(0, 20) == 20);
+    CHECK(dancer_beat::calc_bewilder_power(10, 20) == 70);
+
+    CHECK(dancer_beat::calc_discern_range(0) == 0);
+    CHECK(dancer_beat::calc_discern_range(10) == 20);
+
+    // 鼓舞の舞は拍 2 につき +1、最大 +5
+    CHECK(dancer_beat::calc_inspire_speed(0) == 0);
+    CHECK(dancer_beat::calc_inspire_speed(1) == 0);
+    CHECK(dancer_beat::calc_inspire_speed(5) == 2);
+    CHECK(dancer_beat::calc_inspire_speed(10) == dancer_beat::MAX_INSPIRE_SPEED);
+}
+
+TEST_CASE("Dancer dazzle raises the afterimage chance and deflects bolts")
+{
+    CHECK(dancer_beat::calc_dazzled_afterimage_chance(0) == 0);
+    CHECK(dancer_beat::calc_dazzled_afterimage_chance(40) == 60);
+    CHECK(dancer_beat::calc_dazzled_afterimage_chance(80) == 100);
+
+    CHECK(dancer_beat::calc_deflect_chance(0, 0, false) == 0);
+    CHECK(dancer_beat::calc_deflect_chance(10, 0, false) == 40);
+    CHECK(dancer_beat::calc_deflect_chance(10, 40, false) == 30);
+    CHECK(dancer_beat::calc_deflect_chance(10, 40, true) == 15);
+    CHECK(dancer_beat::calc_deflect_chance(1, 40, false) == 0);
+}

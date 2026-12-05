@@ -1,6 +1,6 @@
 /*!
  * @file mind-dancer.cpp
- * @brief 踊り子の技 (足さばき) の処理
+ * @brief 踊り子の技 (足さばき・舞) の処理
  */
 
 #include "mind/mind-dancer.h"
@@ -13,6 +13,7 @@
 #include "mind/mind-numbers.h"
 #include "object/warning.h"
 #include "player-base/player-dancer.h"
+#include "player-info/dancer-data-type.h"
 #include "player/player-move.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
@@ -201,6 +202,31 @@ static bool pass_by(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 舞の技に対応する舞を返す
+ * @param spell 舞の技
+ * @return 舞の種類
+ */
+static DancerDanceType to_dance(MindDancerType spell)
+{
+    switch (spell) {
+    case MindDancerType::LURE:
+        return DancerDanceType::LURE;
+    case MindDancerType::BEWILDER:
+        return DancerDanceType::BEWILDER;
+    case MindDancerType::DISCERN:
+        return DancerDanceType::DISCERN;
+    case MindDancerType::INSPIRE:
+        return DancerDanceType::INSPIRE;
+    case MindDancerType::DAZZLE:
+        return DancerDanceType::DAZZLE;
+    case MindDancerType::BLADE:
+        return DancerDanceType::BLADE;
+    default:
+        return DancerDanceType::NONE;
+    }
+}
+
+/*!
  * @brief 踊り子の技を使う
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param spell 技の種類
@@ -213,6 +239,14 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         return step_slash(player_ptr);
     case MindDancerType::PASS_BY:
         return pass_by(player_ptr);
+    case MindDancerType::LURE:
+    case MindDancerType::BEWILDER:
+    case MindDancerType::DISCERN:
+    case MindDancerType::INSPIRE:
+    case MindDancerType::DAZZLE:
+    case MindDancerType::BLADE:
+        PlayerDancer(player_ptr).switch_dance(to_dance(spell));
+        return true;
     default:
         return false;
     }

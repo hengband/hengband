@@ -91,4 +91,71 @@ int calc_light_bonus(int beat)
 
     return beat >= LIGHT_STEP_BEAT ? 1 : 0;
 }
+
+/*!
+ * @brief 誘いの舞でモンスターに呪文・射撃・ブレスをやめさせる確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ */
+int calc_lure_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * LURE_PERCENT_PER_BEAT - monster_level / 2, 0);
+    return is_unique ? chance / 2 : chance;
+}
+
+/*!
+ * @brief 惑わしの舞の混乱の強さを求める
+ * @param beat 拍
+ * @param level プレイヤーのレベル
+ * @return 混乱の強さ (モンスターの抵抗の判定に使う)
+ */
+int calc_bewilder_power(int beat, int level)
+{
+    return level + std::clamp(beat, 0, MAX_BEAT) * BEWILDER_POWER_PER_BEAT;
+}
+
+/*!
+ * @brief 見切りの舞でモンスターを感知する距離を求める
+ * @param beat 拍
+ * @return 距離
+ */
+int calc_discern_range(int beat)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * DISCERN_RANGE_PER_BEAT;
+}
+
+/*!
+ * @brief 鼓舞の舞による加速を求める
+ * @param beat 拍
+ * @return 加速
+ */
+int calc_inspire_speed(int beat)
+{
+    return std::min(std::clamp(beat, 0, MAX_BEAT) / 2, MAX_INSPIRE_SPEED);
+}
+
+/*!
+ * @brief 幻惑の舞を舞っているときの、残像に惑わせる確率を求める
+ * @param chance 舞っていないときの確率 (%)
+ * @return 確率 (%)
+ */
+int calc_dazzled_afterimage_chance(int chance)
+{
+    return std::min(chance * (100 + DAZZLE_AFTERIMAGE_BONUS_PERCENT) / 100, 100);
+}
+
+/*!
+ * @brief 幻惑の舞でボルト・ビームを逸らす確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ */
+int calc_deflect_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * DAZZLE_DEFLECT_PERCENT_PER_BEAT - monster_level / 4, 0);
+    return is_unique ? chance / 2 : chance;
+}
 }
