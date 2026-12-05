@@ -1,7 +1,8 @@
 /*!
+ * @file quaff-execution.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief 薬を飲んだ時の各種効果処理
- * @date 2022/03/10
- * @author Hourier
  */
 
 #include "object-use/quaff/quaff-execution.h"
@@ -16,6 +17,7 @@
 #include "object/object-broken.h"
 #include "object/object-info.h"
 #include "perception/object-perception.h"
+#include "player-base/player-dancer.h"
 #include "player-base/player-race.h"
 #include "player-info/mimic-info-table.h"
 #include "player-status/player-energy.h"
@@ -62,6 +64,8 @@ ObjectQuaffEntity::ObjectQuaffEntity(PlayerType *player_ptr)
  */
 void ObjectQuaffEntity::execute(INVENTORY_IDX i_idx)
 {
+    // 朦朧などで飲めなかったときも手番を使うので、巻物などと同じく先に拍を 0 にする
+    PlayerDancer(this->player_ptr).reset_beat();
     if (!this->can_influence()) {
         return;
     }
