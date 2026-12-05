@@ -403,6 +403,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-plog-quit.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-preference.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-spoiler.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-state.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-draw.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-hook.cpp" />
@@ -1374,6 +1375,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-plog-quit.h" />
     <ClInclude Include="..\..\src\main-win\main-win-preference.h" />
     <ClInclude Include="..\..\src\main-win\main-win-sound.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-spoiler.h" />
     <ClInclude Include="..\..\src\main-win\main-win-state.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-draw.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-hook.h" />

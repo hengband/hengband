@@ -5,6 +5,7 @@
 
 #include "main-win/commandline-win.h"
 #include "game-option/runtime-arguments.h"
+#include "main-win/main-win-spoiler.h"
 #include "main-win/main-win-utils.h"
 #include "term/z-util.h"
 #include <cstdio>

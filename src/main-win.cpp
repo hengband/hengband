@@ -102,7 +102,6 @@
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-wndclass.h"
-#include "main/angband-initializer.h"
 #include "main/sound-of-music.h"
 #include "save/save.h"
 #include "system/angband-version.h"
@@ -123,46 +122,15 @@
 #include "view/original-player-tiles.h"
 #include "view/original-symbol-tiles.h"
 #include "view/original-tiles.h"
-#include "wizard/spoiler-util.h"
-#include "wizard/wizard-spoiler.h"
 #include "world/world.h"
 #include <algorithm>
 #include <commdlg.h>
-#include <cstdio>
 #include <cstdlib>
 #include <locale>
 #include <map>
 #include <string>
 #include <string_view>
 #include <utility>
-
-/*!
- * @brief 全スポイラー出力を行う
- * Create Spoiler files
- * @details スポイラー出力処理の成功、失敗に関わらずプロセスを終了する。
- */
-void create_debug_spoiler()
-{
-    init_stuff();
-    init_angband(p_ptr, true);
-
-    // GUI アプリはコンソールを持たないことがあり、fmt::print() は書き込みに失敗すると例外を投げるので、std::fputs() で出力する
-    switch (output_all_spoilers()) {
-    case SpoilerOutputResultType::SUCCESSFUL:
-        std::fputs("Successfully created a spoiler file.", stdout);
-        break;
-    case SpoilerOutputResultType::FILE_OPEN_FAILED:
-        std::fputs("Cannot create spoiler file.", stderr);
-        break;
-    case SpoilerOutputResultType::FILE_CLOSE_FAILED:
-        std::fputs("Cannot close spoiler file.", stderr);
-        break;
-    default:
-        break;
-    }
-
-    quit("");
-}
 
 /*!
  * @brief ゲームのメインルーチン
