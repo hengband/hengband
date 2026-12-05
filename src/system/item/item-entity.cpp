@@ -39,6 +39,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "term/term-color-types.h"
+#include "term/z-rand.h"
 #include "tracking/baseitem-tracker.h"
 #include "util/bit-flags-calculator.h"
 #include "util/enum-converter.h"
@@ -1534,6 +1535,22 @@ bool ItemEntity::try_become_artifact(int dungeon_level)
     }
 
     return false;
+}
+
+/*!
+ * @brief まだ無い特性をランダムアーティファクトに付け、続く特性の付加を打ち切るかを決める
+ * @param flag 付ける特性
+ * @param stop_chance 特性を付けたとき、1/stop_chance の確率で続く特性の付加を打ち切る (1 以上)
+ * @return 続く特性の付加を打ち切るなら true。すでに特性があれば、付けずに (乱数も引かずに) false を返す
+ */
+bool ItemEntity::add_random_artifact_flag(tr_type flag, int stop_chance)
+{
+    if (this->art_flags.has(flag)) {
+        return false;
+    }
+
+    this->art_flags.set(flag);
+    return one_in_(stop_chance);
 }
 
 /*!

@@ -11,96 +11,6 @@
 #include "system/item/item-entity.h"
 #include "util/bit-flags-calculator.h"
 
-static bool invest_misc_ranger(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_CON)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_CON);
-    return one_in_(2);
-}
-
-static bool invest_misc_strength(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_STR)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_STR);
-    return one_in_(2);
-}
-
-static bool invest_misc_wisdom(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_WIS)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_WIS);
-    return one_in_(2);
-}
-
-static bool invest_misc_intelligence(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_INT)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_INT);
-    return one_in_(2);
-}
-
-static bool invest_misc_dexterity(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_DEX)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_DEX);
-    return one_in_(2);
-}
-
-static bool invest_misc_constitution(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_CON)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_CON);
-    return one_in_(2);
-}
-
-static bool invest_misc_charisma(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SUST_CHR)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SUST_CHR);
-    return one_in_(2);
-}
-
-static bool invest_misc_chaos(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_TELEPORT)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_TELEPORT);
-    return one_in_(2);
-}
-
-static bool invest_misc_res_curse(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_RES_CURSE)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_RES_CURSE);
-    return one_in_(2);
-}
-
 /*!
  * @brief アーティファクトのバイアス値に基づいて特性を付与する
  * @param o_ptr 対象のオブジェクト構造体への参照ポインタ
@@ -109,22 +19,21 @@ static bool invest_misc_res_curse(ItemEntity *o_ptr)
 static bool switch_misc_bias(ItemEntity *o_ptr)
 {
     switch (o_ptr->artifact_bias) {
-    case RandomArtifactBias::RANGER:
-        return invest_misc_ranger(o_ptr);
     case RandomArtifactBias::STR:
-        return invest_misc_strength(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SUST_STR);
     case RandomArtifactBias::INT:
-        return invest_misc_intelligence(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SUST_INT);
     case RandomArtifactBias::WIS:
-        return invest_misc_wisdom(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SUST_WIS);
     case RandomArtifactBias::DEX:
-        return invest_misc_dexterity(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SUST_DEX);
+    case RandomArtifactBias::RANGER:
     case RandomArtifactBias::CON:
-        return invest_misc_constitution(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SUST_CON);
     case RandomArtifactBias::CHR:
-        return invest_misc_charisma(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SUST_CHR);
     case RandomArtifactBias::CHAOS:
-        return invest_misc_chaos(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_TELEPORT);
     case RandomArtifactBias::FIRE:
         if (o_ptr->art_flags.has_not(TR_LITE_1)) {
             o_ptr->art_flags.set(TR_LITE_1);
@@ -375,7 +284,7 @@ void random_misc(ItemEntity *o_ptr)
         invest_misc_weak_esps(o_ptr);
         break;
     case 34:
-        invest_misc_res_curse(o_ptr);
+        o_ptr->add_random_artifact_flag(TR_RES_CURSE);
         break;
     }
 }
