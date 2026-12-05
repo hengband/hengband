@@ -108,11 +108,11 @@ private:
 
 void check_building(const building_type &actual, const building_type &expected)
 {
-    CHECK(std::string(actual.name) == expected.name);
-    CHECK(std::string(actual.owner_name) == expected.owner_name);
-    CHECK(std::string(actual.owner_race) == expected.owner_race);
+    CHECK(actual.name == expected.name);
+    CHECK(actual.owner_name == expected.owner_name);
+    CHECK(actual.owner_race == expected.owner_race);
     for (size_t i = 0; i < 8; ++i) {
-        CHECK(std::string(actual.act_names[i]) == expected.act_names[i]);
+        CHECK(actual.act_names[i] == expected.act_names[i]);
         CHECK(actual.member_costs[i] == expected.member_costs[i]);
         CHECK(actual.other_costs[i] == expected.other_costs[i]);
         CHECK(actual.letters[i] == expected.letters[i]);
@@ -1002,12 +1002,9 @@ TEST_CASE("TownMapReader typed building application preserves N A C R M Z contra
     const auto initial = buildings[1];
     const auto names = [&initial](std::string_view name, std::string_view owner, std::string_view race) {
         auto expected = initial;
-        REQUIRE(name.size() < sizeof(expected.name));
-        REQUIRE(owner.size() < sizeof(expected.owner_name));
-        REQUIRE(race.size() < sizeof(expected.owner_race));
-        std::copy(name.begin(), name.end(), expected.name);
-        std::copy(owner.begin(), owner.end(), expected.owner_name);
-        std::copy(race.begin(), race.end(), expected.owner_race);
+        expected.name = name;
+        expected.owner_name = owner;
+        expected.owner_race = race;
         return expected;
     };
     const auto town = std::string("\xE7\x94\xBA");
@@ -1017,16 +1014,13 @@ TEST_CASE("TownMapReader typed building application preserves N A C R M Z contra
     for (int i = 0; i < 10; ++i) {
         repeated_name += town;
     }
-    // 日本語版は3バイトの文字を分断せず6文字 (18バイト) で止め、英語版はUTF-8の19バイトを保持する。
-#ifdef JP
-    const auto truncated_name = utf8_to_sys(repeated_name.substr(0, 18));
-#else
-    const auto truncated_name = utf8_to_sys(repeated_name.substr(0, 19));
-#endif
-    REQUIRE(truncated_name.has_value());
+    // 全角 10 文字 (UTF-8 で 30 バイト) の名前も切らずに持つ
+    const auto long_name = utf8_to_sys(repeated_name);
+    REQUIRE(long_name.has_value());
+    const std::string long_building_name = "Building name that is longer than nineteen bytes";
+    const std::string long_action_name = "Action name that is longer than twenty nine bytes";
     auto action = initial;
-    const std::string action_name = "Action name that is longer th";
-    std::copy(action_name.begin(), action_name.end(), action.act_names[7]);
+    action.act_names[7] = long_action_name;
     action.member_costs[7] = std::numeric_limits<int>::max();
     action.other_costs[7] = std::numeric_limits<int>::min();
     action.letters[7] = 'a';
@@ -1050,11 +1044,11 @@ TEST_CASE("TownMapReader typed building application preserves N A C R M Z contra
         building_type expected;
     };
     const std::vector<BuildingCase> cases{
-        { "N", { "Building name that is longer than nineteen bytes", "Owner", "Race" }, names("Building name that ", "Owner", "Race") },
+        { "N", { long_building_name, "Owner", "Race" }, names(long_building_name, "Owner", "Race") },
         { "N", { "", "", "" }, initial },
         { "N", { "\xE7\x94\xBA\xE3\x81\xAE\xE5\xBB\xBA\xE7\x89\xA9", "Owner", "Race" }, names(*short_name, "Owner", "Race") },
-        { "N", { repeated_name, "Owner", "Race" }, names(*truncated_name, "Owner", "Race") },
-        { "A", { "7", "Action name that is longer than twenty nine bytes", "2147483647", "-2147483648", "abc", "-1", "32767" }, action },
+        { "N", { repeated_name, "Owner", "Race" }, names(*long_name, "Owner", "Race") },
+        { "A", { "7", long_action_name, "2147483647", "-2147483648", "abc", "-1", "32767" }, action },
         { "A", { "0", "", "0", "0", "", "0", "0" }, initial },
         { "C", { "2", "0" }, classes },
         { "R", { "0", "-1" }, races },
