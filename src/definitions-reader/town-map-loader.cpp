@@ -43,7 +43,6 @@
 #include "term/z-util.h"
 #include "util/angband-files.h"
 #include "util/enum-converter.h"
-#include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <algorithm>
@@ -71,7 +70,7 @@ tl::expected<void, ParseErrorType> apply_town_building_rule(const TownMapBuildin
 {
     auto directive = rule.directive;
     const auto convert = [](std::string &text) {
-        // 建物のC文字列として表現できず、旧char*経路でも途中で切れていた入力は適用しない。
+        // NUL を含む文字列は、名前を char の配列で持っていたころから NUL で切れていたので、今も適用しない。
         if (text.find('\0') != std::string::npos) {
             return false;
         }
@@ -112,14 +111,14 @@ tl::expected<void, ParseErrorType> apply_town_building_rule(const TownMapBuildin
     return std::visit([&building](const auto &value) -> tl::expected<void, ParseErrorType> {
         using T = std::decay_t<decltype(value)>;
         if constexpr (std::is_same_v<T, TownMapBuildingNames>) {
-            angband_strcpy(building.name, value.name, sizeof(building.name));
-            angband_strcpy(building.owner_name, value.owner_name, sizeof(building.owner_name));
-            angband_strcpy(building.owner_race, value.owner_race, sizeof(building.owner_race));
+            building.name = value.name;
+            building.owner_name = value.owner_name;
+            building.owner_race = value.owner_race;
         } else if constexpr (std::is_same_v<T, TownMapBuildingAction>) {
             if (value.index < 0 || value.index >= 8 || !std::in_range<int16_t>(value.action) || !std::in_range<int16_t>(value.restriction)) {
                 return tl::make_unexpected(ParseErrorType::INVALID_VALUE);
             }
-            angband_strcpy(building.act_names[value.index], value.name, sizeof(building.act_names[value.index]));
+            building.act_names[value.index] = value.name;
             building.member_costs[value.index] = value.member_cost;
             building.other_costs[value.index] = value.other_cost;
             building.letters[value.index] = value.letter.empty() ? '\0' : value.letter.front();
