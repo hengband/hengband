@@ -1324,6 +1324,7 @@ hengband_test_SOURCES = \
 	test/lore/test-lore-output-factory.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
 	test/main-win/ini-file-fixture.h \
+	test/main-win/test-commandline-win.cpp \
 	test/main-win/test-main-win-ini-file.cpp \
 	test/main-win/test-main-win-keyboard.cpp \
 	test/main-win/test-main-win-menu-policy.cpp \

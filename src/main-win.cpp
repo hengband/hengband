@@ -771,9 +771,12 @@ static bool is_headless_launch_requested()
         return false;
     }
 
-    const auto found = std::any_of(argv + 1, argv + argc, [](LPWSTR arg) {
-        return std::wstring_view(arg) == L"--headless";
-    });
+    std::vector<std::wstring_view> arguments;
+    for (auto i = 0; i < argc; ++i) {
+        arguments.emplace_back(argv[i]);
+    }
+    const HeadlessLaunchRequest request(arguments);
+    const auto found = request.requested();
     ::LocalFree(argv);
     return found;
 }
