@@ -387,6 +387,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-exception.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-game-start-plan.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-game-start.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-headless.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-init-stuff.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-init-windows.cpp" />
@@ -1355,6 +1356,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-exception.h" />
     <ClInclude Include="..\..\src\main-win\main-win-game-start-plan.h" />
     <ClInclude Include="..\..\src\main-win\main-win-game-start.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-headless.h" />
     <ClInclude Include="..\..\src\main-win\main-win-ini-file.h" />
     <ClInclude Include="..\..\src\main-win\main-win-init-stuff.h" />
     <ClInclude Include="..\..\src\main-win\main-win-init-windows.h" />
