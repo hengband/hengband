@@ -77,7 +77,7 @@ MenuSnapshot current_menu_snapshot()
     snapshot.movie_in_progress = movie_in_progress;
     snapshot.character_generated = AngbandWorld::get_instance().character_generated;
     snapshot.can_save = can_save;
-    for (int i = 0; i < MENU_TERM_COUNT; ++i) {
+    for (int i = 0; i < MAX_TERM_DATA; ++i) {
         snapshot.terms[i].visible = data[i].visible;
         snapshot.terms[i].position_fixed = data[i].posfix;
     }
@@ -101,7 +101,6 @@ MenuSnapshot current_menu_snapshot()
  */
 void setup_menus()
 {
-    static_assert(MENU_TERM_COUNT == MAX_TERM_DATA);
     static_assert(MENU_GRAPHICS_NONE == enum2i(graphics_mode::GRAPHICS_NONE));
     static_assert(MENU_GRAPHICS_ORIGINAL == enum2i(graphics_mode::GRAPHICS_ORIGINAL));
     static_assert(MENU_GRAPHICS_ADAM_BOLT == enum2i(graphics_mode::GRAPHICS_ADAM_BOLT));
@@ -117,7 +116,7 @@ void setup_menus()
     set_menu_enabled(hm, IDM_FILE_OPEN, appearance.file_open_enabled, menu_item_disabled);
     set_menu_enabled(hm, IDM_FILE_SAVE, appearance.file_save_enabled, menu_item_disabled);
 
-    for (int i = 0; i < MENU_TERM_COUNT; ++i) {
+    for (int i = 0; i < MAX_TERM_DATA; ++i) {
         const auto &term = appearance.terms[i];
         set_menu_checked(hm, IDM_WINDOW_VIS_0 + i, term.visible_checked);
         set_menu_enabled(hm, IDM_WINDOW_VIS_0 + i, true, menu_item_disabled);

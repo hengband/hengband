@@ -9,9 +9,6 @@
 #include <string_view>
 #include <tl/optional.hpp>
 
-//! main-win.cpp の MAX_TERM_DATA と同じ個数。gameterm.h は angband.h を含むので、ここでは数だけを持つ
-constexpr auto INI_PREFERENCE_TERM_COUNT = 8;
-
 //! 保存するとき、ウィンドウから読み取った一つのターミナル
 struct TermPreferenceInput {
     bool open = false; //!< ウィンドウが無いターミナルは ini に書かない

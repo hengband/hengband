@@ -24,8 +24,6 @@
 #include <fmt/format.h>
 #include <string>
 
-static_assert(INI_PREFERENCE_TERM_COUNT == MAX_TERM_DATA);
-
 /*!
  * @brief ウィンドウとモニタから設定を読み、ターミナルへ戻す
  * @details 値の対応は IniPreferences が持つ。こちらは HWND とプロファイル API だけを扱う。
