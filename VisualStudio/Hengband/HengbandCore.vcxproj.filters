@@ -1401,6 +1401,9 @@
     <ClCompile Include="..\..\src\main-win\main-win-window-defaults.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-wndclass.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-wndproc-decision.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -4279,6 +4282,9 @@
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-window-defaults.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-wndclass.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-wndproc-decision.h">
