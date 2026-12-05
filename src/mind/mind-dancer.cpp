@@ -1,0 +1,219 @@
+/*!
+ * @file mind-dancer.cpp
+ * @brief 踊り子の技 (足さばき) の処理
+ */
+
+#include "mind/mind-dancer.h"
+#include "cmd-action/cmd-attack.h"
+#include "combat/combat-options-type.h"
+#include "floor/geometry.h"
+#include "floor/pattern-walk.h"
+#include "grid/grid.h"
+#include "io/input-key-requester.h"
+#include "mind/mind-numbers.h"
+#include "object/warning.h"
+#include "player-base/player-dancer.h"
+#include "player/player-move.h"
+#include "system/enums/terrain/terrain-characteristics.h"
+#include "system/floor/floor-info.h"
+#include "system/grid-type-definition.h"
+#include "system/player-type-definition.h"
+#include "system/terrain/terrain-definition.h"
+#include "target/target-getter.h"
+#include "view/display-messages.h"
+
+/*!
+ * @brief 踊り子が足さばきで入れるマスかを返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 調べるマス
+ * @return 入れるなら true
+ */
+static bool can_step_to(PlayerType *player_ptr, const Pos2D &pos)
+{
+    const auto &floor = *player_ptr->current_floor_ptr;
+    if (!floor.contains(pos, FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
+        return false;
+    }
+
+    // 見えている罠へは、歩くときのように解除を試みずに踏み込んでしまうので踏み出さない。
+    // 店・建物・クエストの入口は、歩けば手番を使わずに入るのに、足さばきでは手番を使ってしまうので踏み出さない
+    const auto &grid = floor.get_grid(pos);
+    const auto &flags = grid.get_terrain().flags;
+    const auto is_known_trap = flags.has(TerrainCharacteristics::DISARM) && !grid.mimic;
+    const auto is_entrance = flags.has_any_of({ TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG, TerrainCharacteristics::QUEST_ENTER });
+    return !grid.has_monster() && !is_known_trap && !is_entrance && player_can_enter(player_ptr, grid.feat, 0);
+}
+
+/*!
+ * @brief 足さばきを使えるかを確かめる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 使えるなら true
+ * @details 乗馬中は乗騎の動けない・怯え・朦朧などの確認を通らずに動いてしまうので、足さばきは使えない
+ */
+static bool can_use_footwork(PlayerType *player_ptr)
+{
+    if (player_ptr->riding) {
+        msg_print(_("乗馬中は足さばきを使えない。", "You cannot use footwork while riding."));
+        return false;
+    }
+
+    return true;
+}
+
+/*!
+ * @brief 動く先が警告に引っかかったときに、それでも動くかを確かめる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 動く先
+ * @return 動くなら true
+ */
+static bool is_warning_accepted(PlayerType *player_ptr, const Pos2D &pos)
+{
+    return !player_ptr->warning || process_warning(player_ptr, pos);
+}
+
+/*!
+ * @brief 足さばきで動き、拍を溜める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 動く先
+ * @param pos_prev 1 マス分の移動とみなしたときに直前にいたマス (向きの拍と残像の位置に使う)
+ * @return 動けたら true
+ */
+static bool step_to(PlayerType *player_ptr, const Pos2D &pos, const Pos2D &pos_prev)
+{
+    if (!move_player_effect(player_ptr, pos.y, pos.x, MPE_FORGET_FLOW | MPE_HANDLE_STUFF | MPE_DONT_PICKUP)) {
+        return false;
+    }
+
+    PlayerDancer(player_ptr).on_move(pos_prev, player_ptr->get_position());
+    return true;
+}
+
+/*!
+ * @brief 足さばきで 1 回だけ攻撃し、拍を溜める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 攻撃するマス
+ * @return 攻撃できたら true (恐怖などで断られたら false)
+ * @details do_cmd_attack() の戻り値は倒したかなので、攻撃したかどうかは前もって確かめる。
+ * 断られたときも、理由のメッセージを出すために do_cmd_attack() を呼ぶ
+ */
+static bool attack_once(PlayerType *player_ptr, const Pos2D &pos)
+{
+    const auto is_blocked = PlayerDancer(player_ptr).is_melee_blocked();
+    (void)do_cmd_attack(player_ptr, pos.y, pos.x, DANCER_SINGLE_BLOW);
+    if (is_blocked) {
+        return false;
+    }
+
+    PlayerDancer(player_ptr).gain_beat(1);
+    return true;
+}
+
+/*!
+ * @brief ステップ斬り: 1 マス動いてから隣のモンスターを 1 回攻撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+static bool step_slash(PlayerType *player_ptr)
+{
+    if (!can_use_footwork(player_ptr)) {
+        return false;
+    }
+
+    const auto move_dir = get_direction(player_ptr);
+    if (!move_dir.has_direction()) {
+        return false;
+    }
+
+    const auto pos_to = player_ptr->get_neighbor(move_dir);
+    if (!can_step_to(player_ptr, pos_to)) {
+        msg_print(_("そこへは踏み出せない。", "You cannot step there."));
+        return false;
+    }
+
+    if (!pattern_seq(player_ptr, pos_to) || !is_warning_accepted(player_ptr, pos_to)) {
+        return false;
+    }
+
+    if (!step_to(player_ptr, pos_to, player_ptr->get_position()) || player_ptr->is_dead || player_ptr->leaving) {
+        return true;
+    }
+
+    // 動く向きを使い回さないよう、攻撃する向きは改めて尋ねる
+    command_dir = Direction::none();
+    const auto attack_dir = get_direction(player_ptr);
+    if (!attack_dir.has_direction()) {
+        return true;
+    }
+
+    const auto pos_target = player_ptr->get_neighbor(attack_dir);
+    if (!player_ptr->current_floor_ptr->get_grid(pos_target).has_monster()) {
+        msg_print(_("その方向にはモンスターはいません。", "You don't see any monster in this direction"));
+        return true;
+    }
+
+    (void)attack_once(player_ptr, pos_target);
+    return true;
+}
+
+/*!
+ * @brief すれ違い: 隣のモンスターを 1 回攻撃しながら、その向こう側のマスへすり抜ける
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+static bool pass_by(PlayerType *player_ptr)
+{
+    if (!can_use_footwork(player_ptr)) {
+        return false;
+    }
+
+    const auto dir = get_direction(player_ptr);
+    if (!dir.has_direction()) {
+        return false;
+    }
+
+    const auto pos_from = player_ptr->get_position();
+    const auto pos_target = player_ptr->get_neighbor(dir);
+    if (!player_ptr->current_floor_ptr->get_grid(pos_target).has_monster()) {
+        msg_print(_("その方向にはモンスターはいません。", "You don't see any monster in this direction"));
+        return false;
+    }
+
+    // 壁の中にいるモンスターの向こうへ抜けて、壁を通り抜けないようにする
+    const auto pos_beyond = pos_target + dir.vec();
+    const auto &target_feat = player_ptr->current_floor_ptr->get_grid(pos_target).feat;
+    if (!player_can_enter(player_ptr, target_feat, 0) || !can_step_to(player_ptr, pos_beyond)) {
+        msg_print(_("向こう側へはすり抜けられない。", "There is no room to slip past."));
+        return false;
+    }
+
+    if (!pattern_seq(player_ptr, pos_beyond) || !is_warning_accepted(player_ptr, pos_beyond)) {
+        return false;
+    }
+
+    // 恐怖などで攻撃を断られたら、相手の向こうへもすり抜けない
+    if (!attack_once(player_ptr, pos_target) || player_ptr->is_dead || player_ptr->leaving || !player_ptr->is_located_at(pos_from) || !can_step_to(player_ptr, pos_beyond)) {
+        return true;
+    }
+
+    // 2 マス動くが、すり抜けた相手のマスから 1 歩動いたものとして拍と残像を扱う
+    (void)step_to(player_ptr, pos_beyond, pos_target);
+    return true;
+}
+
+/*!
+ * @brief 踊り子の技を使う
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param spell 技の種類
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
+{
+    switch (spell) {
+    case MindDancerType::STEP_SLASH:
+        return step_slash(player_ptr);
+    case MindDancerType::PASS_BY:
+        return pass_by(player_ptr);
+    default:
+        return false;
+    }
+}

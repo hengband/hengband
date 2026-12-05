@@ -326,6 +326,7 @@ bool PlayerClass::can_browse() const
     can_browse |= this->equals(PlayerClassType::BERSERKER);
     can_browse |= this->equals(PlayerClassType::NINJA);
     can_browse |= this->equals(PlayerClassType::MIRROR_MASTER);
+    can_browse |= this->equals(PlayerClassType::DANCER);
     return can_browse;
 }
 

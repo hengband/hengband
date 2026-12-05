@@ -208,7 +208,7 @@ MindPowerChance calc_mind_power_chance(PlayerType *player_ptr, MindKindType use_
         }
     }
 
-    if ((use_mind != MindKindType::BERSERKER) && (use_mind != MindKindType::NINJUTSU) && (mana_cost > player_ptr->csp)) {
+    if ((use_mind != MindKindType::BERSERKER) && (use_mind != MindKindType::NINJUTSU) && (use_mind != MindKindType::DANCER) && (mana_cost > player_ptr->csp)) {
         chance += 5 * (mana_cost - player_ptr->csp);
     }
 
@@ -225,4 +225,22 @@ MindPowerChance calc_mind_power_chance(PlayerType *player_ptr, MindKindType use_
     }
 
     return { chance, mana_cost };
+}
+
+/*!
+ * @brief 特殊技能の一覧の消費の欄の見出しを返す
+ * @param use_mind 特殊技能の種類
+ * @return 見出し (HP・MP・拍)
+ */
+std::string_view get_mind_cost_label(MindKindType use_mind)
+{
+    switch (use_mind) {
+    case MindKindType::BERSERKER:
+    case MindKindType::NINJUTSU:
+        return "HP";
+    case MindKindType::DANCER:
+        return _("拍", "Bt");
+    default:
+        return "MP";
+    }
 }

@@ -112,6 +112,10 @@ void MindPowerGetter::select_mind_description()
         this->use_mind = MindKindType::NINJUTSU;
         this->mind_description = _("忍術", "ninjutsu");
         break;
+    case PlayerClassType::DANCER:
+        this->use_mind = MindKindType::DANCER;
+        this->mind_description = _("技", "technique");
+        break;
     default:
         this->use_mind = MindKindType::MINDCRAFTER;
         this->mind_description = _("超能力", "mindcraft");
@@ -230,8 +234,7 @@ bool MindPowerGetter::display_minds_chance(const bool only_browse)
 
         prt("", y, x);
         put_str(_("名前", "Name"), y, x + 5);
-        put_str(fmt::format(_("Lv   {}   失率 効果", "Lv   {}   Fail Info"), ((this->use_mind == MindKindType::BERSERKER) || (this->use_mind == MindKindType::NINJUTSU)) ? "HP" : "MP"),
-            y, x + 35);
+        put_str(fmt::format(_("Lv   {}   失率 効果", "Lv   {}   Fail Info"), get_mind_cost_label(this->use_mind)), y, x + 35);
         display_each_mind_chance(only_browse);
         prt("", y + this->index + 1, x);
         return true;

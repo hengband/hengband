@@ -106,6 +106,11 @@ const std::vector<mind_power> mind_powers = {
         { 38, 40, 60, _("煉獄火炎", "Rengoku-Kaen") },
         { 41, 50, 55, _("分身", "Bunshin") },
     } },
+    { {
+        /* Level gained,  必要な拍,  %fail,  name */
+        { 1, 0, 10, _("ステップ斬り", "Step Slash") },
+        { 10, 0, 15, _("すれ違い", "Pass By") },
+    } },
 };
 
 /*! 特殊能力の解説文字列 */
@@ -233,5 +238,11 @@ const std::vector<std::vector<std::string>> mind_tips = {
         _("ランダムな方向に何回か炎か地獄かプラズマのビームを放つ。", "Fires some number of beams of fire, nether or plasma in random directions."),
         _("全ての攻撃が、1/2の確率で無効になる。",
             "Creates shadows of yourself which gives you the ability to completely evade any attacks at one in two chance for a while."),
+    },
+    {
+        _("1 マス動いてから、隣のモンスターを 1 回攻撃する。拍は移動と攻撃の両方で溜まる。",
+            "Steps one square, then attacks an adjacent monster once. Gains beat for both the step and the attack."),
+        _("隣のモンスターを 1 回攻撃しながら、その向こう側のマスへすり抜ける。",
+            "Attacks an adjacent monster once while slipping past it to the square beyond."),
     },
 };
