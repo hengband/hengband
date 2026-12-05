@@ -124,6 +124,24 @@ TEST_CASE("Dancer dances grow stronger with beat")
     CHECK_EQ(DancerBeat::calc_inspire_speed(10), DancerBeat::MAX_INSPIRE_SPEED);
 }
 
+TEST_CASE("Dancer finishing moves scale with the beat used")
+{
+    CHECK_EQ(DancerBeat::calc_fan_slash_damage(0, 20), 0);
+    CHECK_EQ(DancerBeat::calc_fan_slash_damage(10, 20), 100);
+    CHECK_EQ(DancerBeat::calc_fan_slash_damage(3, 5), 15);
+
+    CHECK_EQ(DancerBeat::calc_survey_range(1), 3);
+    CHECK_EQ(DancerBeat::calc_survey_range(10), 30);
+
+    CHECK_EQ(DancerBeat::calc_leap_distance(4), 4);
+    CHECK_EQ(DancerBeat::calc_leap_distance(15), DancerBeat::MAX_BEAT);
+
+    CHECK_EQ(DancerBeat::calc_shadow_step_blows(1), 1);
+    CHECK_EQ(DancerBeat::calc_shadow_step_blows(5), 2);
+    CHECK_EQ(DancerBeat::calc_shadow_step_blows(10), 5);
+    CHECK_EQ(DancerBeat::calc_shadow_step_blows(15), 5);
+}
+
 TEST_CASE("Dancer dazzle raises the afterimage chance and deflects bolts")
 {
     CHECK_EQ(DancerBeat::calc_dazzled_afterimage_chance(0), 0);
@@ -135,4 +153,19 @@ TEST_CASE("Dancer dazzle raises the afterimage chance and deflects bolts")
     CHECK_EQ(DancerBeat::calc_deflect_chance(10, 40, false), 30);
     CHECK_EQ(DancerBeat::calc_deflect_chance(10, 40, true), 15);
     CHECK_EQ(DancerBeat::calc_deflect_chance(1, 40, false), 0);
+}
+
+TEST_CASE("Dancer late finishing moves scale with the beat used")
+{
+    CHECK_EQ(DancerBeat::calc_applause_stun_power(0, 30), 30);
+    CHECK_EQ(DancerBeat::calc_applause_stun_power(10, 30), 80);
+    CHECK_EQ(DancerBeat::calc_applause_heal(10, 5), 150);
+    CHECK_EQ(DancerBeat::calc_applause_heal(10, 0), 0);
+
+    CHECK_EQ(DancerBeat::calc_charm_chance(10, 30, 50), 60);
+    CHECK_EQ(DancerBeat::calc_charm_chance(1, 30, 80), 0);
+    CHECK_EQ(DancerBeat::calc_charm_chance(10, 50, 0), DancerBeat::MAX_CHARM_PERCENT);
+
+    CHECK_EQ(DancerBeat::calc_finale_damage(10, 45), 450);
+    CHECK_EQ(DancerBeat::calc_finale_damage(15, 45), 450);
 }

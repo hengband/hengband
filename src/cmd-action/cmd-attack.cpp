@@ -283,7 +283,8 @@ tl::optional<bool> try_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x
         exe_player_attack_to_monster(player_ptr, y, x, &fear, &mdeath, 1, mode);
     }
 
-    if (!mdeath) {
+    // 影踏みは当たれば必ず会心の攻撃なので、会心にならない自然攻撃は加えない
+    if (!mdeath && (mode != DANCER_SHADOW_STEP)) {
         for (auto m : MUTATION_ATTACK_METHODS) {
             if (player_ptr->muta.has(m) && !mdeath) {
                 natural_attack(player_ptr, grid.m_idx, m, &fear, &mdeath);

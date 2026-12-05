@@ -5,6 +5,13 @@
 
 #pragma once
 
+#include <tl/optional.hpp>
+
 enum class MindDancerType : int;
 class PlayerType;
 bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell);
+
+class MindDancer {
+public:
+    static tl::optional<int> get_spell_energy(MindDancerType spell);
+};

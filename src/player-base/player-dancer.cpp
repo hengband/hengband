@@ -136,7 +136,7 @@ void PlayerDancer::on_move(const Pos2D &pos_from, const Pos2D &pos_to)
 
 /*!
  * @brief 行動力を使った行動の後の処理を行う
- * @details 移動しなかった行動の後は拍が減り、直前の移動の向きと残像も消える。最後に舞台の広さによる上限をかける
+ * @details 移動しなかった行動の後は拍が減り、直前の移動の向きと残像も消える。息切れの残りの行動を数え、最後に舞台の広さによる上限をかける
  */
 void PlayerDancer::finish_action()
 {
@@ -150,6 +150,15 @@ void PlayerDancer::finish_action()
     }
 
     this->data->moved_this_turn = false;
+    if (this->data->breathless > 0) {
+        this->data->breathless--;
+        if (this->data->breathless == 0) {
+            msg_print(_("息が整った。", "You catch your breath."));
+            // 拍が変わらなくても、灰色にしていた拍の表示を戻す
+            request_status_update();
+        }
+    }
+
     // 移動した先の視界と見えているモンスターで観客を数える。階を移るときは古い階を更新しない
     if (!this->player_ptr->leaving) {
         handle_stuff(this->player_ptr);
@@ -183,6 +192,29 @@ void PlayerDancer::gain_beat(int amount)
     }
 
     this->set_beat(this->data->beat + amount);
+}
+
+/*!
+ * @brief 息切れを始める (終幕の後)
+ * @details 息切れの間は拍が溜まらない。終幕の行動そのものの後始末 (finish_action()) でも 1 減るので、その分を足しておく
+ */
+void PlayerDancer::start_breathless()
+{
+    if (!this->data) {
+        return;
+    }
+
+    this->data->breathless = DancerBeat::BREATHLESS_ACTIONS + 1;
+    msg_print(_("息が切れた！", "You are out of breath!"));
+}
+
+/*!
+ * @brief 息切れで拍が溜まらない状態かを返す
+ * @return 息切れしていれば true
+ */
+bool PlayerDancer::is_breathless() const
+{
+    return this->data && (this->data->breathless > 0);
 }
 
 /*!
@@ -493,19 +525,29 @@ tl::optional<std::pair<Pos2D, bool>> PlayerDancer::redirect_spell(MonsterAbility
 }
 
 /*!
- * @brief 隣に見えている敵がいるかを返す
+ * @brief 隣に見えている敵がいて、攻撃を断られないかを返す
  * @return いれば true
  */
 bool PlayerDancer::has_adjacent_enemy() const
 {
-    const auto &floor = *this->player_ptr->current_floor_ptr;
     const auto p_pos = this->player_ptr->get_position();
-    return std::ranges::any_of(Direction::directions_8(), [&](const Direction &dir) { return PlayerDancer::is_visible_enemy_at(floor, p_pos + dir.vec()); });
+    return std::ranges::any_of(Direction::directions_8(), [&](const Direction &dir) { return this->is_attackable_enemy_at(p_pos + dir.vec()); });
+}
+
+/*!
+ * @brief 見えている敵がいて、攻撃を断られない (斬鉄剣で見えている女性を斬れない、ではない) マスかを返す
+ * @param pos 調べるマス
+ * @return 攻撃できる敵がいれば true
+ */
+bool PlayerDancer::is_attackable_enemy_at(const Pos2D &pos) const
+{
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    return PlayerDancer::is_visible_enemy_at(floor, pos) && !is_attack_refused_by_zantetsu(this->player_ptr, floor.m_list[floor.get_grid(pos).m_idx]);
 }
 
 /*!
  * @brief 隣の見えている敵すべてを 1 回ずつ攻撃する
- * @return 攻撃した敵の数
+ * @return 攻撃した敵の数 (断られた攻撃は数えない)
  * @details 透明な敵がいると分からないように、見えている敵だけを狙う。
  * 攻撃で地震が起きるなどして動いたら、元の位置の周りの敵は隣にいないので、そこで打ち切る
  */
@@ -519,12 +561,14 @@ int PlayerDancer::attack_adjacent_enemies()
         }
 
         const auto pos = p_pos + dir.vec();
-        if (!PlayerDancer::is_visible_enemy_at(*this->player_ptr->current_floor_ptr, pos)) {
+        if (!this->is_attackable_enemy_at(pos)) {
             continue;
         }
 
-        (void)do_cmd_attack(this->player_ptr, pos.y, pos.x, DANCER_SINGLE_BLOW);
-        count++;
+        // 断られた攻撃は数えない (斬鉄剣で女性を斬れないなど)
+        if (try_cmd_attack(this->player_ptr, pos.y, pos.x, DANCER_SINGLE_BLOW)) {
+            count++;
+        }
     }
 
     return count;
@@ -715,11 +759,12 @@ bool PlayerDancer::is_dancing(DancerDanceType dance) const
 
 /*!
  * @brief 拍を変え、変わったら能力の再計算と表示を要求する
- * @param beat 新しい拍 (0〜MAX_BEAT に収める)
+ * @param beat 新しい拍 (0〜MAX_BEAT に収める。息切れの間は増やさない)
  */
 void PlayerDancer::set_beat(int beat)
 {
-    const auto new_beat = std::clamp(beat, 0, DancerBeat::MAX_BEAT);
+    const auto max_beat = (this->data->breathless > 0) ? this->data->beat : DancerBeat::MAX_BEAT;
+    const auto new_beat = std::clamp(beat, 0, max_beat);
     if (new_beat == this->data->beat) {
         return;
     }
