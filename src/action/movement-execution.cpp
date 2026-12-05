@@ -1,7 +1,7 @@
 /*!
  * @file movement-execution.cpp
- * @date 2026/12/06
- * @author Hourier
+ * @date 2026/12/11
+ * @author Habu
  * @brief プレイヤーの歩行処理実装
  */
 
@@ -25,6 +25,7 @@
 #include "mutation/mutation-flag-types.h"
 #include "object/warning.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
@@ -351,5 +352,9 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
         mpe_mode |= MPE_BREAK_TRAP;
     }
 
-    (void)move_player_effect(player_ptr, pos.y, pos.x, mpe_mode);
+    const auto pos_from = player_ptr->get_position();
+    // 店や建物の入口に入ったときは手番を使わない (move_player_effect() が行動力を 0 に戻す) ので、拍も溜めない
+    if (move_player_effect(player_ptr, pos.y, pos.x, mpe_mode) && (player_ptr->energy_use > 0)) {
+        PlayerDancer(player_ptr).on_move(pos_from, player_ptr->get_position());
+    }
 }

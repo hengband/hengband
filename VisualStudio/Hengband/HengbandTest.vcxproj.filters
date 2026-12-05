@@ -106,6 +106,9 @@
     <Filter Include="player-base">
       <UniqueIdentifier>{cd8952a4-fd50-5dce-8483-248a407afb30}</UniqueIdentifier>
     </Filter>
+    <Filter Include="player-info">
+      <UniqueIdentifier>{d2b92ec8-cb16-5c0c-9fd1-c35646b09198}</UniqueIdentifier>
+    </Filter>
     <Filter Include="player-status">
       <UniqueIdentifier>{7efa8aa2-e95f-51fc-a755-3cd80e7e70bf}</UniqueIdentifier>
     </Filter>
@@ -495,6 +498,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\player-base\test-player-class.cpp">
       <Filter>player-base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\player-info\test-dancer-beat-calculator.cpp">
+      <Filter>player-info</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\player-status\test-player-speed.cpp">
       <Filter>player-status</Filter>

@@ -1,7 +1,7 @@
 /*!
  * @file cmd-move.cpp
- * @date 2026/12/06
- * @author Hourier
+ * @date 2026/12/11
+ * @author Habu
  * @brief 歩行・走行・階段・休憩のコマンド実装
  */
 
@@ -29,6 +29,7 @@
 #include "main/sound-of-music.h"
 #include "mind/mind-ninja.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/samurai-data-type.h"
 #include "player-status/player-energy.h"
 #include "player/attack-defense-types.h"
@@ -504,6 +505,7 @@ void do_cmd_rest(PlayerType *player_ptr)
 
     player_ptr->resting = command_arg;
     player_ptr->action = ACTION_REST;
+    PlayerDancer(player_ptr).reset_beat();
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.set_flag(StatusRecalculatingFlag::BONUS);
     dur.set_flag(MainWindowRedrawingFlag::ACTION);

@@ -1,3 +1,10 @@
+/*!
+ * @file equipment-info.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief 装備の状態 (武器の有無・両手持ち・防具の重さなど) の判定
+ */
+
 #include "player-info/equipment-info.h"
 #include "inventory/inventory-slot-types.h"
 #include "object-hook/hook-weapon.h"
@@ -52,6 +59,20 @@ bool can_two_hands_wielding(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 体・頭・外套・腕・足の防具の重さの合計を返す
+ * @return 重さの合計
+ */
+int calc_armor_weight(PlayerType *player_ptr)
+{
+    int weight = 0;
+    for (const auto slot : { INVEN_BODY, INVEN_HEAD, INVEN_OUTER, INVEN_ARMS, INVEN_FEET }) {
+        weight += player_ptr->inventory[slot]->weight;
+    }
+
+    return weight;
+}
+
+/*!
  * @brief プレイヤーが防具重量制限のある職業時にペナルティを受ける状態にあるかどうかを返す。
  * @return ペナルティが適用されるならばTRUE。
  */
@@ -71,11 +92,7 @@ bool heavy_armor(PlayerType *player_ptr)
         monk_arm_wgt += player_ptr->inventory[INVEN_SUB_HAND]->weight;
     }
 
-    monk_arm_wgt += player_ptr->inventory[INVEN_BODY]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_HEAD]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_OUTER]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_ARMS]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_FEET]->weight;
+    monk_arm_wgt += calc_armor_weight(player_ptr);
 
     return monk_arm_wgt > (100 + (player_ptr->lev * 4));
 }

@@ -658,6 +658,7 @@
     <ClCompile Include="..\..\src\player-attack\blood-sucking-processor.cpp" />
     <ClCompile Include="..\..\src\player-attack\player-attack.cpp" />
     <ClCompile Include="..\..\src\player-base\player-class.cpp" />
+    <ClCompile Include="..\..\src\player-base\player-dancer.cpp" />
     <ClCompile Include="..\..\src\player-base\player-race.cpp" />
     <ClCompile Include="..\..\src\player-info\alignment.cpp" />
     <ClCompile Include="..\..\src\player-info\base-status-info.cpp" />
@@ -665,6 +666,7 @@
     <ClCompile Include="..\..\src\player-info\body-improvement-info.cpp" />
     <ClCompile Include="..\..\src\player-info\class-ability-info.cpp" />
     <ClCompile Include="..\..\src\player-info\class-info.cpp" />
+    <ClCompile Include="..\..\src\player-info\dancer-beat-calculator.cpp" />
     <ClCompile Include="..\..\src\player-info\equipment-info.cpp" />
     <ClCompile Include="..\..\src\player-info\magic-eater-data-type.cpp" />
     <ClCompile Include="..\..\src\player-info\mimic-info-table.cpp" />
@@ -1681,6 +1683,7 @@
     <ClInclude Include="..\..\src\player-attack\blood-sucking-processor.h" />
     <ClInclude Include="..\..\src\player-attack\player-attack.h" />
     <ClInclude Include="..\..\src\player-base\player-class.h" />
+    <ClInclude Include="..\..\src\player-base\player-dancer.h" />
     <ClInclude Include="..\..\src\player-base\player-race.h" />
     <ClInclude Include="..\..\src\player-info\alignment.h" />
     <ClInclude Include="..\..\src\player-info\bard-data-type.h" />
@@ -1691,6 +1694,7 @@
     <ClInclude Include="..\..\src\player-info\class-info.h" />
     <ClInclude Include="..\..\src\player-info\class-specific-data.h" />
     <ClInclude Include="..\..\src\player-info\class-types.h" />
+    <ClInclude Include="..\..\src\player-info\dancer-beat-calculator.h" />
     <ClInclude Include="..\..\src\player-info\dancer-data-type.h" />
     <ClInclude Include="..\..\src\player-info\equipment-info.h" />
     <ClInclude Include="..\..\src\player-info\force-trainer-data-type.h" />
