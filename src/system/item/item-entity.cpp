@@ -10,6 +10,7 @@
 #include "artifact/fixed-art-types.h"
 #include "artifact/random-art-bias-types.h"
 #include "artifact/random-art-effects.h"
+#include "artifact/random-art-resistance.h"
 #include "dungeon/quest.h"
 #include "game-option/birth-options.h"
 #include "game-option/game-play-options.h"
@@ -36,9 +37,11 @@
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/enums/monrace/monrace-id.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "term/term-color-types.h"
+#include "term/z-rand.h"
 #include "tracking/baseitem-tracker.h"
 #include "util/bit-flags-calculator.h"
 #include "util/enum-converter.h"
@@ -1534,6 +1537,58 @@ bool ItemEntity::try_become_artifact(int dungeon_level)
     }
 
     return false;
+}
+
+/*!
+ * @brief まだ無い特性をランダムアーティファクトに付け、続く特性の付加を打ち切るかを決める
+ * @param flag 付ける特性
+ * @param stop_chance 特性を付けたとき、1/stop_chance の確率で続く特性の付加を打ち切る (1 以上)
+ * @return 続く特性の付加を打ち切るなら true。すでに特性があれば、付けずに (乱数も引かずに) false を返す
+ */
+bool ItemEntity::add_random_artifact_flag(tr_type flag, int stop_chance)
+{
+    if (this->art_flags.has(flag)) {
+        return false;
+    }
+
+    this->art_flags.set(flag);
+    return one_in_(stop_chance);
+}
+
+/*!
+ * @brief ランダムアーティファクトにバイアスの外から免疫を付ける。1/CHANCE_STRENGTHENING の確率を通過しなければ、代わりに耐性の付加をやり直す
+ * @param flag 付ける免疫 (TR_IM_*)
+ * @param bias 免疫を付けたとき、まだバイアスが無ければ付けるバイアス
+ */
+void ItemEntity::add_random_artifact_immunity(tr_type flag, RandomArtifactBias bias)
+{
+    if (!one_in_(CHANCE_STRENGTHENING)) {
+        random_resistance(this);
+        return;
+    }
+
+    this->art_flags.set(flag);
+    if (!this->has_bias()) {
+        this->artifact_bias = bias;
+    }
+}
+
+/*!
+ * @brief ランダムアーティファクトにバイアスの外からオーラを付ける。オーラを持てない装備なら、代わりに耐性の付加をやり直す
+ * @param flag 付けるオーラ (TR_SH_*)
+ * @param bias まだバイアスが無ければ付けるバイアス (耐性の付加をやり直したときも付ける)
+ */
+void ItemEntity::add_random_artifact_aura(tr_type flag, RandomArtifactBias bias)
+{
+    if (this->can_be_aura_protector()) {
+        this->art_flags.set(flag);
+    } else {
+        random_resistance(this);
+    }
+
+    if (!this->has_bias()) {
+        this->artifact_bias = bias;
+    }
 }
 
 /*!

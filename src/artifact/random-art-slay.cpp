@@ -45,134 +45,24 @@ static bool random_art_slay_bow(ItemEntity *o_ptr)
     }
 }
 
-static bool random_art_slay_chaos(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_CHAOTIC)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_CHAOTIC);
-    return one_in_(2);
-}
-
-static bool random_art_brand_magical(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_BRAND_MAGIC)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_BRAND_MAGIC);
-    return one_in_(3);
-}
-
-static bool random_art_slay_vampiric(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_VAMPIRIC)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_VAMPIRIC);
-    return one_in_(2);
-}
-
-static bool random_art_slay_brand_acid(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_BRAND_ACID)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_BRAND_ACID);
-    return one_in_(2);
-}
-
-static bool random_art_slay_brand_elec(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_BRAND_ELEC)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_BRAND_ELEC);
-    return one_in_(2);
-}
-
-static bool random_art_slay_brand_fire(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_BRAND_FIRE)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_BRAND_FIRE);
-    return one_in_(2);
-}
-
-static bool random_art_slay_brand_cold(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_BRAND_COLD)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_BRAND_COLD);
-    return one_in_(2);
-}
-
 static bool random_art_slay_brand_pois(ItemEntity *o_ptr)
 {
+    // 毒殺は、まだ無いときでも 1/2 の確率でしか付けない
     if (o_ptr->art_flags.has(TR_BRAND_POIS) || one_in_(2)) {
         return false;
     }
 
-    o_ptr->art_flags.set(TR_BRAND_POIS);
-    return one_in_(2);
-}
-
-static bool random_art_slay_animal(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SLAY_ANIMAL)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SLAY_ANIMAL);
-    return one_in_(2);
-}
-
-static bool random_art_slay_evil(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SLAY_EVIL)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SLAY_EVIL);
-    return one_in_(2);
-}
-
-static bool random_art_slay_undead(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SLAY_UNDEAD)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SLAY_UNDEAD);
-    return one_in_(2);
-}
-
-static bool random_art_slay_demon(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SLAY_DEMON)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SLAY_DEMON);
-    return one_in_(2);
+    return o_ptr->add_random_artifact_flag(TR_BRAND_POIS);
 }
 
 static bool switch_random_art_slay(ItemEntity *o_ptr)
 {
     switch (o_ptr->artifact_bias) {
     case RandomArtifactBias::CHAOS:
-        return random_art_slay_chaos(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_CHAOTIC);
     case RandomArtifactBias::MAGE:
     case RandomArtifactBias::INT:
-        return random_art_brand_magical(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_BRAND_MAGIC, 3);
     case RandomArtifactBias::PRIESTLY: {
         const auto tval = o_ptr->bi_key.tval();
         if (((tval == ItemKindType::SWORD) || (tval == ItemKindType::POLEARM)) && o_ptr->art_flags.has_not(TR_BLESSED)) {
@@ -182,9 +72,9 @@ static bool switch_random_art_slay(ItemEntity *o_ptr)
         return false;
     }
     case RandomArtifactBias::NECROMANTIC:
-        return random_art_slay_vampiric(o_ptr) || random_art_slay_brand_pois(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_VAMPIRIC) || random_art_slay_brand_pois(o_ptr);
     case RandomArtifactBias::RANGER:
-        return random_art_slay_animal(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SLAY_ANIMAL);
     case RandomArtifactBias::ROGUE: {
         auto is_throwable = o_ptr->bi_key == BaseitemKey(ItemKindType::SWORD, SV_DAGGER);
         is_throwable |= o_ptr->bi_key == BaseitemKey(ItemKindType::POLEARM, SV_SPEAR);
@@ -197,15 +87,15 @@ static bool switch_random_art_slay(ItemEntity *o_ptr)
     case RandomArtifactBias::POIS:
         return random_art_slay_brand_pois(o_ptr);
     case RandomArtifactBias::ACID:
-        return random_art_slay_brand_acid(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_BRAND_ACID);
     case RandomArtifactBias::ELEC:
-        return random_art_slay_brand_elec(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_BRAND_ELEC);
     case RandomArtifactBias::FIRE:
-        return random_art_slay_brand_fire(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_BRAND_FIRE);
     case RandomArtifactBias::COLD:
-        return random_art_slay_brand_cold(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_BRAND_COLD);
     case RandomArtifactBias::LAW:
-        return random_art_slay_evil(o_ptr) || random_art_slay_undead(o_ptr) || random_art_slay_demon(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_SLAY_EVIL) || o_ptr->add_random_artifact_flag(TR_SLAY_UNDEAD) || o_ptr->add_random_artifact_flag(TR_SLAY_DEMON);
     default:
         return false;
     }
