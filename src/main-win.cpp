@@ -102,6 +102,7 @@
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-window-defaults.h"
+#include "main-win/main-win-wndclass.h"
 #include "main-win/main-win-wndproc.h"
 #include "main/angband-initializer.h"
 #include "main/sound-of-music.h"
@@ -139,16 +140,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-
-/*
- * An icon
- */
-static HICON hIcon;
-
-/*
- * Name of sub-window type
- */
-static LPCWSTR AngList = L"AngList";
 
 /*!
  * @brief Create the windows
@@ -215,7 +206,7 @@ static void init_windows()
 
         my_td = td;
         td->w = CreateWindowExW(
-            td->dwExStyle, AngList, td->name, td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
+            td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name, td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
         my_td = NULL;
 
         if (td->w == NULL) {
@@ -371,36 +362,6 @@ void create_debug_spoiler()
     }
 
     quit("");
-}
-
-/*!
- * @brief メインウインドウ、サブウインドウのウインドウクラス登録
- */
-static void register_wndclass()
-{
-    WNDCLASSW wc{};
-    wc.style = CS_CLASSDC;
-    wc.lpfnWndProc = main_window_procedure;
-    wc.cbClsExtra = 0;
-    wc.cbWndExtra = 4;
-    wc.hInstance = hInstance;
-    wc.hIcon = hIcon = LoadIconW(hInstance, AppName);
-    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
-    wc.hbrBackground = NULL;
-    wc.lpszMenuName = AppName;
-    wc.lpszClassName = AppName;
-
-    if (!RegisterClassW(&wc)) {
-        std::exit(1);
-    }
-
-    wc.lpfnWndProc = sub_window_procedure;
-    wc.lpszMenuName = NULL;
-    wc.lpszClassName = AngList;
-
-    if (!RegisterClassW(&wc)) {
-        std::exit(2);
-    }
 }
 
 /*!

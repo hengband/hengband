@@ -1214,6 +1214,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
 	main-win/main-win-window-defaults.cpp main-win/main-win-window-defaults.h \
+	main-win/main-win-wndclass.cpp main-win/main-win-wndclass.h \
 	main-win/main-win-wndproc-decision.cpp main-win/main-win-wndproc-decision.h \
 	main-win/main-win-wndproc.cpp main-win/main-win-wndproc.h \
 	main-win/stack-trace-win.cpp \
