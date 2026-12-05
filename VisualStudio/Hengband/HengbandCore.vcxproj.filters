@@ -1866,6 +1866,9 @@
     <ClCompile Include="..\..\src\object-enchant\dragon-breaths-table.cpp">
       <Filter>object-enchant</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\object-enchant\enchanter-base.cpp">
+      <Filter>object-enchant</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\object-enchant\enchanter-factory.cpp">
       <Filter>object-enchant</Filter>
     </ClCompile>

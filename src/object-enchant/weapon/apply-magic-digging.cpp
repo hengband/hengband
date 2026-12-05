@@ -5,7 +5,6 @@
  */
 
 #include "object-enchant/weapon/apply-magic-digging.h"
-#include "artifact/random-art-generator.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 
@@ -35,9 +34,7 @@ void DiggingEnchanter::apply_magic()
 
     this->give_killing_bonus();
     if (this->power > 1) {
-        if (!this->has_ego_request() && ((this->power > 2) || one_in_(30))) {
-            become_random_artifact(this->player_ptr, this->o_ptr, false);
-        } else {
+        if (!this->try_become_random_artifact(this->player_ptr, *this->o_ptr, this->power, 30)) {
             this->o_ptr->ego_idx = EgoType::DIGGING;
         }
 

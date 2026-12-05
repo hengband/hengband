@@ -5,7 +5,6 @@
  */
 
 #include "object-enchant/protector/apply-magic-cloak.h"
-#include "artifact/random-art-generator.h"
 #include "inventory/inventory-slot-types.h"
 #include "object-enchant/object-ego.h"
 #include "sv-definition/sv-protector-types.h"
@@ -34,16 +33,10 @@ void CloakEnchanter::apply_magic()
     }
 
     if (this->power > 1) {
-        if (!this->has_ego_request() && ((this->power > 2) || one_in_(20))) {
-            become_random_artifact(this->player_ptr, this->o_ptr, false);
-            return;
+        if (!this->try_become_random_artifact(this->player_ptr, *this->o_ptr, this->power, 20)) {
+            this->give_requested_or_random_good_ego(*this->o_ptr, INVEN_OUTER);
         }
 
-        if (const auto &ego = this->get_specific_ego_request()) {
-            this->o_ptr->ego_idx = *ego;
-        } else {
-            this->o_ptr->ego_idx = get_random_ego(INVEN_OUTER, true);
-        }
         return;
     }
 

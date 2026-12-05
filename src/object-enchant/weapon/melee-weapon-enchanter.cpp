@@ -5,7 +5,6 @@
  */
 
 #include "object-enchant/weapon/melee-weapon-enchanter.h"
-#include "artifact/random-art-generator.h"
 #include "system/item/item-entity.h"
 
 MeleeWeaponEnchanter::MeleeWeaponEnchanter(PlayerType *player_ptr, ItemEntity *o_ptr, DEPTH level, int power)
@@ -40,31 +39,16 @@ void MeleeWeaponEnchanter::apply_magic()
  */
 void MeleeWeaponEnchanter::strengthen()
 {
-    if (this->has_ego_request()) {
-        if (const auto &ego = this->get_specific_ego_request()) {
-            this->o_ptr->ego_idx = *ego;
-            this->adjust_for_ego();
-        } else {
-            this->give_ego_index();
-        }
-    } else {
-        if ((this->power > 2) || one_in_(40)) {
-            become_random_artifact(this->player_ptr, this->o_ptr, false);
-            return;
-        }
-
-        this->give_ego_index();
-    }
-    if (this->o_ptr->is_random_artifact()) {
+    if (this->try_become_random_artifact(this->player_ptr, *this->o_ptr, this->power, 40)) {
         return;
     }
 
-    auto &dice = this->o_ptr->damage_dice;
-    while (one_in_(10 * dice.maxroll())) {
-        dice.num++;
+    if (const auto &ego = this->get_specific_ego_request()) {
+        this->o_ptr->ego_idx = *ego;
+        this->adjust_for_ego();
+    } else {
+        this->give_ego_index();
     }
 
-    if (dice.num > 9) {
-        dice.num = 9;
-    }
+    this->add_extra_damage_dice();
 }
