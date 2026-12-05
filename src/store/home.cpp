@@ -2,7 +2,6 @@
 #include "avatar/avatar.h"
 #include "object/object-stack.h"
 #include "object/object-value.h"
-#include "object/tval-types.h"
 #include "store/store-util.h"
 #include "store/store.h"
 #include "system/floor/town-list.h"
@@ -65,11 +64,7 @@ static bool exe_combine_store_items(Store &store, ItemEntity &item2, const int m
     }
 
     item2.absorb(item1, allow_stack_force);
-    const auto begin = store.stock.begin();
-    std::rotate(begin + i, begin + i + 1, begin + store.stock_num);
-
-    store.stock_num--;
-    store.stock[store.stock_num]->wipe();
+    store.remove_item(static_cast<short>(i));
     return true;
 }
 
@@ -92,18 +87,7 @@ static bool sweep_reorder_store_item(Store &store, const int i)
             return true;
         }
 
-        const auto old_num = item.number;
-        const auto remain = item_store.number + item.number - max_num;
-        item_store.absorb(item, allow_stack_force);
-        item.number = remain;
-        const auto tval = item.bi_key.tval();
-        if (tval == ItemKindType::ROD) {
-            item.pval = item.pval * remain / old_num;
-            item.timeout = item.timeout * remain / old_num;
-        } else if (tval == ItemKindType::WAND) {
-            item.pval = item.pval * remain / old_num;
-        }
-
+        item_store.absorb_partially(item, allow_stack_force);
         return true;
     }
 

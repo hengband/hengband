@@ -196,6 +196,7 @@ public:
     void set_position(const Pos2D &pos);
     bool try_become_artifact(int dungeon_level);
     void absorb(ItemEntity &other, bool allow_stack_force = true);
+    void absorb_partially(ItemEntity &other, bool allow_stack_force = true);
     void set_fixed_artifact_generated(bool new_state) const;
     void set_identification_flag(IdentificationFlag flag);
     void reset_identification_flag(IdentificationFlag flag);

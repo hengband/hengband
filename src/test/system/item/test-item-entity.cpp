@@ -434,3 +434,96 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
         CHECK_FALSE(empty_item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
     }
 }
+
+namespace {
+/*!
+ * @brief 重ね合わせのテストに使うベースアイテムを 1 つだけ用意し、スコープを抜けるときに元へ戻す
+ */
+class ScopedStackableBaseitem {
+public:
+    ScopedStackableBaseitem(ItemKindType tval, short pval)
+    {
+        BaseitemRecords::get_instance().initialize(2);
+        auto &items = BaseitemList::get_instance();
+        items.resize(2);
+        auto &base = items.get_baseitem(1);
+        base.bi_key = BaseitemKey(tval, 1);
+        base.pval = pval;
+    }
+
+    ScopedStackableBaseitem(const ScopedStackableBaseitem &) = delete;
+    ScopedStackableBaseitem &operator=(const ScopedStackableBaseitem &) = delete;
+
+    /*!
+     * @brief 用意したベースアイテムの、鑑定済みのアイテムにする
+     * @param item アイテムにする対象
+     * @param number 個数
+     * @param pval 魔法棒では充填数、ロッドでは充填の時間の合計
+     * @param timeout ロッドの充填までの時間
+     */
+    void make_item(ItemEntity &item, ITEM_NUMBER number, PARAMETER_VALUE pval, TIME_EFFECT timeout = 0) const
+    {
+        item.bi_id = 1;
+        item.bi_key = BaseitemList::get_instance().get_baseitem(1).bi_key;
+        item.number = number;
+        item.pval = pval;
+        item.timeout = timeout;
+        item.mark_as_known();
+    }
+
+private:
+    test::ScopedVectorWrapper<BaseitemList> saved_items{ BaseitemList::get_instance() };
+    test::ScopedVectorWrapper<BaseitemRecords> saved_records{ BaseitemRecords::get_instance() };
+};
+}
+
+TEST_CASE("ItemEntity absorb_partially absorbs up to the stack limit and leaves the rest")
+{
+    const ScopedStackableBaseitem baseitem(ItemKindType::POTION, 0);
+    ItemEntity item;
+    ItemEntity other;
+    baseitem.make_item(item, 60, 0);
+    baseitem.make_item(other, 60, 0);
+    REQUIRE_EQ(item.is_similar_part(other), 99);
+
+    item.absorb_partially(other);
+    CHECK_EQ(item.number, 99);
+    CHECK_EQ(other.number, 21);
+}
+
+TEST_CASE("ItemEntity absorb_partially splits the charges of wands by the number of wands")
+{
+    const ScopedStackableBaseitem baseitem(ItemKindType::WAND, 0);
+    ItemEntity item;
+    ItemEntity other;
+    baseitem.make_item(item, 50, 100);
+    baseitem.make_item(other, 60, 120);
+    REQUIRE_EQ(item.is_similar_part(other), 99);
+
+    // 99 本まで重ねるので 49 本を移し、移した本数の分の充填数 (120 * 49 / 60) も移す
+    item.absorb_partially(other);
+    CHECK_EQ(item.number, 99);
+    CHECK_EQ(item.pval, 100 + 98);
+    CHECK_EQ(other.number, 11);
+    CHECK_EQ(other.pval, 22);
+}
+
+TEST_CASE("ItemEntity absorb_partially splits the charging time of rods by the number of rods")
+{
+    // ロッドは充填の時間の合計が short に収まる本数 (32767 / 1000 = 32 本) までしか重ねない
+    const ScopedStackableBaseitem baseitem(ItemKindType::ROD, 1000);
+    ItemEntity item;
+    ItemEntity other;
+    baseitem.make_item(item, 20, 20000, 100);
+    baseitem.make_item(other, 30, 30000, 600);
+    REQUIRE_EQ(item.is_similar_part(other), 32);
+
+    // 12 本を移し、移した本数の分の pval (30000 * 12 / 30) と充填までの時間 (600 * 12 / 30) も移す
+    item.absorb_partially(other);
+    CHECK_EQ(item.number, 32);
+    CHECK_EQ(item.pval, 20000 + 12000);
+    CHECK_EQ(item.timeout, 100 + 240);
+    CHECK_EQ(other.number, 18);
+    CHECK_EQ(other.pval, 18000);
+    CHECK_EQ(other.timeout, 360);
+}
