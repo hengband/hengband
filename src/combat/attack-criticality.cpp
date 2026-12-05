@@ -14,6 +14,31 @@
 #include "view/display-messages.h"
 
 /*!
+ * @brief 打撃のクリティカルの強度を求める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param weight 武器の重量
+ * @param plus 武器の命中修正
+ * @param meichuu 武器以外の命中修正
+ * @return クリティカルの強度
+ */
+int calc_critical_norm_power(PlayerType *player_ptr, WEIGHT weight, int plus, int16_t meichuu)
+{
+    return weight + (meichuu * 3 + plus * 5) + player_ptr->skill_thn;
+}
+
+/*!
+ * @brief 打撃のクリティカルの判定に使う乱数の範囲を求める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param impact 強撃か否か
+ * @return 乱数の範囲 (randint1() でこの範囲から引いた値が強度以下ならクリティカルになる)
+ */
+int calc_critical_norm_denominator(PlayerType *player_ptr, bool impact)
+{
+    const auto denominator = PlayerClass(player_ptr).equals(PlayerClassType::NINJA) ? 4444 : 5000;
+    return impact ? denominator / 2 : denominator;
+}
+
+/*!
  * @brief クリティカルダメージを適用する
  *
  * @param k クリティカルの強度を決定する値
@@ -41,25 +66,18 @@ std::tuple<int, std::string, SoundKind> apply_critical_norm_damage(int k, int ba
 /*!
  * @brief プレイヤーからモンスターへの打撃クリティカル判定 /
  * Critical hits (by player) Factor in weapon weight, total plusses, player melee bonus
- * @param weight 矢弾の重量
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param weight 武器の重量
  * @param plus 武器の命中修正
  * @param dam 現在算出中のダメージ値
- * @param meichuu 打撃の基本命中力
+ * @param meichuu 武器以外の命中修正
  * @param mode オプションフラグ
  * @return クリティカル修正が入ったダメージ値
  */
 int critical_norm(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, int16_t meichuu, combat_options mode, bool impact)
 {
-    /* Extract "blow" power */
-    int i = (weight + (meichuu * 3 + plus * 5) + player_ptr->skill_thn);
-
-    /* Chance */
-    auto pow = PlayerClass(player_ptr).equals(PlayerClassType::NINJA) ? 4444 : 5000;
-    if (impact) {
-        pow /= 2;
-    }
-
-    bool is_special_option = randint1(pow) <= i;
+    const auto power = calc_critical_norm_power(player_ptr, weight, plus, meichuu);
+    bool is_special_option = randint1(calc_critical_norm_denominator(player_ptr, impact)) <= power;
     is_special_option |= mode == HISSATSU_MAJIN;
     is_special_option |= mode == HISSATSU_3DAN;
     if (!is_special_option) {
