@@ -6,7 +6,6 @@
  */
 
 #include "object-enchant/protector/apply-magic-shield.h"
-#include "artifact/random-art-generator.h"
 #include "inventory/inventory-slot-types.h"
 #include "object-enchant/object-boost.h"
 #include "object-enchant/object-ego.h"
@@ -42,23 +41,19 @@ void ShieldEnchanter::apply_magic()
         return;
     }
 
-    if (this->has_ego_request()) {
-        if (const auto &ego = this->get_specific_ego_request()) {
-            this->o_ptr->ego_idx = *ego;
-        } else {
-            while (!this->o_ptr->is_ego()) {
-                this->give_ego_index();
-            }
-        }
+    if (this->try_become_random_artifact(this->player_ptr, *this->o_ptr, this->power, 20)) {
         return;
     }
 
-    if ((this->power > 2) || one_in_(20)) {
-        become_random_artifact(this->player_ptr, this->o_ptr, false);
+    if (const auto &ego = this->get_specific_ego_request()) {
+        this->o_ptr->ego_idx = *ego;
         return;
     }
 
-    this->give_ego_index();
+    // 要求が無ければ 1 回だけ抽選する。ランダムなよいエゴの要求では、エゴが付くまで抽選し直す
+    do {
+        this->give_ego_index();
+    } while (this->has_ego_request() && !this->o_ptr->is_ego());
 }
 
 /*

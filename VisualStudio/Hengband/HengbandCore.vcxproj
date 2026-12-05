@@ -560,6 +560,7 @@
     <ClCompile Include="..\..\src\object-activation\activation-util.cpp" />
     <ClCompile Include="..\..\src\object-enchant\activation-info-table.cpp" />
     <ClCompile Include="..\..\src\object-enchant\dragon-breaths-table.cpp" />
+    <ClCompile Include="..\..\src\object-enchant\enchanter-base.cpp" />
     <ClCompile Include="..\..\src\object-enchant\enchanter-factory.cpp" />
     <ClCompile Include="..\..\src\object-enchant\item-magic-applier.cpp" />
     <ClCompile Include="..\..\src\object-enchant\object-boost.cpp" />

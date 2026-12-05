@@ -5,7 +5,6 @@
  */
 
 #include "object-enchant/weapon/apply-magic-arrow.h"
-#include "artifact/random-art-generator.h"
 #include "floor/floor-base-definitions.h"
 #include "inventory/inventory-slot-types.h"
 #include "system/item/item-entity.h"
@@ -37,16 +36,11 @@ void ArrowEnchanter::apply_magic()
 
     this->give_killing_bonus();
     if (this->power > 1) {
-        if (!this->has_ego_request() && (this->power > 2)) {
-            become_random_artifact(this->player_ptr, this->o_ptr, false);
+        if (this->try_become_random_artifact(this->player_ptr, *this->o_ptr, this->power, 0)) {
             return;
         }
 
-        if (const auto &ego = this->get_specific_ego_request()) {
-            this->o_ptr->ego_idx = *ego;
-        } else {
-            this->o_ptr->ego_idx = get_random_ego(INVEN_AMMO, true);
-        }
+        this->give_requested_or_random_good_ego(*this->o_ptr, INVEN_AMMO);
         auto &dice = this->o_ptr->damage_dice;
         while (one_in_(10 * dice.maxroll())) {
             dice.num++;
