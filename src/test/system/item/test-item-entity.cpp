@@ -1,4 +1,6 @@
 #include "artifact/fixed-art-types.h"
+#include "artifact/random-art-bias-types.h"
+#include "artifact/random-art-resistance.h"
 #include "object-enchant/object-ego.h"
 #include "object-enchant/tr-types.h"
 #include "object/object-value.h"
@@ -9,6 +11,7 @@
 #include "system/baseitem/baseitem-list.h"
 #include "system/baseitem/baseitem-record.h"
 #include "system/baseitem/baseitem-records.h"
+#include "system/gamevalue.h"
 #include "system/item/item-entity.h"
 #include "term/z-rand.h"
 #include "test/scoped-ego-list.h"
@@ -452,6 +455,16 @@ auto call_with_seed(uint32_t seed, F func)
 }
 }
 
+namespace {
+/*!
+ * @brief まだバイアスが無ければ付けた後のバイアスを返す
+ */
+RandomArtifactBias bias_if_none(RandomArtifactBias current, RandomArtifactBias added)
+{
+    return current == RandomArtifactBias::NONE ? added : current;
+}
+}
+
 TEST_CASE("ItemEntity add_random_artifact_flag adds a missing flag and stops with the given chance")
 {
     auto stopped = 0;
@@ -495,4 +508,96 @@ TEST_CASE("ItemEntity add_random_artifact_flag keeps an existing flag without dr
 
     // 乱数を引いていなければ、次の出目はシードを固定した直後と同じになる
     CHECK_EQ(randint0(10000), expected);
+}
+
+TEST_CASE("ItemEntity add_random_artifact_immunity adds the immunity only when the chance passes")
+{
+    auto passed = 0;
+    auto failed = 0;
+    for (const auto seed : std::views::iota(0U, 200U)) {
+        CAPTURE(seed);
+        const auto chance_passes = call_with_seed(seed, [] { return one_in_(CHANCE_STRENGTHENING); });
+        for (const auto initial_bias : { RandomArtifactBias::NONE, RandomArtifactBias::WARRIOR }) {
+            CAPTURE(static_cast<int>(initial_bias));
+            const auto restore_rng = test::scoped_rng(seed);
+            ItemEntity item;
+            item.artifact_bias = initial_bias;
+            item.add_random_artifact_immunity(TR_IM_FIRE, RandomArtifactBias::FIRE);
+            if (chance_passes) {
+                // 免疫だけを付け、バイアスが無ければ免疫のバイアスにする
+                CHECK_UNARY(item.art_flags.has(TR_IM_FIRE));
+                CHECK_EQ(item.art_flags.count(), 1U);
+                CHECK_EQ(item.artifact_bias, bias_if_none(initial_bias, RandomArtifactBias::FIRE));
+            } else {
+                // 確率の判定で 1 回引いた後に耐性の付加をやり直したのと同じ結果になり、免疫は付け足さない
+                ItemEntity expected;
+                expected.artifact_bias = initial_bias;
+                call_with_seed(seed, [&expected] {
+                    static_cast<void>(one_in_(CHANCE_STRENGTHENING));
+                    random_resistance(&expected);
+                });
+
+                CHECK_UNARY(item.art_flags == expected.art_flags);
+                CHECK_EQ(item.artifact_bias, expected.artifact_bias);
+            }
+        }
+
+        (chance_passes ? passed : failed)++;
+    }
+
+    // 確率を通過する場合としない場合の両方を確かめている
+    CHECK_GT(passed, 0);
+    CHECK_GT(failed, 0);
+}
+
+TEST_CASE("ItemEntity add_random_artifact_aura adds the aura to an item that can have it")
+{
+    const auto expected_next = call_with_seed(test::DEFAULT_RNG_SEED, [] { return randint0(10000); });
+    for (const auto tval : { ItemKindType::CLOAK, ItemKindType::SOFT_ARMOR, ItemKindType::HARD_ARMOR }) {
+        CAPTURE(static_cast<int>(tval));
+        for (const auto initial_bias : { RandomArtifactBias::NONE, RandomArtifactBias::WARRIOR }) {
+            CAPTURE(static_cast<int>(initial_bias));
+            const auto restore_rng = test::scoped_rng();
+            ItemEntity item;
+            item.bi_key = BaseitemKey(tval, 1);
+            item.artifact_bias = initial_bias;
+            item.add_random_artifact_aura(TR_SH_ELEC, RandomArtifactBias::ELEC);
+            CHECK_UNARY(item.art_flags.has(TR_SH_ELEC));
+            CHECK_EQ(item.art_flags.count(), 1U);
+            CHECK_EQ(item.artifact_bias, bias_if_none(initial_bias, RandomArtifactBias::ELEC));
+
+            // オーラを付けるときは乱数を引かない
+            CHECK_EQ(randint0(10000), expected_next);
+        }
+    }
+}
+
+TEST_CASE("ItemEntity add_random_artifact_aura adds another resistance to an item that cannot have an aura")
+{
+    auto aura_bias_added = 0;
+    for (const auto seed : std::views::iota(0U, 30U)) {
+        CAPTURE(seed);
+        for (const auto initial_bias : { RandomArtifactBias::NONE, RandomArtifactBias::WARRIOR }) {
+            CAPTURE(static_cast<int>(initial_bias));
+            ItemEntity expected;
+            expected.bi_key = BaseitemKey(ItemKindType::RING, 1);
+            expected.artifact_bias = initial_bias;
+            call_with_seed(seed, [&expected] { random_resistance(&expected); });
+
+            const auto restore_rng = test::scoped_rng(seed);
+            ItemEntity item;
+            item.bi_key = expected.bi_key;
+            item.artifact_bias = initial_bias;
+            item.add_random_artifact_aura(TR_SH_ELEC, RandomArtifactBias::ELEC);
+
+            // オーラは付けずに耐性の付加をやり直し、その後もバイアスが無ければオーラのバイアスを付ける
+            CHECK_UNARY_FALSE(item.art_flags.has(TR_SH_ELEC));
+            CHECK_UNARY(item.art_flags == expected.art_flags);
+            CHECK_EQ(item.artifact_bias, bias_if_none(expected.artifact_bias, RandomArtifactBias::ELEC));
+            aura_bias_added += expected.has_bias() ? 0 : 1;
+        }
+    }
+
+    // やり直しでバイアスが付かず、オーラのバイアスを付ける場合を確かめている
+    CHECK_GT(aura_bias_added, 0);
 }
