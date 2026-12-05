@@ -1,3 +1,8 @@
+/*!
+ * @file floor-changer.cpp
+ * @brief 階の移動と新しいフロアへの切り替えの処理
+ */
+
 #include "floor/floor-changer.h"
 #include "action/travel-execution.h"
 #include "dungeon/quest-monster-placer.h"
@@ -26,6 +31,7 @@
 #include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "spell-kind/spells-floor.h"
 #include "system/artifact/artifact-record.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -466,6 +472,7 @@ void change_floor(PlayerType *player_ptr)
     Target::clear_last_target();
     player_ptr->pet_t_m_idx = 0;
     player_ptr->riding_t_m_idx = 0;
+    PlayerDancer(player_ptr).reset_beat();
     update_floor(player_ptr);
     place_pet(player_ptr);
     Travel::get_instance().reset_goal();

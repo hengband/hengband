@@ -23,6 +23,7 @@
 #include "mutation/mutation-flag-types.h"
 #include "object/warning.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
@@ -349,5 +350,10 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
         mpe_mode |= MPE_BREAK_TRAP;
     }
 
-    (void)move_player_effect(player_ptr, pos.y, pos.x, mpe_mode);
+    const auto pos_from = player_ptr->get_position();
+    // 店や建物の入口に入ったときは手番を使わない (move_player_effect() が行動力を 0 に戻す) ので、拍も溜めない
+    // 眠りの罠などで麻痺したときは、拍が 0 に戻された直後なので溜め直さない
+    if (move_player_effect(player_ptr, pos.y, pos.x, mpe_mode) && (player_ptr->energy_use > 0) && !player_ptr->effects()->paralysis().is_active()) {
+        PlayerDancer(player_ptr).on_move(pos_from, player_ptr->get_position());
+    }
 }

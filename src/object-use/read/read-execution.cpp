@@ -1,4 +1,5 @@
 /*!
+ * @file read-execution.cpp
  * @brief 巻物を読んだ際の効果処理
  */
 
@@ -14,6 +15,7 @@
 #include "object/object-info.h"
 #include "perception/object-perception.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "spell-realm/spells-hex.h"
 #include "spell-realm/spells-song.h"
@@ -42,6 +44,8 @@ ObjectReadEntity::ObjectReadEntity(PlayerType *player_ptr, INVENTORY_IDX i_idx)
  */
 void ObjectReadEntity::execute(bool known)
 {
+    PlayerDancer(this->player_ptr).reset_beat();
+
     auto item = ref_item(this->player_ptr, this->i_idx);
     PlayerEnergy(this->player_ptr).set_player_turn_energy(100);
     if (!this->can_read()) {
