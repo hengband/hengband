@@ -1,8 +1,9 @@
 /*!
+ * @file cmd-mind.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief 各職業の特殊技能実装 / Special magics
- * @date 2014/01/15
- * @author
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
+ * @details Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
  * This software may be copied and distributed for educational, research,\n
  * and not for profit purposes provided that this copyright and statement\n
  * are included in all such copies.  Other copyrights may also apply.\n
@@ -25,6 +26,7 @@
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/mind-berserker.h"
+#include "mind/mind-dancer.h"
 #include "mind/mind-explanations-table.h"
 #include "mind/mind-force-trainer.h"
 #include "mind/mind-info.h"
@@ -35,6 +37,7 @@
 #include "mind/mind-power-getter.h"
 #include "mind/mind-types.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "player/player-damage.h"
 #include "player/player-status.h"
@@ -107,6 +110,10 @@ static void switch_mind_kind(PlayerType *player_ptr, cm_type *cm_ptr)
         cm_ptr->use_mind = MindKindType::NINJUTSU;
         cm_ptr->mind_explanation = _("精神", "skill");
         break;
+    case PlayerClassType::DANCER:
+        cm_ptr->use_mind = MindKindType::DANCER;
+        cm_ptr->mind_explanation = _("技", "technique");
+        break;
     default:
         cm_ptr->use_mind = (MindKindType)0;
         cm_ptr->mind_explanation = _("超能力", "skill");
@@ -114,8 +121,23 @@ static void switch_mind_kind(PlayerType *player_ptr, cm_type *cm_ptr)
     }
 }
 
+/*!
+ * @brief 技を使うのに足りる MP・HP・拍があるかを確かめる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param cm_ptr 特殊能力の使用の情報
+ * @return 使ってよいなら true (MP が足りなくても、無理を承知で使うと答えたら true)
+ */
 static bool check_mind_hp_mp_sufficiency(PlayerType *player_ptr, cm_type *cm_ptr)
 {
+    if (cm_ptr->use_mind == MindKindType::DANCER) {
+        if (cm_ptr->mana_cost > PlayerDancer(player_ptr).get_beat()) {
+            msg_print(_("拍が足りません。", "You do not have enough beat to use this technique."));
+            return false;
+        }
+
+        return true;
+    }
+
     if ((cm_ptr->use_mind == MindKindType::BERSERKER) || (cm_ptr->use_mind == MindKindType::NINJUTSU)) {
         if (cm_ptr->mana_cost > player_ptr->chp) {
             msg_print(_("ＨＰが足りません。", "You do not have enough hp to use this power."));
@@ -201,9 +223,15 @@ static void check_mind_mirror_master(PlayerType *player_ptr, cm_type *cm_ptr)
     player_ptr->csp = std::max(0, player_ptr->csp - cm_ptr->plev * std::max(1, cm_ptr->plev / 10));
 }
 
+/*!
+ * @brief 技に失敗したときの職業ごとの副作用を処理する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param cm_ptr 特殊能力の使用の情報
+ * @details 狂戦士・忍者・踊り子には副作用が無い
+ */
 static void check_mind_class(PlayerType *player_ptr, cm_type *cm_ptr)
 {
-    if ((cm_ptr->use_mind == MindKindType::BERSERKER) || (cm_ptr->use_mind == MindKindType::NINJUTSU)) {
+    if ((cm_ptr->use_mind == MindKindType::BERSERKER) || (cm_ptr->use_mind == MindKindType::NINJUTSU) || (cm_ptr->use_mind == MindKindType::DANCER)) {
         return;
     }
 
@@ -221,6 +249,12 @@ static void check_mind_class(PlayerType *player_ptr, cm_type *cm_ptr)
     check_mind_mirror_master(player_ptr, cm_ptr);
 }
 
+/*!
+ * @brief 特殊能力の種類に応じて技を使う
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param cm_ptr 特殊能力の使用の情報
+ * @return 特殊能力の種類が分かれば true
+ */
 static bool switch_mind_class(PlayerType *player_ptr, cm_type *cm_ptr)
 {
     switch (cm_ptr->use_mind) {
@@ -243,12 +277,20 @@ static bool switch_mind_class(PlayerType *player_ptr, cm_type *cm_ptr)
     case MindKindType::NINJUTSU:
         cm_ptr->cast = cast_ninja_spell(player_ptr, i2enum<MindNinjaType>(cm_ptr->n));
         return true;
+    case MindKindType::DANCER:
+        cm_ptr->cast = cast_dancer_spell(player_ptr, i2enum<MindDancerType>(cm_ptr->n));
+        return true;
     default:
         msg_print(_("謎の能力:{}, {}", "Mystery power:{}, {}"), enum2i(cm_ptr->use_mind), cm_ptr->n);
         return false;
     }
 }
 
+/*!
+ * @brief 技を使った後の行動力を決める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param cm_ptr 特殊能力の使用の情報
+ */
 static void mind_turn_passing(PlayerType *player_ptr, cm_type *cm_ptr)
 {
     PlayerEnergy energy(player_ptr);
@@ -298,8 +340,19 @@ static void mind_reflection(PlayerType *player_ptr, cm_type *cm_ptr)
     (void)dec_stat(player_ptr, A_WIS, 15 + randint1(10), perm);
 }
 
+/*!
+ * @brief 技に使った MP・HP を減らす
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param cm_ptr 特殊能力の使用の情報
+ * @details MP が足りないまま使ったときは反動を受ける。踊り子は MP を使わない
+ */
 static void process_hard_concentration(PlayerType *player_ptr, cm_type *cm_ptr)
 {
+    // 踊り子は MP を使わない (拍は技ごとに使う)
+    if (cm_ptr->use_mind == MindKindType::DANCER) {
+        return;
+    }
+
     if ((cm_ptr->use_mind == MindKindType::BERSERKER) || (cm_ptr->use_mind == MindKindType::NINJUTSU)) {
         take_hit(player_ptr, DAMAGE_USELIFE, cm_ptr->mana_cost, _("過度の集中", "concentrating too hard"));
         DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::HP);
@@ -360,6 +413,11 @@ void do_cmd_mind(PlayerType *player_ptr)
     dur.set_flag(MainWindowRedrawingFlag::MP);
 }
 
+/*!
+ * @brief 技を調べるときの特殊能力の種類を職業から決める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 特殊能力の種類
+ */
 static MindKindType decide_use_mind_browse(PlayerType *player_ptr)
 {
     switch (player_ptr->pclass) {
@@ -373,6 +431,8 @@ static MindKindType decide_use_mind_browse(PlayerType *player_ptr)
         return MindKindType::NINJUTSU;
     case PlayerClassType::MIRROR_MASTER:
         return MindKindType::MIRROR_MASTER;
+    case PlayerClassType::DANCER:
+        return MindKindType::DANCER;
     default:
         return (MindKindType)0; // 実質PlayerClassType::MINDCRAFTERと同じ.
     }
@@ -405,7 +465,8 @@ void do_cmd_mind_browse(PlayerType *player_ptr)
 
         switch (use_mind) {
         case MindKindType::MIRROR_MASTER:
-        case MindKindType::NINJUTSU: {
+        case MindKindType::NINJUTSU:
+        case MindKindType::DANCER: {
             constexpr auto prompt = _("何かキーを押して下さい。", "Hit any key.");
             prt(prompt, 0, 0);
             (void)input_key_with_context(InputKind::ANY_KEY, prompt);

@@ -26,6 +26,7 @@ public:
     void on_move(const Pos2D &pos_from, const Pos2D &pos_to);
     void finish_action();
     void reset_beat();
+    void gain_beat(int amount);
     void on_damaged(int damage);
     void update_stage();
     int calc_light_bonus() const;
@@ -33,6 +34,7 @@ public:
     bool try_leap_over_trap();
     int evade_area_attack(int damage);
     void finish_evasion();
+    bool is_melee_blocked() const;
     tl::optional<Pos2D> roll_afterimage(const MonsterEntity &monster) const;
 
 private:

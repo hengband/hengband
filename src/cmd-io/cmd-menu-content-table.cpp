@@ -1,3 +1,10 @@
+/*!
+ * @file cmd-menu-content-table.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief コマンドメニューの特殊な項目の表
+ */
+
 #include "cmd-io/cmd-menu-content-table.h"
 #include "player-info/class-types.h"
 #include "util/enum-converter.h"
@@ -29,6 +36,7 @@ const std::vector<SpecialMenuContent> special_menu_info = {
     SpecialMenuContent(_("技術/特殊能力", "Technique/Special"), 0, 0, SpecialMenuType::CLASS, PlayerClassType::SMITH, tl::nullopt),
     SpecialMenuContent(_("鏡魔法/特殊能力", "MirrorMagic/Special"), 0, 0, SpecialMenuType::CLASS, PlayerClassType::MIRROR_MASTER, tl::nullopt),
     SpecialMenuContent(_("忍術/特殊能力", "Ninjutsu/Special"), 0, 0, SpecialMenuType::CLASS, PlayerClassType::NINJA, tl::nullopt),
+    SpecialMenuContent(_("技/特殊能力", "Technique/Special"), 0, 0, SpecialMenuType::CLASS, PlayerClassType::DANCER, tl::nullopt),
     SpecialMenuContent(_("広域マップ(<)", "Enter global map(<)"), 2, 6, SpecialMenuType::WILD, tl::nullopt, false),
     SpecialMenuContent(_("通常マップ(>)", "Enter local map(>)"), 2, 7, SpecialMenuType::WILD, tl::nullopt, true),
     SpecialMenuContent("", 0, 0, SpecialMenuType::NONE, tl::nullopt, tl::nullopt),

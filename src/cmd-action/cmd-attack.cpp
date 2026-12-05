@@ -142,15 +142,29 @@ static void natural_attack(PlayerType *player_ptr, MONSTER_IDX m_idx, PlayerMuta
 }
 
 /*!
- * @brief プレイヤーの打撃処理メインルーチン
+ * @brief 『斬鉄剣』で、見えている女性のモンスターを攻撃できないかを返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monster 攻撃する相手
+ * @return 攻撃できないなら true (朦朧・混乱・幻覚のときや、相手が見えていないときは攻撃できる)
+ */
+bool is_attack_refused_by_zantetsu(PlayerType *player_ptr, const MonsterEntity &monster)
+{
+    const auto effects = player_ptr->effects();
+    const auto is_unaware = effects->stun().is_active() || effects->confusion().is_active() || effects->hallucination().is_active() || !monster.ml;
+    return monster.get_monrace().is_female() && !is_unaware && player_ptr->is_wielding(FixedArtifactId::ZANTETSU);
+}
+
+/*!
+ * @brief プレイヤーの打撃処理メインルーチン。攻撃を断ったかどうかを区別して返す
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param y 攻撃目標のY座標
  * @param x 攻撃目標のX座標
  * @param mode 発動中の剣術ID
- * @return 実際に攻撃処理が行われた場合TRUEを返す。
+ * @return 攻撃できなかったとき (攻撃できない状態、友好的な相手への確認で断ったときなど) は tl::nullopt、攻撃したときは相手を倒したか
  * @details
  * If no "weapon" is available, then "punch" the monster one time.
  */
-bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_options mode)
+tl::optional<bool> try_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_options mode)
 {
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &grid = floor.grid_array[y][x];
@@ -169,7 +183,7 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
     if (!can_attack_with_main_hand(player_ptr) && !can_attack_with_sub_hand(player_ptr) && player_ptr->muta.has_none_of(mutation_attack_methods)) {
         sound(SoundKind::ATTACK_FAILED);
         msg_print(_("{}攻撃できない。", "You cannot attack."), (empty_hands(player_ptr, false) == EMPTY_HAND_NONE) ? "両手がふさがって" : "");
-        return false;
+        return tl::nullopt;
     }
 
     const auto m_name = monster_desc(player_ptr, monster, 0);
@@ -185,18 +199,16 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
 
     const auto is_confused = effects->confusion().is_active();
     const auto is_stunned = effects->stun().is_active();
-    if (monrace.is_female() && !(is_stunned || is_confused || is_hallucinated || !monster.ml)) {
-        if (player_ptr->is_wielding(FixedArtifactId::ZANTETSU)) {
-            sound(SoundKind::ATTACK_FAILED);
-            msg_print(_("拙者、おなごは斬れぬ！", "I can not attack women!"));
-            return false;
-        }
+    if (is_attack_refused_by_zantetsu(player_ptr, monster)) {
+        sound(SoundKind::ATTACK_FAILED);
+        msg_print(_("拙者、おなごは斬れぬ！", "I can not attack women!"));
+        return tl::nullopt;
     }
 
     if (floor.get_dungeon_definition().flags.has(DungeonFeatureType::NO_MELEE)) {
         sound(SoundKind::ATTACK_FAILED);
         msg_print(_("なぜか攻撃することができない。", "Something prevents you from attacking."));
-        return false;
+        return tl::nullopt;
     }
 
     if (!monster.is_hostile() && !(is_stunned || is_confused || is_hallucinated || is_shero(player_ptr) || !monster.ml)) {
@@ -214,7 +226,7 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
                 chg_virtue(player_ptr, Virtue::COMPASSION, -1);
             } else {
                 msg_print(_("{}を攻撃するのを止めた。", "You stop to avoid hitting {}."), m_name);
-                return false;
+                return tl::nullopt;
             }
         }
     }
@@ -229,7 +241,7 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
         }
 
         (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
-        return false;
+        return tl::nullopt;
     }
 
     if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
@@ -279,6 +291,19 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
     }
 
     return mdeath;
+}
+
+/*!
+ * @brief プレイヤーの打撃処理メインルーチン
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param y 攻撃目標のY座標
+ * @param x 攻撃目標のX座標
+ * @param mode 発動中の剣術ID
+ * @return 攻撃して相手を倒したら true (攻撃しなかったときは false)
+ */
+bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_options mode)
+{
+    return try_cmd_attack(player_ptr, y, x, mode).value_or(false);
 }
 
 /*!

@@ -7,12 +7,14 @@
  */
 
 #include "player-base/player-dancer.h"
+#include "dungeon/dungeon-flag-types.h"
 #include "inventory/inventory-slot-types.h"
 #include "player-base/player-class.h"
 #include "player-info/dancer-beat-calculator.h"
 #include "player-info/dancer-data-type.h"
 #include "player-info/equipment-info.h"
 #include "system/deferred-update-requests.h"
+#include "system/dungeon/dungeon-definition.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
 #include "system/gamevalue.h"
@@ -23,6 +25,7 @@
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
 #include "term/z-rand.h"
+#include "timed-effect/timed-effects.h"
 #include "view/display-messages.h"
 #include <algorithm>
 
@@ -30,12 +33,14 @@ namespace {
 
 /*!
  * @brief 拍・観客・舞が変わったときに、能力の再計算と状態の欄の描き直しを要求する
+ * @details 技の一覧のサブウィンドウは、拍が足りない技を色で示すので描き直す
  */
 void request_status_update()
 {
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.set_flag(StatusRecalculatingFlag::BONUS);
     dur.set_flag(MainWindowRedrawingFlag::ACTION);
+    dur.set_flag(SubWindowRedrawingFlag::SPELL);
 }
 
 }
@@ -142,6 +147,19 @@ void PlayerDancer::reset_beat()
 }
 
 /*!
+ * @brief 拍を溜める
+ * @param amount 溜める量
+ */
+void PlayerDancer::gain_beat(int amount)
+{
+    if (!this->data) {
+        return;
+    }
+
+    this->set_beat(this->data->beat + amount);
+}
+
+/*!
  * @brief 被弾したときに、大きな被弾なら拍を減らす
  * @param damage 受けたダメージ
  */
@@ -241,6 +259,17 @@ void PlayerDancer::finish_evasion()
 }
 
 /*!
+ * @brief 恐怖や NO_MELEE のダンジョンで、近接攻撃ができないかを返す
+ * @return できないなら true
+ * @details 足さばきや舞の攻撃が断られたのに、移動や拍だけ得られないようにするために使う
+ */
+bool PlayerDancer::is_melee_blocked() const
+{
+    const auto &floor = *this->player_ptr->current_floor_ptr;
+    return this->player_ptr->effects()->fear().is_active() || floor.get_dungeon_definition().flags.has(DungeonFeatureType::NO_MELEE);
+}
+
+/*!
  * @brief モンスターが残像に惑わされるかを判定する
  * @param monster 攻撃しようとしているモンスター
  * @return 惑わされたなら残像の位置、惑わされなければ nullopt
@@ -259,6 +288,11 @@ tl::optional<Pos2D> PlayerDancer::roll_afterimage(const MonsterEntity &monster) 
     }
 
     if (!this->player_ptr->current_floor_ptr->contains(prev_pos, FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
+        return tl::nullopt;
+    }
+
+    // すれ違いですり抜けた相手は、残像が自分のいるマスに重なるので惑わされない
+    if (monster.get_position() == prev_pos) {
         return tl::nullopt;
     }
 
