@@ -78,5 +78,3 @@ inline bool HeadlessLaunchRequest::requested() const
  * コマンドライン情報管理
  */
 extern CommandLine command_line;
-
-extern void create_debug_spoiler();

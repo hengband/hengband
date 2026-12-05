@@ -1212,6 +1212,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-plog-quit.cpp main-win/main-win-plog-quit.h \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
+	main-win/main-win-spoiler.cpp main-win/main-win-spoiler.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
 	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
 	main-win/main-win-term-hook.cpp main-win/main-win-term-hook.h \
