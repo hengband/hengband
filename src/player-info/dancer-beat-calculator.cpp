@@ -110,4 +110,15 @@ int calc_light_bonus(int beat)
 
     return beat >= LIGHT_STEP_BEAT ? 1 : 0;
 }
+
+/*!
+ * @brief 足さばきで攻撃する回数を求める
+ * @param level プレイヤーのレベル
+ * @param normal_blows ふだんの攻撃回数
+ * @return 攻撃回数 (レベルに応じて増えるが、ふだんより少なくする。最低 1 回)
+ */
+int calc_footwork_blows(int level, int normal_blows)
+{
+    return std::max(1, std::min(1 + level / FOOTWORK_BLOW_LEVEL_DIVISOR, normal_blows - 1));
+}
 }

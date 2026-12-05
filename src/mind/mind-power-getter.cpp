@@ -1,3 +1,10 @@
+/*!
+ * @file mind-power-getter.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief 使う特殊能力を選ぶ処理
+ */
+
 #include "mind/mind-power-getter.h"
 #include "bot/bot-json-output.h"
 #include "core/asking-player.h"
@@ -86,7 +93,7 @@ bool MindPowerGetter::get_mind_power(SPELL_IDX *sn, bool only_browse)
     return true;
 }
 
-/*
+/*!
  * @brief 職業ごとの特殊技能表記を取得する
  */
 void MindPowerGetter::select_mind_description()
@@ -111,6 +118,10 @@ void MindPowerGetter::select_mind_description()
     case PlayerClassType::NINJA:
         this->use_mind = MindKindType::NINJUTSU;
         this->mind_description = _("忍術", "ninjutsu");
+        break;
+    case PlayerClassType::DANCER:
+        this->use_mind = MindKindType::DANCER;
+        this->mind_description = _("技", "technique");
         break;
     default:
         this->use_mind = MindKindType::MINDCRAFTER;
@@ -216,6 +227,11 @@ bool MindPowerGetter::interpret_mind_key_input(const bool only_browse)
     return true;
 }
 
+/*!
+ * @brief 技の一覧と成功率を表示する
+ * @param only_browse 調べるだけなら true
+ * @return 一覧を表示したら true (一覧を出すキーでなければ false)
+ */
 bool MindPowerGetter::display_minds_chance(const bool only_browse)
 {
     if ((this->choice != ' ') && (this->choice != '*') && (this->choice != '?') && (!use_menu || !this->should_redraw_cursor)) {
@@ -230,8 +246,7 @@ bool MindPowerGetter::display_minds_chance(const bool only_browse)
 
         prt("", y, x);
         put_str(_("名前", "Name"), y, x + 5);
-        put_str(fmt::format(_("Lv   {}   失率 効果", "Lv   {}   Fail Info"), ((this->use_mind == MindKindType::BERSERKER) || (this->use_mind == MindKindType::NINJUTSU)) ? "HP" : "MP"),
-            y, x + 35);
+        put_str(fmt::format(_("Lv   {}   失率 効果", "Lv   {}   Fail Info"), get_mind_cost_label(this->use_mind)), y, x + 35);
         display_each_mind_chance(only_browse);
         prt("", y + this->index + 1, x);
         return true;

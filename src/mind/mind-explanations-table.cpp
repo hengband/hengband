@@ -1,3 +1,10 @@
+/*!
+ * @file mind-explanations-table.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief 職業ごとの特殊能力の一覧と説明の表
+ */
+
 #include "mind/mind-explanations-table.h"
 
 /*! 特殊技能の一覧テーブル */
@@ -105,6 +112,11 @@ const std::vector<mind_power> mind_powers = {
         { 34, 35, 50, _("霧隠れ", "Hide in Mist") },
         { 38, 40, 60, _("煉獄火炎", "Rengoku-Kaen") },
         { 41, 50, 55, _("分身", "Bunshin") },
+    } },
+    { {
+        /* Level gained,  必要な拍,  %fail,  name */
+        { 1, 0, 10, _("ステップ斬り", "Step Slash") },
+        { 10, 0, 15, _("すれ違い", "Pass By") },
     } },
 };
 
@@ -233,5 +245,12 @@ const std::vector<std::vector<std::string>> mind_tips = {
         _("ランダムな方向に何回か炎か地獄かプラズマのビームを放つ。", "Fires some number of beams of fire, nether or plasma in random directions."),
         _("全ての攻撃が、1/2の確率で無効になる。",
             "Creates shadows of yourself which gives you the ability to completely evade any attacks at one in two chance for a while."),
+    },
+    {
+        _("1 マス動いてから、隣のモンスターを攻撃する。攻撃回数はレベルに応じて増えるが、ふだんより少ない。拍は移動と攻撃の両方で溜まる。",
+            "Steps one square, then attacks an adjacent monster, with fewer blows than usual that increase with your level."
+            " Gains beat for both the step and the attack."),
+        _("隣のモンスターを攻撃しながら、その向こう側のマスへすり抜ける。攻撃回数はレベルに応じて増えるが、ふだんより少ない。",
+            "Attacks an adjacent monster while slipping past it to the square beyond, with fewer blows than usual that increase with your level."),
     },
 };

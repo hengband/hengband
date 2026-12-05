@@ -87,3 +87,19 @@ TEST_CASE("Dancer shines brighter with beat")
     CHECK(dancer_beat::calc_light_bonus(9) == 1);
     CHECK(dancer_beat::calc_light_bonus(10) == 2);
 }
+
+TEST_CASE("Dancer footwork blows grow with level but stay below normal blows")
+{
+    // レベル 15 ごとに 1 回増える
+    CHECK(dancer_beat::calc_footwork_blows(1, 6) == 1);
+    CHECK(dancer_beat::calc_footwork_blows(15, 6) == 2);
+    CHECK(dancer_beat::calc_footwork_blows(30, 6) == 3);
+    CHECK(dancer_beat::calc_footwork_blows(45, 6) == 4);
+
+    SUBCASE("Footwork blows stay below normal blows, but at least one")
+    {
+        CHECK(dancer_beat::calc_footwork_blows(45, 4) == 3);
+        CHECK(dancer_beat::calc_footwork_blows(30, 2) == 1);
+        CHECK(dancer_beat::calc_footwork_blows(30, 1) == 1);
+    }
+}

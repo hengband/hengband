@@ -22,6 +22,7 @@ inline constexpr auto AFTERIMAGE_PERCENT_PER_BEAT = 5; //!< 拍 1 あたりの�
 inline constexpr auto TRAP_LEAP_PERCENT_PER_BEAT = 8; //!< 拍 1 あたりの罠を跳び越える確率 (%)
 inline constexpr auto LIGHT_STEP_BEAT = 5; //!< 軽い足取りが効く拍
 inline constexpr auto LIGHT_STEP_ENERGY = 80; //!< 軽い足取りのときの歩く行動力
+inline constexpr auto FOOTWORK_BLOW_LEVEL_DIVISOR = 15; //!< 足さばきの攻撃回数がこのレベルごとに 1 回増える
 
 int calc_stage_cap(int floor_count, bool has_heavy_armor);
 int calc_move_gain(const Pos2DVec &last_move, const Pos2DVec &move);
@@ -30,4 +31,5 @@ int calc_ac_bonus(int beat, int audience, int level);
 int calc_evaded_damage(int beat, int damage);
 int calc_afterimage_chance(int beat, int monster_level, bool is_unique);
 int calc_light_bonus(int beat);
+int calc_footwork_blows(int level, int normal_blows);
 }

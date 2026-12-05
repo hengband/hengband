@@ -1,7 +1,8 @@
 /*!
+ * @file player-attack.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief プレイヤーからモンスターへの打撃処理
- * @date 2020/05/22
- * @author Hourier
  */
 
 #include "player-attack/player-attack.h"
@@ -25,6 +26,7 @@
 #include "player-attack/attack-chaos-effect.h"
 #include "player-attack/blood-sucking-processor.h"
 #include "player-base/player-class.h"
+#include "player-info/dancer-beat-calculator.h"
 #include "player-info/equipment-info.h"
 #include "player-status/player-energy.h"
 #include "player-status/player-hand-types.h"
@@ -149,10 +151,12 @@ static void get_attack_exp(PlayerType *player_ptr, player_attack_type *pa_ptr)
  */
 static void calc_num_blow(PlayerType *player_ptr, player_attack_type *pa_ptr)
 {
-    if ((pa_ptr->mode == HISSATSU_KYUSHO) || (pa_ptr->mode == HISSATSU_MINEUCHI) || (pa_ptr->mode == HISSATSU_3DAN) || (pa_ptr->mode == HISSATSU_IAI)) {
+    if ((pa_ptr->mode == HISSATSU_KYUSHO) || (pa_ptr->mode == HISSATSU_MINEUCHI) || (pa_ptr->mode == HISSATSU_3DAN) || (pa_ptr->mode == HISSATSU_IAI) || (pa_ptr->mode == DANCER_SINGLE_BLOW)) {
         pa_ptr->num_blow = 1;
     } else if (pa_ptr->mode == HISSATSU_COLD) {
         pa_ptr->num_blow = player_ptr->num_blow[pa_ptr->hand] + 2;
+    } else if (pa_ptr->mode == DANCER_FOOTWORK) {
+        pa_ptr->num_blow = dancer_beat::calc_footwork_blows(player_ptr->lev, player_ptr->num_blow[pa_ptr->hand]);
     } else {
         pa_ptr->num_blow = player_ptr->num_blow[pa_ptr->hand];
     }
