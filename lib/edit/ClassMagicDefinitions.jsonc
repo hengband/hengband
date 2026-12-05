@@ -789,5 +789,15 @@
       "armour_weight_limit": 430,
       "realms": [],
     },
+    {
+      "name": "DANCER",
+      "spell_type": "NONE",
+      "magic_status": "CHR",
+      "has_glove_mp_penalty": false,
+      "has_magic_fail_rate_cap": false,
+      "is_spell_trainable": false,
+      "armour_weight_limit": 0,
+      "realms": [],
+    },
   ],
 }

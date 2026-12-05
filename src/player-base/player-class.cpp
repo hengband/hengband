@@ -1,9 +1,11 @@
 /*!
+ * @file player-class.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief プレイヤーの職業クラスに基づく耐性・能力の判定処理等を行うクラス
- * @date 2021/09/08
- * @author Hourier
  * @details PlayerRaceからPlayerClassへの依存はあるが、逆は依存させないこと.
  */
+
 #include "player-base/player-class.h"
 #include "cmd-io/diary-subtitle-table.h"
 #include "core/stuff-handler.h"
@@ -11,6 +13,7 @@
 #include "mind/mind-elementalist.h"
 #include "player-info/bard-data-type.h"
 #include "player-info/bluemage-data.h"
+#include "player-info/dancer-data-type.h"
 #include "player-info/equipment-info.h"
 #include "player-info/force-trainer-data-type.h"
 #include "player-info/magic-eater-data-type.h"
@@ -319,6 +322,10 @@ bool PlayerClass::is_tamer() const
     return is_tamer;
 }
 
+/*!
+ * @brief 特殊能力 (m で使う技) の一覧を調べられる職業かを返す
+ * @return 調べられるなら true
+ */
 bool PlayerClass::can_browse() const
 {
     auto can_browse = this->equals(PlayerClassType::MINDCRAFTER);
@@ -534,6 +541,9 @@ void PlayerClass::init_specific_data()
         break;
     case PlayerClassType::NINJA:
         this->player_ptr->class_specific_data = std::make_shared<ninja_data_type>();
+        break;
+    case PlayerClassType::DANCER:
+        this->player_ptr->class_specific_data = std::make_shared<dancer_data_type>();
         break;
     case PlayerClassType::HIGH_MAGE:
         if (PlayerRealm(this->player_ptr).is_realm_hex()) {

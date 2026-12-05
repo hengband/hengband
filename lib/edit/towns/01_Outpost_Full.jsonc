@@ -319,6 +319,28 @@
         "terrain": "BUILDING_1",
         "trap": "NONE",
         "caveInfo": ["MARK", "GLOW"],
+        "special": 14,
+      },
+      "when": "[AND [EQU $QUEST1 3] [EQU $CLASS Dancer] ]",
+      "comments": ["Scimitar"],
+    },
+    {
+      "symbol": "!",
+      "definition": {
+        "terrain": "FLOOR",
+        "trap": "NONE",
+        "caveInfo": ["MARK", "GLOW"],
+        "special": 0,
+        "object": 32,
+      },
+      "when": "[AND [EQU $QUEST1 3] [EQU $CLASS Dancer] ]",
+    },
+    {
+      "symbol": "b",
+      "definition": {
+        "terrain": "BUILDING_1",
+        "trap": "NONE",
+        "caveInfo": ["MARK", "GLOW"],
         "special": 18,
       },
       "when": "[AND [EQU $QUEST1 3] [EQU $IRONMAN_DOWNWARD 1] ]",
