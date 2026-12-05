@@ -1,9 +1,21 @@
+/*!
+ * @file class-ability-info.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief 自己分析で表示する職業による能力の判定
+ */
+
 #include "player-info/class-ability-info.h"
 #include "player-info/self-info-util.h"
 #include "player/player-realm.h"
 #include "realm/realm-types.h"
 #include "system/player-type-definition.h"
 
+/*!
+ * @brief 自己分析に出す、職業による能力を設定する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param self_ptr 自己分析の情報
+ */
 void set_class_ability_info(PlayerType *player_ptr, self_info_type *self_ptr)
 {
     switch (player_ptr->pclass) {
@@ -171,6 +183,7 @@ void set_class_ability_info(PlayerType *player_ptr, self_info_type *self_ptr)
     case PlayerClassType::ARCHER:
     case PlayerClassType::BARD:
     case PlayerClassType::SNIPER:
+    case PlayerClassType::DANCER:
     case PlayerClassType::MAX:
         break;
     }

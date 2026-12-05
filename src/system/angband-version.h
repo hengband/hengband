@@ -1,3 +1,10 @@
+/*!
+ * @file angband-version.h
+ * @date 2026/12/11
+ * @author Habu
+ * @brief ゲームとセーブファイルの版の定義
+ */
+
 #pragma once
 
 #include <cstdint>
@@ -29,7 +36,7 @@ constexpr std::string_view ROOT_VARIANT_NAME("Hengband");
 /*!
  * @brief セーブファイルのバージョン(3.0.0から導入)
  */
-constexpr uint32_t SAVEFILE_VERSION = 32;
+constexpr uint32_t SAVEFILE_VERSION = 33;
 
 /*!
  * @brief バージョンが開発版が安定版かを返す(廃止予定)

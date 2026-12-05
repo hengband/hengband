@@ -1,3 +1,10 @@
+/*!
+ * @file racial-draconian.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief ドラコニアンのブレスの処理
+ */
+
 #include "racial/racial-draconian.h"
 #include "effect/attribute-types.h"
 #include "mind/mind-elementalist.h"
@@ -10,6 +17,11 @@
 #include <tl/optional.hpp>
 #include <utility>
 
+/*!
+ * @brief ドラコニアンのブレスを職業に応じたものにするかを決める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 職業に応じたブレスの属性と名前 (レベルに応じた確率で選ばれなければ tl::nullopt)
+ */
 static tl::optional<std::pair<AttributeType, std::string>> decide_breath_kind(PlayerType *player_ptr)
 {
     if (randint1(100) >= player_ptr->lev) {
@@ -77,6 +89,7 @@ static tl::optional<std::pair<AttributeType, std::string>> decide_breath_kind(Pl
 
         return std::pair(AttributeType::POIS, _("毒", "poison"));
     case PlayerClassType::BARD:
+    case PlayerClassType::DANCER:
         if (one_in_(3)) {
             return std::pair(AttributeType::CONFUSION, _("混乱", "confusion"));
         }

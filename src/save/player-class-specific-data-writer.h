@@ -1,3 +1,10 @@
+/*!
+ * @file player-class-specific-data-writer.h
+ * @date 2026/12/11
+ * @author Habu
+ * @brief 職業固有データの書き込み
+ */
+
 #pragma once
 
 #include <memory>
@@ -14,6 +21,7 @@ class SniperData;
 struct samurai_data_type;
 struct monk_data_type;
 struct ninja_data_type;
+struct dancer_data_type;
 
 class PlayerClassSpecificDataWriter {
 public:
@@ -29,4 +37,5 @@ public:
     void operator()(const std::shared_ptr<samurai_data_type> &samurai_data) const;
     void operator()(const std::shared_ptr<monk_data_type> &monk_data) const;
     void operator()(const std::shared_ptr<ninja_data_type> &ninja_data) const;
+    void operator()(const std::shared_ptr<dancer_data_type> &dancer_data) const;
 };
