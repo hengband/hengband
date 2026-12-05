@@ -1192,6 +1192,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-cfg-reader.cpp \
 	main-win/main-win-define.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
+	main-win/main-win-game-start.cpp main-win/main-win-game-start.h \
 	main-win/main-win-ini-file.cpp main-win/main-win-ini-file.h \
 	main-win/main-win-init-stuff.cpp main-win/main-win-init-stuff.h \
 	main-win/main-win-init-windows.cpp main-win/main-win-init-windows.h \
@@ -1205,6 +1206,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-mmsystem.h \
 	main-win/main-win-module-path.cpp main-win/main-win-module-path.h \
 	main-win/main-win-music.cpp main-win/main-win-music.h \
+	main-win/main-win-plog-quit.cpp main-win/main-win-plog-quit.h \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
