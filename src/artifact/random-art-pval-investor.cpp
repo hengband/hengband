@@ -14,120 +14,35 @@
 #include "system/item/item-entity.h"
 #include "util/bit-flags-calculator.h"
 
-static bool random_art_bias_strength(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_STR)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_STR);
-    return one_in_(2);
-}
-
-static bool random_art_bias_intelligence(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_INT)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_INT);
-    return one_in_(2);
-}
-
-static bool random_art_bias_wisdom(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_WIS)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_WIS);
-    return one_in_(2);
-}
-
-static bool random_art_bias_dexterity(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_DEX)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_DEX);
-    return one_in_(2);
-}
-
-static bool random_art_bias_constitution(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_CON)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_CON);
-    return one_in_(2);
-}
-
-static bool random_art_bias_charisma(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_CHR)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_CHR);
-    return one_in_(2);
-}
-
 static bool random_art_bias_magic_mastery(ItemEntity *o_ptr)
 {
-    if ((o_ptr->bi_key.tval() != ItemKindType::GLOVES) || o_ptr->art_flags.has(TR_MAGIC_MASTERY)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_MAGIC_MASTERY);
-    return one_in_(2);
-}
-
-static bool random_art_bias_stealth(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_STEALTH)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_STEALTH);
-    return one_in_(2);
-}
-
-static bool random_art_bias_search(ItemEntity *o_ptr)
-{
-    if (o_ptr->art_flags.has(TR_SEARCH)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(TR_SEARCH);
-    return one_in_(2);
+    return (o_ptr->bi_key.tval() == ItemKindType::GLOVES) && o_ptr->add_random_artifact_flag(TR_MAGIC_MASTERY);
 }
 
 static bool switch_random_art_bias(ItemEntity *o_ptr)
 {
     switch (o_ptr->artifact_bias) {
     case RandomArtifactBias::WARRIOR:
-        return random_art_bias_strength(o_ptr) || random_art_bias_constitution(o_ptr) || random_art_bias_dexterity(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_STR) || o_ptr->add_random_artifact_flag(TR_CON) || o_ptr->add_random_artifact_flag(TR_DEX);
     case RandomArtifactBias::MAGE:
-        return random_art_bias_intelligence(o_ptr) || random_art_bias_magic_mastery(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_INT) || random_art_bias_magic_mastery(o_ptr);
     case RandomArtifactBias::RANGER:
-        return random_art_bias_dexterity(o_ptr) || random_art_bias_constitution(o_ptr) || random_art_bias_strength(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_DEX) || o_ptr->add_random_artifact_flag(TR_CON) || o_ptr->add_random_artifact_flag(TR_STR);
     case RandomArtifactBias::ROGUE:
-        return random_art_bias_stealth(o_ptr) || random_art_bias_search(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_STEALTH) || o_ptr->add_random_artifact_flag(TR_SEARCH);
     case RandomArtifactBias::STR:
-        return random_art_bias_strength(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_STR);
     case RandomArtifactBias::INT:
-        return random_art_bias_intelligence(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_INT);
     case RandomArtifactBias::PRIESTLY:
     case RandomArtifactBias::WIS:
-        return random_art_bias_wisdom(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_WIS);
     case RandomArtifactBias::DEX:
-        return random_art_bias_dexterity(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_DEX);
     case RandomArtifactBias::CON:
-        return random_art_bias_constitution(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_CON);
     case RandomArtifactBias::CHR:
-        return random_art_bias_charisma(o_ptr);
+        return o_ptr->add_random_artifact_flag(TR_CHR);
     default:
         return false;
     }
@@ -142,8 +57,7 @@ static bool random_art_bias_decrease_mana(ItemEntity *o_ptr)
         return false;
     }
 
-    o_ptr->art_flags.set(TR_DEC_MANA);
-    return one_in_(2);
+    return o_ptr->add_random_artifact_flag(TR_DEC_MANA);
 }
 
 /*!
