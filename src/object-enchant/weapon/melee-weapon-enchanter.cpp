@@ -50,12 +50,5 @@ void MeleeWeaponEnchanter::strengthen()
         this->give_ego_index();
     }
 
-    auto &dice = this->o_ptr->damage_dice;
-    while (one_in_(10 * dice.maxroll())) {
-        dice.num++;
-    }
-
-    if (dice.num > 9) {
-        dice.num = 9;
-    }
+    this->add_extra_damage_dice();
 }

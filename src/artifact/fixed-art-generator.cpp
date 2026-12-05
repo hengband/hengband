@@ -21,7 +21,9 @@
 #include "system/artifact/artifact-definition.h"
 #include "system/artifact/artifact-list.h"
 #include "system/artifact/artifact-record.h"
+#include "system/gamevalue.h"
 #include "system/item/item-entity.h"
+#include <algorithm>
 
 /*!
  * @brief 恐怖の仮面への特殊処理
@@ -167,9 +169,7 @@ static void fixed_artifact_random_abilities(PlayerType *player_ptr, const Artifa
             dice.num++;
         } while (one_in_(dice.num));
 
-        if (dice.num > 9) {
-            dice.num = 9;
-        }
+        dice.num = std::min(dice.num, MAX_GENERATED_DICE_NUM);
     }
 }
 

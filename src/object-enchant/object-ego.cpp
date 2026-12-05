@@ -16,6 +16,7 @@
 #include "sv-definition/sv-protector-types.h"
 #include "sv-definition/sv-weapon-types.h"
 #include "system/baseitem/baseitem-key.h"
+#include "system/gamevalue.h"
 #include "system/item/item-entity.h"
 #include "util/bit-flags-calculator.h"
 #include "util/enum-converter.h"
@@ -147,9 +148,7 @@ static void ego_invest_extra_abilities(ItemEntity *o_ptr, EnumClassFlagGroup<Ite
         }
     }
 
-    if (dice.num > 9) {
-        dice.num = 9;
-    }
+    dice.num = std::min(dice.num, MAX_GENERATED_DICE_NUM);
 }
 
 /*!

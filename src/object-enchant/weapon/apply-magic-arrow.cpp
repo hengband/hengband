@@ -41,14 +41,7 @@ void ArrowEnchanter::apply_magic()
         }
 
         this->give_requested_or_random_good_ego(*this->o_ptr, INVEN_AMMO);
-        auto &dice = this->o_ptr->damage_dice;
-        while (one_in_(10 * dice.maxroll())) {
-            dice.num++;
-        }
-
-        if (dice.num > 9) {
-            dice.num = 9;
-        }
+        this->add_extra_damage_dice();
 
         return;
     }
