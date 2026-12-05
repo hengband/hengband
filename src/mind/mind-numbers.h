@@ -1,3 +1,8 @@
+/*!
+ * @file mind-numbers.h
+ * @brief 職業ごとの特殊能力の番号の定義
+ */
+
 #pragma once
 
 enum class MindBerserkerType : int {
@@ -87,4 +92,9 @@ enum class MindNinjaType : int {
     HIDE_MIST = 17,
     PURGATORY_FLAME = 18,
     ALTER_EGO = 19,
+};
+
+enum class MindDancerType : int {
+    STEP_SLASH = 0,
+    PASS_BY = 1,
 };

@@ -1,3 +1,8 @@
+/*!
+ * @file display-sub-windows.cpp
+ * @brief サブウィンドウの表示
+ */
+
 #include "window/display-sub-windows.h"
 #include "flavor/flavor-describer.h"
 #include "game-option/option-flags.h"
@@ -18,6 +23,7 @@
 #include "object/item-tester-hooker.h"
 #include "object/object-info.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/class-info.h"
 #include "player/player-realm.h"
 #include "player/player-spell-status.h"
@@ -846,8 +852,6 @@ static void display_spell_list(PlayerType *player_ptr)
 
         prt("", y, x);
         put_str(_("名前", "Name"), y, x + 5);
-        put_str(_("Lv   MP 失率 効果", "Lv Mana Fail Info"), y, x + 35);
-
         switch (player_ptr->pclass) {
         case PlayerClassType::MINDCRAFTER:
             use_mind = MindKindType::MINDCRAFTER;
@@ -866,12 +870,17 @@ static void display_spell_list(PlayerType *player_ptr)
             use_mind = MindKindType::NINJUTSU;
             use_hp = true;
             break;
+        case PlayerClassType::DANCER:
+            use_mind = MindKindType::DANCER;
+            break;
         default:
             use_mind = MindKindType::MINDCRAFTER;
             break;
         }
 
+        put_str(fmt::format(_("Lv   {} 失率 効果", "Lv   {} Fail Info"), MindCostLabel::get(use_mind)), y, x + 35);
         const auto &mind_power = mind_powers[enum2i(use_mind)];
+        const auto beat = PlayerDancer(player_ptr).get_beat();
         for (int i = 0; i < std::ssize(mind_power.info); i++) {
             const auto &spell = mind_power.info[i];
             if (spell.min_lev > plev) {
@@ -879,8 +888,12 @@ static void display_spell_list(PlayerType *player_ptr)
             }
 
             const auto [chance, mana_cost] = calc_mind_power_chance(player_ptr, use_mind, i);
-            byte a = TERM_WHITE;
-            if (!use_hp) {
+            uint8_t a = TERM_WHITE;
+            if (use_mind == MindKindType::DANCER) {
+                if (mana_cost > beat) {
+                    a = TERM_ORANGE;
+                }
+            } else if (!use_hp) {
                 if (mana_cost > player_ptr->csp) {
                     a = TERM_ORANGE;
                 }
@@ -911,7 +924,7 @@ static void display_spell_list(PlayerType *player_ptr)
         const auto realm_status = (j < 1) ? pss.realm1() : pss.realm2();
 
         for (auto spell_id = 0; spell_id < 32; spell_id++) {
-            byte a = TERM_WHITE;
+            uint8_t a = TERM_WHITE;
 
             const auto &realm = (j < 1) ? pr.realm1() : pr.realm2();
             const auto &spell = realm.get_spell_info(spell_id);

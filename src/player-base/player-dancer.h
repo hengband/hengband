@@ -24,6 +24,7 @@ public:
     void on_move(const Pos2D &pos_from, const Pos2D &pos_to);
     void finish_action();
     void reset_beat();
+    void gain_beat(int amount);
     void on_damaged(int damage);
     void update_stage();
     int calc_light_bonus() const;
