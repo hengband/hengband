@@ -41,5 +41,6 @@ enum combat_options {
     HISSATSU_100NIN = 30,
     DANCER_SINGLE_BLOW = 31, //!< 踊り子の攻撃回数 1 回の攻撃
     DANCER_FOOTWORK = 32, //!< 踊り子の足さばき (攻撃回数はレベルに応じて増えるが、ふだんより少ない)
+    DANCER_SHADOW_STEP = 33, //!< 踊り子の影踏み (1 回の呼び出しで攻撃 1 回、当たれば必ず会心)
     HISSATSU_IAI = 100,
 };
