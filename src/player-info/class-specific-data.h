@@ -12,6 +12,7 @@ class MagicEaterDataList;
 struct bard_data_type;
 struct mane_data_type;
 class SniperData;
+class SnatcherData;
 struct samurai_data_type;
 struct monk_data_type;
 struct ninja_data_type;
@@ -27,6 +28,7 @@ using ClassSpecificData = std::variant<
     std::shared_ptr<bard_data_type>,
     std::shared_ptr<mane_data_type>,
     std::shared_ptr<SniperData>,
+    std::shared_ptr<SnatcherData>,
     std::shared_ptr<samurai_data_type>,
     std::shared_ptr<monk_data_type>,
     std::shared_ptr<ninja_data_type>,

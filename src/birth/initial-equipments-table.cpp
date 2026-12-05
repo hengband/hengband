@@ -221,4 +221,11 @@ std::vector<std::vector<std::tuple<ItemKindType, byte>>> player_init = {
         std::make_tuple(ItemKindType::RING, static_cast<byte>(SV_RING_SUSTAIN_WIS)),
         std::make_tuple(ItemKindType::SWORD, static_cast<byte>(SV_DAGGER)),
     },
+
+    {
+        /* Snatcher (魔法の矢の杖は inventory-initializer.cpp で追加する) */
+        std::make_tuple(ItemKindType::SOFT_ARMOR, static_cast<byte>(SV_LEATHER_SCALE_MAIL)),
+        std::make_tuple(ItemKindType::POTION, static_cast<byte>(SV_POTION_CURE_LIGHT)),
+        std::make_tuple(ItemKindType::SWORD, static_cast<byte>(SV_SHORT_SWORD)),
+    },
 };

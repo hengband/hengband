@@ -1,4 +1,5 @@
 #include "player-status/player-basic-statistics.h"
+#include "mind/mind-snatcher.h"
 #include "core/window-redrawer.h"
 #include "mutation/mutation-flag-types.h"
 #include "player-base/player-race.h"
@@ -63,7 +64,12 @@ int16_t PlayerBasicStatistics::race_bonus()
 int16_t PlayerBasicStatistics::class_bonus()
 {
     const auto &player_class = class_info.at(this->player_ptr->pclass);
-    return player_class.c_adj[this->ability_type];
+    auto bonus = player_class.c_adj[this->ability_type];
+    if (is_snatcher(this->player_ptr)) {
+        bonus += get_snatcher_stat_bonus(this->player_ptr, this->ability_type);
+    }
+
+    return bonus;
 }
 
 /*!

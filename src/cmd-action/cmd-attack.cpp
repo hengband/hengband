@@ -16,6 +16,7 @@
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
 #include "inventory/inventory-slot-types.h"
+#include "mind/mind-snatcher.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster/monster-damage.h"
@@ -26,6 +27,7 @@
 #include "mutation/mutation-flag-types.h"
 #include "object/item-use-flags.h"
 #include "player-attack/player-attack.h"
+#include "player-attack/snatcher-attack.h"
 #include "player-base/player-class.h"
 #include "player-info/equipment-info.h"
 #include "player-info/samurai-data-type.h"
@@ -259,11 +261,18 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
     player_ptr->riding_t_m_idx = grid.m_idx;
     bool fear = false;
     bool mdeath = false;
-    if (can_attack_with_main_hand(player_ptr)) {
-        exe_player_attack_to_monster(player_ptr, y, x, &fear, &mdeath, 0, mode);
-    }
-    if (can_attack_with_sub_hand(player_ptr) && !mdeath) {
-        exe_player_attack_to_monster(player_ptr, y, x, &fear, &mdeath, 1, mode);
+
+    // 憑依術師は、装備できない部位が多い身体で武器を持っていなければ、憑依先モンスターの打撃で攻撃する
+    const auto use_snatcher_body = has_snatcher_combat_traits(player_ptr) && !player_ptr->inventory[INVEN_MAIN_HAND]->is_valid() && !can_attack_with_sub_hand(player_ptr);
+    if (use_snatcher_body) {
+        exe_snatcher_attack(player_ptr, y, x, &fear, &mdeath);
+    } else {
+        if (can_attack_with_main_hand(player_ptr)) {
+            exe_player_attack_to_monster(player_ptr, y, x, &fear, &mdeath, 0, mode);
+        }
+        if (can_attack_with_sub_hand(player_ptr) && !mdeath) {
+            exe_player_attack_to_monster(player_ptr, y, x, &fear, &mdeath, 1, mode);
+        }
     }
 
     if (!mdeath) {

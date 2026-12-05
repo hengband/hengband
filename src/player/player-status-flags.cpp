@@ -2,6 +2,7 @@
 #include "artifact/fixed-art-types.h"
 #include "inventory/inventory-slot-types.h"
 #include "mind/mind-elementalist.h"
+#include "mind/mind-snatcher.h"
 #include "mind/mind-priest.h"
 #include "mutation/mutation-flag-types.h"
 #include "object-enchant/object-ego.h"
@@ -485,7 +486,7 @@ BIT_FLAGS get_player_flags(PlayerType *player_ptr, tr_type tr_flag)
  */
 bool has_kill_wall(PlayerType *player_ptr)
 {
-    if (player_ptr->mimic_form == MimicKindType::DEMON_LORD || music_singing(player_ptr, MUSIC_WALL)) {
+    if (player_ptr->mimic_form == MimicKindType::DEMON_LORD || music_singing(player_ptr, MUSIC_WALL) || has_snatcher_kill_wall(player_ptr)) {
         return true;
     }
 
@@ -510,6 +511,7 @@ bool has_pass_wall(PlayerType *player_ptr)
     auto can_player_pass_wall = player_ptr->wraith_form > 0;
     can_player_pass_wall |= player_ptr->tim_pass_wall > 0;
     can_player_pass_wall |= PlayerRace(player_ptr).equals(PlayerRaceType::SPECTRE);
+    can_player_pass_wall |= has_snatcher_pass_wall(player_ptr);
     if (player_ptr->riding == 0) {
         return can_player_pass_wall;
     }
@@ -1700,6 +1702,10 @@ BIT_FLAGS has_lite(PlayerType *player_ptr)
 
     if (PlayerRace(player_ptr).tr_flags().has(TR_LITE_1)) {
         result |= FLAG_CAUSE_RACE;
+    }
+
+    if (PlayerClass(player_ptr).tr_flags().has(TR_LITE_1)) {
+        result |= FLAG_CAUSE_CLASS;
     }
 
     if (player_ptr->ult_res) {

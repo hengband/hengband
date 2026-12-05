@@ -87,7 +87,8 @@
                             "MIRROR_MASTER",
                             "NINJA",
                             "SNIPER",
-                            "ELEMENTALIST"
+                            "ELEMENTALIST",
+                            "SNATCHER"
                         ]
                     },
                     "spell_type": {

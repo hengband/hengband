@@ -2,6 +2,7 @@
 #include "avatar/avatar.h"
 #include "effect/effect-monster-util.h"
 #include "effect/spells-effect-util.h"
+#include "mind/mind-snatcher.h"
 #include "monster-floor/monster-remover.h"
 #include "monster-race/monster-kind-mask.h"
 #include "monster/monster-info.h"
@@ -468,4 +469,21 @@ ProcessResult effect_monster_capture(PlayerType *player_ptr, EffectMonster *em_p
     msg_print(_("うまく捕まえられなかった。", "You failed to capture {}."), em_ptr->m_name);
     em_ptr->skipped = true;
     return ProcessResult::PROCESS_CONTINUE;
+}
+
+/*!
+ * @brief 憑依術師の憑依ボルトで、対象モンスターの身体を乗っ取る効果(SNATCH)
+ * @param player_ptr プレイヤー情報への参照ポインタ
+ * @param em_ptr 効果情報への参照ポインタ
+ * @return 憑依に成功したらPROCESS_TRUE、失敗したらPROCESS_CONTINUE
+ * @details 成否のメッセージは body_snatch() の中で表示する
+ */
+ProcessResult effect_monster_snatch(PlayerType *player_ptr, EffectMonster *em_ptr)
+{
+    if (!is_snatcher(player_ptr) || !body_snatch(player_ptr, em_ptr->g_ptr->m_idx)) {
+        em_ptr->skipped = true;
+        return ProcessResult::PROCESS_CONTINUE;
+    }
+
+    return ProcessResult::PROCESS_TRUE;
 }

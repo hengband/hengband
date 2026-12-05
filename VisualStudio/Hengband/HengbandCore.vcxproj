@@ -459,6 +459,7 @@
     <ClCompile Include="..\..\src\mind\mind-power-getter.cpp" />
     <ClCompile Include="..\..\src\mind\mind-priest.cpp" />
     <ClCompile Include="..\..\src\mind\mind-samurai.cpp" />
+    <ClCompile Include="..\..\src\mind\mind-snatcher.cpp" />
     <ClCompile Include="..\..\src\mind\mind-sniper.cpp" />
     <ClCompile Include="..\..\src\mind\mind-warrior-mage.cpp" />
     <ClCompile Include="..\..\src\mind\mind-warrior.cpp" />
@@ -632,6 +633,7 @@
     <ClCompile Include="..\..\src\player-attack\attack-chaos-effect.cpp" />
     <ClCompile Include="..\..\src\player-attack\blood-sucking-processor.cpp" />
     <ClCompile Include="..\..\src\player-attack\player-attack.cpp" />
+    <ClCompile Include="..\..\src\player-attack\snatcher-attack.cpp" />
     <ClCompile Include="..\..\src\player-base\player-class.cpp" />
     <ClCompile Include="..\..\src\player-base\player-race.cpp" />
     <ClCompile Include="..\..\src\player-info\alignment.cpp" />
@@ -1418,6 +1420,7 @@
     <ClInclude Include="..\..\src\mind\mind-power-getter.h" />
     <ClInclude Include="..\..\src\mind\mind-priest.h" />
     <ClInclude Include="..\..\src\mind\mind-samurai.h" />
+    <ClInclude Include="..\..\src\mind\mind-snatcher.h" />
     <ClInclude Include="..\..\src\mind\mind-sniper.h" />
     <ClInclude Include="..\..\src\mind\mind-types.h" />
     <ClInclude Include="..\..\src\mind\mind-warrior-mage.h" />
@@ -1628,6 +1631,7 @@
     <ClInclude Include="..\..\src\player-attack\attack-chaos-effect.h" />
     <ClInclude Include="..\..\src\player-attack\blood-sucking-processor.h" />
     <ClInclude Include="..\..\src\player-attack\player-attack.h" />
+    <ClInclude Include="..\..\src\player-attack\snatcher-attack.h" />
     <ClInclude Include="..\..\src\player-base\player-class.h" />
     <ClInclude Include="..\..\src\player-base\player-race.h" />
     <ClInclude Include="..\..\src\player-info\alignment.h" />
@@ -1655,6 +1659,7 @@
     <ClInclude Include="..\..\src\player-info\self-info-util.h" />
     <ClInclude Include="..\..\src\player-info\self-info.h" />
     <ClInclude Include="..\..\src\player-info\smith-data-type.h" />
+    <ClInclude Include="..\..\src\player-info\snatcher-data-type.h" />
     <ClInclude Include="..\..\src\player-info\sniper-data-type.h" />
     <ClInclude Include="..\..\src\player-info\spell-hex-data-type.h" />
     <ClInclude Include="..\..\src\player-info\weapon-effect-info.h" />

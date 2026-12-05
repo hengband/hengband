@@ -88,6 +88,7 @@ const std::vector<named_num> gf_descriptions = {
     { "GF_CAUSE_4", AttributeType::CAUSE_4 },
     { "GF_HAND_DOOM", AttributeType::HAND_DOOM },
     { "GF_CAPTURE", AttributeType::CAPTURE },
+    { "GF_SNATCH", AttributeType::SNATCH },
     { "GF_ANIM_DEAD", AttributeType::ANIM_DEAD },
     { "GF_CHARM_LIVING", AttributeType::CHARM_LIVING },
     { "GF_IDENTIFY", AttributeType::IDENTIFY },

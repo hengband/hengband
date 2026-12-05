@@ -205,7 +205,10 @@ const std::vector<std::string_view> class_explanations = {
         "Snipers are good at shooting, and they can kill targets by a few shots. After they concentrate deeply, they can demonstrate their shooting talents. You can see the incredible firepower of their shots."),
 
     _("元素使いはエレメンタルの力を駆使して戦う魔法使いです。扱える属性は限られますが、その力を十二分に引き出すことができます。魔法に必要な能力は賢さです。",
-        "An Elementalist is a spell caster that specializes in tapping elemental forces.  They have a limited, but powerful, repertoire of spells.  Wisdom determines an Elementalist's spell casting ability.")
+        "An Elementalist is a spell caster that specializes in tapping elemental forces.  They have a limited, but powerful, repertoire of spells.  Wisdom determines an Elementalist's spell casting ability."),
+
+    _("憑依術師は恐るべき特殊なクラスです。彼らは強い魂を持ち、それを自在に移して他者の身体を乗っ取ることができます。他者に憑依すると、もとの身体は土に還り、乗っ取られた相手の魂は消滅します。レベルが上がると、より強力なモンスターの身体を乗っ取りやすくなります。身体によって装備が制限され、制限が多い身体ほど耐性や打撃などの特性を得ますが、その身体が使用できる強力な攻撃魔法やブレスを使用することができます。魔法に必要な能力は知能です。",
+        "A Snatcher is a class with a scary special ability.  They possess a strong soul and are able to move it to take over another body.  In possessing another being their original body returns to the soil and the soul of the being they've taken over is destroyed.  As they increase in level they find it easier to take over stronger monsters.  Depending on the body in question usable equipment is limited, and the more equipment the body cannot use, the more of its traits, such as resistances and attacks, they gain.  They can use the strong attacking magics and breath attacks of the monster they possessed.  Intelligence determines a Snatcher's spell casting ability.")
 };
 
 /*! 性格の解説メッセージテーブル */

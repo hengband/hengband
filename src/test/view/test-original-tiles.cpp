@@ -676,7 +676,7 @@ TEST_CASE("Original tiles select all player classes and sexes without reserved a
     std::set<int> appearances;
     std::set<int> images;
     auto errors = 0;
-    for (auto job = 0; job < PLAYER_CLASS_TYPE_MAX; ++job) {
+    for (auto job = 0; job < original_tiles::PLAYER_TILE_CLASSES; ++job) {
         for (auto sex = 0; sex < MAX_SEXES; ++sex) {
             const auto index = original_tiles::player_tile_index(static_cast<PlayerClassType>(job), static_cast<player_sex>(sex));
             errors += index != job * MAX_SEXES + sex;
@@ -696,6 +696,7 @@ TEST_CASE("Original tiles select all player classes and sexes without reserved a
     CHECK(appearances.size() == 58);
     CHECK(images.size() == 928);
     CHECK(original_tiles::player_tile_index(PlayerClassType::MAX, SEX_FEMALE) == -1);
+    CHECK(original_tiles::player_tile_index(PlayerClassType::SNATCHER, SEX_FEMALE) == -1);
     CHECK(original_tiles::player_tile_index(PlayerClassType::WARRIOR, MAX_SEXES) == -1);
     CHECK_FALSE(original_tiles::decode_player_tile(original_tiles::monster_tile_symbol(0, 0)));
     CHECK_FALSE(original_tiles::decode_player_tile({ 1, '@' }));
@@ -1192,7 +1193,7 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         player->x = pos.x;
         auto class_errors = 0;
         const auto profession_restore = test::scoped_restore(player->pclass, player->psex);
-        for (auto job = 0; job < PLAYER_CLASS_TYPE_MAX; ++job) {
+        for (auto job = 0; job < original_tiles::PLAYER_TILE_CLASSES; ++job) {
             for (auto sex = 0; sex < MAX_SEXES; ++sex) {
                 player->pclass = static_cast<PlayerClassType>(job);
                 player->psex = static_cast<player_sex>(sex);
