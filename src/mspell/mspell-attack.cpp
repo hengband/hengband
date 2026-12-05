@@ -18,6 +18,7 @@
 #include "mspell/mspell-selector.h"
 #include "mspell/mspell-util.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/mane-data-type.h"
 #include "player/attack-defense-types.h"
 #include "spell-kind/spells-world.h"
@@ -344,6 +345,15 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
     // 特技がプレイヤーに届かないなら使わない。
     if (!check_thrown_mspell(player_ptr, msa_ptr)) {
         return false;
+    }
+
+    // 踊り子の残像に惑わされると、ボルトを残像のマスへ放つ。射線上にプレイヤーがいれば当たる。
+    // ロケットは残像のマスで爆発してもプレイヤーを巻き込むので、残像に逸らさない。
+    const auto is_bolt = RF_ABILITY_BOLT_MASK.has(msa_ptr->thrown_spell) && (msa_ptr->thrown_spell != MonsterAbilityType::ROCKET);
+    if (is_bolt && player_ptr->is_located_at(msa_ptr->get_position())) {
+        if (const auto afterimage = PlayerDancer(player_ptr).roll_afterimage(*msa_ptr->m_ptr)) {
+            msa_ptr->set_position(*afterimage);
+        }
     }
 
     // 特技を使う。

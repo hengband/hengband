@@ -16,6 +16,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/samurai-data-type.h"
 #include "player/player-status-flags.h"
 #include "realm/realm-hex-numbers.h"
@@ -180,6 +181,21 @@ static void describe_effect_source(PlayerType *player_ptr, EffectPlayerType *ep_
 }
 
 /*!
+ * @brief 効果がブレスやボールのような範囲攻撃かを返す
+ * @param flag 効果フラグ
+ * @return 範囲攻撃なら true (ボルト・ビーム・単体を狙う効果は false)
+ */
+static bool is_area_attack(BIT_FLAGS flag)
+{
+    if (any_bits(flag, PROJECT_BREATH)) {
+        return true;
+    }
+
+    // ロケットは最初に当たったところで止まる (PROJECT_STOP) が、爆発するので範囲攻撃に含める。ボルトは PROJECT_GRID を持たない
+    return any_bits(flag, PROJECT_GRID) && none_bits(flag, PROJECT_BEAM | PROJECT_AIMED | PROJECT_REFLECTABLE);
+}
+
+/*!
  * @brief 汎用的なビーム/ボルト/ボール系によるプレイヤーへの効果処理 / Helper function for "project()" below.
  * @param src_idx 魔法を発動したモンスター(0ならばプレイヤー、負値ならば自然発生) / Index of "source" monster (zero for "player")
  * @param src_name 効果を起こしたモンスターの名前
@@ -207,8 +223,14 @@ bool affect_player(MONSTER_IDX src_idx, PlayerType *player_ptr, concptr src_name
     }
 
     ep_ptr->dam = (ep_ptr->dam + r) / (r + 1);
+    PlayerDancer dancer(player_ptr);
+    if (ep_ptr->is_monster() && is_area_attack(flag)) {
+        ep_ptr->dam = dancer.evade_area_attack(ep_ptr->dam);
+    }
+
     describe_effect_source(player_ptr, ep_ptr, src_name);
     switch_effects_player(player_ptr, ep_ptr);
+    dancer.finish_evasion();
 
     SpellHex(player_ptr).store_vengeful_damage(ep_ptr->get_damage);
     if ((player_ptr->tim_eyeeye || SpellHex(player_ptr).is_spelling_specific(HEX_EYE_FOR_EYE)) && (ep_ptr->get_damage > 0) && !player_ptr->is_dead && ep_ptr->is_monster()) {

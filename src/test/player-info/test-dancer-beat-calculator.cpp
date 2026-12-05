@@ -58,3 +58,29 @@ TEST_CASE("Dancer evasion grows with the audience")
     CHECK(dancer_beat::calc_ac_bonus(10, 10, 50) == 120);
     CHECK(dancer_beat::calc_ac_bonus(10, 1, 50) == 66);
 }
+
+TEST_CASE("Dancer sees through area attacks with beat")
+{
+    CHECK(dancer_beat::calc_evaded_damage(0, 100) == 100);
+    CHECK(dancer_beat::calc_evaded_damage(5, 100) == 80);
+    CHECK(dancer_beat::calc_evaded_damage(10, 100) == 60);
+    CHECK(dancer_beat::calc_evaded_damage(10, 0) == 0);
+}
+
+TEST_CASE("Dancer afterimage fools weak monsters more often")
+{
+    CHECK(dancer_beat::calc_afterimage_chance(0, 0, false) == 0);
+    CHECK(dancer_beat::calc_afterimage_chance(10, 0, false) == 50);
+    CHECK(dancer_beat::calc_afterimage_chance(10, 30, false) == 40);
+    CHECK(dancer_beat::calc_afterimage_chance(10, 30, true) == 10);
+    CHECK(dancer_beat::calc_afterimage_chance(2, 60, false) == 0);
+}
+
+TEST_CASE("Dancer shines brighter with beat")
+{
+    CHECK(dancer_beat::calc_light_bonus(0) == 0);
+    CHECK(dancer_beat::calc_light_bonus(4) == 0);
+    CHECK(dancer_beat::calc_light_bonus(5) == 1);
+    CHECK(dancer_beat::calc_light_bonus(9) == 1);
+    CHECK(dancer_beat::calc_light_bonus(10) == 2);
+}

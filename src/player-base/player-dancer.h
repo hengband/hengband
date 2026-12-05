@@ -7,7 +7,9 @@
 
 #include "util/point-2d.h"
 #include <memory>
+#include <tl/optional.hpp>
 
+class MonsterEntity;
 class PlayerType;
 struct dancer_data_type;
 class PlayerDancer {
@@ -25,6 +27,12 @@ public:
     void lose_beat(int amount);
     void on_damaged(int damage);
     void update_stage();
+    int calc_light_bonus() const;
+    bool has_light_step() const;
+    bool try_leap_over_trap();
+    int evade_area_attack(int damage);
+    void finish_evasion();
+    tl::optional<Pos2D> roll_afterimage(const MonsterEntity &monster) const;
 
 private:
     PlayerType *player_ptr;

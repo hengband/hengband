@@ -51,4 +51,44 @@ int calc_ac_bonus(int beat, int audience, int level)
     const auto base = beat * (level + 10) / 10;
     return base * (100 + calc_audience_bonus_percent(audience)) / 100;
 }
+
+/*!
+ * @brief 見切りで軽減した後の範囲攻撃のダメージを求める
+ * @param beat 拍
+ * @param damage 軽減する前のダメージ
+ * @return 軽減した後のダメージ
+ */
+int calc_evaded_damage(int beat, int damage)
+{
+    const auto percent = std::clamp(beat, 0, MAX_BEAT) * EVASION_PERCENT_PER_BEAT;
+    return damage * (100 - percent) / 100;
+}
+
+/*!
+ * @brief モンスターを残像に惑わせる確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ * @details レベルの高いモンスターほど見破りやすく、ユニークはほぼ見破る
+ */
+int calc_afterimage_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * AFTERIMAGE_PERCENT_PER_BEAT - monster_level / 3, 0);
+    return is_unique ? chance / 4 : chance;
+}
+
+/*!
+ * @brief スポットライトによる光源の半径の上乗せを求める
+ * @param beat 拍
+ * @return 光源の半径の上乗せ
+ */
+int calc_light_bonus(int beat)
+{
+    if (beat >= MAX_BEAT) {
+        return 2;
+    }
+
+    return beat >= LIGHT_STEP_BEAT ? 1 : 0;
+}
 }
