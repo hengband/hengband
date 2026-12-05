@@ -17,6 +17,7 @@
 #include "main/sound-of-music.h"
 #include "player-base/player-class.h"
 #include "save/save.h"
+#include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
@@ -39,6 +40,21 @@ int16_t command_see; /* アイテム使用時等にリストを表示させる�
 int16_t command_wrk; /* アイテムの使用許可状況 (ex. 装備品のみ、床上もOK等) */
 TERM_LEN command_gap = 999; /* アイテムの表示に使う (詳細未調査) */
 int16_t command_new; /* Command chaining from inven/equip view */
+
+/*!
+ * @brief コマンドの回数の指定があれば、残りの回数の繰り返しを始める
+ * @details 指定した回数のうち 1 回は今から実行するので、残りを command_rep に入れ、指定は使い終わったので消す。
+ */
+void start_command_repeat()
+{
+    if (command_arg == 0) {
+        return;
+    }
+
+    command_rep = command_arg - 1;
+    DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
+    command_arg = 0;
+}
 
 static char request_command_buffer[256]{}; /*!< Special buffer to hold the action of the current keymap */
 

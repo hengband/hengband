@@ -101,7 +101,7 @@ static bool calc_weapon_damage_limit(PlayerType *player_ptr, int hand, int *dama
     WEIGHT weight = player_ptr->lev * calc_monk_attack_weight(player_ptr);
     int to_h = player_ptr->lev * 7 / 10; // 命中計算が煩雑なのでおよその値を使用する
 
-    *basedam = calc_expect_crit(player_ptr, weight, to_h, *basedam, player_ptr->to_h[0], false, impact, 100);
+    *basedam = calc_expect_crit(player_ptr, weight, to_h, *basedam, player_ptr->dis_to_h[0], false, impact, 100);
 
     damage[hand] += *basedam;
     if (o_ptr->bi_key == BaseitemKey(ItemKindType::SWORD, SV_POISON_NEEDLE)) {
@@ -269,8 +269,8 @@ void calc_player_two_hands(PlayerType *player_ptr, int *damage, int *to_h)
         const auto mindice = (o_ptr->damage_dice.num + player_ptr->damage_dice_bonus[i].num);
         const auto maxdice = mindice * (o_ptr->damage_dice.sides + player_ptr->damage_dice_bonus[i].sides);
 
-        basedam = calc_expect_dice(player_ptr, mindice, p_ptr->to_h[i], o_ptr);
-        basedam += calc_expect_dice(player_ptr, maxdice, p_ptr->to_h[i], o_ptr);
+        basedam = calc_expect_dice(player_ptr, mindice, player_ptr->dis_to_h[i], o_ptr);
+        basedam += calc_expect_dice(player_ptr, maxdice, player_ptr->dis_to_h[i], o_ptr);
         damage[i] += basedam * 50; // x100 for display
 
         if (o_ptr->bi_key == BaseitemKey(ItemKindType::SWORD, SV_POISON_NEEDLE)) {

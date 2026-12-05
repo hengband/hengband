@@ -294,3 +294,16 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
 
     return mdeath;
 }
+
+/*!
+ * @brief コマンドの対象のマスに立ちふさがっているモンスターを攻撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 対象のマスの座標
+ * @details 扉を開けるなどのコマンドで、対象のマスにモンスターがいたときに使う。
+ * ゲームのターンは do_cmd_attack() が消費する。
+ */
+void attack_blocking_monster(PlayerType *player_ptr, const Pos2D &pos)
+{
+    msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
+    do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+}
