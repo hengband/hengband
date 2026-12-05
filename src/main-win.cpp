@@ -77,7 +77,6 @@
 #include "core/visuals-reseter.h"
 #include "game-option/runtime-arguments.h"
 #include "game-option/special-options.h"
-#include "headless-term/headless-term.h"
 #include "io/files-util.h"
 #include "io/input-key-acceptor.h"
 #include "io/record-play-movie.h"
@@ -89,6 +88,7 @@
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-exception.h"
 #include "main-win/main-win-game-start.h"
+#include "main-win/main-win-headless.h"
 #include "main-win/main-win-init-stuff.h"
 #include "main-win/main-win-init-windows.h"
 #include "main-win/main-win-mci.h"
@@ -135,7 +135,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 /*!
  * @brief 全スポイラー出力を行う
@@ -163,61 +162,6 @@ void create_debug_spoiler()
     }
 
     quit("");
-}
-
-/*!
- * @brief コマンドライン全体を軽く走査し、--headless の指定があるかどうかだけを調べる
- * @details
- * is_already_running()のチェックはcommand_line.handle()（ひいてはarg_headlessの確定）より
- * 前にあるため、多重起動時の応答（ダイアログを出すかどうか）を分岐するには、フルの
- * オプション解釈を待たずに--headlessの有無だけを知る必要がある。値の妥当性検証は行わず、
- * 通常どおりcommand_line.handle()内のparse_runtime_option()に委ねる。
- */
-static bool is_headless_launch_requested()
-{
-    int argc = 0;
-    LPWSTR *argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
-    if (argv == nullptr) {
-        return false;
-    }
-
-    std::vector<std::wstring_view> arguments;
-    for (auto i = 0; i < argc; ++i) {
-        arguments.emplace_back(argv[i]);
-    }
-    const HeadlessLaunchRequest request(arguments);
-    const auto found = request.requested();
-    ::LocalFree(argv);
-    return found;
-}
-
-/*!
- * @brief ヘッドレス端末でゲームを実行する
- * @return 正常に開始した場合0、端末の初期化に失敗した場合1
- * @details
- * ウィンドウもメッセージループも作らず、直ちにゲームを開始する。
- * plog/quit/coreの出力先はinit_headless_term()が標準エラー出力へ差し替えるため、
- * ここでは設定しない。
- *
- * ウィンドウ版と異なり[ファイル]メニューを経由しないため、開始するゲームは
- * コマンドラインで渡されたセーブファイルの有無で決まる。
- */
-static int run_headless_game()
-{
-    // init_headless_term()が差し替えるplog()の出力先を確保する
-    attach_console();
-    init_stuff();
-
-    // init_stuff()が設定したANGBAND_SYSはinit_headless_term()が上書きする
-    if (init_headless_term() != 0) {
-        return 1;
-    }
-
-    init_bot_control_server();
-    prepare_game_start(false);
-    play_game(p_ptr, savefile.empty(), false);
-    quit("");
-    return 0;
 }
 
 /*!
