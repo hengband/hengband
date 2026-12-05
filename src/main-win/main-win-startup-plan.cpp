@@ -38,6 +38,16 @@ bool StartupLocale::has_fallback() const
 }
 
 /*!
+ * @brief 次のロケール名を試すかを返す
+ * @param preferred_failed 最初の setlocale が失敗した
+ * @return 日本語版で、最初の設定に失敗したときだけ真
+ */
+bool StartupLocale::fallback_needed(const bool preferred_failed) const
+{
+    return preferred_failed && this->has_fallback();
+}
+
+/*!
  * @brief 次に試すロケール名を返す
  * @return 日本語版は .UTF-8。英語版は空
  */

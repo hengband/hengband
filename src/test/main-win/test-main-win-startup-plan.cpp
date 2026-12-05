@@ -27,6 +27,26 @@ TEST_CASE("Startup locale on English uses ja_JP once")
     CHECK_UNARY(locale.fallback().empty());
 }
 
+TEST_CASE("Startup locale needs a fallback when the Japanese preferred name fails")
+{
+    CHECK_UNARY(StartupLocale(true).fallback_needed(true));
+}
+
+TEST_CASE("Startup locale keeps the preferred name when Japanese succeeds")
+{
+    CHECK_UNARY_FALSE(StartupLocale(true).fallback_needed(false));
+}
+
+TEST_CASE("Startup locale does not need a fallback when the English preferred name fails")
+{
+    CHECK_UNARY_FALSE(StartupLocale(false).fallback_needed(true));
+}
+
+TEST_CASE("Startup locale does not need a fallback when the English preferred name succeeds")
+{
+    CHECK_UNARY_FALSE(StartupLocale(false).fallback_needed(false));
+}
+
 TEST_CASE("Startup code page failure quits on the console when headless")
 {
     const auto failure = CodePageFailure(true).response();
