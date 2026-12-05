@@ -385,6 +385,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-bg.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-cfg-reader.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-exception.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-game-start.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-init-stuff.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-init-windows.cpp" />
@@ -396,6 +397,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-menu.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-module-path.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-music.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-plog-quit.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-preference.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-state.cpp" />
@@ -1349,6 +1351,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-bg.h" />
     <ClInclude Include="..\..\src\main-win\main-win-define.h" />
     <ClInclude Include="..\..\src\main-win\main-win-exception.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-game-start.h" />
     <ClInclude Include="..\..\src\main-win\main-win-ini-file.h" />
     <ClInclude Include="..\..\src\main-win\main-win-init-stuff.h" />
     <ClInclude Include="..\..\src\main-win\main-win-init-windows.h" />
@@ -1362,6 +1365,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-mmsystem.h" />
     <ClInclude Include="..\..\src\main-win\main-win-module-path.h" />
     <ClInclude Include="..\..\src\main-win\main-win-music.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-plog-quit.h" />
     <ClInclude Include="..\..\src\main-win\main-win-preference.h" />
     <ClInclude Include="..\..\src\main-win\main-win-sound.h" />
     <ClInclude Include="..\..\src\main-win\main-win-state.h" />

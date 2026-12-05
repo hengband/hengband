@@ -82,24 +82,23 @@
 #include "io/input-key-acceptor.h"
 #include "io/record-play-movie.h"
 #include "io/screen-util.h"
-#include "io/signal-handlers.h"
 #include "io/write-diary.h"
 #include "locale/multibyte-char.h"
 #include "main-win/commandline-win.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-exception.h"
+#include "main-win/main-win-game-start.h"
 #include "main-win/main-win-init-stuff.h"
 #include "main-win/main-win-init-windows.h"
-#include "main-win/main-win-initialization.h"
 #include "main-win/main-win-mci.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
+#include "main-win/main-win-plog-quit.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"
-#include "main-win/main-win-term-window.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-wndclass.h"
@@ -112,7 +111,6 @@
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
-#include "term/screen-processor.h"
 #include "term/tile-layout.h"
 #include "term/z-util.h"
 #include "util/bit-flags-calculator.h"
@@ -140,69 +138,6 @@
 #include <vector>
 
 /*!
- * @brief Check for double clicked (or dragged) savefile
- * @details
- * Apparently, Windows copies the entire filename into the first
- * piece of the "command line string".  Perhaps we should extract
- * the "basename" of that filename and append it to the "save" dir.
- * @param savefile_option savefile path
- */
-static void check_for_save_file(const std::string &savefile_option)
-{
-    if (savefile_option.empty()) {
-        return;
-    }
-
-    savefile = savefile_option;
-    validate_file(savefile);
-    game_in_progress = true;
-}
-
-/*!
- * @brief Display warning message (see "z-util.c")
- */
-static void hook_plog(std::string_view str)
-{
-    if (!str.empty()) {
-        MessageBoxW(data[0].w, to_wchar(str).wc_str(), _(L"警告！", L"Warning"), MB_ICONEXCLAMATION | MB_OK);
-    }
-}
-
-/*!
- * @brief Display error message and quit (see "z-util.c")
- */
-static void hook_quit(std::string_view str)
-{
-    if (!str.empty()) {
-        MessageBoxW(data[0].w, to_wchar(str).wc_str(), _(L"エラー！", L"Error"), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
-    }
-
-    shutdown_bot_control_server();
-    save_prefs();
-    for (int i = MAX_TERM_DATA - 1; i >= 0; --i) {
-        term_force_font(&data[i]);
-        data[i].font_want = "";
-        if (data[i].w) {
-            DestroyWindow(data[i].w);
-        }
-
-        data[i].w = 0;
-    }
-
-    DeleteObject(hbrYellow);
-    finalize_bg();
-    graphic.finalize();
-    finalize_sound();
-
-    UnregisterClassW(AppName, hInstance);
-    if (hIcon) {
-        DestroyIcon(hIcon);
-    }
-
-    std::exit(0);
-}
-
-/*!
  * @brief 全スポイラー出力を行う
  * Create Spoiler files
  * @details スポイラー出力処理の成功、失敗に関わらずプロセスを終了する。
@@ -228,29 +163,6 @@ void create_debug_spoiler()
     }
 
     quit("");
-}
-
-/*!
- * @brief 端末の準備が済んだ後に共通して行うゲームの初期化
- * @param shows_file_menu_prompt [ファイル]メニューの操作を促すメッセージを表示するか否か
- * @details
- * ウィンドウ版とヘッドレス版で共通の手順。TermCenteredOffsetSetterの寿命に
- * 依存するため、メッセージ表示までを1つの関数にまとめている。
- */
-static void prepare_game_start(bool shows_file_menu_prompt)
-{
-    signals_init();
-    term_activate(term_screen);
-    TermCenteredOffsetSetter tcos(MAIN_TERM_MIN_COLS, MAIN_TERM_MIN_ROWS);
-
-    init_angband(p_ptr, false);
-    initialized = true;
-
-    check_for_save_file(command_line.get_savefile_option());
-    if (shows_file_menu_prompt) {
-        prt(_("[ファイル] メニューの [新規] または [開く] を選択してください。", "[Choose 'New' or 'Open' from the 'File' menu]"), 23, _(8, 17));
-        term_fresh();
-    }
 }
 
 /*!
