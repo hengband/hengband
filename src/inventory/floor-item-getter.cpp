@@ -36,6 +36,8 @@
 #include "view/display-inventory.h"
 #include "view/display-messages.h"
 #include "window/display-sub-windows.h"
+#include <algorithm>
+#include <array>
 #include <fmt/format.h>
 #include <sstream>
 
@@ -205,6 +207,68 @@ static void test_equipment_floor(PlayerType *player_ptr, FloorItemSelection *fis
             fis_ptr->max_equip++;
         }
     }
+}
+
+/*!
+ * @brief メニューで選んでいる一覧 (持ち物・装備品・床上) の行数を返す
+ * @param fis アイテムの選択の状態
+ * @return 一覧の行数 (床上は画面に収まる 23 行まで)
+ */
+static int calc_max_line(const FloorItemSelection &fis)
+{
+    if (command_wrk == USE_INVEN) {
+        return fis.max_inven;
+    }
+
+    if (command_wrk == USE_EQUIP) {
+        return fis.max_equip;
+    }
+
+    if (command_wrk == USE_FLOOR) {
+        return std::min(23, static_cast<int>(fis.floor_item_index.size()));
+    }
+
+    return 1;
+}
+
+/*!
+ * @brief メニューで選んでいる一覧を、持ち物 → 装備品 → 床上の順に隣へ切り替える
+ * @param fis アイテムの選択の状態
+ * @param forward 真なら持ち物 → 装備品 → 床上 → 持ち物の向き ('6')、偽なら逆向き ('4')
+ * @return 切り替えたら真。隣の一覧もその先の一覧も選べなければ、ベルを鳴らして偽
+ * @details 隣の一覧が選べなければ、その先の一覧に切り替える。一覧を表示していれば、表示する前の画面に戻す。
+ */
+static bool switch_item_list(FloorItemSelection &fis, bool forward)
+{
+    const std::array<std::pair<int, bool>, 3> lists{ {
+        { USE_INVEN, fis.allow_inven },
+        { USE_EQUIP, fis.allow_equip },
+        { USE_FLOOR, fis.allow_floor },
+    } };
+    const auto it = std::ranges::find(lists, static_cast<int>(command_wrk), &std::pair<int, bool>::first);
+    if (it == lists.end()) {
+        bell();
+        return false;
+    }
+
+    const auto current = static_cast<size_t>(std::distance(lists.begin(), it));
+    for (const size_t step : { 1U, 2U }) {
+        const auto &[list, allowed] = lists[(current + (forward ? step : 3 - step)) % 3];
+        if (!allowed) {
+            continue;
+        }
+
+        command_wrk = static_cast<int16_t>(list);
+        if (command_see) {
+            screen_load();
+            screen_save();
+        }
+
+        return true;
+    }
+
+    bell();
+    return false;
 }
 
 /*!
@@ -489,14 +553,7 @@ tl::optional<short> get_item_floor(PlayerType *player_ptr, std::string_view pmt,
         }
 
         if (use_menu) {
-            int max_line = 1;
-            if (command_wrk == USE_INVEN) {
-                max_line = fis.max_inven;
-            } else if (command_wrk == USE_EQUIP) {
-                max_line = fis.max_equip;
-            } else if (command_wrk == USE_FLOOR) {
-                max_line = std::min(23, static_cast<int>(fis.floor_item_index.size()));
-            }
+            auto max_line = calc_max_line(fis);
             switch (fis.which) {
             case ESCAPE:
             case 'z':
@@ -520,53 +577,9 @@ tl::optional<short> get_item_floor(PlayerType *player_ptr, std::string_view pmt,
             case '4':
             case 'h':
             case 'H': {
-                if (command_wrk == (USE_INVEN)) {
-                    if (fis.allow_floor) {
-                        command_wrk = USE_FLOOR;
-                    } else if (fis.allow_equip) {
-                        command_wrk = USE_EQUIP;
-                    } else {
-                        bell();
-                        break;
-                    }
-                } else if (command_wrk == (USE_EQUIP)) {
-                    if (fis.allow_inven) {
-                        command_wrk = USE_INVEN;
-                    } else if (fis.allow_floor) {
-                        command_wrk = USE_FLOOR;
-                    } else {
-                        bell();
-                        break;
-                    }
-                } else if (command_wrk == (USE_FLOOR)) {
-                    if (fis.allow_equip) {
-                        command_wrk = USE_EQUIP;
-                    } else if (fis.allow_inven) {
-                        command_wrk = USE_INVEN;
-                    } else {
-                        bell();
-                        break;
-                    }
-                } else {
-                    bell();
-                    break;
-                }
-
-                if (command_see) {
-                    screen_load();
-                    screen_save();
-                }
-
-                if (command_wrk == USE_INVEN) {
-                    max_line = fis.max_inven;
-                } else if (command_wrk == USE_EQUIP) {
-                    max_line = fis.max_equip;
-                } else if (command_wrk == USE_FLOOR) {
-                    max_line = std::min(23, static_cast<int>(fis.floor_item_index.size()));
-                }
-
-                if (fis.menu_line > max_line) {
-                    fis.menu_line = max_line;
+                if (switch_item_list(fis, false)) {
+                    max_line = calc_max_line(fis);
+                    fis.menu_line = std::min(fis.menu_line, max_line);
                 }
 
                 break;
@@ -574,53 +587,9 @@ tl::optional<short> get_item_floor(PlayerType *player_ptr, std::string_view pmt,
             case '6':
             case 'l':
             case 'L': {
-                if (command_wrk == (USE_INVEN)) {
-                    if (fis.allow_equip) {
-                        command_wrk = USE_EQUIP;
-                    } else if (fis.allow_floor) {
-                        command_wrk = USE_FLOOR;
-                    } else {
-                        bell();
-                        break;
-                    }
-                } else if (command_wrk == (USE_EQUIP)) {
-                    if (fis.allow_floor) {
-                        command_wrk = USE_FLOOR;
-                    } else if (fis.allow_inven) {
-                        command_wrk = USE_INVEN;
-                    } else {
-                        bell();
-                        break;
-                    }
-                } else if (command_wrk == (USE_FLOOR)) {
-                    if (fis.allow_inven) {
-                        command_wrk = USE_INVEN;
-                    } else if (fis.allow_equip) {
-                        command_wrk = USE_EQUIP;
-                    } else {
-                        bell();
-                        break;
-                    }
-                } else {
-                    bell();
-                    break;
-                }
-
-                if (command_see) {
-                    screen_load();
-                    screen_save();
-                }
-
-                if (command_wrk == USE_INVEN) {
-                    max_line = fis.max_inven;
-                } else if (command_wrk == USE_EQUIP) {
-                    max_line = fis.max_equip;
-                } else if (command_wrk == USE_FLOOR) {
-                    max_line = std::min(23, static_cast<int>(fis.floor_item_index.size()));
-                }
-
-                if (fis.menu_line > max_line) {
-                    fis.menu_line = max_line;
+                if (switch_item_list(fis, true)) {
+                    max_line = calc_max_line(fis);
+                    fis.menu_line = std::min(fis.menu_line, max_line);
                 }
 
                 break;
