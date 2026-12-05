@@ -1192,6 +1192,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-cfg-reader.cpp \
 	main-win/main-win-define.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
+	main-win/main-win-game-main.cpp main-win/main-win-game-main.h \
 	main-win/main-win-game-start-plan.cpp main-win/main-win-game-start-plan.h \
 	main-win/main-win-game-start.cpp main-win/main-win-game-start.h \
 	main-win/main-win-headless.cpp main-win/main-win-headless.h \
