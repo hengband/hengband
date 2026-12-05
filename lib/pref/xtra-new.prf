@@ -148,3 +148,5 @@ R:0:0x95/0
 R:0:0x96/0
 ?:[EQU $CLASS Elementalist]
 R:0:0x9C/0
+?:[EQU $CLASS Dancer]
+R:0:0x96/0
