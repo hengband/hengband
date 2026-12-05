@@ -11,6 +11,7 @@
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-define.h"
 #include "main-win/main-win-keyboard.h"
+#include "main-win/main-win-lib-directory.h"
 #include "main-win/main-win-module-path.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
@@ -35,15 +36,104 @@
  */
 static void validate_dir(const std::filesystem::path &s, const bool vital)
 {
-    if (std::filesystem::is_directory(s)) {
+    const MissingDirectory missing(std::filesystem::is_directory(s), vital);
+    switch (missing.action()) {
+    case MissingDirectoryAction::Keep:
+        return;
+    case MissingDirectoryAction::QuitMissing: {
+        const auto &dir = s.string();
+        quit(fmt::format(_("必要なディレクトリが見あたりません:\n{}", "Cannot find required directory:\n{}"), dir));
         return;
     }
+    case MissingDirectoryAction::Create: {
+        const auto &dir = s.string();
+        if (mkdir(dir.data())) {
+            quit(fmt::format(_("ディレクトリを作成できません:\n{}", "Unable to create directory:\n{}"), dir));
+        }
+        return;
+    }
+    }
+}
 
-    const auto &dir = s.string();
-    if (vital) {
-        quit(fmt::format(_("必要なディレクトリ[{}]が見あたりません。", "Cannot find required directory:\n{}"), dir));
-    } else if (mkdir(dir.data())) {
-        quit(fmt::format("Unable to create directory:\n{}", dir));
+/*!
+ * @brief 計画にあるサブディレクトリを確かめる
+ * @param requirement ディレクトリと、無いときに必須か
+ * @details lib そのものと、graf、sound、music はここでは確かめない。
+ */
+static void validate_subdirectory(const DirectoryRequirement &requirement)
+{
+    switch (requirement.directory) {
+    case LibDirectory::Lib:
+        return;
+    case LibDirectory::Apex:
+        validate_dir(ANGBAND_DIR_APEX, requirement.vital);
+        return;
+    case LibDirectory::Bone:
+        validate_dir(ANGBAND_DIR_BONE, requirement.vital);
+        return;
+    case LibDirectory::Data:
+        validate_dir(ANGBAND_DIR_DATA, requirement.vital);
+        return;
+    case LibDirectory::File:
+        validate_dir(ANGBAND_DIR_FILE, requirement.vital);
+        return;
+    case LibDirectory::Help:
+        validate_dir(ANGBAND_DIR_HELP, requirement.vital);
+        return;
+    case LibDirectory::Info:
+        validate_dir(ANGBAND_DIR_INFO, requirement.vital);
+        return;
+    case LibDirectory::Pref:
+        validate_dir(ANGBAND_DIR_PREF, requirement.vital);
+        return;
+    case LibDirectory::Save:
+        validate_dir(ANGBAND_DIR_SAVE, requirement.vital);
+        return;
+    case LibDirectory::User:
+        validate_dir(ANGBAND_DIR_USER, requirement.vital);
+        return;
+    case LibDirectory::Xtra:
+        validate_dir(ANGBAND_DIR_XTRA, requirement.vital);
+        return;
+    case LibDirectory::Graf:
+    case LibDirectory::Sound:
+    case LibDirectory::Music:
+        return;
+    }
+}
+
+/*!
+ * @brief xtra の下のパスを決め、対応するグローバルへ代入してから確かめる
+ * @param requirement 名前と、無いときに必須か
+ */
+static void validate_xtra_directory(const XtraDirectory &requirement)
+{
+    const auto built = path_build(ANGBAND_DIR_XTRA, requirement.name);
+    switch (requirement.directory) {
+    case LibDirectory::Graf:
+        ANGBAND_DIR_XTRA_GRAF = built;
+        validate_dir(ANGBAND_DIR_XTRA_GRAF, requirement.vital);
+        return;
+    case LibDirectory::Sound:
+        ANGBAND_DIR_XTRA_SOUND = built;
+        validate_dir(ANGBAND_DIR_XTRA_SOUND, requirement.vital);
+        return;
+    case LibDirectory::Music:
+        ANGBAND_DIR_XTRA_MUSIC = built;
+        validate_dir(ANGBAND_DIR_XTRA_MUSIC, requirement.vital);
+        return;
+    case LibDirectory::Lib:
+    case LibDirectory::Apex:
+    case LibDirectory::Bone:
+    case LibDirectory::Data:
+    case LibDirectory::File:
+    case LibDirectory::Help:
+    case LibDirectory::Info:
+    case LibDirectory::Pref:
+    case LibDirectory::Save:
+    case LibDirectory::User:
+    case LibDirectory::Xtra:
+        return;
     }
 }
 
@@ -62,34 +152,19 @@ void init_stuff()
     path_ini_file = module_path.ini_file();
 
     const auto lib_directory = module_path.lib_directory();
-    validate_dir(lib_directory, true);
+    validate_dir(lib_directory, LibDirectoryPlan::lib_directory().vital);
     init_file_paths(lib_directory);
-    validate_dir(ANGBAND_DIR_APEX, false);
-    validate_dir(ANGBAND_DIR_BONE, false);
-    if (!is_directory(ANGBAND_DIR_EDIT)) {
-        validate_dir(ANGBAND_DIR_DATA, true);
-    } else {
-        validate_dir(ANGBAND_DIR_DATA, false);
+    const auto edit_exists = is_directory(ANGBAND_DIR_EDIT);
+    const LibDirectoryPlan plan(edit_exists);
+    for (const auto &requirement : plan.subdirectories()) {
+        validate_subdirectory(requirement);
     }
 
-    validate_dir(ANGBAND_DIR_FILE, true);
-    validate_dir(ANGBAND_DIR_HELP, false);
-    validate_dir(ANGBAND_DIR_INFO, false);
-    validate_dir(ANGBAND_DIR_PREF, true);
-    validate_dir(ANGBAND_DIR_SAVE, false);
-    validate_dir(ANGBAND_DIR_USER, true);
-    validate_dir(ANGBAND_DIR_XTRA, true);
-    const auto path_news = path_build(ANGBAND_DIR_FILE, _("news_j.txt", "news.txt"));
+    const auto path_news = path_build(ANGBAND_DIR_FILE, LibDirectoryPlan::news_file_name());
     validate_file(path_news);
-
-    ANGBAND_DIR_XTRA_GRAF = path_build(ANGBAND_DIR_XTRA, "graf");
-    validate_dir(ANGBAND_DIR_XTRA_GRAF, true);
-
-    ANGBAND_DIR_XTRA_SOUND = path_build(ANGBAND_DIR_XTRA, "sound");
-    validate_dir(ANGBAND_DIR_XTRA_SOUND, false);
-
-    ANGBAND_DIR_XTRA_MUSIC = path_build(ANGBAND_DIR_XTRA, "music");
-    validate_dir(ANGBAND_DIR_XTRA_MUSIC, false);
+    for (const auto &requirement : plan.xtra_directories()) {
+        validate_xtra_directory(requirement);
+    }
 
     for (const auto key : special_key_list) {
         special_key[key] = true;

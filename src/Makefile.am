@@ -1196,6 +1196,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-init-stuff.cpp main-win/main-win-init-stuff.h \
 	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
 	main-win/main-win-keyboard.cpp main-win/main-win-keyboard.h \
+	main-win/main-win-lib-directory.cpp main-win/main-win-lib-directory.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
 	main-win/main-win-menu-policy.cpp main-win/main-win-menu-policy.h \
 	main-win/main-win-menu.cpp main-win/main-win-menu.h \
@@ -1330,6 +1331,7 @@ hengband_test_SOURCES = \
 	test/main-win/test-commandline-win.cpp \
 	test/main-win/test-main-win-ini-file.cpp \
 	test/main-win/test-main-win-keyboard.cpp \
+	test/main-win/test-main-win-lib-directory.cpp \
 	test/main-win/test-main-win-menu-policy.cpp \
 	test/main-win/test-main-win-module-path.cpp \
 	test/main-win/test-main-win-preference.cpp \
