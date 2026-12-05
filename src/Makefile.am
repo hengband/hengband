@@ -796,6 +796,7 @@ libhengband_a_SOURCES = \
 	player-info/class-types.h \
 	player-info/class-info.cpp player-info/class-info.h \
 	player-info/class-specific-data.h \
+	player-info/dancer-data-type.h \
 	player-info/equipment-info.cpp player-info/equipment-info.h \
 	player-info/force-trainer-data-type.h \
 	player-info/magic-eater-data-type.cpp player-info/magic-eater-data-type.h \

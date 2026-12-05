@@ -77,6 +77,7 @@ static tl::optional<std::pair<AttributeType, std::string>> decide_breath_kind(Pl
 
         return std::pair(AttributeType::POIS, _("毒", "poison"));
     case PlayerClassType::BARD:
+    case PlayerClassType::DANCER:
         if (one_in_(3)) {
             return std::pair(AttributeType::CONFUSION, _("混乱", "confusion"));
         }

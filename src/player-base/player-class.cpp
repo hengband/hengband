@@ -11,6 +11,7 @@
 #include "mind/mind-elementalist.h"
 #include "player-info/bard-data-type.h"
 #include "player-info/bluemage-data.h"
+#include "player-info/dancer-data-type.h"
 #include "player-info/equipment-info.h"
 #include "player-info/force-trainer-data-type.h"
 #include "player-info/magic-eater-data-type.h"
@@ -534,6 +535,9 @@ void PlayerClass::init_specific_data()
         break;
     case PlayerClassType::NINJA:
         this->player_ptr->class_specific_data = std::make_shared<ninja_data_type>();
+        break;
+    case PlayerClassType::DANCER:
+        this->player_ptr->class_specific_data = std::make_shared<dancer_data_type>();
         break;
     case PlayerClassType::HIGH_MAGE:
         if (PlayerRealm(this->player_ptr).is_realm_hex()) {

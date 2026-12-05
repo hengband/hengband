@@ -10,7 +10,9 @@ class PlayerType;
 namespace original_tiles {
 constexpr auto PLAYER_ROW = 103;
 constexpr auto PLAYER_BASE_ROW = 295;
-constexpr auto PLAYER_ICONS = PLAYER_CLASS_TYPE_MAX * MAX_SEXES;
+//! タイル画像にプレイヤーのアイコンがある職業の数 (踊り子のアイコンはまだ無い)
+constexpr auto PLAYER_ICON_CLASSES = static_cast<int>(PlayerClassType::DANCER);
+constexpr auto PLAYER_ICONS = PLAYER_ICON_CLASSES * MAX_SEXES;
 constexpr auto PLAYER_COLORS = 16;
 constexpr auto PLAYER_TILES = PLAYER_ICONS * PLAYER_COLORS;
 static_assert(PLAYER_ICONS == 58);

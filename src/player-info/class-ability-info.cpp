@@ -171,6 +171,7 @@ void set_class_ability_info(PlayerType *player_ptr, self_info_type *self_ptr)
     case PlayerClassType::ARCHER:
     case PlayerClassType::BARD:
     case PlayerClassType::SNIPER:
+    case PlayerClassType::DANCER:
     case PlayerClassType::MAX:
         break;
     }

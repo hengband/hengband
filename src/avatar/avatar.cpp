@@ -270,6 +270,7 @@ void initialize_virtues(PlayerType *player_ptr)
         player_ptr->vir_types[i++] = Virtue::KNOWLEDGE;
         break;
     case PlayerClassType::BARD:
+    case PlayerClassType::DANCER:
         player_ptr->vir_types[i++] = Virtue::HARMONY;
         player_ptr->vir_types[i++] = Virtue::COMPASSION;
         break;

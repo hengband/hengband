@@ -221,4 +221,11 @@ std::vector<std::vector<std::tuple<ItemKindType, byte>>> player_init = {
         std::make_tuple(ItemKindType::RING, static_cast<byte>(SV_RING_SUSTAIN_WIS)),
         std::make_tuple(ItemKindType::SWORD, static_cast<byte>(SV_DAGGER)),
     },
+
+    {
+        /* Dancer */
+        std::make_tuple(ItemKindType::POTION, static_cast<byte>(SV_POTION_SPEED)),
+        std::make_tuple(ItemKindType::SOFT_ARMOR, static_cast<byte>(SV_SOFT_LEATHER_ARMOR)),
+        std::make_tuple(ItemKindType::SWORD, static_cast<byte>(SV_DAGGER)),
+    },
 };

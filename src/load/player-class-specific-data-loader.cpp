@@ -2,6 +2,7 @@
 #include "load/load-util.h"
 #include "player-info/bard-data-type.h"
 #include "player-info/bluemage-data.h"
+#include "player-info/dancer-data-type.h"
 #include "player-info/force-trainer-data-type.h"
 #include "player-info/magic-eater-data-type.h"
 #include "player-info/mane-data-type.h"
@@ -194,6 +195,18 @@ void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<ninja_data_type> 
         ninja_data->kawarimi = rd_byte() != 0;
         ninja_data->s_stealth = rd_byte() != 0;
     }
+}
+
+void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<dancer_data_type> &dancer_data) const
+{
+    dancer_data->beat = rd_byte();
+    dancer_data->dance = i2enum<DancerDanceType>(rd_byte());
+    const auto move_y = rd_s16b();
+    const auto move_x = rd_s16b();
+    dancer_data->last_move = { move_y, move_x };
+    const auto prev_y = rd_s16b();
+    const auto prev_x = rd_s16b();
+    dancer_data->prev_pos = { prev_y, prev_x };
 }
 
 void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<spell_hex_data_type> &spell_hex_data) const

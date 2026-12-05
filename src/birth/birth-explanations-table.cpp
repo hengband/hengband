@@ -205,7 +205,10 @@ const std::vector<std::string_view> class_explanations = {
         "Snipers are good at shooting, and they can kill targets by a few shots. After they concentrate deeply, they can demonstrate their shooting talents. You can see the incredible firepower of their shots."),
 
     _("元素使いはエレメンタルの力を駆使して戦う魔法使いです。扱える属性は限られますが、その力を十二分に引き出すことができます。魔法に必要な能力は賢さです。",
-        "An Elementalist is a spell caster that specializes in tapping elemental forces.  They have a limited, but powerful, repertoire of spells.  Wisdom determines an Elementalist's spell casting ability.")
+        "An Elementalist is a spell caster that specializes in tapping elemental forces.  They have a limited, but powerful, repertoire of spells.  Wisdom determines an Elementalist's spell casting ability."),
+
+    _("踊り子は、ひらりとかわしながら戦い、舞を見せて敵を惑わす軽装の戦士です。魔法は使えませんが、止まらずに動き続けるほど「拍」が溜まり、回避や技の威力が高まります。広い場所で多くの敵に見られているときに最も力を発揮し、狭い通路や足を止めた殴り合いは苦手です。自ら光を放つため隠密は苦手です。舞の効きには魅力が影響します。",
+        "A Dancer is a lightly armored fighter who dodges gracefully and bewilders enemies with dances.  Dancers cannot cast spells, but build up \"beat\" by moving without stopping, which improves their evasion and the power of their techniques.  They are at their best in wide open spaces with many enemies watching them, and are poor at fighting in narrow corridors or standing still.  Since they shine with their own light, they are poor at stealth.  Charisma affects the power of their dances.")
 };
 
 /*! 性格の解説メッセージテーブル */

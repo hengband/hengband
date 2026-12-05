@@ -679,7 +679,8 @@ TEST_CASE("Original tiles select all player classes and sexes without reserved a
     for (auto job = 0; job < PLAYER_CLASS_TYPE_MAX; ++job) {
         for (auto sex = 0; sex < MAX_SEXES; ++sex) {
             const auto index = original_tiles::player_tile_index(static_cast<PlayerClassType>(job), static_cast<player_sex>(sex));
-            errors += index != job * MAX_SEXES + sex;
+            const auto icon_job = job < original_tiles::PLAYER_ICON_CLASSES ? job : static_cast<int>(PlayerClassType::BARD);
+            errors += index != icon_job * MAX_SEXES + sex;
             appearances.insert(index);
             for (auto color = 0; color < 16; ++color) {
                 const auto symbol = original_tiles::player_tile_symbol(index, color);
@@ -1197,7 +1198,8 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
                 player->pclass = static_cast<PlayerClassType>(job);
                 player->psex = static_cast<player_sex>(sex);
                 const auto actual = map_info(player.get(), pos);
-                class_errors += actual.symbol_foreground != original_tiles::player_tile_symbol(job * MAX_SEXES + sex, 1);
+                const auto icon = original_tiles::player_tile_index(player->pclass, player->psex);
+                class_errors += actual.symbol_foreground != original_tiles::player_tile_symbol(icon, 1);
                 class_errors += actual.symbol_background != underlying.symbol_background;
             }
         }
