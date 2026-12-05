@@ -7,11 +7,9 @@
 #include "io/input-key-requester.h"
 #include "player-base/player-class.h"
 #include "player-info/samurai-data-type.h"
-#include "player-status/player-energy.h"
 #include "player/attack-defense-types.h"
 #include "player/special-defense-types.h"
 #include "status/action-setter.h"
-#include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/player-type-definition.h"
@@ -36,11 +34,7 @@ void do_cmd_tunnel(PlayerType *player_ptr)
 {
     PlayerClass(player_ptr).break_samurai_stance({ SamuraiStanceType::MUSOU });
 
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     const auto dir = get_rep_dir(player_ptr);
     if (!dir) {
@@ -57,9 +51,7 @@ void do_cmd_tunnel(PlayerType *player_ptr)
     } else if (terrain_mimic.flags.has_not(TerrainCharacteristics::TUNNEL)) {
         msg_print(_("そこは掘れない。", "You can't tunnel through that."));
     } else if (grid.has_monster()) {
-        PlayerEnergy(player_ptr).set_player_turn_energy(100);
-        msg_print(_("モンスターが立ちふさがっている！", "There is a monster in the way!"));
-        do_cmd_attack(player_ptr, pos.y, pos.x, HISSATSU_NONE);
+        attack_blocking_monster(player_ptr, pos);
     } else {
         more = exe_tunnel(player_ptr, pos.y, pos.x);
     }

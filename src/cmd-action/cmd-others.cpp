@@ -30,7 +30,6 @@
 #include "player/player-move.h"
 #include "player/special-defense-types.h"
 #include "status/action-setter.h"
-#include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/inner-game-data.h"
@@ -47,11 +46,7 @@
  */
 void do_cmd_search(PlayerType *player_ptr)
 {
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     PlayerEnergy(player_ptr).set_player_turn_energy(100);
     search(player_ptr);
@@ -109,11 +104,7 @@ void do_cmd_alter(PlayerType *player_ptr)
 {
     PlayerClass(player_ptr).break_samurai_stance({ SamuraiStanceType::MUSOU });
 
-    if (command_arg) {
-        command_rep = command_arg - 1;
-        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
-        command_arg = 0;
-    }
+    start_command_repeat();
 
     if (!exe_alter(player_ptr)) {
         disturb(player_ptr, false, false);
