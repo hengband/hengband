@@ -397,6 +397,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-state.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-draw.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-term-hook.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-layout.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term-window.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-term.cpp" />
@@ -1339,6 +1340,7 @@
     <ClInclude Include="..\..\src\lore\monster-lore-snapshot.h" />
     <ClInclude Include="..\..\src\lore\monster-lore.h" />
     <ClInclude Include="..\..\src\main-win\commandline-win.h" />
+    <ClInclude Include="..\..\src\main-win\graphics-mode.h" />
     <ClInclude Include="..\..\src\main-win\graphics-win.h" />
     <ClInclude Include="..\..\src\main-win\main-win-bg.h" />
     <ClInclude Include="..\..\src\main-win\main-win-define.h" />
@@ -1357,6 +1359,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-sound.h" />
     <ClInclude Include="..\..\src\main-win\main-win-state.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-draw.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-term-hook.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-layout.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term-window.h" />
     <ClInclude Include="..\..\src\main-win\main-win-term.h" />

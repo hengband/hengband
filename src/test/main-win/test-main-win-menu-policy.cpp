@@ -6,7 +6,9 @@
 #ifdef _WIN32
 
 #include "locale/language-switcher.h"
+#include "main-win/graphics-mode.h"
 #include "main-win/main-win-menu-policy.h"
+#include "util/enum-converter.h"
 
 #include <doctest/doctest.h>
 
@@ -97,31 +99,31 @@ TEST_CASE("Menu appearance enables font and size only for a visible terminal")
 
 TEST_CASE("Menu appearance checks one graphics mode and locks big tiles on a doubled original map")
 {
-    const int modes[] = {
-        MENU_GRAPHICS_NONE,
-        MENU_GRAPHICS_ORIGINAL,
-        MENU_GRAPHICS_ADAM_BOLT,
-        MENU_GRAPHICS_HENGBAND,
-        MENU_GRAPHICS_ORIGINAL_TERRAIN,
+    const GraphicsMode modes[] = {
+        GraphicsMode::NONE,
+        GraphicsMode::ORIGINAL,
+        GraphicsMode::ADAM_BOLT,
+        GraphicsMode::HENGBAND,
+        GraphicsMode::ORIGINAL_TERRAIN,
     };
     for (const auto mode : modes) {
         MenuSnapshot snapshot;
         snapshot.graphics_mode = mode;
         snapshot.big_tile = true;
         const auto appearance = snapshot.appearance();
-        CHECK_EQ(appearance.graphics_none_checked, mode == MENU_GRAPHICS_NONE);
-        CHECK_EQ(appearance.graphics_original_checked, mode == MENU_GRAPHICS_ORIGINAL);
-        CHECK_EQ(appearance.graphics_adam_bolt_checked, mode == MENU_GRAPHICS_ADAM_BOLT);
-        CHECK_EQ(appearance.graphics_hengband_checked, mode == MENU_GRAPHICS_HENGBAND);
-        CHECK_EQ(appearance.graphics_original_terrain_checked, mode == MENU_GRAPHICS_ORIGINAL_TERRAIN);
+        CHECK_EQ(appearance.graphics_none_checked, mode == GraphicsMode::NONE);
+        CHECK_EQ(appearance.graphics_original_checked, mode == GraphicsMode::ORIGINAL);
+        CHECK_EQ(appearance.graphics_adam_bolt_checked, mode == GraphicsMode::ADAM_BOLT);
+        CHECK_EQ(appearance.graphics_hengband_checked, mode == GraphicsMode::HENGBAND);
+        CHECK_EQ(appearance.graphics_original_terrain_checked, mode == GraphicsMode::ORIGINAL_TERRAIN);
         CHECK_UNARY_FALSE(appearance.double_map_checked);
-        CHECK_EQ(appearance.double_map_enabled, mode == MENU_GRAPHICS_ORIGINAL_TERRAIN);
+        CHECK_EQ(appearance.double_map_enabled, mode == GraphicsMode::ORIGINAL_TERRAIN);
         CHECK_UNARY(appearance.big_tile_checked);
         CHECK_UNARY(appearance.big_tile_enabled);
     }
 
     MenuSnapshot doubled;
-    doubled.graphics_mode = MENU_GRAPHICS_ORIGINAL_TERRAIN;
+    doubled.graphics_mode = GraphicsMode::ORIGINAL_TERRAIN;
     doubled.original_terrain_double_size = true;
     doubled.big_tile = true;
     const auto locked = doubled.appearance();
@@ -185,11 +187,11 @@ TEST_CASE("Menu commands classify options, volumes, and unknown ids")
     check_command(IDM_FILE_EXIT, MenuCommandKind::FileExit, 0, 0, 0);
     check_command(IDM_FILE_SCORE, MenuCommandKind::FileScore, 0, 0, 0);
     check_command(IDM_FILE_MOVIE, MenuCommandKind::FileMovie, 0, 0, 0);
-    check_command(IDM_OPTIONS_NO_GRAPHICS, MenuCommandKind::SetGraphics, MENU_GRAPHICS_NONE, 0, 0);
-    check_command(IDM_OPTIONS_OLD_GRAPHICS, MenuCommandKind::SetGraphics, MENU_GRAPHICS_ORIGINAL, 0, 0);
-    check_command(IDM_OPTIONS_NEW_GRAPHICS, MenuCommandKind::SetGraphics, MENU_GRAPHICS_ADAM_BOLT, 0, 0);
-    check_command(IDM_OPTIONS_NEW2_GRAPHICS, MenuCommandKind::SetGraphics, MENU_GRAPHICS_HENGBAND, 0, 0);
-    check_command(IDM_OPTIONS_ORIGINAL_TERRAIN, MenuCommandKind::SetGraphics, MENU_GRAPHICS_ORIGINAL_TERRAIN, 0, 0);
+    check_command(IDM_OPTIONS_NO_GRAPHICS, MenuCommandKind::SetGraphics, enum2i(GraphicsMode::NONE), 0, 0);
+    check_command(IDM_OPTIONS_OLD_GRAPHICS, MenuCommandKind::SetGraphics, enum2i(GraphicsMode::ORIGINAL), 0, 0);
+    check_command(IDM_OPTIONS_NEW_GRAPHICS, MenuCommandKind::SetGraphics, enum2i(GraphicsMode::ADAM_BOLT), 0, 0);
+    check_command(IDM_OPTIONS_NEW2_GRAPHICS, MenuCommandKind::SetGraphics, enum2i(GraphicsMode::HENGBAND), 0, 0);
+    check_command(IDM_OPTIONS_ORIGINAL_TERRAIN, MenuCommandKind::SetGraphics, enum2i(GraphicsMode::ORIGINAL_TERRAIN), 0, 0);
     check_command(IDM_OPTIONS_BIGTILE, MenuCommandKind::ToggleBigTile, 0, 0, 0);
     check_command(IDM_OPTIONS_DOUBLE_MAP, MenuCommandKind::ToggleDoubleMap, 0, 0, 0);
     check_command(IDM_OPTIONS_MUSIC, MenuCommandKind::ToggleMusic, 0, 0, 0);
@@ -239,29 +241,29 @@ TEST_CASE("Menu save and exit refuse a generated game that cannot save")
 TEST_CASE("Menu graphics guards keep the original terrain lock")
 {
     MenuSnapshot doubled_terrain;
-    doubled_terrain.graphics_mode = MENU_GRAPHICS_ORIGINAL_TERRAIN;
+    doubled_terrain.graphics_mode = GraphicsMode::ORIGINAL_TERRAIN;
     doubled_terrain.original_terrain_double_size = true;
     CHECK_UNARY_FALSE(doubled_terrain.allows_bigtile_toggle());
 
     MenuSnapshot terrain;
-    terrain.graphics_mode = MENU_GRAPHICS_ORIGINAL_TERRAIN;
+    terrain.graphics_mode = GraphicsMode::ORIGINAL_TERRAIN;
     CHECK_UNARY(terrain.allows_bigtile_toggle());
     CHECK_UNARY(terrain.allows_double_map_toggle());
 
     MenuSnapshot none;
-    none.graphics_mode = MENU_GRAPHICS_NONE;
+    none.graphics_mode = GraphicsMode::NONE;
     none.original_terrain_double_size = true;
     CHECK_UNARY(none.allows_bigtile_toggle());
     CHECK_UNARY_FALSE(none.allows_double_map_toggle());
 
     MenuSnapshot original;
-    original.graphics_mode = MENU_GRAPHICS_ORIGINAL;
+    original.graphics_mode = GraphicsMode::ORIGINAL;
     CHECK_UNARY_FALSE(original.allows_double_map_toggle());
 
     MenuSnapshot hengband;
-    hengband.graphics_mode = MENU_GRAPHICS_HENGBAND;
-    CHECK_UNARY_FALSE(hengband.changes_graphics_to(MENU_GRAPHICS_HENGBAND));
-    CHECK_UNARY(none.changes_graphics_to(MENU_GRAPHICS_ORIGINAL));
+    hengband.graphics_mode = GraphicsMode::HENGBAND;
+    CHECK_UNARY_FALSE(hengband.changes_graphics_to(GraphicsMode::HENGBAND));
+    CHECK_UNARY(none.changes_graphics_to(GraphicsMode::ORIGINAL));
 }
 
 #endif
