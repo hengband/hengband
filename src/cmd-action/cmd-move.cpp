@@ -22,6 +22,7 @@
 #include "main/sound-of-music.h"
 #include "mind/mind-ninja.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/samurai-data-type.h"
 #include "player-status/player-energy.h"
 #include "player/attack-defense-types.h"
@@ -497,6 +498,7 @@ void do_cmd_rest(PlayerType *player_ptr)
 
     player_ptr->resting = command_arg;
     player_ptr->action = ACTION_REST;
+    PlayerDancer(player_ptr).reset_beat();
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.set_flag(StatusRecalculatingFlag::BONUS);
     dur.set_flag(MainWindowRedrawingFlag::ACTION);

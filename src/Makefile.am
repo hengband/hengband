@@ -785,6 +785,7 @@ libhengband_a_SOURCES = \
 	player-attack/player-attack.cpp player-attack/player-attack.h \
 	\
 	player-base/player-class.cpp player-base/player-class.h \
+	player-base/player-dancer.cpp player-base/player-dancer.h \
 	player-base/player-race.cpp player-base/player-race.h \
 	\
 	player-info/alignment.cpp player-info/alignment.h \
@@ -796,6 +797,7 @@ libhengband_a_SOURCES = \
 	player-info/class-types.h \
 	player-info/class-info.cpp player-info/class-info.h \
 	player-info/class-specific-data.h \
+	player-info/dancer-beat-calculator.cpp player-info/dancer-beat-calculator.h \
 	player-info/dancer-data-type.h \
 	player-info/equipment-info.cpp player-info/equipment-info.h \
 	player-info/force-trainer-data-type.h \
@@ -1349,6 +1351,7 @@ hengband_test_SOURCES = \
 	test/player/test-player-status-table.cpp \
 	test/player/test-process-name.cpp \
 	test/player-base/test-player-class.cpp \
+	test/player-info/test-dancer-beat-calculator.cpp \
 	test/player-status/test-player-speed.cpp \
 	test/spell/test-magic-aptitude.cpp \
 	test/spell/test-spell-info.cpp \

@@ -6,6 +6,7 @@
 #include "game-option/disturbance-options.h"
 #include "mind/mind-sniper.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-base/player-race.h"
 #include "player-info/bluemage-data.h"
 #include "player-info/monk-data-type.h"
@@ -284,6 +285,7 @@ bool BadStatusSetter::set_paralysis(const TIME_EFFECT tmp_v)
         if (!paralysis.is_active()) {
             msg_print(_("体が麻痺してしまった！", "You are paralyzed!"));
             reset_concentration(this->player_ptr, true);
+            PlayerDancer(this->player_ptr).reset_beat();
 
             SpellHex spell_hex(this->player_ptr);
             if (spell_hex.is_spelling_any()) {
@@ -541,6 +543,7 @@ void BadStatusSetter::process_stun_status(const PlayerStunRank new_rank, const s
         msg_print(_("型が崩れた。", "You lose your stance."));
     }
 
+    PlayerDancer(this->player_ptr).reset_beat();
     reset_concentration(this->player_ptr, true);
 
     SpellHex spell_hex(this->player_ptr);
