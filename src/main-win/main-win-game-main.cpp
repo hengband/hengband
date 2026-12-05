@@ -9,7 +9,6 @@
 #include "game-option/runtime-arguments.h"
 #include "game-option/special-options.h"
 #include "io/files-util.h"
-#include "locale/language-switcher.h"
 #include "main-win/commandline-win.h"
 #include "main-win/graphics-mode.h"
 #include "main-win/main-win-bg.h"
@@ -18,8 +17,10 @@
 #include "main-win/main-win-init-stuff.h"
 #include "main-win/main-win-init-windows.h"
 #include "main-win/main-win-music.h"
+#include "main-win/main-win-plog-quit-plan.h"
 #include "main-win/main-win-plog-quit.h"
 #include "main-win/main-win-sound.h"
+#include "main-win/main-win-startup-plan.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"
 #include "main-win/main-win-utils.h"
@@ -39,12 +40,13 @@ int WINAPI game_main(_In_ HINSTANCE hInst)
 {
 #ifdef JP
     // C ランタイムのナローの文字列 (ctype・mbstowcs など) も内部の文字コードの UTF-8 にする (言語と地域は旧版と同じく日本)
-    if (setlocale(LC_ALL, "ja_JP.UTF-8") == nullptr) {
-        setlocale(LC_ALL, ".UTF-8");
-    }
+    const auto startup_locale = StartupLocale(true);
 #else
-    setlocale(LC_ALL, "ja_JP");
+    const auto startup_locale = StartupLocale(false);
 #endif
+    if (setlocale(LC_ALL, startup_locale.preferred().data()) == nullptr && startup_locale.has_fallback()) {
+        setlocale(LC_ALL, startup_locale.fallback().data());
+    }
     hInstance = hInst;
     // コマンドライン引数の解釈中に出力し得る診断メッセージに名前を付けるため、
     // plog()/quit()を呼び得る処理より先に設定する
@@ -53,28 +55,27 @@ int WINAPI game_main(_In_ HINSTANCE hInst)
     // ANSI のコードページを UTF-8 にするマニフェストは Windows 10 1903 より前では効かず、
     // ファイル名や A 版の API の文字列を取り違えるので、起動しない
     if (GetACP() != CP_UTF8) {
-        if (is_headless_launch_requested()) {
+        const auto failure = CodePageFailure(is_headless_launch_requested()).response();
+        if (failure.kind == StartupFailureKind::HeadlessQuit) {
             attach_console();
-            quit("This version of Hengband requires Windows 10 version 1903 or later.");
+            quit(failure.headless_message);
         }
 
-        constexpr auto mes = L"このバージョンの変愚蛮怒は Windows 10 バージョン 1903 以降で動きます。";
-        MessageBoxW(NULL, mes, L"エラー！", MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
-        return 1;
+        MessageBoxW(NULL, failure.dialog_message.data(), failure.dialog_title.data(), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
+        return failure.dialog_exit_code;
     }
 #endif
     if (is_already_running()) {
-        if (is_headless_launch_requested()) {
+        const auto failure = AlreadyRunningFailure(is_headless_launch_requested()).response();
+        if (failure.kind == StartupFailureKind::HeadlessQuit) {
             // モーダルダイアログは非対話環境で応答不能のままハングするため、
             // ヘッドレス起動時は標準エラー出力への通知と非ゼロ終了で応答する
             attach_console();
-            quit("Hengband is already running.");
+            quit(failure.headless_message);
         }
 
-        constexpr auto mes = _(L"変愚蛮怒はすでに起動しています。", L"Hengband is already running.");
-        constexpr auto caption = _(L"エラー！", L"Error");
-        MessageBoxW(NULL, mes, caption, MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
-        return 0;
+        MessageBoxW(NULL, failure.dialog_message.data(), failure.dialog_title.data(), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
+        return failure.dialog_exit_code;
     }
 
     // handle()は--output-spoilersの処理でinit_angband()まで走らせ得るため、多重起動チェックの後に呼ぶ
@@ -87,18 +88,21 @@ int WINAPI game_main(_In_ HINSTANCE hInst)
 
     // before term_data initialize
     plog_aux = [](std::string_view str) {
-        if (!str.empty()) {
-            MessageBoxW(NULL, to_wchar(str).wc_str(), _(L"警告！", L"Warning"), MB_ICONEXCLAMATION | MB_OK);
+        const auto dialog = StatusDialogPlan(str).warning();
+        if (dialog.show) {
+            MessageBoxW(NULL, to_wchar(dialog.message).wc_str(), dialog.title.data(), MB_ICONEXCLAMATION | MB_OK);
         }
     };
     quit_aux = [](std::string_view str) {
-        if (!str.empty()) {
-            MessageBoxW(NULL, to_wchar(str).wc_str(), _(L"エラー！", L"Error"), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
+        const auto dialog = StatusDialogPlan(str).error();
+        if (dialog.show) {
+            MessageBoxW(NULL, to_wchar(dialog.message).wc_str(), dialog.title.data(), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
         }
 
         UnregisterClassW(AppName, hInstance);
-        if (hIcon) {
-            DestroyIcon(hIcon);
+        const auto icon = hIcon; //!< C6387 対策でコピーする.
+        if (ApplicationIconRelease(icon != nullptr).destroy() && icon != nullptr) {
+            DestroyIcon(icon);
         }
 
         exit(0);
@@ -134,22 +138,14 @@ int WINAPI game_main(_In_ HINSTANCE hInst)
     while (GetMessage(&msg, NULL, 0, 0)) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
-        if (game_in_progress || movie_in_progress) {
+        if (StartupWait(game_in_progress, movie_in_progress).finished()) {
             break;
         }
     }
 
     term_flush();
-    if (movie_in_progress) {
-        // selected movie
-        play_game(p_ptr, false, true);
-    } else if (savefile.empty()) {
-        // new game
-        play_game(p_ptr, true, false);
-    } else {
-        // selected savefile
-        play_game(p_ptr, false, false);
-    }
+    const auto start = GameStartSelection(movie_in_progress, savefile.empty()).call();
+    play_game(p_ptr, start.new_game, start.browsing_movie);
 
     quit("");
 #ifdef WIN_DEBUG
