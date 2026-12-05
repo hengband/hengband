@@ -10,6 +10,7 @@
 #include "artifact/fixed-art-types.h"
 #include "artifact/random-art-bias-types.h"
 #include "artifact/random-art-effects.h"
+#include "artifact/random-art-resistance.h"
 #include "dungeon/quest.h"
 #include "game-option/birth-options.h"
 #include "game-option/game-play-options.h"
@@ -36,6 +37,7 @@
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/enums/monrace/monrace-id.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "term/term-color-types.h"
@@ -1551,6 +1553,42 @@ bool ItemEntity::add_random_artifact_flag(tr_type flag, int stop_chance)
 
     this->art_flags.set(flag);
     return one_in_(stop_chance);
+}
+
+/*!
+ * @brief ランダムアーティファクトにバイアスの外から免疫を付ける。1/CHANCE_STRENGTHENING の確率を通過しなければ、代わりに耐性の付加をやり直す
+ * @param flag 付ける免疫 (TR_IM_*)
+ * @param bias 免疫を付けたとき、まだバイアスが無ければ付けるバイアス
+ */
+void ItemEntity::add_random_artifact_immunity(tr_type flag, RandomArtifactBias bias)
+{
+    if (!one_in_(CHANCE_STRENGTHENING)) {
+        random_resistance(this);
+        return;
+    }
+
+    this->art_flags.set(flag);
+    if (!this->has_bias()) {
+        this->artifact_bias = bias;
+    }
+}
+
+/*!
+ * @brief ランダムアーティファクトにバイアスの外からオーラを付ける。オーラを持てない装備なら、代わりに耐性の付加をやり直す
+ * @param flag 付けるオーラ (TR_SH_*)
+ * @param bias まだバイアスが無ければ付けるバイアス (耐性の付加をやり直したときも付ける)
+ */
+void ItemEntity::add_random_artifact_aura(tr_type flag, RandomArtifactBias bias)
+{
+    if (this->can_be_aura_protector()) {
+        this->art_flags.set(flag);
+    } else {
+        random_resistance(this);
+    }
+
+    if (!this->has_bias()) {
+        this->artifact_bias = bias;
+    }
 }
 
 /*!
