@@ -394,6 +394,9 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-window-defaults.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main-win\test-main-win-wndproc-decision.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
