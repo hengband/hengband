@@ -223,6 +223,11 @@ const std::map<PlayerClassType, player_class_info> class_info = {
         { { "元素使い", "Elementalist" },
             { -3, 1, 3, 0, -1, 0 },
             30, 40, 38, 3, 16, 20, 34, 20, 7, 15, 11, 0, 0, 0, 6, 7, 0, 30, 25, 3, 100, 2 } },
+
+    { PlayerClassType::DANCER,
+        { { "踊り子", "Dancer" },
+            { 0, -1, -2, 2, -1, 3 },
+            35, 24, 26, 0, 20, 15, 60, 30, 10, 8, 8, 0, 0, 0, 22, 12, 6, 30, 15, 5, 30, 3 } },
 };
 
 /*!
@@ -637,5 +642,19 @@ const std::map<PlayerClassType, std::vector<std::string>> player_titles = {
             _("魔道師", "Sorcerer"),
             _("イプシシマス", "Ipsissimus"),
             _("大魔道師", "Archmage"),
+        } },
+
+    { PlayerClassType::DANCER,
+        {
+            _("見習い踊り子", "Novice Dancer"),
+            _("踊り手", "Hoofer"),
+            _("旅芸人", "Troupe Player"),
+            _("舞い手", "Performer"),
+            _("花形", "Headliner"),
+            _("名手", "Virtuoso"),
+            _("剣舞手", "Blade Dancer"),
+            _("舞踏家", "Maestro"),
+            _("舞台の主役", "Star of the Stage"),
+            _("伝説の踊り子", "Legendary Dancer"),
         } },
 };

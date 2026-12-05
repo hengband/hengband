@@ -32,5 +32,7 @@ enum combat_options {
     HISSATSU_HARAI = 28,
     HISSATSU_3DAN = 29,
     HISSATSU_100NIN = 30,
+    DANCER_SINGLE_BLOW = 31, //!< 踊り子の足さばき (攻撃回数 1 回)
+    DANCER_SHADOW_STEP = 32, //!< 踊り子の影踏み (攻撃回数 1 回、当たれば必ず会心)
     HISSATSU_IAI = 100,
 };

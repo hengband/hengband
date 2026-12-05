@@ -6,4 +6,5 @@ enum class MindKindType {
     BERSERKER = 2, /*!< 特殊能力: 怒り */
     MIRROR_MASTER = 3, /*!< 特殊能力: 鏡魔法 */
     NINJUTSU = 4, /*!< 特殊能力: 忍術 */
+    DANCER = 5, /*!< 特殊能力: 踊り子の技 */
 };

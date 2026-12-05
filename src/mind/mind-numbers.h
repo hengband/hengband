@@ -88,3 +88,23 @@ enum class MindNinjaType : int {
     PURGATORY_FLAME = 18,
     ALTER_EGO = 19,
 };
+
+enum class MindDancerType : int {
+    STEP_SLASH = 0,
+    LURE = 1,
+    FAN_SLASH = 2,
+    BEWILDER = 3,
+    STAGE_SURVEY = 4,
+    STAGE_MAKING = 5,
+    DISCERN = 6,
+    PASS_BY = 7,
+    INSPIRE = 8,
+    LEAP = 9,
+    SHADOW_STEP = 10,
+    DAZZLE = 11,
+    APPLAUSE = 12,
+    CHARM = 13,
+    RONDO = 14,
+    BLADE = 15,
+    FINALE = 16,
+};

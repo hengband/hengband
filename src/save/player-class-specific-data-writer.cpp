@@ -1,6 +1,7 @@
 #include "save/player-class-specific-data-writer.h"
 #include "player-info/bard-data-type.h"
 #include "player-info/bluemage-data.h"
+#include "player-info/dancer-data-type.h"
 #include "player-info/force-trainer-data-type.h"
 #include "player-info/magic-eater-data-type.h"
 #include "player-info/mane-data-type.h"
@@ -86,6 +87,16 @@ void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<ninja_data_
 {
     wr_byte(ninja_data->kawarimi ? 1 : 0);
     wr_byte(ninja_data->s_stealth ? 1 : 0);
+}
+
+void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<dancer_data_type> &dancer_data) const
+{
+    wr_byte(static_cast<byte>(dancer_data->beat));
+    wr_byte(enum2i(dancer_data->dance));
+    wr_s16b(static_cast<int16_t>(dancer_data->last_move.y));
+    wr_s16b(static_cast<int16_t>(dancer_data->last_move.x));
+    wr_s16b(static_cast<int16_t>(dancer_data->prev_pos.y));
+    wr_s16b(static_cast<int16_t>(dancer_data->prev_pos.x));
 }
 
 void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<spell_hex_data_type> &spell_hex_data) const

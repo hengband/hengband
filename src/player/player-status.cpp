@@ -48,6 +48,7 @@
 #include "player-ability/player-strength.h"
 #include "player-ability/player-wisdom.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-base/player-race.h"
 #include "player-info/alignment.h"
 #include "player-info/class-info.h"
@@ -1783,6 +1784,8 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
         ac -= 50;
     }
 
+    ac += static_cast<ARMOUR_CLASS>(PlayerDancer(player_ptr).calc_ac_bonus());
+
     if (player_ptr->ult_res || (pc.samurai_stance_is(SamuraiStanceType::MUSOU))) {
         ac += 100;
     } else if (effects->expand().is_active() || player_ptr->shield || player_ptr->magicdef) {
@@ -1995,6 +1998,19 @@ void put_equipment_warning(PlayerType *player_ptr)
         }
 
         player_ptr->monk_notify_aux = heavy_armor(player_ptr);
+    }
+
+    // 踊り子は重い防具で拍の上限が半分になるので、修行僧と同じく変わったときに知らせる (修行僧の判定は踊り子では常に偽なので、同じ印を使う)
+    const PlayerDancer dancer(player_ptr);
+    const auto is_dancer_heavy = dancer.is_dancer() && dancer.has_heavy_armor();
+    if (dancer.is_dancer() && (is_dancer_heavy != player_ptr->monk_notify_aux)) {
+        if (is_dancer_heavy) {
+            msg_print(_("装備が重くて軽やかに舞えない。", "The weight of your armor weighs down your dance."));
+        } else {
+            msg_print(_("軽やかに舞えるようになった。", "You can dance lightly again."));
+        }
+
+        player_ptr->monk_notify_aux = is_dancer_heavy;
     }
 }
 

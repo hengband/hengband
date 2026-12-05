@@ -52,6 +52,20 @@ bool can_two_hands_wielding(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 体・頭・外套・腕・足の防具の重さの合計を返す
+ * @return 重さの合計
+ */
+WEIGHT calc_armor_weight(PlayerType *player_ptr)
+{
+    WEIGHT weight = 0;
+    for (const auto slot : { INVEN_BODY, INVEN_HEAD, INVEN_OUTER, INVEN_ARMS, INVEN_FEET }) {
+        weight += player_ptr->inventory[slot]->weight;
+    }
+
+    return weight;
+}
+
+/*!
  * @brief プレイヤーが防具重量制限のある職業時にペナルティを受ける状態にあるかどうかを返す。
  * @return ペナルティが適用されるならばTRUE。
  */
@@ -71,11 +85,7 @@ bool heavy_armor(PlayerType *player_ptr)
         monk_arm_wgt += player_ptr->inventory[INVEN_SUB_HAND]->weight;
     }
 
-    monk_arm_wgt += player_ptr->inventory[INVEN_BODY]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_HEAD]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_OUTER]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_ARMS]->weight;
-    monk_arm_wgt += player_ptr->inventory[INVEN_FEET]->weight;
+    monk_arm_wgt += calc_armor_weight(player_ptr);
 
     return monk_arm_wgt > (100 + (player_ptr->lev * 4));
 }

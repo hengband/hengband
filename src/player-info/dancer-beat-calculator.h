@@ -1,0 +1,61 @@
+/*!
+ * @file dancer-beat-calculator.h
+ * @brief 踊り子の拍の計算 (プレイヤーやフロアに依存しない部分)
+ */
+
+#pragma once
+
+#include "util/point-2d.h"
+
+namespace dancer_beat {
+constexpr auto MAX_BEAT = 10; //!< 拍の最大値
+constexpr auto STAGE_RADIUS = 2; //!< 舞台の広さを数える範囲 (自分から何マスまでか)
+constexpr auto STILL_PENALTY = 2; //!< 移動しなかった行動の後に減る拍
+constexpr auto HEAVY_HIT_PENALTY = 3; //!< 大きな被弾で減る拍
+constexpr auto HEAVY_HIT_DIVISOR = 4; //!< 最大 HP のこの割合を超える被弾を大きな被弾とする
+constexpr auto AUDIENCE_BONUS_PERCENT = 10; //!< 観客 1 体あたりの回避の上乗せ (%)
+constexpr auto MAX_AUDIENCE_BONUS_PERCENT = 100; //!< 観客による回避の上乗せの上限 (%)
+constexpr auto EVASION_PERCENT_PER_BEAT = 4; //!< 見切りで拍 1 あたりに軽減する範囲攻撃のダメージ (%)
+constexpr auto AFTERIMAGE_PERCENT_PER_BEAT = 5; //!< 拍 1 あたりの残像に惑わせる確率 (%)
+constexpr auto TRAP_LEAP_PERCENT_PER_BEAT = 8; //!< 拍 1 あたりの罠を跳び越える確率 (%)
+constexpr auto LIGHT_STEP_BEAT = 5; //!< 軽い足取りが効く拍
+constexpr auto LIGHT_STEP_ENERGY = 80; //!< 軽い足取りのときの歩く行動力
+constexpr auto LURE_PERCENT_PER_BEAT = 6; //!< 拍 1 あたりの誘いの舞で呪文・射撃・ブレスをやめさせる確率 (%)
+constexpr auto BEWILDER_PERCENT_PER_BEAT = 3; //!< 拍 1 あたりの惑わしの舞で観客を混乱させようとする確率 (%)
+constexpr auto BEWILDER_POWER_PER_BEAT = 5; //!< 拍 1 あたりの惑わしの舞の混乱の強さ
+constexpr auto DISCERN_RANGE_PER_BEAT = 2; //!< 拍 1 あたりの見切りの舞で感知する距離
+constexpr auto MAX_INSPIRE_SPEED = 5; //!< 鼓舞の舞の加速の上限
+constexpr auto FAN_SLASH_RADIUS = 2; //!< 扇の一閃の広がり
+constexpr auto FAN_SLASH_RANGE = 3; //!< 扇の一閃の届く距離
+constexpr auto SURVEY_RANGE_PER_BEAT = 3; //!< 拍 1 あたりの舞台の下見で地図を描く距離
+constexpr auto STAGE_MAKING_RADIUS = 2; //!< 舞台づくりで壁を崩す半径
+constexpr auto STAGE_MAKING_ENERGY = 300; //!< 舞台づくりに使う行動力
+constexpr auto DAZZLE_AFTERIMAGE_BONUS_PERCENT = 50; //!< 幻惑の舞で残像に惑わせる確率を上乗せする割合 (%)
+constexpr auto DAZZLE_DEFLECT_PERCENT_PER_BEAT = 4; //!< 拍 1 あたりの幻惑の舞でボルト・ビームを逸らす確率 (%)
+constexpr auto APPLAUSE_STUN_POWER_PER_BEAT = 5; //!< 拍 1 あたりの喝采の朦朧の強さ
+constexpr auto APPLAUSE_HEAL_PER_BEAT = 3; //!< 観客 1 体・拍 1 あたりの喝采で回復する HP
+constexpr auto CHARM_PERCENT_PER_BEAT = 8; //!< 拍 1 あたりの魅了の成功率 (%)
+constexpr auto MAX_CHARM_PERCENT = 95; //!< 魅了の成功率の上限 (%)
+constexpr auto FINALE_ENERGY = 300; //!< 終幕に使う行動力
+
+int calc_stage_cap(int floor_count, bool has_heavy_armor);
+int calc_move_gain(const Pos2DVec &last_move, const Pos2DVec &move);
+int calc_audience_bonus_percent(int audience);
+int calc_ac_bonus(int beat, int audience, int level);
+int calc_evaded_damage(int beat, int damage);
+int calc_afterimage_chance(int beat, int monster_level, bool is_unique);
+int calc_light_bonus(int beat);
+int calc_lure_chance(int beat, int monster_level, bool is_unique);
+int calc_bewilder_power(int beat, int level);
+int calc_discern_range(int beat);
+int calc_inspire_speed(int beat);
+int calc_fan_slash_damage(int beat, int level);
+int calc_survey_range(int beat);
+int calc_leap_distance(int beat);
+int calc_dazzled_afterimage_chance(int chance);
+int calc_deflect_chance(int beat, int monster_level, bool is_unique);
+int calc_applause_stun_power(int beat, int level);
+int calc_applause_heal(int beat, int audience);
+int calc_charm_chance(int beat, int level, int monster_level);
+int calc_finale_damage(int beat, int level);
+}

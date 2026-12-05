@@ -15,6 +15,7 @@ struct samurai_data_type;
 struct monk_data_type;
 struct ninja_data_type;
 struct spell_hex_data_type;
+struct dancer_data_type;
 
 class PlayerClassSpecificDataLoader {
 public:
@@ -30,4 +31,5 @@ public:
     void operator()(std::shared_ptr<samurai_data_type> &samurai_data) const;
     void operator()(std::shared_ptr<monk_data_type> &monk_data) const;
     void operator()(std::shared_ptr<ninja_data_type> &ninja_data) const;
+    void operator()(std::shared_ptr<dancer_data_type> &dancer_data) const;
 };

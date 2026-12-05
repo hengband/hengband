@@ -5,6 +5,7 @@
 #include "object-enchant/object-ego.h"
 #include "object-enchant/tr-types.h"
 #include "object/tval-types.h"
+#include "player-base/player-dancer.h"
 #include "player-info/race-info.h"
 #include "player/special-defense-types.h"
 #include "sv-definition/sv-lite-types.h"
@@ -107,6 +108,8 @@ void update_lite_radius(PlayerType *player_ptr)
     if (player_ptr->tim_emission > 0) {
         player_ptr->cur_lite += player_ptr->lev / 5;
     }
+
+    player_ptr->cur_lite += PlayerDancer(player_ptr).calc_light_bonus();
 
     if (player_ptr->current_floor_ptr->get_dungeon_definition().flags.has(DungeonFeatureType::DARKNESS) && player_ptr->cur_lite > 1) {
         player_ptr->cur_lite = 1;

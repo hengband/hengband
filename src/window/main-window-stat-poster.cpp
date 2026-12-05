@@ -4,6 +4,7 @@
 #include "mind/stances-table.h"
 #include "monster/monster-status.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/bluemage-data.h"
 #include "player-info/mane-data-type.h"
 #include "player-info/monk-data-type.h"
@@ -232,6 +233,14 @@ std::pair<std::string, TERM_COLOR> describe_player_state(PlayerType *player_ptr)
         break;
     }
     default: {
+        if (const PlayerDancer dancer(player_ptr); dancer.is_dancer()) {
+            // 拍を出し、観客の多さを色で示す
+            text = fmt::format("{}{:>3}", get_dance_short_name(dancer.get_dance()), dancer.get_beat());
+            const auto audience = dancer.get_audience();
+            attr = audience == 0 ? TERM_WHITE : (audience < 5 ? TERM_YELLOW : TERM_L_RED);
+            break;
+        }
+
         text = "    ";
         break;
     }

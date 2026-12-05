@@ -12,6 +12,7 @@
 #include "object-use/magic-device-chance.h"
 #include "object/object-info.h"
 #include "perception/object-perception.h"
+#include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "status/experience.h"
 #include "sv-definition/sv-wand-types.h"
@@ -55,6 +56,8 @@ void ObjectZapWandEntity::execute(INVENTORY_IDX i_idx)
 
     target_pet = old_target_pet;
     PlayerEnergy(this->player_ptr).set_player_turn_energy(100);
+    // 方向の入力をやめるなど、手番を使わずに抜けたときは拍を失わない
+    PlayerDancer(this->player_ptr).reset_beat();
     if (!this->check_can_zap()) {
         return;
     }

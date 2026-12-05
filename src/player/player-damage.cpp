@@ -37,6 +37,7 @@
 #include "object/item-tester-hooker.h"
 #include "object/object-broken.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
 #include "player-info/race-types.h"
@@ -351,6 +352,10 @@ int take_hit(PlayerType *player_ptr, int damage_type, int damage, std::string_vi
     }
 
     player_ptr->chp -= damage;
+    if ((damage_type != DAMAGE_USELIFE) && (damage_type != DAMAGE_LOSELIFE)) {
+        PlayerDancer(player_ptr).on_damaged(damage);
+    }
+
     if (player_ptr->chp < -9999) {
         player_ptr->chp = -9999;
     }

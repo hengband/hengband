@@ -22,6 +22,8 @@
 #include "main/sound-of-music.h"
 #include "mind/mind-ninja.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
+#include "player-info/dancer-beat-calculator.h"
 #include "player-info/samurai-data-type.h"
 #include "player-status/player-energy.h"
 #include "player/attack-defense-types.h"
@@ -362,7 +364,14 @@ void do_cmd_walk(PlayerType *player_ptr, bool pickup)
             energy.set_player_turn_energy(energy_use);
         }
 
+        // 軽い足取りは、実際に隣のマスへ歩けたときだけ行動力を減らす (扉を開けた・壁にぶつかった・罠で飛ばされたなどでは減らさない)
+        const auto has_light_step = !is_wild_mode && PlayerDancer(player_ptr).has_light_step();
+        const auto pos_from = player_ptr->get_position();
         exe_movement(player_ptr, dir, pickup, false);
+        if (has_light_step && player_ptr->is_located_at(pos_from + dir.vec()) && (player_ptr->energy_use == 100)) {
+            energy.set_player_turn_energy(dancer_beat::LIGHT_STEP_ENERGY);
+        }
+
         more = true;
     }
 
@@ -497,6 +506,7 @@ void do_cmd_rest(PlayerType *player_ptr)
 
     player_ptr->resting = command_arg;
     player_ptr->action = ACTION_REST;
+    PlayerDancer(player_ptr).reset_beat();
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.set_flag(StatusRecalculatingFlag::BONUS);
     dur.set_flag(MainWindowRedrawingFlag::ACTION);

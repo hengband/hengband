@@ -27,7 +27,7 @@ const player_race_info race_info[MAX_RACES] =
 		72,  6, 180, 25,
 		66,  4, 150, 20,
 		0,
-		0x1FFFFFFF,
+		0x3FFFFFFF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
 		{},
@@ -41,7 +41,7 @@ const player_race_info race_info[MAX_RACES] =
 		66,  6, 130, 15,
 		62,  6, 100, 10,
 		2,
-		0x1E77E7FF,
+		0x3E77E7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {},
@@ -55,7 +55,7 @@ const player_race_info race_info[MAX_RACES] =
 		60,  4, 100,  6,
 		54,  4, 80,  6,
 		3,
-		0x1E77E75B,
+		0x3E77E75B,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -71,7 +71,7 @@ const player_race_info race_info[MAX_RACES] =
 		36,  3, 60,  3,
 		33,  3, 50,  3,
 		4,
-		0x1F6FFC0B,
+		0x3F6FFC0B,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -87,7 +87,7 @@ const player_race_info race_info[MAX_RACES] =
 		42,  3, 90,  6,
 		39,  3, 75,  3,
 		4,
-		0x1F67D60F,
+		0x3F67D60F,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -119,7 +119,7 @@ const player_race_info race_info[MAX_RACES] =
 		66,  1, 150,  5,
 		62,  1, 120,  5,
 		3,
-		0x1DD8818D,
+		0x3DD8818D,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -155,7 +155,7 @@ const player_race_info race_info[MAX_RACES] =
 		82, 5, 190, 20,
 		78,  6, 180, 15,
 		0,
-		0x1FFFF7FF,
+		0x3FFFF7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -172,7 +172,7 @@ const player_race_info race_info[MAX_RACES] =
 		90, 10, 190, 20,
 		82, 10, 180, 15,
 		4,
-		0x1F77E75B,
+		0x3F77E75B,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -189,7 +189,7 @@ const player_race_info race_info[MAX_RACES] =
 		82, 5, 200, 20,
 		78,  6, 190, 15,
 		0,
-		0x05C0A09D,
+		0x25C0A09D,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -271,7 +271,7 @@ const player_race_info race_info[MAX_RACES] =
 		50,  3, 90,  6,
 		50,  3, 75,  3,
 		2,
-		0x1667360F,
+		0x3667360F,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -306,7 +306,7 @@ const player_race_info race_info[MAX_RACES] =
 		60,  1, 130,  5,
 		55,  1, 100,  5,
 		3,
-		0x1444A009,
+		0x3444A009,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -322,7 +322,7 @@ const player_race_info race_info[MAX_RACES] =
 		43,  3, 92,  6,
 		40,  3, 78,  3,
 		5,
-		0x1569040F,
+		0x3569040F,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -339,7 +339,7 @@ const player_race_info race_info[MAX_RACES] =
 		60,  4, 100,  6,
 		54,  4, 80,  6,
 		5,
-		0x1E77C7DF,
+		0x3E77C7DF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -396,7 +396,7 @@ const player_race_info race_info[MAX_RACES] =
 		68,  1, 150,  5,
 		64,  1, 120,  5,
 		3,
-		0x1DB537CB,
+		0x3DB537CB,
 		PlayerRaceLifeType::DEMON,
 		PlayerRaceFoodType::RATION,
         {
@@ -433,7 +433,7 @@ const player_race_info race_info[MAX_RACES] =
 		72,  6, 50, 5,
 		66,  4, 50, 5,
 		2,
-		0x0234070F,
+		0x2234070F,
 		PlayerRaceLifeType::UNDEAD,
 		PlayerRaceFoodType::MANA,
 		{
@@ -474,7 +474,7 @@ const player_race_info race_info[MAX_RACES] =
 		72,  6, 180, 25,
 		66,  4, 150, 20,
 		5,
-		0x067DC7FF,
+		0x267DC7FF,
 		PlayerRaceLifeType::UNDEAD,
 		PlayerRaceFoodType::BLOOD,
 		{
@@ -496,7 +496,7 @@ const player_race_info race_info[MAX_RACES] =
 		72, 6, 100, 25,
 		66, 4, 100, 20,
 		5,
-		0x0631474A,
+		0x2631474A,
 		PlayerRaceLifeType::UNDEAD,
 		PlayerRaceFoodType::MANA,
 		{
@@ -520,7 +520,7 @@ const player_race_info race_info[MAX_RACES] =
 		32,  2, 75,  2,
 		29,  2, 65,  2,
 		4,
-		0x1623F65E,
+		0x3623F65E,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -538,7 +538,7 @@ const player_race_info race_info[MAX_RACES] =
 		65,  6, 150, 20,
 		61,  6, 120, 15,
 		0,
-		0x057887CF,
+		0x257887CF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -588,7 +588,7 @@ const player_race_info race_info[MAX_RACES] =
 		100,10, 255, 65,
 		80, 10, 240, 64,
 		5,
-		0x07EDC4DB,
+		0x27EDC4DB,
 		PlayerRaceLifeType::DEMON,
 		PlayerRaceFoodType::CORPSE,
         {
@@ -607,7 +607,7 @@ const player_race_info race_info[MAX_RACES] =
 		82, 5, 190, 20,
 		78,  6, 180, 15,
 		0,
-		0x1FFFF7FF,
+		0x3FFFF7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -623,7 +623,7 @@ const player_race_info race_info[MAX_RACES] =
 		 80,  8, 90, 20,
 		 73,  8, 80, 15,
 		  4,
-		0x1E33C7DF,
+		0x3E33C7DF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -640,7 +640,7 @@ const player_race_info race_info[MAX_RACES] =
 		48,  6, 150, 25,
 		44,  4, 130, 20,
 		0,
-		0x0C18B7AD,
+		0x2C18B7AD,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -676,7 +676,7 @@ const player_race_info race_info[MAX_RACES] =
 		66,  6, 130, 15,
 		62,  6, 100, 10,
 		2,
-		0x1E77E7FF,
+		0x3E77E7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {

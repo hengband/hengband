@@ -1,0 +1,237 @@
+#include "player-info/dancer-beat-calculator.h"
+#include <algorithm>
+
+namespace dancer_beat {
+/*!
+ * @brief 舞台の広さから拍の上限を求める
+ * @param floor_count 周囲の通れる床の数 (自分のマスを除く 5×5 の範囲)
+ * @param has_heavy_armor 重い鎧を着ているか
+ * @return 拍の上限
+ */
+int calc_stage_cap(int floor_count, bool has_heavy_armor)
+{
+    const auto cap = std::clamp(floor_count / 2, 0, MAX_BEAT);
+    return has_heavy_armor ? cap / 2 : cap;
+}
+
+/*!
+ * @brief 移動で溜まる拍を求める
+ * @param last_move 直前の移動の向き (直前の行動が移動でなければ 0, 0)
+ * @param move 今回の移動の向き
+ * @return 溜まる拍
+ * @details 直前と違う向きへの移動 (ステップ) はさらに溜まる。ただし直前にいたマスへ戻る移動はステップとしない
+ */
+int calc_move_gain(const Pos2DVec &last_move, const Pos2DVec &move)
+{
+    const auto has_last_move = (last_move.y != 0) || (last_move.x != 0);
+    const auto is_return = (move.y == -last_move.y) && (move.x == -last_move.x);
+    const auto is_step = has_last_move && (move != last_move) && !is_return;
+    return is_step ? 2 : 1;
+}
+
+/*!
+ * @brief 観客による回避の上乗せの割合を求める
+ * @param audience 観客 (自分を見ている敵対モンスター) の数
+ * @return 上乗せの割合 (%)
+ */
+int calc_audience_bonus_percent(int audience)
+{
+    return std::clamp(audience * AUDIENCE_BONUS_PERCENT, 0, MAX_AUDIENCE_BONUS_PERCENT);
+}
+
+/*!
+ * @brief 拍と観客による AC の上昇量を求める
+ * @param beat 拍
+ * @param audience 観客の数
+ * @param level プレイヤーのレベル
+ * @return AC の上昇量
+ */
+int calc_ac_bonus(int beat, int audience, int level)
+{
+    const auto base = beat * (level + 10) / 10;
+    return base * (100 + calc_audience_bonus_percent(audience)) / 100;
+}
+
+/*!
+ * @brief 見切りで軽減した後の範囲攻撃のダメージを求める
+ * @param beat 拍
+ * @param damage 軽減する前のダメージ
+ * @return 軽減した後のダメージ
+ */
+int calc_evaded_damage(int beat, int damage)
+{
+    const auto percent = std::clamp(beat, 0, MAX_BEAT) * EVASION_PERCENT_PER_BEAT;
+    return damage * (100 - percent) / 100;
+}
+
+/*!
+ * @brief モンスターを残像に惑わせる確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ * @details レベルの高いモンスターほど見破りやすく、ユニークはほぼ見破る
+ */
+int calc_afterimage_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * AFTERIMAGE_PERCENT_PER_BEAT - monster_level / 3, 0);
+    return is_unique ? chance / 4 : chance;
+}
+
+/*!
+ * @brief スポットライトによる光源の半径の上乗せを求める
+ * @param beat 拍
+ * @return 光源の半径の上乗せ
+ */
+int calc_light_bonus(int beat)
+{
+    if (beat >= MAX_BEAT) {
+        return 2;
+    }
+
+    return beat >= LIGHT_STEP_BEAT ? 1 : 0;
+}
+
+/*!
+ * @brief 誘いの舞でモンスターに呪文・射撃・ブレスをやめさせる確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ */
+int calc_lure_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * LURE_PERCENT_PER_BEAT - monster_level / 2, 0);
+    return is_unique ? chance / 2 : chance;
+}
+
+/*!
+ * @brief 惑わしの舞の混乱の強さを求める
+ * @param beat 拍
+ * @param level プレイヤーのレベル
+ * @return 混乱の強さ (モンスターの抵抗の判定に使う)
+ */
+int calc_bewilder_power(int beat, int level)
+{
+    return level + std::clamp(beat, 0, MAX_BEAT) * BEWILDER_POWER_PER_BEAT;
+}
+
+/*!
+ * @brief 見切りの舞でモンスターを感知する距離を求める
+ * @param beat 拍
+ * @return 距離
+ */
+int calc_discern_range(int beat)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * DISCERN_RANGE_PER_BEAT;
+}
+
+/*!
+ * @brief 鼓舞の舞による加速を求める
+ * @param beat 拍
+ * @return 加速
+ */
+int calc_inspire_speed(int beat)
+{
+    return std::min(std::clamp(beat, 0, MAX_BEAT) / 2, MAX_INSPIRE_SPEED);
+}
+
+/*!
+ * @brief 扇の一閃のダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int calc_fan_slash_damage(int beat, int level)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * (level + 10) / 3;
+}
+
+/*!
+ * @brief 舞台の下見で地図を描く距離を求める
+ * @param beat 使った拍
+ * @return 距離
+ */
+int calc_survey_range(int beat)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * SURVEY_RANGE_PER_BEAT;
+}
+
+/*!
+ * @brief 跳躍で跳べる距離を求める
+ * @param beat 使った拍
+ * @return 距離
+ */
+int calc_leap_distance(int beat)
+{
+    return std::clamp(beat, 0, MAX_BEAT);
+}
+
+/*!
+ * @brief 幻惑の舞を舞っているときの、残像に惑わせる確率を求める
+ * @param chance 舞っていないときの確率 (%)
+ * @return 確率 (%)
+ */
+int calc_dazzled_afterimage_chance(int chance)
+{
+    return std::min(chance * (100 + DAZZLE_AFTERIMAGE_BONUS_PERCENT) / 100, 100);
+}
+
+/*!
+ * @brief 幻惑の舞でボルト・ビームを逸らす確率を求める
+ * @param beat 拍
+ * @param monster_level モンスターのレベル
+ * @param is_unique ユニークか
+ * @return 確率 (%)
+ */
+int calc_deflect_chance(int beat, int monster_level, bool is_unique)
+{
+    const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * DAZZLE_DEFLECT_PERCENT_PER_BEAT - monster_level / 4, 0);
+    return is_unique ? chance / 2 : chance;
+}
+
+/*!
+ * @brief 喝采の朦朧の強さを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return 朦朧の強さ
+ */
+int calc_applause_stun_power(int beat, int level)
+{
+    return level + std::clamp(beat, 0, MAX_BEAT) * APPLAUSE_STUN_POWER_PER_BEAT;
+}
+
+/*!
+ * @brief 喝采で回復する HP を求める
+ * @param beat 使った拍
+ * @param audience 観客の数
+ * @return 回復する HP
+ */
+int calc_applause_heal(int beat, int audience)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * std::max(audience, 0) * APPLAUSE_HEAL_PER_BEAT;
+}
+
+/*!
+ * @brief 魅了の成功率を求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @param monster_level モンスターのレベル
+ * @return 成功率 (%)
+ */
+int calc_charm_chance(int beat, int level, int monster_level)
+{
+    return std::clamp(std::clamp(beat, 0, MAX_BEAT) * CHARM_PERCENT_PER_BEAT + level - monster_level, 0, MAX_CHARM_PERCENT);
+}
+
+/*!
+ * @brief 終幕のダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int calc_finale_damage(int beat, int level)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * level;
+}
+}

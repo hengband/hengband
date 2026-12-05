@@ -30,6 +30,7 @@ enum class PlayerClassType : short {
     NINJA = 26,
     SNIPER = 27,
     ELEMENTALIST = 28,
+    DANCER = 29,
     MAX,
 };
 

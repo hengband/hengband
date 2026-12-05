@@ -94,6 +94,7 @@ static void set_artifact_bias(PlayerType *player_ptr, ItemEntity *o_ptr, int *wa
         break;
     case PlayerClassType::ROGUE:
     case PlayerClassType::NINJA:
+    case PlayerClassType::DANCER:
         o_ptr->artifact_bias = RandomArtifactBias::ROGUE;
         *warrior_artifact_bias = 25;
         break;

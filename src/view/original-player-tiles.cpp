@@ -13,7 +13,10 @@ int player_tile_index(PlayerClassType player_class, player_sex sex)
     if (job < 0 || job >= PLAYER_CLASS_TYPE_MAX || gender < 0 || gender >= MAX_SEXES) {
         return -1;
     }
-    return job * MAX_SEXES + gender;
+
+    // タイル画像にアイコンの無い職業は、吟遊詩人のアイコンで代える
+    const auto icon_job = job < PLAYER_ICON_CLASSES ? job : static_cast<int>(PlayerClassType::BARD);
+    return icon_job * MAX_SEXES + gender;
 }
 
 DisplaySymbol player_tile_symbol(int icon, int color)
