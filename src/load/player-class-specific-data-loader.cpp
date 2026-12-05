@@ -9,6 +9,7 @@
 #include "load/load-util.h"
 #include "player-info/bard-data-type.h"
 #include "player-info/bluemage-data.h"
+#include "player-info/dancer-beat-calculator.h"
 #include "player-info/dancer-data-type.h"
 #include "player-info/force-trainer-data-type.h"
 #include "player-info/magic-eater-data-type.h"
@@ -21,6 +22,7 @@
 #include "player-info/spell-hex-data-type.h"
 #include "util/enum-converter.h"
 
+#include <algorithm>
 #include <tuple>
 #include <vector>
 
@@ -210,8 +212,10 @@ void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<ninja_data_type> 
  */
 void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<dancer_data_type> &dancer_data) const
 {
-    dancer_data->beat = rd_byte();
-    dancer_data->dance = i2enum<DancerDanceType>(rd_byte());
+    // 壊れたセーブや拍の上限を下げた後のセーブでも、範囲外の値を持ち込まない
+    dancer_data->beat = std::min<int>(rd_byte(), dancer_beat::MAX_BEAT);
+    const auto dance = rd_byte();
+    dancer_data->dance = (dance <= enum2i(DancerDanceType::BLADE)) ? i2enum<DancerDanceType>(dance) : DancerDanceType::NONE;
     const auto move_y = rd_s16b();
     const auto move_x = rd_s16b();
     dancer_data->last_move = { move_y, move_x };

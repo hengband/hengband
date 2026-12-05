@@ -116,7 +116,13 @@ const std::vector<mind_power> mind_powers = {
     { {
         /* Level gained,  必要な拍,  %fail,  name */
         { 1, 0, 10, _("ステップ斬り", "Step Slash") },
+        { 1, 0, 15, _("誘いの舞", "Dance of Luring") },
+        { 5, 0, 20, _("惑わしの舞", "Dance of Bewilderment") },
+        { 8, 0, 20, _("見切りの舞", "Dance of Discernment") },
         { 10, 0, 15, _("すれ違い", "Pass By") },
+        { 12, 0, 25, _("鼓舞の舞", "Dance of Inspiration") },
+        { 20, 0, 30, _("幻惑の舞", "Dance of Dazzlement") },
+        { 40, 0, 45, _("剣の舞", "Dance of Blades") },
     } },
 };
 
@@ -250,7 +256,22 @@ const std::vector<std::vector<std::string>> mind_tips = {
         _("1 マス動いてから、隣のモンスターを攻撃する。攻撃回数はレベルに応じて増えるが、ふだんより少ない。拍は移動と攻撃の両方で溜まる。",
             "Steps one square, then attacks an adjacent monster, with fewer blows than usual that increase with your level."
             " Gains beat for both the step and the attack."),
+        _("見ている敵が、拍に応じて呪文・射撃・ブレスを使わずに近づいてきやすくなる舞を舞う。舞を切り替えると拍が半分になる。",
+            "Dances to lure watching enemies into closing in instead of casting spells, shooting or breathing, more often with more beat."
+            " Switching dances halves your beat."),
+        _("見ている敵を、拍に応じて混乱させる舞を舞う。舞を切り替えると拍が半分になる。",
+            "Dances to confuse watching enemies, more often with more beat. Switching dances halves your beat."),
+        _("拍に応じた距離の視線の通るモンスターを、見えないものも含めて感知し続ける舞を舞う。舞を切り替えると拍が半分になる。",
+            "Dances to keep sensing monsters in line of sight, including invisible ones, within a range that grows with beat."
+            " Switching dances halves your beat."),
         _("隣のモンスターを攻撃しながら、その向こう側のマスへすり抜ける。攻撃回数はレベルに応じて増えるが、ふだんより少ない。",
             "Attacks an adjacent monster while slipping past it to the square beyond, with fewer blows than usual that increase with your level."),
+        _("拍 2 につき加速 +1 (最大 +5) を得て、視界のペットも加速させる舞を舞う。舞を切り替えると拍が半分になる。",
+            "Dances to gain +1 speed per 2 beat (up to +5) and hasten pets in sight. Switching dances halves your beat."),
+        _("残像に惑わせやすくなり、自分を狙ったボルト・ビームが拍に応じて隣のマスへ逸れる舞を舞う。舞を切り替えると拍が半分になる。",
+            "Dances to make your afterimage more convincing and to make bolts and beams aimed at you go astray, more often with more beat."
+            " Switching dances halves your beat."),
+        _("移動するたびに、隣の全ての見えている敵を 1 回ずつ攻撃する舞を舞う。舞を切り替えると拍が半分になる。",
+            "Dances to attack every visible adjacent enemy once whenever you move. Switching dances halves your beat."),
     },
 };

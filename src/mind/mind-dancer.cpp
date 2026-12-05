@@ -2,7 +2,7 @@
  * @file mind-dancer.cpp
  * @date 2026/12/11
  * @author Habu
- * @brief 踊り子の技 (足さばき) の処理
+ * @brief 踊り子の技 (足さばき・舞) の処理
  */
 
 #include "mind/mind-dancer.h"
@@ -15,6 +15,7 @@
 #include "mind/mind-numbers.h"
 #include "object/warning.h"
 #include "player-base/player-dancer.h"
+#include "player-info/dancer-data-type.h"
 #include "player/player-move.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
@@ -23,8 +24,24 @@
 #include "system/terrain/terrain-definition.h"
 #include "target/target-getter.h"
 #include "view/display-messages.h"
+#include <string_view>
 
 namespace {
+/*!
+ * @brief 毒針を持っているなら、メッセージを出して舞を断る
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param name 舞の名前
+ * @return 断ったら true
+ */
+bool refuse_with_poison_needle(PlayerType *player_ptr, std::string_view name)
+{
+    if (!PlayerDancer(player_ptr).wields_poison_needle()) {
+        return false;
+    }
+
+    msg_print(_("毒針では{}を舞えない。", "You cannot perform the {} with a poison needle."), name);
+    return true;
+}
 
 /*!
  * @brief 踊り子が足さばきで入れるマスかを返す
@@ -204,6 +221,31 @@ bool pass_by(PlayerType *player_ptr)
     return true;
 }
 
+/*!
+ * @brief 舞の技に対応する舞を返す
+ * @param spell 舞の技
+ * @return 舞の種類
+ */
+DancerDanceType to_dance(MindDancerType spell)
+{
+    switch (spell) {
+    case MindDancerType::LURE:
+        return DancerDanceType::LURE;
+    case MindDancerType::BEWILDER:
+        return DancerDanceType::BEWILDER;
+    case MindDancerType::DISCERN:
+        return DancerDanceType::DISCERN;
+    case MindDancerType::INSPIRE:
+        return DancerDanceType::INSPIRE;
+    case MindDancerType::DAZZLE:
+        return DancerDanceType::DAZZLE;
+    case MindDancerType::BLADE:
+        return DancerDanceType::BLADE;
+    default:
+        return DancerDanceType::NONE;
+    }
+}
+
 }
 
 /*!
@@ -219,6 +261,23 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         return step_slash(player_ptr);
     case MindDancerType::PASS_BY:
         return pass_by(player_ptr);
+    case MindDancerType::LURE:
+    case MindDancerType::BEWILDER:
+    case MindDancerType::DISCERN:
+    case MindDancerType::INSPIRE:
+    case MindDancerType::DAZZLE:
+        PlayerDancer(player_ptr).switch_dance(to_dance(spell));
+        return true;
+    case MindDancerType::BLADE: {
+        PlayerDancer dancer(player_ptr);
+        // 舞をやめるときは断らない
+        if ((dancer.get_dance() != DancerDanceType::BLADE) && refuse_with_poison_needle(player_ptr, _("剣の舞", "Dance of Blades"))) {
+            return false;
+        }
+
+        dancer.switch_dance(DancerDanceType::BLADE);
+        return true;
+    }
     default:
         return false;
     }
