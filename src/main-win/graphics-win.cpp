@@ -28,7 +28,7 @@ std::filesystem::path ANGBAND_DIR_XTRA_GRAF;
 /*!
  * 現在使用中のタイルID(0ならば未使用)
  */
-static graphics_mode current_graphics_mode = graphics_mode::GRAPHICS_NONE;
+static GraphicsMode current_graphics_mode = GraphicsMode::NONE;
 
 /*
  * The global tile
@@ -105,7 +105,7 @@ static HBITMAP readable_actor_bitmap(HBITMAP original)
 }
 
 namespace Impl {
-graphics_mode change_graphics(graphics_mode arg)
+GraphicsMode change_graphics(GraphicsMode arg)
 {
     if (current_graphics_mode == arg) {
         return current_graphics_mode;
@@ -120,7 +120,7 @@ graphics_mode change_graphics(graphics_mode arg)
     original_tiles::monster_catalog_available = false;
     original_tiles::monster_catalog_missing_frames.set();
 
-    if (arg == graphics_mode::GRAPHICS_ORIGINAL) {
+    if (arg == GraphicsMode::ORIGINAL) {
         wid = 8;
         hgt = 8;
         twid = 8;
@@ -129,7 +129,7 @@ graphics_mode change_graphics(graphics_mode arg)
         oy = 0;
         name = "8X8.BMP";
         ANGBAND_GRAF = "old";
-    } else if (arg == graphics_mode::GRAPHICS_ADAM_BOLT) {
+    } else if (arg == GraphicsMode::ADAM_BOLT) {
         wid = 16;
         hgt = 16;
         twid = 16;
@@ -140,7 +140,7 @@ graphics_mode change_graphics(graphics_mode arg)
         name_mask = "mask.bmp";
 
         ANGBAND_GRAF = "new";
-    } else if (arg == graphics_mode::GRAPHICS_HENGBAND) {
+    } else if (arg == GraphicsMode::HENGBAND) {
         wid = 32;
         hgt = 32;
         twid = 32;
@@ -151,14 +151,14 @@ graphics_mode change_graphics(graphics_mode arg)
         name_mask = "mask32.bmp";
 
         ANGBAND_GRAF = "ne2";
-    } else if (arg == graphics_mode::GRAPHICS_ORIGINAL_TERRAIN) {
+    } else if (arg == GraphicsMode::ORIGINAL_TERRAIN) {
         wid = hgt = twid = thgt = 32;
         ox = oy = 0;
         name = "original32.png";
         ANGBAND_GRAF = "original32";
     } else {
         ANGBAND_GRAF = "ascii";
-        current_graphics_mode = graphics_mode::GRAPHICS_NONE;
+        current_graphics_mode = GraphicsMode::NONE;
         return current_graphics_mode;
     }
 
@@ -167,11 +167,11 @@ graphics_mode change_graphics(graphics_mode arg)
     if (!infGraph.hBitmap) {
         plog(fmt::format(_("ビットマップ '{}' を読み込めません。", "Cannot read bitmap file '{}'"), name));
         ANGBAND_GRAF = "ascii";
-        current_graphics_mode = graphics_mode::GRAPHICS_NONE;
+        current_graphics_mode = GraphicsMode::NONE;
         return current_graphics_mode;
     }
 
-    if (arg == graphics_mode::GRAPHICS_ORIGINAL_TERRAIN) {
+    if (arg == GraphicsMode::ORIGINAL_TERRAIN) {
         // 大きさを取れなければ追加画像は無いものとする
         BITMAP dimensions{};
         if (GetObject(infGraph.hBitmap, static_cast<int>(sizeof(dimensions)), &dimensions) == static_cast<int>(sizeof(dimensions))) {
@@ -206,17 +206,17 @@ graphics_mode change_graphics(graphics_mode arg)
 
     plog(fmt::format(_("ビットマップ '{}' を読み込めません。", "Cannot read bitmap file '{}'"), name_mask));
     ANGBAND_GRAF = "ascii";
-    current_graphics_mode = graphics_mode::GRAPHICS_NONE;
+    current_graphics_mode = GraphicsMode::NONE;
     return current_graphics_mode;
 }
 }
 
-graphics_mode Graphics::get_mode(void)
+GraphicsMode Graphics::get_mode(void)
 {
     return current_graphics_mode;
 }
 
-graphics_mode Graphics::change_graphics(graphics_mode arg)
+GraphicsMode Graphics::change_graphics(GraphicsMode arg)
 {
     return Impl::change_graphics(arg);
 }

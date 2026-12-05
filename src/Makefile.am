@@ -1186,6 +1186,7 @@ libhengband_a_SOURCES = \
 EXTRA_libhengband_a_SOURCES = \
 	angband.ico angband.rc ang_eng.rc ang_jp.rc main-win.cpp \
 	main-win/commandline-win.cpp main-win/commandline-win.h \
+	main-win/graphics-mode.h \
 	main-win/graphics-win.cpp main-win/graphics-win.h \
 	main-win/main-win-bg.cpp main-win/main-win-bg.h \
 	main-win/main-win-cfg-reader.cpp \
@@ -1205,6 +1206,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
 	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
+	main-win/main-win-term-hook.cpp main-win/main-win-term-hook.h \
 	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
@@ -1331,6 +1333,7 @@ hengband_test_SOURCES = \
 	test/main-win/test-main-win-module-path.cpp \
 	test/main-win/test-main-win-preference.cpp \
 	test/main-win/test-main-win-term-draw.cpp \
+	test/main-win/test-main-win-term-hook.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
 	test/main-win/test-main-win-window-defaults.cpp \
 	test/main-win/test-main-win-wndproc-decision.cpp \

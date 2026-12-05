@@ -5,6 +5,8 @@
 
 #include "main-win/main-win-menu-policy.h"
 #include "locale/language-switcher.h"
+#include "main-win/graphics-mode.h"
+#include "util/enum-converter.h"
 
 namespace {
 
@@ -85,12 +87,12 @@ MenuAppearance MenuSnapshot::appearance() const
     }
 
     result.keep_subwindows_checked = this->keep_subwindows;
-    result.graphics_none_checked = this->graphics_mode == MENU_GRAPHICS_NONE;
-    result.graphics_original_checked = this->graphics_mode == MENU_GRAPHICS_ORIGINAL;
-    result.graphics_adam_bolt_checked = this->graphics_mode == MENU_GRAPHICS_ADAM_BOLT;
-    result.graphics_hengband_checked = this->graphics_mode == MENU_GRAPHICS_HENGBAND;
-    result.graphics_original_terrain_checked = this->graphics_mode == MENU_GRAPHICS_ORIGINAL_TERRAIN;
-    const auto original_terrain = this->graphics_mode == MENU_GRAPHICS_ORIGINAL_TERRAIN;
+    result.graphics_none_checked = this->graphics_mode == GraphicsMode::NONE;
+    result.graphics_original_checked = this->graphics_mode == GraphicsMode::ORIGINAL;
+    result.graphics_adam_bolt_checked = this->graphics_mode == GraphicsMode::ADAM_BOLT;
+    result.graphics_hengband_checked = this->graphics_mode == GraphicsMode::HENGBAND;
+    result.graphics_original_terrain_checked = this->graphics_mode == GraphicsMode::ORIGINAL_TERRAIN;
+    const auto original_terrain = this->graphics_mode == GraphicsMode::ORIGINAL_TERRAIN;
     result.double_map_checked = original_terrain && this->original_terrain_double_size;
     result.double_map_enabled = original_terrain;
     result.big_tile_checked = this->big_tile;
@@ -179,7 +181,7 @@ MenuExitDecision MenuSnapshot::exit_choice() const
  */
 bool MenuSnapshot::allows_bigtile_toggle() const
 {
-    return !(this->graphics_mode == MENU_GRAPHICS_ORIGINAL_TERRAIN && this->original_terrain_double_size);
+    return !(this->graphics_mode == GraphicsMode::ORIGINAL_TERRAIN && this->original_terrain_double_size);
 }
 
 /*!
@@ -188,7 +190,7 @@ bool MenuSnapshot::allows_bigtile_toggle() const
  */
 bool MenuSnapshot::allows_double_map_toggle() const
 {
-    return this->graphics_mode == MENU_GRAPHICS_ORIGINAL_TERRAIN;
+    return this->graphics_mode == GraphicsMode::ORIGINAL_TERRAIN;
 }
 
 /*!
@@ -196,7 +198,7 @@ bool MenuSnapshot::allows_double_map_toggle() const
  * @param requested_mode メニューが指定したモード
  * @return 同じモードの再指定では再描画しない
  */
-bool MenuSnapshot::changes_graphics_to(int requested_mode) const
+bool MenuSnapshot::changes_graphics_to(const GraphicsMode requested_mode) const
 {
     return this->graphics_mode != requested_mode;
 }
@@ -290,15 +292,15 @@ MenuCommand MenuCommand::from_id(int command_id)
     case IDM_WINDOW_KEEP_SUBWINDOWS:
         return { MenuCommandKind::ToggleKeepSubwindows };
     case IDM_OPTIONS_NO_GRAPHICS:
-        return { MenuCommandKind::SetGraphics, MENU_GRAPHICS_NONE };
+        return { MenuCommandKind::SetGraphics, enum2i(GraphicsMode::NONE) };
     case IDM_OPTIONS_OLD_GRAPHICS:
-        return { MenuCommandKind::SetGraphics, MENU_GRAPHICS_ORIGINAL };
+        return { MenuCommandKind::SetGraphics, enum2i(GraphicsMode::ORIGINAL) };
     case IDM_OPTIONS_NEW_GRAPHICS:
-        return { MenuCommandKind::SetGraphics, MENU_GRAPHICS_ADAM_BOLT };
+        return { MenuCommandKind::SetGraphics, enum2i(GraphicsMode::ADAM_BOLT) };
     case IDM_OPTIONS_NEW2_GRAPHICS:
-        return { MenuCommandKind::SetGraphics, MENU_GRAPHICS_HENGBAND };
+        return { MenuCommandKind::SetGraphics, enum2i(GraphicsMode::HENGBAND) };
     case IDM_OPTIONS_ORIGINAL_TERRAIN:
-        return { MenuCommandKind::SetGraphics, MENU_GRAPHICS_ORIGINAL_TERRAIN };
+        return { MenuCommandKind::SetGraphics, enum2i(GraphicsMode::ORIGINAL_TERRAIN) };
     case IDM_OPTIONS_BIGTILE:
         return { MenuCommandKind::ToggleBigTile };
     case IDM_OPTIONS_DOUBLE_MAP:

@@ -82,7 +82,7 @@ MenuSnapshot current_menu_snapshot()
         snapshot.terms[i].position_fixed = data[i].posfix;
     }
     snapshot.keep_subwindows = keep_subwindows;
-    snapshot.graphics_mode = arg_graphics;
+    snapshot.graphics_mode = i2enum<GraphicsMode>(arg_graphics);
     snapshot.original_terrain_double_size = original_tiles::double_map_size;
     snapshot.big_tile = arg_bigtile;
     snapshot.music = arg_music;
@@ -101,11 +101,6 @@ MenuSnapshot current_menu_snapshot()
  */
 void setup_menus()
 {
-    static_assert(MENU_GRAPHICS_NONE == enum2i(graphics_mode::GRAPHICS_NONE));
-    static_assert(MENU_GRAPHICS_ORIGINAL == enum2i(graphics_mode::GRAPHICS_ORIGINAL));
-    static_assert(MENU_GRAPHICS_ADAM_BOLT == enum2i(graphics_mode::GRAPHICS_ADAM_BOLT));
-    static_assert(MENU_GRAPHICS_HENGBAND == enum2i(graphics_mode::GRAPHICS_HENGBAND));
-    static_assert(MENU_GRAPHICS_ORIGINAL_TERRAIN == enum2i(graphics_mode::GRAPHICS_ORIGINAL_TERRAIN));
     static_assert(MENU_BACKGROUND_NONE == enum2i(bg_mode::BG_NONE));
     static_assert(MENU_BACKGROUND_ONE == enum2i(bg_mode::BG_ONE));
     static_assert(MENU_BACKGROUND_PRESET == enum2i(bg_mode::BG_PRESET));
@@ -337,7 +332,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         break;
     }
     case MenuCommandKind::SetGraphics: {
-        if (snapshot.changes_graphics_to(command.index)) {
+        if (snapshot.changes_graphics_to(i2enum<GraphicsMode>(command.index))) {
             arg_graphics = static_cast<byte>(command.index);
             if (game_in_progress) {
                 do_cmd_redraw(player_ptr);
@@ -359,7 +354,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             break;
         }
         original_tiles::double_map_size = !original_tiles::double_map_size;
-        if (original_tiles::double_map_size && graphic.get_mode() == graphics_mode::GRAPHICS_ORIGINAL_TERRAIN) {
+        if (original_tiles::double_map_size && graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
             arg_bigtile = use_bigtile = true;
         }
         auto *previous = game_term;
