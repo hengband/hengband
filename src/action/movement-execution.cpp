@@ -24,6 +24,7 @@
 #include "object/warning.h"
 #include "player-base/player-class.h"
 #include "player-base/player-dancer.h"
+#include "player-info/dancer-data-type.h"
 #include "player-status/player-energy.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
@@ -342,6 +343,11 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
     }
 
     uint32_t mpe_mode = MPE_ENERGY_USE;
+    // 剣の舞は移動先で見えている敵を斬るので、移動先の視界を先に反映する
+    if (PlayerDancer(player_ptr).get_dance() == DancerDanceType::BLADE) {
+        mpe_mode |= MPE_HANDLE_STUFF;
+    }
+
     if (do_pickup != always_pickup) {
         mpe_mode |= MPE_DO_PICKUP;
     }
