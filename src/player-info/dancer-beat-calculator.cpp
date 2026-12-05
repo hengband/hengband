@@ -137,6 +137,37 @@ int calc_inspire_speed(int beat)
 }
 
 /*!
+ * @brief 扇の一閃のダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int calc_fan_slash_damage(int beat, int level)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * (level + 10) / 3;
+}
+
+/*!
+ * @brief 舞台の下見で地図を描く距離を求める
+ * @param beat 使った拍
+ * @return 距離
+ */
+int calc_survey_range(int beat)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * SURVEY_RANGE_PER_BEAT;
+}
+
+/*!
+ * @brief 跳躍で跳べる距離を求める
+ * @param beat 使った拍
+ * @return 距離
+ */
+int calc_leap_distance(int beat)
+{
+    return std::clamp(beat, 0, MAX_BEAT);
+}
+
+/*!
  * @brief 幻惑の舞を舞っているときの、残像に惑わせる確率を求める
  * @param chance 舞っていないときの確率 (%)
  * @return 確率 (%)
@@ -157,5 +188,50 @@ int calc_deflect_chance(int beat, int monster_level, bool is_unique)
 {
     const auto chance = std::max(std::clamp(beat, 0, MAX_BEAT) * DAZZLE_DEFLECT_PERCENT_PER_BEAT - monster_level / 4, 0);
     return is_unique ? chance / 2 : chance;
+}
+
+/*!
+ * @brief 喝采の朦朧の強さを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return 朦朧の強さ
+ */
+int calc_applause_stun_power(int beat, int level)
+{
+    return level + std::clamp(beat, 0, MAX_BEAT) * APPLAUSE_STUN_POWER_PER_BEAT;
+}
+
+/*!
+ * @brief 喝采で回復する HP を求める
+ * @param beat 使った拍
+ * @param audience 観客の数
+ * @return 回復する HP
+ */
+int calc_applause_heal(int beat, int audience)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * std::max(audience, 0) * APPLAUSE_HEAL_PER_BEAT;
+}
+
+/*!
+ * @brief 魅了の成功率を求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @param monster_level モンスターのレベル
+ * @return 成功率 (%)
+ */
+int calc_charm_chance(int beat, int level, int monster_level)
+{
+    return std::clamp(std::clamp(beat, 0, MAX_BEAT) * CHARM_PERCENT_PER_BEAT + level - monster_level, 0, MAX_CHARM_PERCENT);
+}
+
+/*!
+ * @brief 終幕のダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int calc_finale_damage(int beat, int level)
+{
+    return std::clamp(beat, 0, MAX_BEAT) * level;
 }
 }

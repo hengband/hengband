@@ -79,6 +79,7 @@ static cm_type *initialize_cm_type(PlayerType *player_ptr, cm_type *cm_ptr)
     cm_ptr->b = 0;
     cm_ptr->plev = player_ptr->lev;
     cm_ptr->old_csp = player_ptr->csp;
+    cm_ptr->cast = false;
     cm_ptr->on_mirror = false;
     return cm_ptr;
 }
@@ -270,6 +271,13 @@ static bool switch_mind_class(PlayerType *player_ptr, cm_type *cm_ptr)
 static void mind_turn_passing(PlayerType *player_ptr, cm_type *cm_ptr)
 {
     PlayerEnergy energy(player_ptr);
+    if ((cm_ptr->use_mind == MindKindType::DANCER) && cm_ptr->cast) {
+        if (const auto dancer_energy = get_dancer_spell_energy(i2enum<MindDancerType>(cm_ptr->n))) {
+            energy.set_player_turn_energy(static_cast<ENERGY>(*dancer_energy));
+            return;
+        }
+    }
+
     if (cm_ptr->on_mirror && PlayerClass(player_ptr).equals(PlayerClassType::MIRROR_MASTER)) {
         if (cm_ptr->n == 3 || cm_ptr->n == 5 || cm_ptr->n == 7 || cm_ptr->n == 16) {
             energy.set_player_turn_energy(50);

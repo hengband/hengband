@@ -80,6 +80,7 @@ int critical_norm(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, int1
     bool is_special_option = randint1(calc_critical_norm_denominator(player_ptr, impact)) <= power;
     is_special_option |= mode == HISSATSU_MAJIN;
     is_special_option |= mode == HISSATSU_3DAN;
+    is_special_option |= mode == DANCER_SHADOW_STEP;
     if (!is_special_option) {
         return dam;
     }

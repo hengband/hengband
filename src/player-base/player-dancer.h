@@ -56,6 +56,8 @@ public:
     bool has_adjacent_enemy() const;
     int attack_adjacent_enemies();
     void project_audience(const std::vector<short> &audience, AttributeType type, int power, int chance = 100);
+    std::vector<short> collect_audience() const;
+    bool is_audience(const MonsterEntity &monster) const;
 
 private:
     PlayerType *player_ptr;
@@ -63,9 +65,7 @@ private:
 
     void set_beat(int beat);
     bool is_dancing(DancerDanceType dance) const;
-    bool is_audience(const MonsterEntity &monster) const;
     int count_audience() const;
-    std::vector<short> collect_audience() const;
     void perform_dance();
     void bewilder_audience();
     void discern_monsters();
