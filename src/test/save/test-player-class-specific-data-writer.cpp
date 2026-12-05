@@ -109,3 +109,34 @@ TEST_CASE("Dancer data survives a save and load")
     CHECK(loaded->has_afterimage());
     CHECK_FALSE(loaded->moved_this_turn); // 行動の途中の状態はセーブしない
 }
+
+TEST_CASE("Dancer breathlessness is saved only in version 34 and later")
+{
+    dancer_data_type dancer_data;
+    dancer_data.beat = 3;
+    dancer_data.breathless = 2;
+
+    SUBCASE("The remaining breathless actions are restored")
+    {
+        const auto write = [&dancer_data] { PlayerClassSpecificDataWriter()(std::make_shared<dancer_data_type>(dancer_data)); };
+        const auto loaded = write_and_read<dancer_data_type>(write, SAVEFILE_VERSION);
+        CHECK(loaded->beat == 3);
+        CHECK(loaded->breathless == 2);
+    }
+
+    SUBCASE("A save older than version 34 has no breathlessness")
+    {
+        // 版 33 の書き方 (息切れを書かない)
+        const auto write = [&dancer_data] {
+            wr_byte(static_cast<uint8_t>(dancer_data.beat));
+            wr_byte(enum2i(dancer_data.dance));
+            wr_s16b(0);
+            wr_s16b(0);
+            wr_s16b(0);
+            wr_s16b(0);
+        };
+        const auto loaded = write_and_read<dancer_data_type>(write, 33);
+        CHECK(loaded->beat == 3);
+        CHECK(loaded->breathless == 0);
+    }
+}

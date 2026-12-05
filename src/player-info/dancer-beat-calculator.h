@@ -28,8 +28,18 @@ inline constexpr auto BEWILDER_PERCENT_PER_BEAT = 3; //!< 拍 1 あたりの惑�
 inline constexpr auto BEWILDER_POWER_PER_BEAT = 5; //!< 拍 1 あたりの惑わしの舞の混乱の強さ
 inline constexpr auto DISCERN_RANGE_PER_BEAT = 2; //!< 拍 1 あたりの見切りの舞で感知する距離
 inline constexpr auto MAX_INSPIRE_SPEED = 5; //!< 鼓舞の舞の加速の上限
+inline constexpr auto FAN_SLASH_RADIUS = 2; //!< 扇の一閃の広がり
+inline constexpr auto FAN_SLASH_RANGE = 3; //!< 扇の一閃の届く距離
+inline constexpr auto SURVEY_RANGE_PER_BEAT = 3; //!< 拍 1 あたりの舞台の下見で地図を描く距離
+inline constexpr auto STAGE_MAKING_RADIUS = 2; //!< 舞台づくりで壁を崩す半径
+inline constexpr auto STAGE_MAKING_ENERGY = 300; //!< 舞台づくりに使う行動力
 inline constexpr auto DAZZLE_AFTERIMAGE_BONUS_PERCENT = 50; //!< 幻惑の舞で残像に惑わせる確率を上乗せする割合 (%)
 inline constexpr auto DAZZLE_DEFLECT_PERCENT_PER_BEAT = 4; //!< 拍 1 あたりの幻惑の舞でボルト・ビームを逸らす確率 (%)
+inline constexpr auto APPLAUSE_STUN_POWER_PER_BEAT = 5; //!< 拍 1 あたりの喝采の朦朧の強さ
+inline constexpr auto APPLAUSE_HEAL_PER_BEAT = 3; //!< 観客 1 体・拍 1 あたりの喝采で回復する HP
+inline constexpr auto CHARM_PERCENT_PER_BEAT = 8; //!< 拍 1 あたりの魅了の成功率 (%)
+inline constexpr auto MAX_CHARM_PERCENT = 95; //!< 魅了の成功率の上限 (%)
+inline constexpr auto BREATHLESS_ACTIONS = 3; //!< 終幕の後に息切れで拍が溜まらない行動の数
 
 int calc_stage_cap(int floor_count, bool has_heavy_armor);
 int calc_move_gain(const Pos2DVec &last_move, const Pos2DVec &move);
@@ -43,6 +53,14 @@ int calc_lure_chance(int beat, int monster_level, bool is_unique);
 int calc_bewilder_power(int beat, int level);
 int calc_discern_range(int beat);
 int calc_inspire_speed(int beat);
+int calc_fan_slash_damage(int beat, int level);
+int calc_survey_range(int beat);
+int calc_leap_distance(int beat);
+int calc_shadow_step_blows(int beat);
 int calc_dazzled_afterimage_chance(int chance);
 int calc_deflect_chance(int beat, int monster_level, bool is_unique);
+int calc_applause_stun_power(int beat, int level);
+int calc_applause_heal(int beat, int audience);
+int calc_charm_chance(int beat, int level, int monster_level);
+int calc_finale_damage(int beat, int level);
 }

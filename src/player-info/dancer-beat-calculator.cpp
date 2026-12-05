@@ -167,6 +167,47 @@ int calc_inspire_speed(int beat)
 }
 
 /*!
+ * @brief 扇の一閃のダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int calc_fan_slash_damage(int beat, int level)
+{
+    return clamp_beat(beat) * (level + 10) / 3;
+}
+
+/*!
+ * @brief 舞台の下見で地図を描く距離を求める
+ * @param beat 使った拍
+ * @return 距離
+ */
+int calc_survey_range(int beat)
+{
+    return clamp_beat(beat) * SURVEY_RANGE_PER_BEAT;
+}
+
+/*!
+ * @brief 跳躍で跳べる距離を求める
+ * @param beat 使った拍
+ * @return 距離
+ */
+int calc_leap_distance(int beat)
+{
+    return clamp_beat(beat);
+}
+
+/*!
+ * @brief 影踏みで回り込んだ相手を斬る回数を求める
+ * @param beat 使った拍
+ * @return 斬る回数 (拍 2 につき 1 回、少なくとも 1 回)
+ */
+int calc_shadow_step_blows(int beat)
+{
+    return std::max(clamp_beat(beat) / 2, 1);
+}
+
+/*!
  * @brief 幻惑の舞を舞っているときの、残像に惑わせる確率を求める
  * @param chance 舞っていないときの確率 (%)
  * @return 確率 (%)
@@ -187,5 +228,50 @@ int calc_deflect_chance(int beat, int monster_level, bool is_unique)
 {
     const auto chance = std::max(clamp_beat(beat) * DAZZLE_DEFLECT_PERCENT_PER_BEAT - monster_level / 4, 0);
     return is_unique ? chance / 2 : chance;
+}
+
+/*!
+ * @brief 喝采の朦朧の強さを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return 朦朧の強さ
+ */
+int calc_applause_stun_power(int beat, int level)
+{
+    return level + clamp_beat(beat) * APPLAUSE_STUN_POWER_PER_BEAT;
+}
+
+/*!
+ * @brief 喝采で回復する HP を求める
+ * @param beat 使った拍
+ * @param audience 観客の数
+ * @return 回復する HP
+ */
+int calc_applause_heal(int beat, int audience)
+{
+    return clamp_beat(beat) * std::max(audience, 0) * APPLAUSE_HEAL_PER_BEAT;
+}
+
+/*!
+ * @brief 魅了の成功率を求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @param monster_level モンスターのレベル
+ * @return 成功率 (%)
+ */
+int calc_charm_chance(int beat, int level, int monster_level)
+{
+    return std::clamp(clamp_beat(beat) * CHARM_PERCENT_PER_BEAT + level - monster_level, 0, MAX_CHARM_PERCENT);
+}
+
+/*!
+ * @brief 終幕のダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int calc_finale_damage(int beat, int level)
+{
+    return clamp_beat(beat) * level;
 }
 }

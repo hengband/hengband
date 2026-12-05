@@ -2,31 +2,69 @@
  * @file mind-dancer.cpp
  * @date 2026/12/11
  * @author Habu
- * @brief 踊り子の技 (足さばき・舞) の処理
+ * @brief 踊り子の技 (足さばき・舞・決め技) の処理
  */
 
 #include "mind/mind-dancer.h"
 #include "cmd-action/cmd-attack.h"
 #include "combat/combat-options-type.h"
+#include "effect/attribute-types.h"
+#include "effect/effect-characteristics.h"
+#include "effect/effect-processor.h"
+#include "effect/spells-effect-util.h"
 #include "floor/geometry.h"
 #include "floor/pattern-walk.h"
 #include "grid/grid.h"
+#include "hpmp/hp-mp-processor.h"
 #include "io/input-key-requester.h"
 #include "mind/mind-numbers.h"
+#include "monster/monster-describer.h"
+#include "monster/monster-description-types.h"
 #include "object/warning.h"
 #include "player-base/player-dancer.h"
+#include "player-info/dancer-beat-calculator.h"
 #include "player-info/dancer-data-type.h"
 #include "player/player-move.h"
+#include "player/player-status-flags.h"
+#include "spell-kind/spells-floor.h"
+#include "spell-kind/spells-launcher.h"
+#include "spell-kind/spells-teleport.h"
+#include "system/angband-system.h"
 #include "system/enums/terrain/terrain-characteristics.h"
+#include "system/enums/terrain/terrain-kind.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
+#include "system/monrace/monrace-definition.h"
+#include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
+#include "target/grid-selector.h"
+#include "target/projection-path-calculator.h"
 #include "target/target-getter.h"
+#include "term/z-rand.h"
+#include "util/string-processor.h"
 #include "view/display-messages.h"
+#include <array>
 #include <string_view>
+#include <tl/optional.hpp>
 
 namespace {
+/*!
+ * @brief 恐怖などで攻撃できないなら、メッセージを出して技を断る
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 断ったら true
+ * @details do_cmd_attack() は断る前に手番を使うので、攻撃する技は手番も拍も使う前にこれで断る
+ */
+bool refuse_blocked_melee(PlayerType *player_ptr)
+{
+    if (!PlayerDancer(player_ptr).is_melee_blocked()) {
+        return false;
+    }
+
+    msg_print(_("今は攻撃できない。", "You cannot attack now."));
+    return true;
+}
+
 /*!
  * @brief 毒針を持っているなら、メッセージを出して舞を断る
  * @param player_ptr プレイヤーへの参照ポインタ
@@ -222,6 +260,380 @@ bool pass_by(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 扇の一閃: 拍を全て使い、前方の扇形の範囲を斬る
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+bool fan_slash(PlayerType *player_ptr)
+{
+    // 扇で斬り払うので遠くまでは届かない (射程はブレスの扇形の長さにも効く)
+    project_length = dancer_beat::FAN_SLASH_RANGE;
+    const auto dir = get_aim_dir(player_ptr);
+    if (!dir) {
+        project_length = 0;
+        return false;
+    }
+
+    const auto damage = dancer_beat::calc_fan_slash_damage(PlayerDancer(player_ptr).get_beat(), player_ptr->lev);
+    msg_print(_("扇を広げるように斬り払った！", "You sweep your blade in a wide fan!"));
+    (void)fire_breath(player_ptr, AttributeType::MISSILE, dir, damage, dancer_beat::FAN_SLASH_RADIUS);
+    return true;
+}
+
+/*!
+ * @brief 舞台づくり: 拍を全て使い、周囲の壁を崩す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ */
+void make_stage(PlayerType *player_ptr)
+{
+    msg_print(_("周囲を踏み鳴らして舞台を広げた。", "You stamp out a wider stage around you."));
+    const auto p_pos = player_ptr->get_position();
+    (void)project(player_ptr, 0, dancer_beat::STAGE_MAKING_RADIUS, p_pos.y, p_pos.x, 0, AttributeType::KILL_WALL, PROJECT_GRID | PROJECT_ITEM | PROJECT_HIDE);
+}
+
+/*!
+ * @brief 跳ぶ先に着地できるかを返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 跳ぶ先
+ * @return 着地できるなら true
+ * @details 未発見の罠や見えないモンスターでも着地できないので、着地できなくても技を使ったことにする。
+ * 手番も拍も使わずに何度でも試せると、それらの位置を探れてしまう
+ */
+bool can_land_on(PlayerType *player_ptr, const Pos2D &pos)
+{
+    return cave_player_teleportable_bold(player_ptr, pos.y, pos.x, TELEPORT_SPONTANEOUS);
+}
+
+/*!
+ * @brief 跳躍: 拍を全て使い、見えている地点へ跳ぶ
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+bool leap(PlayerType *player_ptr)
+{
+    const auto pos = point_target(player_ptr);
+    if (!pos) {
+        return false;
+    }
+
+    const auto p_pos = player_ptr->get_position();
+    if (!projectable(*player_ptr->current_floor_ptr, p_pos, *pos)) {
+        msg_print(_("そこまで射線が通っていない。", "You have no clear path there."));
+        return false;
+    }
+
+    const auto distance = dancer_beat::calc_leap_distance(PlayerDancer(player_ptr).get_beat());
+    if (Grid::calc_distance(p_pos, *pos) > distance) {
+        msg_print(_("拍が足りず、そこまで跳べない (今の拍で跳べるのは {} マスまで)。", "Your beat is too low to leap that far (you can leap up to {} squares now)."), distance);
+        return false;
+    }
+
+    if (!can_land_on(player_ptr, *pos)) {
+        msg_print(_("跳んだが、そこには着地できなかった。", "You leap, but cannot land there."));
+        return true;
+    }
+
+    if (player_ptr->anti_tele) {
+        msg_print(_("不思議な力が跳躍を防いだ！", "A mysterious force prevents you from leaping!"));
+        return true;
+    }
+
+    teleport_player_to(player_ptr, pos->y, pos->x, TELEPORT_SPONTANEOUS);
+    return true;
+}
+
+/*!
+ * @brief 狙ったモンスターのいるマスを求める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param dir 狙った方向かターゲット
+ * @return 狙ったマス
+ * @details 方向で狙ったときは隣のマスに限らず、その方向で最初に見えている敵を狙う (手前のペットなどは飛ばす)。
+ * いなければ隣のマスを返す
+ */
+Pos2D get_aimed_position(PlayerType *player_ptr, const Direction &dir)
+{
+    const auto p_pos = player_ptr->get_position();
+    if (dir.is_targetting()) {
+        return dir.get_target_position(p_pos);
+    }
+
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto range = AngbandSystem::get_instance().get_max_range();
+    const ProjectionPath path(floor, range, p_pos, dir.get_target_position(p_pos, range));
+    for (const auto &pos : path) {
+        if (is_visible_enemy_at(floor, pos)) {
+            return pos;
+        }
+    }
+
+    return dir.get_target_position(p_pos);
+}
+
+/*!
+ * @brief 着地できそうに見えるマスかを、プレイヤーに分かっていることだけで返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 調べるマス
+ * @return 着地できそうなら true
+ * @details 見えないモンスターや未発見の罠で候補を選び分けると、それらの位置を探れてしまう。
+ * 分からないマスは着地できるものとして試させる
+ */
+bool looks_landable(PlayerType *player_ptr, const Pos2D &pos)
+{
+    const auto &floor = *player_ptr->current_floor_ptr;
+    if (!floor.contains(pos, FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
+        return false;
+    }
+
+    const auto &grid = floor.get_grid(pos);
+    if (grid.has_monster() && floor.m_list[grid.m_idx].ml) {
+        return false;
+    }
+
+    if (!grid.is_mark()) {
+        return true;
+    }
+
+    // 店・建物・クエストの出入口は、着地すると入ったりクエストを離れたりしてしまうので、自動で選ぶ着地先にしない
+    const auto &flags = grid.get_terrain(TerrainKind::MIMIC).flags;
+    const auto is_doorway = flags.has_any_of({ TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG, TerrainCharacteristics::QUEST_ENTER, TerrainCharacteristics::QUEST_EXIT });
+    return flags.has(TerrainCharacteristics::TELEPORTABLE) && flags.has_not(TerrainCharacteristics::HIT_TRAP) && !is_doorway && player_can_enter(player_ptr, grid.get_terrain_id(TerrainKind::MIMIC), 0);
+}
+
+/*!
+ * @brief 影踏みで回り込む先を選ぶ
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param p_pos プレイヤーの位置
+ * @param pos_target 相手の位置
+ * @return 回り込む先 (候補がどれも着地できそうになければ tl::nullopt)
+ * @details 相手のちょうど向こう側のマスを優先し、ふさがっていればその両隣 (相手に隣接し、自分から見て相手より遠いマス) を選ぶ
+ */
+tl::optional<Pos2D> find_shadow_step_landing(PlayerType *player_ptr, const Pos2D &p_pos, const Pos2D &pos_target)
+{
+    const auto diff = pos_target - p_pos;
+    const Pos2DVec vec((diff.y > 0) - (diff.y < 0), (diff.x > 0) - (diff.x < 0));
+    // 斜めなら縦と横、縦横なら 45 度ずつ回した 2 方向が両隣になる
+    const auto is_diagonal = (vec.y != 0) && (vec.x != 0);
+    const std::array<Pos2DVec, 3> candidates = { {
+        vec,
+        is_diagonal ? Pos2DVec(vec.y, 0) : Pos2DVec(vec.y + vec.x, vec.x - vec.y),
+        is_diagonal ? Pos2DVec(0, vec.x) : Pos2DVec(vec.y - vec.x, vec.x + vec.y),
+    } };
+    for (const auto &candidate : candidates) {
+        const auto pos = pos_target + candidate;
+        if (looks_landable(player_ptr, pos)) {
+            return pos;
+        }
+    }
+
+    return tl::nullopt;
+}
+
+/*!
+ * @brief 影踏み: 拍を全て使い、モンスターの向こう側へ回り込んで、使った拍に応じた回数の会心の攻撃をする
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+bool shadow_step(PlayerType *player_ptr)
+{
+    const auto dir = get_aim_dir(player_ptr);
+    if (!dir) {
+        return false;
+    }
+
+    const auto p_pos = player_ptr->get_position();
+    const auto pos_target = get_aimed_position(player_ptr, dir);
+    const auto &floor = *player_ptr->current_floor_ptr;
+    // 自分のマスを狙うと、乗騎を攻撃してしまう
+    // ペット・友好的なモンスター・見えないモンスターの向こうへは回り込まない
+    if ((pos_target == p_pos) || !is_visible_enemy_at(floor, pos_target)) {
+        msg_print(_("その方向には敵がいない。", "You don't see any enemy in this direction."));
+        return false;
+    }
+
+    if (refuse_blocked_melee(player_ptr)) {
+        return false;
+    }
+
+    // 回り込む先は相手の陰になりやすいので、射線は相手まで通っていればよい
+    if (!projectable(floor, p_pos, pos_target)) {
+        msg_print(_("相手まで射線が通っていない。", "You have no clear path to it."));
+        return false;
+    }
+
+    // 跳躍と同じく拍の数のマスまで離れた相手に届き、その向こう側へ回り込む
+    const auto beat = PlayerDancer(player_ptr).get_beat();
+    const auto distance = dancer_beat::calc_leap_distance(beat);
+    if (Grid::calc_distance(p_pos, pos_target) > distance) {
+        msg_print(_("拍が足りず、向こう側まで届かない (今の拍で届くのは {} マス先の敵まで)。", "Your beat is too low to slip behind it (you can reach enemies up to {} squares away now)."), distance);
+        return false;
+    }
+
+    const auto pos_land = find_shadow_step_landing(player_ptr, p_pos, pos_target);
+    if (!pos_land) {
+        msg_print(_("向こう側へは回り込めない。", "You cannot slip behind it."));
+        return false;
+    }
+
+    if (!can_land_on(player_ptr, *pos_land)) {
+        msg_print(_("回り込もうとしたが、向こう側に着地できなかった。", "You try to slip behind it, but cannot land there."));
+        return true;
+    }
+
+    if (player_ptr->anti_tele) {
+        msg_print(_("不思議な力が影踏みを防いだ！", "A mysterious force prevents you from slipping behind it!"));
+        return true;
+    }
+
+    teleport_player_to(player_ptr, pos_land->y, pos_land->x, TELEPORT_SPONTANEOUS);
+    const auto m_idx = floor.get_grid(pos_target).m_idx;
+    // 回り込んだ相手だけを斬り続ける。相手が倒れたり離れたり、自分が動かされたりしたら止める
+    for (int blow = 0; blow < dancer_beat::calc_shadow_step_blows(beat); blow++) {
+        const auto &grid = floor.get_grid(pos_target);
+        if (!player_ptr->is_located_at(*pos_land) || !grid.has_monster() || (grid.m_idx != m_idx)) {
+            break;
+        }
+
+        (void)do_cmd_attack(player_ptr, pos_target.y, pos_target.x, DANCER_SHADOW_STEP);
+        if (player_ptr->is_dead || player_ptr->leaving) {
+            break;
+        }
+    }
+
+    return true;
+}
+
+/*!
+ * @brief 喝采: 拍を全て使い、観客を朦朧とさせて HP を回復する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (観客がいなければ false)
+ */
+bool applause(PlayerType *player_ptr)
+{
+    PlayerDancer dancer(player_ptr);
+    const auto audience = dancer.collect_audience();
+    if (audience.empty()) {
+        msg_print(_("喝采を送る観客がいない。", "There is no audience to applaud you."));
+        return false;
+    }
+
+    const auto beat = dancer.get_beat();
+    msg_print(_("観客から喝采を浴びた！", "Your audience bursts into applause!"));
+    dancer.project_audience(audience, AttributeType::STUN, dancer_beat::calc_applause_stun_power(beat, player_ptr->lev));
+    (void)hp_player(player_ptr, dancer_beat::calc_applause_heal(beat, static_cast<int>(audience.size())));
+    return true;
+}
+
+/*!
+ * @brief 魅了: 拍を全て使い、観客を 1 体ずつ判定して友好的にする
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (観客がいなければ false)
+ */
+bool captivate(PlayerType *player_ptr)
+{
+    PlayerDancer dancer(player_ptr);
+    const auto audience = dancer.collect_audience();
+    if (audience.empty()) {
+        msg_print(_("魅了する観客がいない。", "There is no audience to captivate."));
+        return false;
+    }
+
+    msg_print(_("観客を魅了する舞を舞った。", "You dance to captivate your audience."));
+    auto &floor = *player_ptr->current_floor_ptr;
+    const auto beat = dancer.get_beat();
+    int captivated = 0;
+    for (const auto m_idx : audience) {
+        auto &monster = floor.m_list[m_idx];
+        const auto &monrace = monster.get_monrace();
+        const auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE);
+        const auto is_questor = monrace.misc_flags.has(MonsterMiscType::QUESTOR);
+        // 既存の魅了 (common_saving_throw_charm()) と同じく、闘技場の相手と全耐性・ペットにならないモンスターには効かない。
+        // 反感を持っていると、既存の魅了の魔法と同じく敵意を解けない
+        const auto is_immune = floor.inside_arena || monrace.resistance_flags.has(MonsterResistanceType::RESIST_ALL) || monster.mflag2.has(MonsterConstantFlagType::NOPET) || has_aggravate(player_ptr);
+        if (is_unique || is_questor || is_immune || (randint0(100) >= dancer_beat::calc_charm_chance(beat, player_ptr->lev, monrace.level))) {
+            continue;
+        }
+
+        monster.set_friendly();
+        const auto m_name = monster_desc(player_ptr, monster, 0);
+        msg_print(_("{}は踊りに魅了され、敵意を失った。", "{} is captivated by your dance and no longer hostile."), str_upcase_first(m_name));
+        captivated++;
+    }
+
+    if (captivated == 0) {
+        msg_print(_("観客は誰も踊りに魅了されなかった。", "No one in the audience is captivated."));
+    }
+
+    return true;
+}
+
+/*!
+ * @brief 輪舞: 拍を全て使い、使った拍の回数だけ隣の全ての敵を 1 回ずつ攻撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (隣に敵がいなければ false)
+ */
+bool rondo(PlayerType *player_ptr)
+{
+    PlayerDancer dancer(player_ptr);
+    if (refuse_blocked_melee(player_ptr)) {
+        return false;
+    }
+
+    if (refuse_with_poison_needle(player_ptr, _("輪舞", "Rondo"))) {
+        return false;
+    }
+
+    if (!dancer.has_adjacent_enemy()) {
+        msg_print(_("周りに敵がいない。", "There are no enemies around you."));
+        return false;
+    }
+
+    msg_print(_("周りの敵の間を舞いながら斬り続けた！", "You whirl among the enemies around you, slashing again and again!"));
+    const auto beat = dancer.get_beat();
+    for (int round = 0; round < beat; round++) {
+        if (dancer.attack_adjacent_enemies() == 0) {
+            break;
+        }
+    }
+
+    return true;
+}
+
+/*!
+ * @brief 終幕: 拍を全て使い、観客全てにダメージを与えて息切れする
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (観客がいなければ false)
+ */
+bool finale(PlayerType *player_ptr)
+{
+    PlayerDancer dancer(player_ptr);
+    const auto audience = dancer.collect_audience();
+    if (audience.empty()) {
+        msg_print(_("幕を下ろすには観客がいない。", "There is no audience for your finale."));
+        return false;
+    }
+
+    msg_print(_("終幕の舞を舞い納めた！", "You perform the grand finale!"));
+    dancer.project_audience(audience, AttributeType::MISSILE, dancer_beat::calc_finale_damage(dancer.get_beat(), player_ptr->lev));
+    dancer.start_breathless();
+    return true;
+}
+
+/*!
+ * @brief 決め技を使い、使えたら拍を 0 に戻す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param is_cast 技を使ったか
+ * @return is_cast をそのまま返す
+ */
+bool finish(PlayerType *player_ptr, bool is_cast)
+{
+    if (is_cast) {
+        PlayerDancer(player_ptr).reset_beat();
+    }
+
+    return is_cast;
+}
+
+/*!
  * @brief 舞の技に対応する舞を返す
  * @param spell 舞の技
  * @return 舞の種類
@@ -246,6 +658,21 @@ DancerDanceType to_dance(MindDancerType spell)
     }
 }
 
+}
+
+/*!
+ * @brief 1 ターン分と違う行動力を使う技の、その行動力を返す
+ * @param spell 技
+ * @return 使う行動力 (1 ターン分なら nullopt)
+ */
+tl::optional<int> get_dancer_spell_energy(MindDancerType spell)
+{
+    switch (spell) {
+    case MindDancerType::STAGE_MAKING:
+        return dancer_beat::STAGE_MAKING_ENERGY;
+    default:
+        return tl::nullopt;
+    }
 }
 
 /*!
@@ -278,6 +705,27 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         dancer.switch_dance(DancerDanceType::BLADE);
         return true;
     }
+    case MindDancerType::FAN_SLASH:
+        return finish(player_ptr, fan_slash(player_ptr));
+    case MindDancerType::STAGE_SURVEY:
+        msg_print(_("舞台を下見した。", "You survey the stage around you."));
+        map_area(player_ptr, dancer_beat::calc_survey_range(PlayerDancer(player_ptr).get_beat()));
+        return finish(player_ptr, true);
+    case MindDancerType::STAGE_MAKING:
+        make_stage(player_ptr);
+        return finish(player_ptr, true);
+    case MindDancerType::LEAP:
+        return finish(player_ptr, leap(player_ptr));
+    case MindDancerType::SHADOW_STEP:
+        return finish(player_ptr, shadow_step(player_ptr));
+    case MindDancerType::APPLAUSE:
+        return finish(player_ptr, applause(player_ptr));
+    case MindDancerType::CHARM:
+        return finish(player_ptr, captivate(player_ptr));
+    case MindDancerType::RONDO:
+        return finish(player_ptr, rondo(player_ptr));
+    case MindDancerType::FINALE:
+        return finish(player_ptr, finale(player_ptr));
     default:
         return false;
     }

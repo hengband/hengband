@@ -222,6 +222,10 @@ void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<dancer_data_type>
     const auto prev_y = rd_s16b();
     const auto prev_x = rd_s16b();
     dancer_data->prev_pos = { prev_y, prev_x };
+    if (!loading_savefile_version_is_older_than(34)) {
+        // 行動の合間にセーブするので、残りは終幕の後の行動の数を超えない
+        dancer_data->breathless = std::min<int>(rd_byte(), dancer_beat::BREATHLESS_ACTIONS);
+    }
 }
 
 void PlayerClassSpecificDataLoader::operator()(std::shared_ptr<spell_hex_data_type> &spell_hex_data) const

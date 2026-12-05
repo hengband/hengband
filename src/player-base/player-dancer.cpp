@@ -132,7 +132,7 @@ void PlayerDancer::on_move(const Pos2D &pos_from, const Pos2D &pos_to)
 
 /*!
  * @brief 行動力を使った行動の後の処理を行う
- * @details 移動しなかった行動の後は拍が減り、直前の移動の向きと残像も消える。最後に舞台の広さによる上限をかける
+ * @details 移動しなかった行動の後は拍が減り、直前の移動の向きと残像も消える。息切れの残りの行動を数え、最後に舞台の広さによる上限をかける
  */
 void PlayerDancer::finish_action()
 {
@@ -146,6 +146,15 @@ void PlayerDancer::finish_action()
     }
 
     this->data->moved_this_turn = false;
+    if (this->data->breathless > 0) {
+        this->data->breathless--;
+        if (this->data->breathless == 0) {
+            msg_print(_("息が整った。", "You catch your breath."));
+            // 拍が変わらなくても、灰色にしていた拍の表示を戻す
+            request_status_update();
+        }
+    }
+
     this->update_stage();
     this->perform_dance();
 }
@@ -174,6 +183,29 @@ void PlayerDancer::gain_beat(int amount)
     }
 
     this->set_beat(this->data->beat + amount);
+}
+
+/*!
+ * @brief 息切れを始める (終幕の後)
+ * @details 息切れの間は拍が溜まらない。終幕の行動そのものの後始末 (finish_action()) でも 1 減るので、その分を足しておく
+ */
+void PlayerDancer::start_breathless()
+{
+    if (!this->data) {
+        return;
+    }
+
+    this->data->breathless = dancer_beat::BREATHLESS_ACTIONS + 1;
+    msg_print(_("息が切れた！", "You are out of breath!"));
+}
+
+/*!
+ * @brief 息切れで拍が溜まらない状態かを返す
+ * @return 息切れしていれば true
+ */
+bool PlayerDancer::is_breathless() const
+{
+    return this->data && (this->data->breathless > 0);
 }
 
 /*!
@@ -696,11 +728,12 @@ bool PlayerDancer::is_dancing(DancerDanceType dance) const
 
 /*!
  * @brief 拍を変え、変わったら能力の再計算と表示を要求する
- * @param beat 新しい拍 (0〜MAX_BEAT に収める)
+ * @param beat 新しい拍 (0〜MAX_BEAT に収める。息切れの間は増やさない)
  */
 void PlayerDancer::set_beat(int beat)
 {
-    const auto new_beat = std::clamp(beat, 0, dancer_beat::MAX_BEAT);
+    const auto max_beat = (this->data->breathless > 0) ? this->data->beat : dancer_beat::MAX_BEAT;
+    const auto new_beat = std::clamp(beat, 0, max_beat);
     if (new_beat == this->data->beat) {
         return;
     }

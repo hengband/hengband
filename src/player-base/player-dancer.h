@@ -39,6 +39,8 @@ public:
     void finish_action();
     void reset_beat();
     void gain_beat(int amount);
+    void start_breathless();
+    bool is_breathless() const;
     void on_damaged(int damage);
     void update_stage();
     int calc_light_bonus() const;
@@ -58,6 +60,7 @@ public:
     bool has_adjacent_enemy() const;
     int attack_adjacent_enemies();
     void project_audience(const std::vector<short> &audience, AttributeType type, int power, int chance = 100);
+    std::vector<short> collect_audience() const;
     bool can_discern(int distance) const;
 
 private:
@@ -68,7 +71,6 @@ private:
     bool is_audience(const MonsterEntity &monster) const;
     bool is_dancing(DancerDanceType dance) const;
     int count_audience() const;
-    std::vector<short> collect_audience() const;
     void perform_dance();
     void bewilder_audience();
     void inspire_pets();

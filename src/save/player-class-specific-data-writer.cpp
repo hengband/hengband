@@ -108,6 +108,7 @@ void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<dancer_data
     wr_s16b(static_cast<int16_t>(dancer_data->last_move.x));
     wr_s16b(static_cast<int16_t>(dancer_data->prev_pos.y));
     wr_s16b(static_cast<int16_t>(dancer_data->prev_pos.x));
+    wr_byte(static_cast<uint8_t>(dancer_data->breathless));
 }
 
 void PlayerClassSpecificDataWriter::operator()(const std::shared_ptr<spell_hex_data_type> &spell_hex_data) const
