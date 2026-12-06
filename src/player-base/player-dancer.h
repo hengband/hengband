@@ -76,4 +76,5 @@ private:
     void inspire_pets();
     void dance_with_blades();
     int count_stage_floor() const;
+    bool wears_ame_no_uzume() const;
 };

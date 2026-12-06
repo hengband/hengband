@@ -7,6 +7,7 @@
  */
 
 #include "player-base/player-dancer.h"
+#include "artifact/fixed-art-types.h"
 #include "cmd-action/cmd-attack.h"
 #include "combat/combat-options-type.h"
 #include "dungeon/dungeon-flag-types.h"
@@ -141,7 +142,8 @@ void PlayerDancer::finish_action()
     }
 
     if (!this->data->moved_this_turn) {
-        this->set_beat(this->data->beat - dancer_beat::STILL_PENALTY);
+        const auto penalty = this->wears_ame_no_uzume() ? dancer_beat::STILL_PENALTY_IN_UZUME : dancer_beat::STILL_PENALTY;
+        this->set_beat(this->data->beat - penalty);
         this->data->last_move = { 0, 0 };
     }
 
@@ -157,6 +159,15 @@ void PlayerDancer::finish_action()
 
     this->update_stage();
     this->perform_dance();
+}
+
+/*!
+ * @brief 『アメノウズメ』を着ているかを返す
+ * @return 着ていれば true
+ */
+bool PlayerDancer::wears_ame_no_uzume() const
+{
+    return this->player_ptr->inventory[INVEN_BODY]->is_specific_artifact(FixedArtifactId::AME_NO_UZUME);
 }
 
 /*!

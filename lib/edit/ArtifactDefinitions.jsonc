@@ -9648,5 +9648,47 @@
         "en": "The nearest street lamp went out with a little pop. He clicked it again -- the next lamp flickered into darkness. (Harry Potter and the Philosopher's Stone, Chapter 1)",
       },
     },
+    //# The Robe 'Ame-no-Uzume'
+    //# A reward for 'The Old Castle' quest (Dancer)
+    {
+      "id": 272,
+      "name": {
+        "ja": "『アメノウズメ』",
+        "en": "'Ame-no-Uzume'",
+      },
+      "base_item": {
+        "type_value": 36,
+        "subtype_value": 2,
+      },
+      "parameter_value": 3,
+      "level": 40,
+      "rarity": 40,
+      "weight": 10,
+      "cost": 90000,
+      "base_ac": 2,
+      "ac_bonus": 18,
+      "activate": "SPEED",
+      "flags": [
+        "DEX",
+        "CHR",
+        "RES_ACID",
+        "RES_ELEC",
+        "RES_FIRE",
+        "RES_COLD",
+        "RES_DARK",
+        "RES_SOUND",
+        "RES_CONF",
+        "FREE_ACT",
+        "LITE_1",
+        "IGNORE_ACID",
+        "IGNORE_ELEC",
+        "IGNORE_FIRE",
+        "IGNORE_COLD",
+      ],
+      "flavor": {
+        "ja": "天岩戸の前で神々を沸かせた女神の舞衣だ。これを着て舞えば観客の目は決して離れず、踊り子が足を止めても拍は途切れにくい。",
+        "en": "The dancing robe of the goddess who delighted the gods before the Heavenly Rock Cave.  Dance in it and no audience can look away; even when a dancer stands still, the beat hardly falters.",
+      },
+    },
   ],
 }
