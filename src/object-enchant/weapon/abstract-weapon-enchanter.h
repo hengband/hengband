@@ -16,5 +16,6 @@ protected:
     bool should_skip = false;
 
     void give_killing_bonus();
+    void add_extra_damage_dice();
     virtual void decide_skip();
 };

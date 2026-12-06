@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <tl/optional.hpp>
 
 /*
@@ -58,6 +59,9 @@ protected:
     virtual void give_ego_index() = 0;
     virtual void give_high_ego_index() = 0;
     virtual void give_cursed() = 0;
+
+    bool try_become_random_artifact(PlayerType *player_ptr, ItemEntity &item, int power, int chance) const;
+    void give_requested_or_random_good_ego(ItemEntity &item, uint8_t slot) const;
 
 private:
     tl::optional<EgoType> specific_ego_request;
