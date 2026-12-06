@@ -6,11 +6,11 @@
 #include <vector>
 
 struct building_type {
-    char name[20]{}; /* proprietor name */
-    char owner_name[20]{}; /* proprietor name */
-    char owner_race[20]{}; /* proprietor race */
+    std::string name; //!< 施設の名前
+    std::string owner_name; //!< 主人の名前
+    std::string owner_race; //!< 主人の種族
 
-    char act_names[8][30]{}; /* action names */
+    std::array<std::string, 8> act_names{}; //!< 行動の名前
     int member_costs[8]{}; /* Costs for class members of building */
     int other_costs[8]{}; /* Costs for nonguild members */
     char letters[8]{}; /* action letters */
