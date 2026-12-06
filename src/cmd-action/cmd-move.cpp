@@ -1,3 +1,10 @@
+/*!
+ * @file cmd-move.cpp
+ * @date 2026/12/06
+ * @author Hourier
+ * @brief 歩行・走行・階段・休憩のコマンド実装
+ */
+
 #include "cmd-action/cmd-move.h"
 #include "action/action-limited.h"
 #include "action/movement-execution.h"
@@ -339,54 +346,54 @@ void do_cmd_go_down(PlayerType *player_ptr)
  * Support code for the "Walk" and "Jump" commands
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param pickup アイテムの自動拾いを行うならTRUE
+ * @details 広域マップでは、方向が決まって移動が成立し、歩行で行動エネルギーを消費したときだけ襲撃を判定する。
  */
 void do_cmd_walk(PlayerType *player_ptr, bool pickup)
 {
     start_command_repeat();
 
-    auto more = false;
     const auto is_wild_mode = AngbandWorld::get_instance().is_wild_mode();
-    if (const auto dir = get_rep_dir(player_ptr)) {
-        PlayerEnergy energy(player_ptr);
-        energy.set_player_turn_energy(100);
-        if (dir.has_direction()) {
-            PlayerClass(player_ptr).break_samurai_stance({ SamuraiStanceType::MUSOU });
-        }
-
-        if (is_wild_mode) {
-            energy.mul_player_turn_energy((MAX_HGT + MAX_WID) / 2);
-        }
-
-        if (player_ptr->action == ACTION_HAYAGAKE) {
-            auto energy_use = (ENERGY)(player_ptr->energy_use * (45 - (player_ptr->lev / 2)) / 100);
-            energy.set_player_turn_energy(energy_use);
-        }
-
-        exe_movement(player_ptr, dir, pickup, false);
-        more = true;
+    const auto dir = get_rep_dir(player_ptr);
+    if (!dir) {
+        disturb(player_ptr, false, false);
+        return;
     }
 
+    PlayerEnergy energy(player_ptr);
+    energy.set_player_turn_energy(100);
+    if (dir.has_direction()) {
+        PlayerClass(player_ptr).break_samurai_stance({ SamuraiStanceType::MUSOU });
+    }
+
+    if (is_wild_mode) {
+        energy.mul_player_turn_energy((MAX_HGT + MAX_WID) / 2);
+    }
+
+    if (player_ptr->action == ACTION_HAYAGAKE) {
+        auto energy_use = (ENERGY)(player_ptr->energy_use * (45 - (player_ptr->lev / 2)) / 100);
+        energy.set_player_turn_energy(energy_use);
+    }
+
+    exe_movement(player_ptr, dir, pickup, false);
+
+    // 移動を拒否されると行動エネルギーの消費は 0 に戻る。広域マップを進んでいないので襲撃判定をしない。
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto p_pos = player_ptr->get_position();
-    if (is_wild_mode && !floor.has_terrain_characteristics(p_pos, TerrainCharacteristics::TOWN)) {
-        const auto wild_level = WildernessGrids::get_instance().get_player_grid().get_level();
-        auto tmp = 120 + player_ptr->lev * 10 - wild_level + 5;
-        if (tmp < 1) {
-            tmp = 1;
-        }
-
-        if (((wild_level + 5) > (player_ptr->lev / 2)) && randint0(tmp) < (21 - player_ptr->skill_stl)) {
-            msg_print(_("襲撃だ！", "You are ambushed !"));
-            player_ptr->oldpy = randint1(MAX_HGT - 2);
-            player_ptr->oldpx = randint1(MAX_WID - 2);
-            change_wild_mode(player_ptr, true);
-            PlayerEnergy(player_ptr).set_player_turn_energy(100);
-        }
+    if (!is_wild_mode || (player_ptr->energy_use <= 0) || floor.has_terrain_characteristics(p_pos, TerrainCharacteristics::TOWN)) {
+        return;
     }
 
-    if (!more) {
-        disturb(player_ptr, false, false);
+    const auto wild_level = WildernessGrids::get_instance().get_player_grid().get_level();
+    const auto ambush_chance = std::max(120 + player_ptr->lev * 10 - wild_level + 5, 1);
+    if (((wild_level + 5) <= (player_ptr->lev / 2)) || (randint0(ambush_chance) >= (21 - player_ptr->skill_stl))) {
+        return;
     }
+
+    msg_print(_("襲撃だ！", "You are ambushed !"));
+    player_ptr->oldpy = randint1(MAX_HGT - 2);
+    player_ptr->oldpx = randint1(MAX_WID - 2);
+    change_wild_mode(player_ptr, true);
+    PlayerEnergy(player_ptr).set_player_turn_energy(100);
 }
 
 /*!
