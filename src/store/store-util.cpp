@@ -41,8 +41,8 @@ void Store::increase_item(short i_idx, int item_num)
 }
 
 /*!
- * @brief 店舗のオブジェクト数を削除する
- * @param i_idx 削除したいアイテムのインデックス
+ * @brief 個数が 0 になったアイテムを取り除く
+ * @param i_idx 調べるアイテムのインデックス
  */
 void Store::optimize_item(short i_idx)
 {
@@ -51,6 +51,15 @@ void Store::optimize_item(short i_idx)
         return;
     }
 
+    this->remove_item(i_idx);
+}
+
+/*!
+ * @brief 店舗のアイテムを取り除き、後ろのアイテムを詰める
+ * @param i_idx 取り除くアイテムのインデックス (0 以上 stock_num 未満)
+ */
+void Store::remove_item(short i_idx)
+{
     const auto begin = this->stock.begin();
     std::rotate(begin + i_idx, begin + i_idx + 1, begin + this->stock_num);
     this->stock_num--;
