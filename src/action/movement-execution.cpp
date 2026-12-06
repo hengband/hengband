@@ -1,5 +1,7 @@
 /*!
  * @file movement-execution.cpp
+ * @date 2026/12/06
+ * @author Hourier
  * @brief プレイヤーの歩行処理実装
  */
 
@@ -231,8 +233,9 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
     } else if (terrain.flags.has_not(TerrainCharacteristics::MOVE) && terrain.flags.has(TerrainCharacteristics::CAN_FLY) && !player_ptr->levitation) {
         msg_print(_("空を飛ばないと{}の上には行けない。", "You need to fly to go through the {}."), grid.get_terrain(TerrainKind::MIMIC).name);
         energy.reset_player_turn();
-        stop_running(player_ptr);
         can_move = false;
+        // 拒否された移動で、走る・繰り返し歩き・トラベルが続かないようにする。
+        disturb(player_ptr, false, true);
     } else if (terrain.flags.has(TerrainCharacteristics::TREE) && !p_can_kill_walls) {
         const auto riding_wild_wood = player_ptr->riding && riding_monrace.wilderness_flags.has(MonsterWildernessType::WILD_WOOD);
         if (!PlayerClass(player_ptr).equals(PlayerClassType::RANGER) && !player_ptr->levitation && !riding_wild_wood) {

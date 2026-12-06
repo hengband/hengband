@@ -1,3 +1,10 @@
+/*!
+ * @file cmd-move.cpp
+ * @date 2026/12/06
+ * @author Hourier
+ * @brief 歩行・走行・階段・休憩のコマンド実装
+ */
+
 #include "cmd-action/cmd-move.h"
 #include "action/action-limited.h"
 #include "action/movement-execution.h"
@@ -339,6 +346,7 @@ void do_cmd_go_down(PlayerType *player_ptr)
  * Support code for the "Walk" and "Jump" commands
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param pickup アイテムの自動拾いを行うならTRUE
+ * @details 広域マップでは、方向が決まって移動が成立し、歩行で行動エネルギーを消費したときだけ襲撃を判定する。
  */
 void do_cmd_walk(PlayerType *player_ptr, bool pickup)
 {
@@ -364,23 +372,24 @@ void do_cmd_walk(PlayerType *player_ptr, bool pickup)
 
         exe_movement(player_ptr, dir, pickup, false);
         more = true;
-    }
 
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto p_pos = player_ptr->get_position();
-    if (is_wild_mode && !floor.has_terrain_characteristics(p_pos, TerrainCharacteristics::TOWN)) {
-        const auto wild_level = WildernessGrids::get_instance().get_player_grid().get_level();
-        auto tmp = 120 + player_ptr->lev * 10 - wild_level + 5;
-        if (tmp < 1) {
-            tmp = 1;
-        }
+        // 移動を拒否されると行動エネルギーの消費は 0 に戻る。広域マップを進んでいないので襲撃判定をしない。
+        const auto &floor = *player_ptr->current_floor_ptr;
+        const auto p_pos = player_ptr->get_position();
+        if (is_wild_mode && (player_ptr->energy_use > 0) && !floor.has_terrain_characteristics(p_pos, TerrainCharacteristics::TOWN)) {
+            const auto wild_level = WildernessGrids::get_instance().get_player_grid().get_level();
+            auto tmp = 120 + player_ptr->lev * 10 - wild_level + 5;
+            if (tmp < 1) {
+                tmp = 1;
+            }
 
-        if (((wild_level + 5) > (player_ptr->lev / 2)) && randint0(tmp) < (21 - player_ptr->skill_stl)) {
-            msg_print(_("襲撃だ！", "You are ambushed !"));
-            player_ptr->oldpy = randint1(MAX_HGT - 2);
-            player_ptr->oldpx = randint1(MAX_WID - 2);
-            change_wild_mode(player_ptr, true);
-            PlayerEnergy(player_ptr).set_player_turn_energy(100);
+            if (((wild_level + 5) > (player_ptr->lev / 2)) && randint0(tmp) < (21 - player_ptr->skill_stl)) {
+                msg_print(_("襲撃だ！", "You are ambushed !"));
+                player_ptr->oldpy = randint1(MAX_HGT - 2);
+                player_ptr->oldpx = randint1(MAX_WID - 2);
+                change_wild_mode(player_ptr, true);
+                PlayerEnergy(player_ptr).set_player_turn_energy(100);
+            }
         }
     }
 
