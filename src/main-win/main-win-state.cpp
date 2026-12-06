@@ -16,7 +16,6 @@ bool keep_subwindows = true;
 std::filesystem::path path_ini_file;
 HINSTANCE hInstance;
 HBRUSH hbrYellow;
-LPCWSTR AppName = L"ANGBAND";
 COLORREF win_clr[256];
 
 /*

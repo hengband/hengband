@@ -93,7 +93,7 @@ void hook_quit(std::string_view str)
     graphic.finalize();
     finalize_sound();
 
-    UnregisterClassW(AppName, hInstance);
+    UnregisterClassW(APPLICATION_NAME.data(), hInstance);
     if (hIcon != nullptr) {
         DestroyIcon(hIcon);
     }

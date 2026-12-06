@@ -32,7 +32,7 @@ void StartupHooks::install_before_windows()
             MessageBoxW(NULL, to_wchar(dialog.message).wc_str(), dialog.title.data(), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
         }
 
-        UnregisterClassW(AppName, hInstance);
+        UnregisterClassW(APPLICATION_NAME.data(), hInstance);
         if (hIcon != nullptr) {
             DestroyIcon(hIcon);
         }

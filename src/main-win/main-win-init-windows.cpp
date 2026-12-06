@@ -137,7 +137,7 @@ static void create_main_window()
     my_td = td;
     const auto title = MainWindowTitle(td->name).text();
     td->w = CreateWindowExW(
-        td->dwExStyle, AppName, title.data(), td->dwStyle,
+        td->dwExStyle, APPLICATION_NAME.data(), title.data(), td->dwStyle,
         td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
     my_td = NULL;
 

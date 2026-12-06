@@ -23,11 +23,12 @@ void register_wndclass()
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 4;
     wc.hInstance = hInstance;
-    wc.hIcon = hIcon = LoadIconW(hInstance, AppName);
+    constexpr auto app_name = APPLICATION_NAME.data();
+    wc.hIcon = hIcon = LoadIconW(hInstance, app_name);
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hbrBackground = NULL;
-    wc.lpszMenuName = AppName;
-    wc.lpszClassName = AppName;
+    wc.lpszMenuName = app_name;
+    wc.lpszClassName = app_name;
 
     if (!RegisterClassW(&wc)) {
         std::exit(1);
