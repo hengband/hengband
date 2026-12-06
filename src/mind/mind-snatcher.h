@@ -52,6 +52,7 @@ int count_snatcher_unwieldable_slots(PlayerType *player_ptr);
 bool has_snatcher_resistance_traits(PlayerType *player_ptr);
 bool has_snatcher_combat_traits(PlayerType *player_ptr);
 bool can_snatcher_move(PlayerType *player_ptr);
+bool uses_snatcher_body_attack(PlayerType *player_ptr);
 bool has_snatcher_spells(PlayerType *player_ptr);
 
 int get_snatcher_blows(PlayerType *player_ptr);
@@ -70,5 +71,6 @@ int16_t get_snatcher_infravision_bonus(PlayerType *player_ptr);
 int get_snatcher_monster_hit_dice(const MonraceDefinition &monrace);
 void update_snatcher_hit_dice(PlayerType *player_ptr);
 
+void pay_snatcher_body_change_cost(PlayerType *player_ptr);
 bool body_snatch(PlayerType *player_ptr, short m_idx);
 bool do_cmd_snatcher_spell(PlayerType *player_ptr);

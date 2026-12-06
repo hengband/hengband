@@ -1158,6 +1158,9 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
         pow -= 30;
     }
 
+    // 憑依先の身体の補正は、最低値・固定値・半減の処理より前に加える
+    pow += get_snatcher_skill_bonus(player_ptr).sav;
+
     if (player_ptr->anti_magic && (pow < (90 + player_ptr->lev))) {
         pow = 90 + player_ptr->lev;
     }
@@ -1174,7 +1177,6 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
         pow /= 2;
     }
 
-    pow += get_snatcher_skill_bonus(player_ptr).sav;
     return pow;
 }
 
@@ -2723,9 +2725,12 @@ void check_experience(PlayerType *player_ptr)
         player_ptr->exp = PY_MAX_EXP;
     }
 
+    PlayerRace pr(player_ptr);
+    const auto android = pr.equals(PlayerRaceType::ANDROID);
+
     // 憑依術師は現在の身体のレベル上限を超える経験値を得られない
     if (is_snatcher(player_ptr)) {
-        const auto max_exp_for_body = calc_next_level_exp(get_snatcher_max_level(player_ptr), player_ptr->expfact, false) - 1;
+        const auto max_exp_for_body = calc_next_level_exp(get_snatcher_max_level(player_ptr), player_ptr->expfact, android) - 1;
         if (player_ptr->exp > max_exp_for_body) {
             player_ptr->exp = max_exp_for_body;
         }
@@ -2749,8 +2754,6 @@ void check_experience(PlayerType *player_ptr)
     dur.set_flag(MainWindowRedrawingFlag::EXP);
     handle_stuff(player_ptr);
 
-    PlayerRace pr(player_ptr);
-    bool android = pr.equals(PlayerRaceType::ANDROID);
     PLAYER_LEVEL old_lev = player_ptr->lev;
     const auto request_level_change_recalculation = [&dur] {
         dur.request_player_status_recalculation();

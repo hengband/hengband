@@ -263,8 +263,7 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
     bool mdeath = false;
 
     // 憑依術師は、装備できない部位が多い身体で武器を持っていなければ、憑依先モンスターの打撃で攻撃する
-    const auto use_snatcher_body = has_snatcher_combat_traits(player_ptr) && !player_ptr->inventory[INVEN_MAIN_HAND]->is_valid() && !can_attack_with_sub_hand(player_ptr);
-    if (use_snatcher_body) {
+    if (uses_snatcher_body_attack(player_ptr)) {
         exe_snatcher_attack(player_ptr, y, x, &fear, &mdeath);
     } else {
         if (can_attack_with_main_hand(player_ptr)) {

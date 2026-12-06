@@ -105,7 +105,8 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi.text = _("弱った敵の身体を乗っ取る。MPがあれば全MPを、なければHPの1/3を消費する。元の身体には戻れない。",
             "Snatches the body of a weakened monster. Costs all your SP, or 1/3 of your HP when you have no SP. You can never return to the previous body.");
         rpi.min_level = 1;
-        rpi.cost = (player_ptr->csp > 0) ? player_ptr->csp : player_ptr->chp / 3;
+        rpi.info = _("全MP/HP1/3", "all SP/1/3 HP");
+        rpi.cost = 0; // 消費はこのパワー自身が精算する (共通の消費処理はランダムに半分〜全部を消費するため使わない)
         rpi.stat = A_INT;
         rpi.fail = 0;
         rc_ptr->add_power(rpi, RC_IDX_CLASS_0);

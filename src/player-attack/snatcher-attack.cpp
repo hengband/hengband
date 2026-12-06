@@ -19,6 +19,7 @@
 #include "monster-attack/monster-attack-effect.h"
 #include "monster-attack/monster-attack-table.h"
 #include "monster-race/race-flags-resistance.h"
+#include "monster/monster-damage.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
@@ -220,12 +221,11 @@ void apply_confusing_touch(PlayerType *player_ptr, MONSTER_IDX m_idx, const std:
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param y 攻撃対象のY座標
  * @param x 攻撃対象のX座標
- * @param fear 攻撃対象が恐怖したかの参照 (本処理では更新しない。恐怖のメッセージは効果処理側で表示される)
+ * @param fear 攻撃対象が恐怖したかの参照 (物理打撃のダメージ処理で更新する)
  * @param mdeath 攻撃対象が死んだかの参照
  */
 void exe_snatcher_attack(PlayerType *player_ptr, POSITION y, POSITION x, bool *fear, bool *mdeath)
 {
-    (void)fear;
     auto &floor = *player_ptr->current_floor_ptr;
     const auto m_idx = floor.grid_array[y][x].m_idx;
     if (m_idx == 0) {
@@ -242,7 +242,6 @@ void exe_snatcher_attack(PlayerType *player_ptr, POSITION y, POSITION x, bool *f
     const auto &target_race = target.get_monrace();
     const auto is_visible = is_seen(player_ptr, target);
     const auto m_name = monster_desc(player_ptr, target, 0);
-    const auto target_pos = target.get_position();
 
     // 攻撃を受けたモンスターは目を覚ます
     (void)set_monster_csleep(floor, m_idx, 0);
@@ -251,14 +250,16 @@ void exe_snatcher_attack(PlayerType *player_ptr, POSITION y, POSITION x, bool *f
     }
 
     const auto ac = target_race.ac;
-    const auto chance = player_ptr->skill_thn + ((player_ptr->to_h[0] + player_ptr->to_h_m) * BTH_PLUS_ADJ);
+    // 素手の攻撃 (自然攻撃) と同じ基礎補正を使う。to_h[0] / to_d[0] は to_h_m / to_d_m と同じ腕力・朦朧などを含むため、加えると二重になる
+    const auto chance = player_ptr->skill_thn + (player_ptr->to_h_m * BTH_PLUS_ADJ);
     const auto rlev = player_ptr->lev * 2;
     auto blinked = false;
     for (auto i = 0; i < MAX_NUM_BLOWS; i++) {
         const auto &blow = body.blows[i];
 
-        // 対象が死んだか、動いた(別のモンスターに入れ替わった)なら止める
-        if (floor.grid_array[y][x].m_idx != m_idx) {
+        // プレイヤーが死んだか、対象が死んだ・動いた・離れた (地震など) なら、残りの打撃は行わない
+        const auto player_pos = player_ptr->get_position();
+        if (player_ptr->is_dead || (floor.grid_array[y][x].m_idx != m_idx) || (Grid::calc_distance(player_pos, Pos2D(y, x)) > 1)) {
             break;
         }
 
@@ -285,7 +286,8 @@ void exe_snatcher_attack(PlayerType *player_ptr, POSITION y, POSITION x, bool *f
             msg_print(str_upcase_first(act));
         }
 
-        auto damage = player_ptr->to_d[0] + player_ptr->to_d_m + blow.damage_dice.roll();
+        // 補正が出目を下回っても、ダメージは負にならない (負にすると対象を回復させてしまう)
+        auto damage = std::max(0, player_ptr->to_d_m + blow.damage_dice.roll());
         const auto effect = analyze_blow_effect(blow.effect);
         if (effect.reduced_by_ac) {
             damage -= (damage * std::min<int>(ac, 150) / 250);
@@ -295,45 +297,66 @@ void exe_snatcher_attack(PlayerType *player_ptr, POSITION y, POSITION x, bool *f
             blinked = true;
         }
 
-        if (effect.shatter && (damage > 23)) {
-            (void)earthquake(player_ptr, player_ptr->get_position(), 8);
-        }
-
         if (effect.no_damage || explode) {
             continue;
         }
 
-        damage = mon_damage_mod(player_ptr, target, damage, false);
-        if (AngbandWorld::get_instance().wizard) {
-            msg_print(_("{}/{} のダメージを与えた。", "You do {} (out of {}) damage."), damage, target.hp);
+        // ダメージの確定は、物理打撃と属性攻撃のそれぞれ1か所でのみ行う。
+        // 無敵の貫通判定は1打につき1回だけ (物理打撃は mon_damage_mod、属性攻撃は project() の内部)。
+        const auto quake_damage = damage;
+        const auto hp_before = target.hp;
+        auto target_died = false;
+        if (effect.attribute == AttributeType::MISSILE) {
+            // 物理打撃は、通常の近接攻撃と同じ経路でダメージを与える。
+            // project() の MISSILE は、RESIST_ALL の対象に完全に無効にされ、軽減後のダメージも0になってしまうため。
+            damage = mon_damage_mod(player_ptr, target, damage, false);
+            if (AngbandWorld::get_instance().wizard) {
+                msg_print(_("{}/{} のダメージを与えた。", "You do {} (out of {}) damage."), damage, target.hp);
+            }
+
+            MonsterDamageProcessor mdp(player_ptr, m_idx, damage, fear, AttributeType::ATTACK);
+            target_died = mdp.mon_take_hit("");
+        } else {
+            const auto project_dam = (effect.attribute == AttributeType::OLD_SLEEP) ? rlev : damage;
+            (void)project(player_ptr, 0, 0, y, x, project_dam, effect.attribute, PROJECT_KILL | PROJECT_STOP);
+            target_died = (floor.grid_array[y][x].m_idx != m_idx);
         }
 
-        const auto project_dam = (effect.attribute == AttributeType::OLD_SLEEP) ? rlev : damage;
-        (void)project(player_ptr, 0, 0, target_pos.y, target_pos.x, project_dam, effect.attribute, PROJECT_KILL | PROJECT_STOP);
-
-        if (effect.drain_life && target_race.has_living_flag() && (damage > 2)) {
-            const auto did_heal = player_ptr->chp < player_ptr->mhp;
-            const auto heal = (damage >= 6) ? Dice::roll(4, damage / 6) : 0;
-            (void)hp_player(player_ptr, heal);
-            if (did_heal) {
-                msg_print(_("{}から生命力を吸い取った！", "Drains life from {}!"), m_name);
+        // 実際に与えたダメージ (対象のHPの減少量) で吸血回復する
+        if (effect.drain_life && target_race.has_living_flag()) {
+            const auto dealt = std::max(0, target_died ? hp_before : (hp_before - target.hp));
+            if (dealt > 2) {
+                const auto did_heal = player_ptr->chp < player_ptr->mhp;
+                const auto heal = (dealt >= 6) ? Dice::roll(4, dealt / 6) : 0;
+                (void)hp_player(player_ptr, heal);
+                if (did_heal) {
+                    msg_print(_("{}から生命力を吸い取った！", "Drains life from {}!"), m_name);
+                }
             }
+        }
+
+        if (target_died) {
+            *mdeath = true;
+            break;
         }
 
         // 対象が生きていれば、混乱の接触攻撃と、オーラによる反撃を処理する
-        if (floor.grid_array[y][x].m_idx == m_idx) {
-            if (touched && (target.hp > 0) && any_bits(player_ptr->special_attack, ATTACK_CONFUSE)) {
-                apply_confusing_touch(player_ptr, m_idx, m_name);
-            }
+        if (touched && any_bits(player_ptr->special_attack, ATTACK_CONFUSE)) {
+            apply_confusing_touch(player_ptr, m_idx, m_name);
+        }
 
-            if (touched && (floor.grid_array[y][x].m_idx == m_idx)) {
-                touch_zap_player(target, player_ptr);
-            }
+        if (touched) {
+            touch_zap_player(target, player_ptr);
+        }
+
+        // 地震は、打撃とその反応を終えた後に起こす (対象やプレイヤーが動く・死ぬ可能性があるため、次の打撃の前に再確認する)
+        if (effect.shatter && (quake_damage > 23) && !player_ptr->is_dead) {
+            (void)earthquake(player_ptr, player_ptr->get_position(), 8);
         }
     }
 
     *mdeath = (floor.grid_array[y][x].m_idx != m_idx);
-    if (blinked) {
+    if (blinked && !player_ptr->is_dead) {
         msg_print(_("笑って逃げた！", "Flees laughing!"));
         teleport_player(player_ptr, MAX_PLAYER_SIGHT * 2 + 5, TELEPORT_SPONTANEOUS);
     }

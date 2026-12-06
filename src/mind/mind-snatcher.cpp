@@ -36,6 +36,8 @@
 #include "player-info/class-info.h"
 #include "player-info/snatcher-data-type.h"
 #include "player-status/player-energy.h"
+#include "player/player-damage.h"
+#include "player/player-status-flags.h"
 #include "player/player-status-table.h"
 #include "player/player-status.h"
 #include "realm/realm-types.h"
@@ -395,17 +397,18 @@ bool is_snatcher(PlayerType *player_ptr)
 
 /*!
  * @brief 憑依術師が現在憑依している身体のモンスター種族を返す
- * @details 職業固有データが無い、または不正な場合は初期の身体 (見習戦士) を返す
+ * @details 職業固有データが無い、または種族定義に登録されていないIDの場合は、初期の身体 (見習戦士) を返す
  */
 const MonraceDefinition &get_snatcher_monrace(PlayerType *player_ptr)
 {
     auto monrace_id = i2enum<MonraceId>(SNATCHER_FIRST_MONRACE_ID);
+    auto &monraces = MonraceList::get_instance();
     const auto snatcher_data = get_snatcher_data(player_ptr);
-    if (snatcher_data && MonraceList::is_valid(snatcher_data->monrace_id)) {
+    if (snatcher_data && MonraceList::is_valid(snatcher_data->monrace_id) && monraces.contains(snatcher_data->monrace_id)) {
         monrace_id = snatcher_data->monrace_id;
     }
 
-    return MonraceList::get_instance().get_monrace(monrace_id);
+    return monraces.get_monrace(monrace_id);
 }
 
 /*!
@@ -538,6 +541,15 @@ bool can_snatcher_move(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 憑依先モンスターの打撃で攻撃するか (武器を使わず身体で戦うか) を返す
+ * @details 戦闘特性のある身体で、両手に武器を持っていない場合のみ。副手に武器があれば、その武器で攻撃する。
+ */
+bool uses_snatcher_body_attack(PlayerType *player_ptr)
+{
+    return has_snatcher_combat_traits(player_ptr) && !player_ptr->inventory[INVEN_MAIN_HAND]->is_valid() && !can_attack_with_sub_hand(player_ptr);
+}
+
+/*!
  * @brief 現在の身体が魔法 (ブレス・呪文) を使えるかを返す
  */
 bool has_snatcher_spells(PlayerType *player_ptr)
@@ -551,7 +563,7 @@ bool has_snatcher_spells(PlayerType *player_ptr)
  */
 int get_snatcher_blows(PlayerType *player_ptr)
 {
-    if (!has_snatcher_combat_traits(player_ptr) || player_ptr->inventory[INVEN_MAIN_HAND]->is_valid()) {
+    if (!uses_snatcher_body_attack(player_ptr)) {
         return 0;
     }
 
@@ -582,7 +594,7 @@ int get_snatcher_average_damage(PlayerType *player_ptr)
  */
 int16_t get_snatcher_melee_skill_bonus(PlayerType *player_ptr)
 {
-    if (!has_snatcher_combat_traits(player_ptr) || player_ptr->inventory[INVEN_MAIN_HAND]->is_valid()) {
+    if (!uses_snatcher_body_attack(player_ptr)) {
         return 0;
     }
 
@@ -902,6 +914,26 @@ void update_snatcher_hit_dice(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief ボディ・チェンジの消費を精算する (固定。MPがあれば全てのMP、なければHPの1/3)
+ * @details 憑依で身体が変わると、MPが再計算されて消えてしまうため、必ず憑依ボルトを撃つ前に精算する。
+ * 共通のレイシャルパワーの消費 (登録コストの半分〜全部をランダムに消費) は、このパワーでは使わない。
+ */
+void pay_snatcher_body_change_cost(PlayerType *player_ptr)
+{
+    if (player_ptr->csp > 0) {
+        player_ptr->csp = 0;
+        player_ptr->csp_frac = 0;
+        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::MP);
+        return;
+    }
+
+    const auto hp_cost = player_ptr->chp / 3;
+    if (hp_cost > 0) {
+        take_hit(player_ptr, DAMAGE_USELIFE, hp_cost, _("過度の集中", "concentrating too hard"));
+    }
+}
+
+/*!
  * @brief 憑依ボルトが命中した際の処理 (憑依の成否判定と身体の乗っ取り)
  * @param m_idx 対象モンスターの床上リストの番号
  * @return 憑依に成功したら true
@@ -987,6 +1019,16 @@ bool body_snatch(PlayerType *player_ptr, short m_idx)
     }
 
     // 憑依成功
+    auto &dur = DeferredUpdateRequests::get_instance();
+    if (player_ptr->riding > 0) {
+        // 騎乗したまま位置だけが変わらないよう、座標を変える前に降りる
+        const auto &mount = floor.m_list[player_ptr->riding];
+        msg_print(_("{}から降りた。", "You dismount from {}. "), monster_desc(player_ptr, mount, 0));
+        player_ptr->dismount();
+        dur.set_flag(StatusRecalculatingFlag::MONSTER_STATUSES);
+        dur.request_riding_change_updates();
+    }
+
     const auto old_pos = player_ptr->get_position();
     const auto new_pos = monster.get_position();
     const auto monrace_id = monster.get_monrace_id();
@@ -1020,9 +1062,8 @@ bool body_snatch(PlayerType *player_ptr, short m_idx)
     constexpr auto diary_fmt = _("{}の身体を乗っ取った。", "Snatched {}'s body.");
     exe_write_diary(floor, DiaryKind::DESCRIPTION, 0, fmt::format(diary_fmt, monrace.name.string()));
 
-    auto &dur = DeferredUpdateRequests::get_instance();
     dur.set_flags({ StatusRecalculatingFlag::BONUS, StatusRecalculatingFlag::HP, StatusRecalculatingFlag::MP, StatusRecalculatingFlag::SPELLS });
-    dur.set_flags({ StatusRecalculatingFlag::VIEW, StatusRecalculatingFlag::LITE, StatusRecalculatingFlag::FLOW, StatusRecalculatingFlag::MONSTER_LITE });
+    dur.set_flags({ StatusRecalculatingFlag::VIEW, StatusRecalculatingFlag::LITE, StatusRecalculatingFlag::FLOW, StatusRecalculatingFlag::MONSTER_LITE, StatusRecalculatingFlag::DISTANCE });
     dur.set_flags({ MainWindowRedrawingFlag::MAP, MainWindowRedrawingFlag::TITLE, MainWindowRedrawingFlag::MP });
     handle_stuff(player_ptr);
 

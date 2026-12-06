@@ -2,6 +2,7 @@
 #include "floor/dungeon-feeling.h"
 #include "game-option/special-options.h"
 #include "game-option/text-display-options.h"
+#include "locale/multibyte-char.h"
 #include "mind/mind-snatcher.h"
 #include "locale/multibyte-char.h"
 #include "player-base/player-race.h"
@@ -36,7 +37,8 @@ struct condition_layout_info {
  */
 void print_title(PlayerType *player_ptr)
 {
-    print_field(get_player_title(player_ptr), ROW_TITLE, COL_TITLE);
+    // 憑依術師の身体名のように長い称号は、称号欄の幅 (12桁) に収める
+    print_field(str_prefix_by_width(get_player_title(player_ptr), 12), ROW_TITLE, COL_TITLE);
 }
 
 /*!

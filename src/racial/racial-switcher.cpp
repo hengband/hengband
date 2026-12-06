@@ -129,6 +129,7 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
                 return false;
             }
 
+            pay_snatcher_body_change_cost(player_ptr);
             msg_print(_("チェーンジ！", "SNAAAAAATCH!!!"));
             fire_bolt(player_ptr, AttributeType::SNATCH, dir, 0);
         } else if (command == -4) {
