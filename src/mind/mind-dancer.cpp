@@ -19,6 +19,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "monster/monster-info.h"
+#include "monster/monster-timed-effects.h"
 #include "object/warning.h"
 #include "player-base/player-dancer.h"
 #include "player-info/dancer-beat-calculator.h"
@@ -34,6 +35,7 @@
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/enums/terrain/terrain-kind.h"
 #include "system/floor/floor-info.h"
+#include "system/gamevalue.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-record.h"
@@ -360,6 +362,30 @@ bool fan_slash(PlayerType *player_ptr)
     msg_print(_("扇を広げるように斬り払った！", "You sweep your blade in a wide fan!"));
     (void)fire_breath(player_ptr, AttributeType::MISSILE, dir, damage, DancerBeat::FAN_SLASH_RADIUS);
     return true;
+}
+
+/*!
+ * @brief 呼び込み: 視界内の眠っている敵を全て起こし、観客にする
+ * @param player_ptr プレイヤーへの参照ポインタ
+ */
+void call_in(PlayerType *player_ptr)
+{
+    msg_print(_("大きな声で観客を呼び込んだ！", "You call out loudly to draw in an audience!"));
+    auto &floor = *player_ptr->current_floor_ptr;
+    for (short m_idx = 1; m_idx < floor.m_max; m_idx++) {
+        const auto &monster = floor.m_list[m_idx];
+        // 見えていない敵は観客にならないので、起こさない
+        if (!monster.is_valid() || !monster.is_hostile() || !monster.ml || !monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
+            continue;
+        }
+
+        // 観客の判定と同じ射線の条件にする (ガラス壁の向こうは視線が通っても、起こした敵が観客にならない)
+        if ((monster.cdis > MAX_PLAYER_SIGHT) || !projectable(floor, monster.get_position(), player_ptr->get_position())) {
+            continue;
+        }
+
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
+    }
 }
 
 /*!
@@ -830,6 +856,9 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         msg_print(_("舞台を下見した。", "You survey the stage around you."));
         map_area(player_ptr, DancerBeat::calc_survey_range(PlayerDancer(player_ptr).get_beat()));
         return finish(player_ptr, true);
+    case MindDancerType::CALL_IN:
+        call_in(player_ptr);
+        return true;
     case MindDancerType::STAGE_MAKING:
         make_stage(player_ptr);
         return finish(player_ptr, true);
