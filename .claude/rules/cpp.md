@@ -1,0 +1,107 @@
+# 式と型
+
+## 型推論
+
+- ヘッダに置くコンパイル時定数は `UPPER_SNAKE_CASE` にする。
+- 右辺を見れば型が分かるときは `auto` を使う。`std::string` を値で返す関数は `const auto name = make_name();`。
+- 参照を受け取り、コピーしたくないときは `auto &name = source();`。`auto` だけにするとコピーになるが、MSVCは「autoは参照を推論しない」というサジェストを出すことがあるので注意する。
+- コピーしたいとき、ナローイングのとき、アップキャストのときは左辺の型を書く
+  - `std::string name = source();`
+  - `short count = 0;`
+  - `std::unique_ptr<Base> value = std::make_unique<Derived>();`。
+- 文字列リテラルを所有するローカル変数は、適宜使い分ける。引数は `std::string_view`、ワイド文字列の定数は `constexpr std::wstring_view` のままにする。
+  - ほとんどの場合で文字列を使う。`std::string text = "Hello, world!";`
+  - `const char *` を使いたいときは、概ね fmt ライブラリにテンプレートを渡す場合である
+    - `constexpr auto format_none = "Hello, world, {}!";`
+    - `constexpr auto format_order = "Hello, world, {0} and {1}!";`
+- 整数の `0` から数値型の幅を推論させない。`size_t count = 0;` のように書く。`size_t` は `std::size_t` と書かない。`<cstddef>` を使う。既存の `std::size_t` は、その箇所を直すとき以外はそのままにする。
+
+## const
+
+- 書き換えないローカル変数には `const` を付ける。
+- 呼び出し連鎖が非 const なために付けられないときは、その連鎖を const にする。
+- 引数が const でないのに、中で破壊していない関数を触ったら、引数に const を足す。`PlayerType *` はこの対象にしない。
+
+```cpp
+int calculate_average(const ItemEntity &left, const ItemEntity &right)
+{
+    return (left.ac + right.ac) / 2;
+}
+```
+
+## 制御
+
+- early return、early continue、early break を活用する。関数またはメソッドは、原則として 50 行まで、ネストは 3 段以下にする。段が増えるほど、品質を厳しく見る。
+- ファイルは、原則として 500 行までにする。超えたら単一責務を見て適宜分割する。行数だけを理由に分割するのは、リファクタリングを頼まれたとき、またはそのファイルの責務を直す作業のときに限る。順は `.claude/rules/modules.md` の「リファクタリングの手順」に従う。
+- `system/` の広いエンティティ型（`PlayerType`、`FloorType`、`MonsterEntity`、`ItemEntity`、`QuestList`）は、責務が散らばっていても一旦クラス内に凝集させ、分割は後で検討する。行数だけでは分割しない。
+- 1 つの式で乱数を 2 回以上引かない。関数・コンストラクタの引数の評価順や、多くの二項演算子の両辺の評価順は規定されておらず、コンパイラによってゲームの進行が食い違う。
+- `Pos2D(randint0(h), randint0(w))` は一時変数に分けるか、左から順に評価される波括弧の初期化 `Pos2D{ randint0(h), randint0(w) }` にする。引数が 17 個以上の関数やメソッドは生成しない。
+
+## 文字列とポインタ
+
+- 所有する文字には `char *` や `wchar_t *` を使わない。`std::string` と `std::wstring` を使う。`std::string_view` と `std::wstring_view` は所有しない参照に使う。
+- `std::string` と `std::wstring` の `c_str()` は使わない。`data()` を使う。これらの `data()` はヌル終端である。
+- `std::string_view` と `std::wstring_view` の `data()` はヌル終端を保証しない。C の API へ渡すときは `std::string` または `std::wstring` にコピーしてから `data()` を渡す。
+- 文字列リテラル全体を指すビューは、終端がリテラルの NUL なので、ポインタを要求する API へ `data()` を渡してよい。リテラルの途中で終わるビューはヌル終端ではない。C の API へ渡す前に `std::string` または `std::wstring` へコピーする。
+- `std::filesystem::path` に `data()` はない。`path` は `c_str()` を使う。
+- `to_multibyte::c_str()` と `to_wchar::wc_str()` は変換失敗でヌルを返すための名前なので、このまま使う。
+- 新しく作る関数の引数は `concptr` や `const char *` にしない。ナロー文字列は `std::string_view`、ワイド文字列は `std::wstring_view` にする。
+- `const char *` から作った `std::string_view` は、最初の NUL で終わる。NUL より先のバイトが要るときは、長さを明示してビューを作る。
+- ヌル終端されていないビューを別の関数へ渡すときは、渡す前に開発者に確認する。
+- Windows API のようにポインタを要求する境界では、ヌル終端のある `std::string` または `std::wstring` の `.data()` で渡す。前後を見てもなお必要なら `const_cast` を使う。
+- 原則として参照にする。既存の `PlayerType *player_ptr` と、空であり得る箇所は、参照にしない。空であり得る所有はスマートポインタにする。その置換だけで差分が大きいときは、置換だけのコミットにする。
+- `std::unique_ptr` と `std::shared_ptr` の有無は、`if (ptr)` のように真偽として見る。`nullptr` との比較は書かない。`std::weak_ptr` に真偽変換は無いので、`expired()` か `lock()` で見る。
+
+## 出力引数と配列
+
+- 出力引数を表すポインタは、リファクタリングで触った範囲ではすべて廃止し、戻り値にする。変更していない箇所までは広げない。
+- 戻り値は `tl::optional`、`tl::expected`、`std::pair`、`std::tuple`、自作のクラスになることがある。`std::optional` と `std::expected` は使わない。
+- 配列の先頭を表すポインタも、触った範囲ではコンテナクラス (`std::vector` 、 `std::array` 、その他) にする。
+- 開発者が関数シグネチャを変えられない外部 API へ配列の先頭を渡すときは、そのまま `.data()` で渡す。整数のような単一の出力引数は、宣言された型の変数を作り、`&` で渡す。その整数型の選び方は「整数と列挙」に書く。
+
+## 整数と列挙
+
+- `IDX`、`FEAT_IDX`、`FLOOR_IDX` のような型エイリアス、及び型エイリアスを使った変数を新しく作らない。既存の変数に対する変更があったら、エイリアスを使わないように変更しつつ変数名で意味を表現する。
+- 符号なし整数は `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t`、`unsigned long long` は `uint64_t`。`long long` は `int64_t` にする。`int` と `short` はそのまま使ってよい。
+- `long` と `unsigned long` を触るときは、周辺コードを調べ、値が `int32_t` または `uint32_t` に収まるかを確かめる。符号付きは `int32_t` か `int64_t`、符号なしは `uint32_t` か `uint64_t` を選ぶ。判断できないときは、開発者に確認する。
+- 外部 API の宣言で型が決まる値は、宣言のままにする。出力引数は、宣言された型の変数を作り、`&` で渡す。受け取った値を内部で保持するときは、必要な範囲に応じた固定幅の整数型にする。
+- 変更範囲に `byte` が含まれるならば、その箇所を `uint8_t` に替える。`byte` は `src/system/h-type.h` で `unsigned char` と定義されており、このプロジェクトのビルドでは `uint8_t` と同じ型である。
+- 三項演算子の両辺の型を揃える。`int` の式を `short` や `uint16_t` に渡すと MSVC の C4242 になる。受け側の型の一時変数へ代入しても、初期化の箇所で同じ警告が出る。値域を確認してから `static_cast` で受け側の型へ変換する。警告番号の詳細は `AGENTS.md` の「MSVC だけで失敗する警告」に書く。
+- `enum class` の型名はパスカルケース、列挙子は大文字スネークケースにする。
+- 既存の C 由来の enum を `enum class` に変えるのは、その型を直す作業を頼まれたとき、またはその型の責務を直す作業のときに行う。そのとき、列挙子と型の命名を `enum class` の規則に揃える。変更範囲に名前が見えるだけでは変えない。
+- 原則として、列挙の値と同じ整数定数を別に作らない。新しい整数定数を足すときは、開発者に許可を求める。
+- 添字や外部形式のように整数が要る箇所では `enum2i()` を使う。比較には使わない。既存の添字や出力と同じ `enum2i()` を踏襲するときは、そのたびに許可を求めない。
+- `enum class` の最後の列挙子にもカンマを付け、併せてフォーマット調整も行う。`MAX` は `EnumClassFlagGroup` または `EnumRange` と併用するときだけ付ける。
+- 原則として、同じ `enum class` 同士は直接比べる。比較のためだけに整数へキャストしない。
+
+```cpp
+enum class PuellaMagi {
+    MADO,
+    HOMU,
+    MAMI,
+    KYOU,
+};
+```
+
+## ライブラリ
+
+- `std::optional` と `std::expected` は使わない。`tl::optional` と `tl::expected` を使う。`tl::expected::error_or()` はこのプロジェクトで追加した。
+- `tl::optional` の真偽は値の有無である。入っている値が `0` でも、値があれば真になる。
+
+```cpp
+if (const auto exit_code = this->perform(); exit_code) {
+    return *exit_code;
+}
+```
+
+- アルゴリズムとビューは `std::ranges` と `std::views` を使う。`std::views::enumerate` はまだ libc++ に無いので、`std::views::zip(std::views::iota(0), 範囲)` を使う。
+- `printf` 系は使わない。`fmt` を使う。
+- `util::make_finalizer` の戻り値は `[[nodiscard]]` である。変数で受ける。捨てた一時オブジェクトは式の終わりで破棄され、登録した関数が直ちに走る。
+
+## 定数
+
+コンパイル時定数は以下のように定義する。
+
+- 名前空間スコープのヘッダ (.h): `inline constexpr` を使う
+- クラスのメンバ: `static constexpr` を使う
+- 本体 (.cpp): `constexpr` を使う

@@ -251,6 +251,17 @@ for (const auto &test : TEST_VECTORS) {
 
 ## 守ること
 
+### `PlayerType` と `FloorType` はヒープに作る
+
+`PlayerType` と `FloorType` をスタックに作ると、Visual Studio が警告を出す。`std::unique_ptr` で包み、ヒープに作る。
+
+```cpp
+auto player_ptr = std::make_unique<PlayerType>();
+auto &player = *player_ptr;
+auto floor_ptr = std::make_unique<FloorType>();
+auto &floor = *floor_ptr;
+```
+
 ### テストケース名は ASCII で書く
 
 ソース中の文字列リテラルは日本語版・英語版とも UTF-8 のままビルドされるため、テストケース名に日本語を使うと、
