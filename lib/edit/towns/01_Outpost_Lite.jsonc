@@ -1249,6 +1249,28 @@
         "caveInfo": ["MARK", "GLOW"],
         "special": 15,
       },
+      "when": "[AND [EQU $QUEST27 3] [EQU $CLASS Dancer] ]",
+      "comments": ["Quest 27 rewarding (Dancer gets 'Ame-no-Uzume')"],
+    },
+    {
+      "symbol": "!",
+      "definition": {
+        "terrain": "FLOOR",
+        "trap": "NONE",
+        "caveInfo": ["MARK", "GLOW"],
+        "special": 0,
+        "artifact": 272,
+      },
+      "when": "[AND [EQU $QUEST27 3] [EQU $CLASS Dancer] ]",
+    },
+    {
+      "symbol": "b",
+      "definition": {
+        "terrain": "BUILDING_1",
+        "trap": "NONE",
+        "caveInfo": ["MARK", "GLOW"],
+        "special": 15,
+      },
       "when": "[EQU $QUEST27 4]",
       "comments": ["Quest 27 finished, continue with quest 15"],
     },
