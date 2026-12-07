@@ -18,12 +18,7 @@
  */
 static bool random_art_aura(ItemEntity *o_ptr, tr_type tr_sh_flag)
 {
-    if (!o_ptr->can_be_aura_protector() || o_ptr->art_flags.has(tr_sh_flag)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(tr_sh_flag);
-    return one_in_(2);
+    return o_ptr->can_be_aura_protector() && o_ptr->add_random_artifact_flag(tr_sh_flag);
 }
 
 /*!
@@ -49,109 +44,34 @@ static bool random_art_immunity(ItemEntity *o_ptr, tr_type tr_im_flag)
         o_ptr->art_flags.reset(TR_IM_COLD);
     }
 
-    o_ptr->art_flags.set(tr_im_flag);
-    return one_in_(2);
-}
-
-/*!
- * @brief 耐性フラグを付与する
- *
- * @param o_ptr フラグを付与するオブジェクト構造体へのポインタ
- * @param tr_res_flag 付与するフラグ (TR_RES_*)
- * @param skip true の場合このフラグは付与せず処理を終了し、続くフラグ付与の処理を継続する
- * @return 続くフラグ付与の処理を打ち切る場合 true を返す
- */
-static bool random_art_resistance(ItemEntity *o_ptr, tr_type tr_res_flag, bool skip = false)
-{
-    if (skip || o_ptr->art_flags.has(tr_res_flag)) {
-        return false;
-    }
-
-    o_ptr->art_flags.set(tr_res_flag);
-    return one_in_(2);
+    return o_ptr->add_random_artifact_flag(tr_im_flag);
 }
 
 static bool switch_random_art_resistance(ItemEntity *o_ptr)
 {
     switch (o_ptr->artifact_bias) {
     case RandomArtifactBias::ACID:
-        return random_art_resistance(o_ptr, TR_RES_ACID) || random_art_immunity(o_ptr, TR_IM_ACID);
+        return o_ptr->add_random_artifact_flag(TR_RES_ACID) || random_art_immunity(o_ptr, TR_IM_ACID);
     case RandomArtifactBias::ELEC:
-        return random_art_resistance(o_ptr, TR_RES_ELEC) || random_art_aura(o_ptr, TR_SH_ELEC) || random_art_immunity(o_ptr, TR_IM_ELEC);
+        return o_ptr->add_random_artifact_flag(TR_RES_ELEC) || random_art_aura(o_ptr, TR_SH_ELEC) || random_art_immunity(o_ptr, TR_IM_ELEC);
     case RandomArtifactBias::FIRE:
-        return random_art_resistance(o_ptr, TR_RES_FIRE) || random_art_aura(o_ptr, TR_SH_FIRE) || random_art_immunity(o_ptr, TR_IM_FIRE);
+        return o_ptr->add_random_artifact_flag(TR_RES_FIRE) || random_art_aura(o_ptr, TR_SH_FIRE) || random_art_immunity(o_ptr, TR_IM_FIRE);
     case RandomArtifactBias::COLD:
-        return random_art_resistance(o_ptr, TR_RES_COLD) || random_art_aura(o_ptr, TR_SH_COLD) || random_art_immunity(o_ptr, TR_IM_COLD);
+        return o_ptr->add_random_artifact_flag(TR_RES_COLD) || random_art_aura(o_ptr, TR_SH_COLD) || random_art_immunity(o_ptr, TR_IM_COLD);
     case RandomArtifactBias::POIS:
-        return random_art_resistance(o_ptr, TR_RES_POIS);
+        return o_ptr->add_random_artifact_flag(TR_RES_POIS);
     case RandomArtifactBias::PRIESTLY:
-        return random_art_resistance(o_ptr, TR_RES_CURSE);
+        return o_ptr->add_random_artifact_flag(TR_RES_CURSE);
     case RandomArtifactBias::WARRIOR:
-        return random_art_resistance(o_ptr, TR_RES_FEAR, one_in_(3)) || random_art_resistance(o_ptr, TR_NO_MAGIC, !one_in_(3));
+        return (!one_in_(3) && o_ptr->add_random_artifact_flag(TR_RES_FEAR)) || (one_in_(3) && o_ptr->add_random_artifact_flag(TR_NO_MAGIC));
     case RandomArtifactBias::RANGER:
-        return random_art_resistance(o_ptr, TR_RES_WATER) || random_art_resistance(o_ptr, TR_RES_POIS);
+        return o_ptr->add_random_artifact_flag(TR_RES_WATER) || o_ptr->add_random_artifact_flag(TR_RES_POIS);
     case RandomArtifactBias::NECROMANTIC:
-        return random_art_resistance(o_ptr, TR_RES_NETHER) || random_art_resistance(o_ptr, TR_RES_POIS) || random_art_resistance(o_ptr, TR_RES_DARK);
+        return o_ptr->add_random_artifact_flag(TR_RES_NETHER) || o_ptr->add_random_artifact_flag(TR_RES_POIS) || o_ptr->add_random_artifact_flag(TR_RES_DARK);
     case RandomArtifactBias::CHAOS:
-        return random_art_resistance(o_ptr, TR_RES_CHAOS) || random_art_resistance(o_ptr, TR_RES_CONF) || random_art_resistance(o_ptr, TR_RES_DISEN);
+        return o_ptr->add_random_artifact_flag(TR_RES_CHAOS) || o_ptr->add_random_artifact_flag(TR_RES_CONF) || o_ptr->add_random_artifact_flag(TR_RES_DISEN);
     default:
         return false;
-    }
-}
-
-/* 一定確率で再試行する */
-static void set_weird_bias_acid(ItemEntity *o_ptr)
-{
-    if (!one_in_(CHANCE_STRENGTHENING)) {
-        random_resistance(o_ptr);
-        return;
-    }
-
-    o_ptr->art_flags.set(TR_IM_ACID);
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::ACID;
-    }
-}
-
-/* 一定確率で再試行する */
-static void set_weird_bias_elec(ItemEntity *o_ptr)
-{
-    if (!one_in_(CHANCE_STRENGTHENING)) {
-        random_resistance(o_ptr);
-        return;
-    }
-
-    o_ptr->art_flags.set(TR_IM_ELEC);
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::ELEC;
-    }
-}
-
-/* 一定確率で再試行する */
-static void set_weird_bias_cold(ItemEntity *o_ptr)
-{
-    if (!one_in_(CHANCE_STRENGTHENING)) {
-        random_resistance(o_ptr);
-        return;
-    }
-
-    o_ptr->art_flags.set(TR_IM_COLD);
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::COLD;
-    }
-}
-
-/* 一定確率で再試行する */
-static void set_weird_bias_fire(ItemEntity *o_ptr)
-{
-    if (!one_in_(CHANCE_STRENGTHENING)) {
-        random_resistance(o_ptr);
-        return;
-    }
-
-    o_ptr->art_flags.set(TR_IM_FIRE);
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::FIRE;
     }
 }
 
@@ -174,34 +94,6 @@ static void set_bias_pois(ItemEntity *o_ptr)
 }
 
 /* 一定確率で再試行する */
-static void set_weird_bias_aura_elec(ItemEntity *o_ptr)
-{
-    if (o_ptr->can_be_aura_protector()) {
-        o_ptr->art_flags.set(TR_SH_ELEC);
-    } else {
-        random_resistance(o_ptr);
-    }
-
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::ELEC;
-    }
-}
-
-/* 一定確率で再試行する */
-static void set_weird_bias_aura_fire(ItemEntity *o_ptr)
-{
-    if (o_ptr->can_be_aura_protector()) {
-        o_ptr->art_flags.set(TR_SH_FIRE);
-    } else {
-        random_resistance(o_ptr);
-    }
-
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::FIRE;
-    }
-}
-
-/* 一定確率で再試行する */
 static void set_weird_bias_reflection(ItemEntity *o_ptr)
 {
     switch (o_ptr->bi_key.tval()) {
@@ -216,20 +108,6 @@ static void set_weird_bias_reflection(ItemEntity *o_ptr)
     }
 
     random_resistance(o_ptr);
-}
-
-/* 一定確率で再試行する */
-static void set_weird_bias_aura_cold(ItemEntity *o_ptr)
-{
-    if (o_ptr->can_be_aura_protector()) {
-        o_ptr->art_flags.set(TR_SH_COLD);
-    } else {
-        random_resistance(o_ptr);
-    }
-
-    if (!o_ptr->has_bias()) {
-        o_ptr->artifact_bias = RandomArtifactBias::COLD;
-    }
 }
 
 /*!
@@ -249,16 +127,16 @@ void random_resistance(ItemEntity *o_ptr)
 
     switch (randint1(45)) {
     case 1:
-        set_weird_bias_acid(o_ptr);
+        o_ptr->add_random_artifact_immunity(TR_IM_ACID, RandomArtifactBias::ACID);
         break;
     case 2:
-        set_weird_bias_elec(o_ptr);
+        o_ptr->add_random_artifact_immunity(TR_IM_ELEC, RandomArtifactBias::ELEC);
         break;
     case 3:
-        set_weird_bias_cold(o_ptr);
+        o_ptr->add_random_artifact_immunity(TR_IM_COLD, RandomArtifactBias::COLD);
         break;
     case 4:
-        set_weird_bias_fire(o_ptr);
+        o_ptr->add_random_artifact_immunity(TR_IM_FIRE, RandomArtifactBias::FIRE);
         break;
     case 5:
     case 6:
@@ -374,16 +252,16 @@ void random_resistance(ItemEntity *o_ptr)
         }
         break;
     case 42:
-        set_weird_bias_aura_elec(o_ptr);
+        o_ptr->add_random_artifact_aura(TR_SH_ELEC, RandomArtifactBias::ELEC);
         break;
     case 43:
-        set_weird_bias_aura_fire(o_ptr);
+        o_ptr->add_random_artifact_aura(TR_SH_FIRE, RandomArtifactBias::FIRE);
         break;
     case 44:
         set_weird_bias_reflection(o_ptr);
         break;
     case 45:
-        set_weird_bias_aura_cold(o_ptr);
+        o_ptr->add_random_artifact_aura(TR_SH_COLD, RandomArtifactBias::COLD);
         break;
     }
 }
