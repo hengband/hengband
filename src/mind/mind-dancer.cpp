@@ -18,8 +18,10 @@
 #include "hpmp/hp-mp-processor.h"
 #include "io/input-key-requester.h"
 #include "mind/mind-numbers.h"
+#include "monster-race/race-behavior-flags.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
+#include "monster/monster-info.h"
 #include "monster/monster-timed-effects.h"
 #include "object/warning.h"
 #include "player-base/player-dancer.h"
@@ -84,6 +86,21 @@ bool refuse_with_poison_needle(PlayerType *player_ptr, std::string_view name)
 }
 
 /*!
+ * @brief 足さばきで踏み込まない地形かを返す
+ * @param grid 調べるマス
+ * @return 踏み込まないなら true
+ * @details 見えている罠へは、歩くときのように解除を試みずに踏み込んでしまうので踏み込まない。
+ * 店・建物・クエストの入口は、歩けば手番を使わずに入るのに、足さばきでは手番を使ってしまうので踏み込まない
+ */
+bool is_avoided_by_footwork(const Grid &grid)
+{
+    const auto &flags = grid.get_terrain().flags;
+    const auto is_known_trap = flags.has(TerrainCharacteristics::DISARM) && !grid.mimic;
+    const auto is_entrance = flags.has_any_of({ TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG, TerrainCharacteristics::QUEST_ENTER });
+    return is_known_trap || is_entrance;
+}
+
+/*!
  * @brief 踊り子が足さばきで入れるマスかを返す
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param pos 調べるマス
@@ -96,13 +113,8 @@ bool can_step_to(PlayerType *player_ptr, const Pos2D &pos)
         return false;
     }
 
-    // 見えている罠へは、歩くときのように解除を試みずに踏み込んでしまうので踏み出さない。
-    // 店・建物・クエストの入口は、歩けば手番を使わずに入るのに、足さばきでは手番を使ってしまうので踏み出さない
     const auto &grid = floor.get_grid(pos);
-    const auto &flags = grid.get_terrain().flags;
-    const auto is_known_trap = flags.has(TerrainCharacteristics::DISARM) && !grid.mimic;
-    const auto is_entrance = flags.has_any_of({ TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG, TerrainCharacteristics::QUEST_ENTER });
-    return !grid.has_monster() && !is_known_trap && !is_entrance && player_can_enter(player_ptr, grid.feat, 0);
+    return !grid.has_monster() && !is_avoided_by_footwork(grid) && player_can_enter(player_ptr, grid.feat, 0);
 }
 
 /*!
@@ -258,6 +270,66 @@ bool pass_by(PlayerType *player_ptr)
 
     // 2 マス動くが、すり抜けた相手のマスから 1 歩動いたものとして拍と残像を扱う
     (void)step_to(player_ptr, pos_beyond, pos_target);
+    return true;
+}
+
+/*!
+ * @brief パ・ド・ドゥ: 隣の見えている敵と位置を入れ替えてから、その敵を攻撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+bool pas_de_deux(PlayerType *player_ptr)
+{
+    if (!can_use_footwork(player_ptr)) {
+        return false;
+    }
+
+    const auto dir = get_direction(player_ptr);
+    if (!dir.has_direction()) {
+        return false;
+    }
+
+    const auto pos_from = player_ptr->get_position();
+    const auto pos_target = player_ptr->get_neighbor(dir);
+    const auto &floor = *player_ptr->current_floor_ptr;
+    if (!is_visible_enemy_at(floor, pos_target)) {
+        msg_print(_("その方向には敵がいない。", "You don't see any enemy in this direction."));
+        return false;
+    }
+
+    // 攻撃できないのに相手を動かして拍を稼げないよう、入れ替わる前に断る
+    if (refuse_blocked_melee(player_ptr)) {
+        return false;
+    }
+
+    // 壁の中にいる相手や、こちらのマスに入れない相手 (深い水に入れないものなど) とは入れ替わらない。
+    // 見えている罠や入口のマスへは、ほかの足さばきと同じく入らない。
+    // 動かないモンスター (守護者・カビなど) を動かす手段にならないよう、それらとも入れ替わらない。
+    // 敵は守りのルーン・爆発のルーンを破らなければ入れないので、ルーンの上からは入れ替わらない
+    const auto &grid_target = floor.get_grid(pos_target);
+    const auto &grid_from = floor.get_grid(pos_from);
+    const auto &monrace = floor.m_list[grid_target.m_idx].get_monrace();
+    const auto never_move = monrace.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE);
+    const auto on_rune = grid_from.is_rune_protection() || grid_from.is_rune_explosion();
+    if (!player_can_enter(player_ptr, grid_target.feat, 0) || is_avoided_by_footwork(grid_target) || never_move || on_rune || !monster_can_cross_terrain(player_ptr, grid_from.feat, monrace, 0)) {
+        msg_print(_("その敵とは入れ替われない。", "You cannot trade places with it."));
+        return false;
+    }
+
+    if (!pattern_seq(player_ptr, pos_target) || !is_warning_accepted(player_ptr, pos_target)) {
+        return false;
+    }
+
+    // 入れ替わった相手は、元の自分のマスにいる。
+    // 剣の舞の攻撃で地震が起きるなどして動かされたら、離れた相手を攻撃しないよう打ち切る
+    if (!step_to(player_ptr, pos_target, pos_from) || player_ptr->is_dead || player_ptr->leaving || !player_ptr->is_located_at(pos_target)) {
+        return true;
+    }
+
+    if (floor.get_grid(pos_from).has_monster()) {
+        (void)attack_with_footwork(player_ptr, pos_from);
+    }
+
     return true;
 }
 
@@ -712,6 +784,8 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         return step_slash(player_ptr);
     case MindDancerType::PASS_BY:
         return pass_by(player_ptr);
+    case MindDancerType::PAS_DE_DEUX:
+        return pas_de_deux(player_ptr);
     case MindDancerType::LURE:
     case MindDancerType::BEWILDER:
     case MindDancerType::DISCERN:

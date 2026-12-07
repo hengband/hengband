@@ -128,6 +128,7 @@ const std::vector<mind_power> mind_powers = {
         { 15, 1, 25, _("跳躍", "Leap") },
         { 18, 1, 30, _("影踏み", "Shadow Step") },
         { 20, 0, 30, _("幻惑の舞", "Dance of Dazzlement") },
+        { 22, 0, 30, _("パ・ド・ドゥ", "Pas de Deux") },
         { 25, 1, 35, _("喝采", "Applause") },
         { 30, 1, 40, _("魅了", "Captivate") },
         { 35, 1, 40, _("輪舞", "Rondo") },
@@ -291,6 +292,8 @@ const std::vector<std::vector<std::string>> mind_tips = {
         _("残像に惑わせやすくなり、自分を狙ったボルト・ビームが拍に応じて隣のマスへ逸れる舞を舞う。舞を切り替えると拍が半分になる。",
             "Dances to make your afterimage more convincing and to make bolts and beams aimed at you go astray, more often with more beat."
             " Switching dances halves your beat."),
+        _("隣の見えている敵と位置を入れ替えてから、その敵を攻撃する。攻撃回数はレベルに応じて増えるが、ふだんより少ない。",
+            "Trades places with an adjacent visible enemy, then attacks it with fewer blows than usual that increase with your level."),
         _("拍を全て使い、観客を朦朧とさせ、観客の数と使った拍に応じて HP を回復する。",
             "Spends all your beat to stun your audience, and heals you by an amount that grows with the audience and the beat spent."),
         _("拍を全て使い、観客のそれぞれを、使った拍に応じた確率で友好的にする。ユニークとクエストの敵には効かない。",
