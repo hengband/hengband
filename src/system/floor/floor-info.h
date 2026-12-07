@@ -8,7 +8,6 @@
 #include "system/enums/terrain/terrain-kind.h"
 #include "util/point-2d.h"
 #include <array>
-#include <map>
 #include <set>
 #include <span>
 #include <tl/optional.hpp>
@@ -75,8 +74,6 @@ public:
     MONSTER_IDX m_max = 0; /* Number of allocated monsters */
     MONSTER_IDX m_cnt = 0; /* Number of live monsters */
 
-    std::map<MonsterTimedEffect, std::set<short>> mproc_list; /*!< 時限効果ごとの、効果を受けているモンスターの番号 (番号の順に並ぶ) */
-
     bool monster_noise = false;
     QuestId quest_number;
     bool inside_arena = false; /* Is character inside on_defeat_arena_monster? */
@@ -124,12 +121,10 @@ public:
     MonraceHook get_monrace_hook() const;
     MonraceHookTerrain get_monrace_hook_terrain_at(const Pos2D &pos) const;
 
+    std::set<short> collect_monster_indices(MonsterTimedEffect mte) const;
+
     void enter_dungeon(bool state);
     void leave_dungeon(bool state);
-    void reset_mproc();
-    void clear_mproc();
-    void add_mproc(short m_idx, MonsterTimedEffect mte);
-    bool remove_mproc(short m_idx, MonsterTimedEffect mte);
 
     short pop_empty_index_monster();
     short pop_empty_index_item();

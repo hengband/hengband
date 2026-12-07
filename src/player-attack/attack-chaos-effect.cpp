@@ -130,13 +130,13 @@ static void attack_dispel(PlayerType *player_ptr, player_attack_type *pa_ptr)
     }
 
     auto dd = 2;
-    if (pa_ptr->m_ptr->mtimed[MonsterTimedEffect::SLOW]) {
+    if (pa_ptr->m_ptr->get_remaining_deceleration()) {
         dd += 1;
     }
-    if (pa_ptr->m_ptr->mtimed[MonsterTimedEffect::FAST]) {
+    if (pa_ptr->m_ptr->get_remaining_acceleration()) {
         dd += 2;
     }
-    if (pa_ptr->m_ptr->mtimed[MonsterTimedEffect::INVULNERABILITY]) {
+    if (pa_ptr->m_ptr->get_remaining_invulnerability()) {
         dd += 3;
     }
 

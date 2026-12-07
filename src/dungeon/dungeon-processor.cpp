@@ -197,7 +197,6 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
     }
 
     floor.leave_dungeon(false);
-    floor.reset_mproc();
 
     while (true) {
         if ((floor.m_cnt + 32 > MAX_FLOOR_MONSTERS) && !is_watching) {

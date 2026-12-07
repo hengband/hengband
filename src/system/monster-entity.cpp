@@ -18,8 +18,30 @@
 MonsterEntity::MonsterEntity()
 {
     for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        this->mtimed[mte] = 0;
+        this->timed_effects.emplace(mte, short{ 0 });
     }
+}
+
+/*!
+ * @brief 時限効果の残りターンを返す
+ * @param mte コンストラクタで用意した時限効果
+ * @return 設定されている残りターン。負の値もそのまま返す
+ * @details 用意していない種類では例外になる。
+ */
+short MonsterEntity::get_timed_effect(MonsterTimedEffect mte) const
+{
+    return this->timed_effects.at(mte);
+}
+
+/*!
+ * @brief 時限効果の残りターンを設定する
+ * @param mte コンストラクタで用意した時限効果
+ * @param duration 残りターン
+ * @details 効果の種類は増減しない。用意していない種類では例外になる。引数は保持する short へ変換する。
+ */
+void MonsterEntity::set_timed_effect(MonsterTimedEffect mte, int duration)
+{
+    this->timed_effects.at(mte) = static_cast<short>(duration);
 }
 
 /*!
@@ -215,7 +237,7 @@ std::shared_ptr<const MonraceDefinition> MonsterEntity::get_monrace_shared() con
 
 short MonsterEntity::get_remaining_sleep() const
 {
-    return this->mtimed.at(MonsterTimedEffect::SLEEP);
+    return this->get_timed_effect(MonsterTimedEffect::SLEEP);
 }
 
 bool MonsterEntity::is_dead() const
@@ -230,7 +252,7 @@ bool MonsterEntity::is_asleep() const
 
 short MonsterEntity::get_remaining_acceleration() const
 {
-    return this->mtimed.at(MonsterTimedEffect::FAST);
+    return this->get_timed_effect(MonsterTimedEffect::FAST);
 }
 
 bool MonsterEntity::is_accelerated() const
@@ -240,7 +262,7 @@ bool MonsterEntity::is_accelerated() const
 
 short MonsterEntity::get_remaining_deceleration() const
 {
-    return this->mtimed.at(MonsterTimedEffect::SLOW);
+    return this->get_timed_effect(MonsterTimedEffect::SLOW);
 }
 
 bool MonsterEntity::is_decelerated() const
@@ -250,7 +272,7 @@ bool MonsterEntity::is_decelerated() const
 
 short MonsterEntity::get_remaining_stun() const
 {
-    return this->mtimed.at(MonsterTimedEffect::STUN);
+    return this->get_timed_effect(MonsterTimedEffect::STUN);
 }
 
 bool MonsterEntity::is_stunned() const
@@ -260,7 +282,7 @@ bool MonsterEntity::is_stunned() const
 
 short MonsterEntity::get_remaining_confusion() const
 {
-    return this->mtimed.at(MonsterTimedEffect::CONFUSION);
+    return this->get_timed_effect(MonsterTimedEffect::CONFUSION);
 }
 
 bool MonsterEntity::is_confused() const
@@ -270,7 +292,7 @@ bool MonsterEntity::is_confused() const
 
 short MonsterEntity::get_remaining_fear() const
 {
-    return this->mtimed.at(MonsterTimedEffect::FEAR);
+    return this->get_timed_effect(MonsterTimedEffect::FEAR);
 }
 
 bool MonsterEntity::is_fearful() const
@@ -280,7 +302,7 @@ bool MonsterEntity::is_fearful() const
 
 short MonsterEntity::get_remaining_invulnerability() const
 {
-    return this->mtimed.at(MonsterTimedEffect::INVULNERABILITY);
+    return this->get_timed_effect(MonsterTimedEffect::INVULNERABILITY);
 }
 
 bool MonsterEntity::is_invulnerable() const

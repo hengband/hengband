@@ -301,7 +301,7 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
     monster.current_floor_ptr = &floor;
 
     for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        monster.mtimed[mte] = 0;
+        monster.set_timed_effect(mte, 0);
     }
 
     monster.cdis = 0;
@@ -338,7 +338,7 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::SLEEP] = 0;
+    monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     if (any_bits(mode, PM_ALLOW_SLEEP) && new_monrace.sleep && !ironman_nightmare) {
         const auto val = new_monrace.sleep;
         (void)set_monster_csleep(floor, grid.m_idx, (val * 2) + randint1(val * 10));

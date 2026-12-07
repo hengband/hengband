@@ -75,17 +75,15 @@ bool set_monster_csleep(FloorType &floor, MONSTER_IDX m_idx, int v)
                                       : v;
     if (v) {
         if (!monster.is_asleep()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::SLEEP);
             notice = true;
         }
     } else {
         if (monster.is_asleep()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::SLEEP);
             notice = true;
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::SLEEP] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::SLEEP, v);
     if (!notice) {
         return false;
     }
@@ -117,17 +115,15 @@ bool set_monster_fast(FloorType &floor, MONSTER_IDX m_idx, int v)
                                   : v;
     if (v) {
         if (!monster.is_accelerated()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::FAST);
             notice = true;
         }
     } else {
         if (monster.is_accelerated()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::FAST);
             notice = true;
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::FAST] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::FAST, v);
     if (!notice) {
         return false;
     }
@@ -154,17 +150,15 @@ bool set_monster_slow(FloorType &floor, MONSTER_IDX m_idx, int v)
                                   : v;
     if (v) {
         if (!monster.is_decelerated()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::SLOW);
             notice = true;
         }
     } else {
         if (monster.is_decelerated()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::SLOW);
             notice = true;
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::SLOW] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::SLOW, v);
     if (!notice) {
         return false;
     }
@@ -191,17 +185,15 @@ bool set_monster_stunned(FloorType &floor, MONSTER_IDX m_idx, int v)
                                   : v;
     if (v) {
         if (!monster.is_stunned()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::STUN);
             notice = true;
         }
     } else {
         if (monster.is_stunned()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::STUN);
             notice = true;
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::STUN] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::STUN, v);
     return notice;
 }
 
@@ -220,17 +212,15 @@ bool set_monster_confused(FloorType &floor, MONSTER_IDX m_idx, int v)
                                   : v;
     if (v) {
         if (!monster.is_confused()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::CONFUSION);
             notice = true;
         }
     } else {
         if (monster.is_confused()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::CONFUSION);
             notice = true;
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::CONFUSION] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::CONFUSION, v);
     return notice;
 }
 
@@ -249,17 +239,15 @@ bool set_monster_monfear(FloorType &floor, MONSTER_IDX m_idx, int v)
                                   : v;
     if (v) {
         if (!monster.is_fearful()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::FEAR);
             notice = true;
         }
     } else {
         if (monster.is_fearful()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::FEAR);
             notice = true;
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::FEAR] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::FEAR, v);
 
     if (!notice) {
         return false;
@@ -288,12 +276,10 @@ bool set_monster_invulner(FloorType &floor, MONSTER_IDX m_idx, int v, bool energ
                                   : v;
     if (v) {
         if (!monster.is_invulnerable()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::INVULNERABILITY);
             notice = true;
         }
     } else {
         if (monster.is_invulnerable()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::INVULNERABILITY);
             if (energy_need && !AngbandWorld::get_instance().is_wild_mode()) {
                 monster.energy_need += ENERGY_NEED();
             }
@@ -301,7 +287,7 @@ bool set_monster_invulner(FloorType &floor, MONSTER_IDX m_idx, int v, bool energ
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::INVULNERABILITY] = (int16_t)v;
+    monster.set_timed_effect(MonsterTimedEffect::INVULNERABILITY, v);
     if (!notice) {
         return false;
     }

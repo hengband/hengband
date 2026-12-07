@@ -303,7 +303,6 @@ void clear_cave(PlayerType *player_ptr)
     }
     floor.m_max = 1;
     floor.m_cnt = 0;
-    floor.clear_mproc();
 
     precalc_cur_num_of_pet();
     for (POSITION y = 0; y < MAX_HGT; y++) {

@@ -157,6 +157,8 @@
     <ClCompile Include="..\..\src\test\market\test-building-recharger.cpp" />
     <ClCompile Include="..\..\src\test\mind\test-mind-priest.cpp" />
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp" />
+    <ClCompile Include="..\..\src\test\monster\test-monster-status-setter.cpp" />
+    <ClCompile Include="..\..\src\test\monster\test-monster-status.cpp" />
     <ClCompile Include="..\..\src\test\mspell\mspell-attack\test-mspell-ball.cpp" />
     <ClCompile Include="..\..\src\test\mspell\test-mspell-projection-table.cpp" />
     <ClCompile Include="..\..\src\test\mutation\test-mutation-roll-table.cpp" />
@@ -200,6 +202,7 @@
     <ClCompile Include="..\..\src\test\system\test-building-type-definition.cpp" />
     <ClCompile Include="..\..\src\test\system\test-deferred-update-requests.cpp" />
     <ClCompile Include="..\..\src\test\system\test-dungeon-record.cpp" />
+    <ClCompile Include="..\..\src\test\system\test-monster-entity.cpp" />
     <ClCompile Include="..\..\src\test\system\test-quest-list.cpp" />
     <ClCompile Include="..\..\src\test\target\test-target-getter.cpp" />
     <ClCompile Include="..\..\src\test\term\test-gameterm.cpp" />

@@ -67,10 +67,6 @@ FloorType::FloorType()
     , quest_number(QuestId::NONE)
 {
     std::ranges::generate(this->o_list, [] { return std::make_shared<ItemEntity>(); });
-
-    for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        this->mproc_list[mte] = {};
-    }
 }
 
 int FloorType::get_level() const
@@ -590,56 +586,28 @@ void FloorType::leave_dungeon(bool state)
 }
 
 /*!
- * @brief モンスターの時限ステータスリストを作り直す
- * @details 死んでいるモンスターは対象外とする。
- * リストは番号の順に並ぶので、作り直しても並びは変わらない。
+ * @brief 指定した時限効果の残りターンが正であるモンスターの番号を返す
+ * @param mte 時限効果
+ * @return 生きているモンスターの番号。番号の昇順。0番は含まない
+ * @details 無効な種族は含めない。残りターンが 0 の効果も含めない。
  */
-void FloorType::reset_mproc()
+std::set<short> FloorType::collect_monster_indices(MonsterTimedEffect mte) const
 {
-    this->clear_mproc();
-    for (short i = this->m_max - 1; i >= 1; i--) {
+    std::set<short> indices;
+    for (short i = 1; i < this->m_max; i++) {
         const auto &monster = this->m_list[i];
         if (!monster.is_valid()) {
             continue;
         }
 
-        for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-            if (monster.mtimed.at(mte) > 0) {
-                this->add_mproc(i, mte);
-            }
+        if (monster.get_timed_effect(mte) <= 0) {
+            continue;
         }
+
+        indices.insert(i);
     }
-}
 
-/*!
- * @brief モンスターの時限ステータスリストを空にする
- */
-void FloorType::clear_mproc()
-{
-    for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        this->mproc_list[mte].clear();
-    }
-}
-
-/*!
- * @brief モンスターの時限ステータスリストに追加する
- * @param m_idx モンスターの参照ID
- * @param mte 追加したいモンスターの時限ステータスID
- */
-void FloorType::add_mproc(short m_idx, MonsterTimedEffect mte)
-{
-    this->mproc_list[mte].insert(m_idx);
-}
-
-/*!
- * @brief モンスターの時限ステータスリストから削除する
- * @param m_idx モンスターの参照ID
- * @param mte 削除したいモンスターの時限ステータスID
- * @return リストにあって削除したらtrue
- */
-bool FloorType::remove_mproc(short m_idx, MonsterTimedEffect mte)
-{
-    return this->mproc_list[mte].erase(m_idx) > 0;
+    return indices;
 }
 
 /*!

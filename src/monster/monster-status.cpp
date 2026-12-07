@@ -28,7 +28,6 @@
 #include "view/display-messages.h"
 #include <algorithm>
 #include <fmt/format.h>
-#include <vector>
 #ifdef JP
 #else
 #include "monster/monster-description-types.h"
@@ -288,17 +287,20 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
 void process_monsters_mtimed(PlayerType *player_ptr, MonsterTimedEffect mte)
 {
     const auto &floor = *player_ptr->current_floor_ptr;
-    const auto &cur_mproc_list = floor.mproc_list.at(mte);
+    const auto indices = floor.collect_monster_indices(mte);
+    if (indices.empty()) {
+        return;
+    }
 
     /* Hack -- calculate the "player noise" */
     if (mte == MonsterTimedEffect::SLEEP) {
         csleep_noise = (1U << (30 - player_ptr->skill_stl));
     }
 
-    // 処理の途中で効果が切れるとリストから消えるので、写し取ってから番号の順に処理する
-    const std::vector<short> m_idxs(cur_mproc_list.begin(), cur_mproc_list.end());
-    for (const auto m_idx : m_idxs) {
-        if (!cur_mproc_list.contains(m_idx)) {
+    // 処理中に他のモンスターの効果が切れることがあり、その番号は現在の残りターンで飛ばす
+    for (const auto m_idx : indices) {
+        const auto &monster = floor.m_list[m_idx];
+        if (!monster.is_valid() || monster.get_timed_effect(mte) <= 0) {
             continue;
         }
 

@@ -124,7 +124,7 @@ static MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int curre
     monster.fx = cx;
     monster.current_floor_ptr = player_ptr->current_floor_ptr;
     monster.ml = true;
-    monster.mtimed[MonsterTimedEffect::SLEEP] = 0;
+    monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     monster.hold_o_idx_list.clear();
     monster.target_y = 0;
     auto &r_ref = monster.get_real_monrace();

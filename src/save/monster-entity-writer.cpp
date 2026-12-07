@@ -34,7 +34,7 @@ void MonsterEntityWriter::write_to_savedata() const
     }
 
     if (any_bits(flags, SaveDataMonsterFlagType::SLEEP)) {
-        wr_s16b(this->monster.mtimed.at(MonsterTimedEffect::SLEEP));
+        wr_s16b(this->monster.get_remaining_sleep());
     }
 
     wr_byte((byte)this->monster.mspeed);
@@ -125,27 +125,27 @@ void MonsterEntityWriter::write_monster_info(uint32_t flags) const
 {
     byte tmp8u;
     if (any_bits(flags, SaveDataMonsterFlagType::FAST)) {
-        tmp8u = (byte)this->monster.mtimed.at(MonsterTimedEffect::FAST);
+        tmp8u = (byte)this->monster.get_remaining_acceleration();
         wr_byte(tmp8u);
     }
 
     if (any_bits(flags, SaveDataMonsterFlagType::SLOW)) {
-        tmp8u = (byte)this->monster.mtimed.at(MonsterTimedEffect::SLOW);
+        tmp8u = (byte)this->monster.get_remaining_deceleration();
         wr_byte(tmp8u);
     }
 
     if (any_bits(flags, SaveDataMonsterFlagType::STUNNED)) {
-        tmp8u = (byte)this->monster.mtimed.at(MonsterTimedEffect::STUN);
+        tmp8u = (byte)this->monster.get_remaining_stun();
         wr_byte(tmp8u);
     }
 
     if (any_bits(flags, SaveDataMonsterFlagType::CONFUSED)) {
-        tmp8u = (byte)this->monster.mtimed.at(MonsterTimedEffect::CONFUSION);
+        tmp8u = (byte)this->monster.get_remaining_confusion();
         wr_byte(tmp8u);
     }
 
     if (any_bits(flags, SaveDataMonsterFlagType::MONFEAR)) {
-        tmp8u = (byte)this->monster.mtimed.at(MonsterTimedEffect::FEAR);
+        tmp8u = (byte)this->monster.get_remaining_fear();
         wr_byte(tmp8u);
     }
 
@@ -158,7 +158,7 @@ void MonsterEntityWriter::write_monster_info(uint32_t flags) const
     }
 
     if (any_bits(flags, SaveDataMonsterFlagType::INVULNER)) {
-        tmp8u = (byte)this->monster.mtimed.at(MonsterTimedEffect::INVULNERABILITY);
+        tmp8u = (byte)this->monster.get_remaining_invulnerability();
         wr_byte(tmp8u);
     }
 

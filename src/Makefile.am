@@ -1373,6 +1373,8 @@ hengband_test_SOURCES = \
 	test/market/test-building-craft-fix.cpp \
 	test/mind/test-mind-priest.cpp \
 	test/monster-race/test-race-ability-mask.cpp \
+	test/monster/test-monster-status-setter.cpp \
+	test/monster/test-monster-status.cpp \
 	test/mspell/mspell-attack/test-mspell-ball.cpp \
 	test/mspell/test-mspell-projection-table.cpp \
 	test/mutation/test-mutation-roll-table.cpp \
@@ -1407,6 +1409,7 @@ hengband_test_SOURCES = \
 	test/system/monrace/test-monrace-definition.cpp \
 	test/system/test-quest-list.cpp \
 	test/system/test-dungeon-record.cpp \
+	test/system/test-monster-entity.cpp \
 	test/system/test-deferred-update-requests.cpp \
 	test/system/test-building-type-definition.cpp \
 	test/target/test-target-getter.cpp \

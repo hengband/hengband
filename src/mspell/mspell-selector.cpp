@@ -368,7 +368,7 @@ MonsterAbilityType choose_attack_spell(PlayerType *player_ptr, msa_type *msa_ptr
         return rand_choice(tactic);
     }
 
-    if (!invul.empty() && !monster.mtimed.at(MonsterTimedEffect::INVULNERABILITY) && one_in_(2)) {
+    if (!invul.empty() && !monster.get_remaining_invulnerability() && one_in_(2)) {
         return rand_choice(invul);
     }
 

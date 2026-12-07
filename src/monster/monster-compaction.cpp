@@ -74,12 +74,6 @@ static void compact_monsters_aux(PlayerType *player_ptr, MONSTER_IDX i1, MONSTER
     }
 
     floor.m_list[i2] = std::exchange(floor.m_list[i1], {});
-
-    for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        if (floor.remove_mproc(i1, mte)) {
-            floor.add_mproc(i2, mte);
-        }
-    }
 }
 
 /*!
