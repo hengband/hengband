@@ -329,7 +329,7 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         SelectObject(hdcMask, infGraph.hBitmapMask);
     }
 
-    if (graphic.get_mode() == graphics_mode::GRAPHICS_ORIGINAL_TERRAIN) {
+    if (graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
         SetStretchBltMode(hdc, COLORONCOLOR);
         const auto base_height = destination_cell_height;
         static std::map<term_data *, OriginalTileFonts> font_cache;

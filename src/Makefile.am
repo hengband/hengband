@@ -1186,27 +1186,54 @@ libhengband_a_SOURCES = \
 EXTRA_libhengband_a_SOURCES = \
 	angband.ico angband.rc ang_eng.rc ang_jp.rc main-win.cpp \
 	main-win/commandline-win.cpp main-win/commandline-win.h \
+	main-win/graphics-mode.h \
 	main-win/graphics-win.cpp main-win/graphics-win.h \
+	main-win/main-win-audio-startup.cpp main-win/main-win-audio-startup.h \
 	main-win/main-win-bg.cpp main-win/main-win-bg.h \
 	main-win/main-win-cfg-reader.cpp \
+	main-win/main-win-command-launch.cpp main-win/main-win-command-launch.h \
 	main-win/main-win-define.h \
+	main-win/main-win-display-startup.cpp main-win/main-win-display-startup.h \
+	main-win/main-win-display-startup-plan.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
+	main-win/main-win-game-main.cpp main-win/main-win-game-main.h \
+	main-win/main-win-game-session.cpp main-win/main-win-game-session.h \
+	main-win/main-win-game-start-plan.cpp main-win/main-win-game-start-plan.h \
+	main-win/main-win-game-start.cpp main-win/main-win-game-start.h \
+	main-win/main-win-headless.cpp main-win/main-win-headless.h \
 	main-win/main-win-ini-file.cpp main-win/main-win-ini-file.h \
+	main-win/main-win-init-stuff.cpp main-win/main-win-init-stuff.h \
+	main-win/main-win-init-windows.cpp main-win/main-win-init-windows.h \
 	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
+	main-win/main-win-keyboard.cpp main-win/main-win-keyboard.h \
+	main-win/main-win-lib-directory.cpp main-win/main-win-lib-directory.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
 	main-win/main-win-menu-policy.cpp main-win/main-win-menu-policy.h \
 	main-win/main-win-menu.cpp main-win/main-win-menu.h \
 	main-win/main-win-menuitem.h \
 	main-win/main-win-mmsystem.h \
+	main-win/main-win-module-path.cpp main-win/main-win-module-path.h \
 	main-win/main-win-music.cpp main-win/main-win-music.h \
+	main-win/main-win-plog-quit-plan.cpp main-win/main-win-plog-quit-plan.h \
+	main-win/main-win-plog-quit.cpp main-win/main-win-plog-quit.h \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
+	main-win/main-win-process-setup.cpp main-win/main-win-process-setup.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
+	main-win/main-win-spoiler.cpp main-win/main-win-spoiler.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
+	main-win/main-win-startup-hooks.cpp main-win/main-win-startup-hooks.h \
+	main-win/main-win-startup-plan.cpp main-win/main-win-startup-plan.h \
+	main-win/main-win-startup-refusal.cpp main-win/main-win-startup-refusal.h \
+	main-win/main-win-startup-schedule.h \
 	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
+	main-win/main-win-term-hook.cpp main-win/main-win-term-hook.h \
 	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
+	main-win/main-win-window-creation.cpp main-win/main-win-window-creation.h \
+	main-win/main-win-window-defaults.cpp main-win/main-win-window-defaults.h \
+	main-win/main-win-wndclass.cpp main-win/main-win-wndclass.h \
 	main-win/main-win-wndproc-decision.cpp main-win/main-win-wndproc-decision.h \
 	main-win/main-win-wndproc.cpp main-win/main-win-wndproc.h \
 	main-win/stack-trace-win.cpp \
@@ -1321,11 +1348,23 @@ hengband_test_SOURCES = \
 	test/lore/test-lore-output-factory.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
 	test/main-win/ini-file-fixture.h \
+	test/main-win/test-commandline-win.cpp \
+	test/main-win/test-main-win-display-startup-plan.cpp \
+	test/main-win/test-main-win-game-start-plan.cpp \
 	test/main-win/test-main-win-ini-file.cpp \
+	test/main-win/test-main-win-keyboard.cpp \
+	test/main-win/test-main-win-lib-directory.cpp \
 	test/main-win/test-main-win-menu-policy.cpp \
+	test/main-win/test-main-win-module-path.cpp \
 	test/main-win/test-main-win-preference.cpp \
+	test/main-win/test-main-win-plog-quit-plan.cpp \
+	test/main-win/test-main-win-startup-plan.cpp \
+	test/main-win/test-main-win-startup-schedule.cpp \
 	test/main-win/test-main-win-term-draw.cpp \
+	test/main-win/test-main-win-term-hook.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
+	test/main-win/test-main-win-window-creation.cpp \
+	test/main-win/test-main-win-window-defaults.cpp \
 	test/main-win/test-main-win-wndproc-decision.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \

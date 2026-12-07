@@ -45,7 +45,7 @@ bool is_valid_term_size(int index, const TermSize &size)
 /*
  * Standard window names
  */
-const char angband_term_name[8][16] = {
+const char angband_term_name[MAX_TERM_DATA][16] = {
     "Hengband",
     "Term-1",
     "Term-2",
@@ -377,7 +377,7 @@ const concptr ident_info[] = {
 /*
  * The array of window pointers
  */
-std::array<term_type *, 8> angband_terms;
+std::array<term_type *, MAX_TERM_DATA> angband_terms;
 
 /*!
  * @brief ボルト射出の軌跡を表す色付きシンボルテーブル

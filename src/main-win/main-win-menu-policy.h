@@ -8,18 +8,9 @@
  */
 
 #include "main-win/main-win-menuitem.h"
-
+#include "system/gamevalue.h"
 #include <array>
-
-//! メニューが扱うターミナルの数。gameterm.h の MAX_TERM_DATA と同じ
-constexpr int MENU_TERM_COUNT = 8;
-
-//! graphics_mode の並び。graphics-win.h は windows.h を含むので、ここでは値だけを持つ
-constexpr int MENU_GRAPHICS_NONE = 0;
-constexpr int MENU_GRAPHICS_ORIGINAL = 1;
-constexpr int MENU_GRAPHICS_ADAM_BOLT = 2;
-constexpr int MENU_GRAPHICS_HENGBAND = 3;
-constexpr int MENU_GRAPHICS_ORIGINAL_TERRAIN = 4;
+#include <cstdint>
 
 //! bg_mode の並び。main-win-bg.h は windows.h を含むので、ここでは値だけを持つ
 constexpr int MENU_BACKGROUND_NONE = 0;
@@ -109,7 +100,7 @@ struct MenuAppearance {
     bool file_new_enabled = false;
     bool file_open_enabled = false;
     bool file_save_enabled = false;
-    std::array<MenuTermAppearance, MENU_TERM_COUNT> terms{};
+    std::array<MenuTermAppearance, MAX_TERM_DATA> terms{};
     bool keep_subwindows_checked = false;
     bool graphics_none_checked = false;
     bool graphics_original_checked = false;
@@ -130,15 +121,17 @@ struct MenuAppearance {
     bool background_preset_checked = false;
 };
 
+enum class GraphicsMode : uint8_t;
+
 //! メニュー表示と、実行前の分岐を決めるときのゲーム側の状態
 struct MenuSnapshot {
     bool game_in_progress = false;
     bool movie_in_progress = false;
     bool character_generated = false;
     bool can_save = false;
-    std::array<MenuTermState, MENU_TERM_COUNT> terms{};
+    std::array<MenuTermState, MAX_TERM_DATA> terms{};
     bool keep_subwindows = false;
-    int graphics_mode = MENU_GRAPHICS_NONE;
+    GraphicsMode graphics_mode{};
     bool original_terrain_double_size = false;
     bool big_tile = false;
     bool music = false;
@@ -156,7 +149,7 @@ struct MenuSnapshot {
     MenuExitDecision exit_choice() const;
     bool allows_bigtile_toggle() const;
     bool allows_double_map_toggle() const;
-    bool changes_graphics_to(int requested_mode) const;
+    bool changes_graphics_to(GraphicsMode requested_mode) const;
 
 private:
     bool session_busy() const;
