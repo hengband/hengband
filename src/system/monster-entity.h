@@ -1,3 +1,10 @@
+/*!
+ * @file monster-entity.h
+ * @date 2026/12/08
+ * @author Hourier
+ * @brief フロア上のモンスター個体
+ */
+
 #pragma once
 
 #include "monster/monster-flag-types.h"
@@ -90,6 +97,9 @@ public:
     std::shared_ptr<const MonraceDefinition> get_monrace_shared() const;
     short get_timed_effect(MonsterTimedEffect mte) const;
     void set_timed_effect(MonsterTimedEffect mte, int duration);
+    void consume_invulnerability_energy(bool consume_energy);
+    void mark_health_bar(short m_idx) const;
+    void request_timed_effect_redraw(short m_idx, MonsterTimedEffect effect) const;
     short get_remaining_sleep() const;
     short get_remaining_acceleration() const;
     short get_remaining_deceleration() const;

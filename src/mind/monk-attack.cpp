@@ -11,19 +11,16 @@
 #include "combat/slaying.h"
 #include "core/speed-table.h"
 #include "core/stuff-handler.h"
-#include "floor/geometry.h"
 #include "game-option/cheat-options.h"
 #include "inventory/inventory-slot-types.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/mind-force-trainer.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "player-attack/player-attack.h"
 #include "player-base/player-class.h"
 #include "player-info/monk-data-type.h"
 #include "player/attack-defense-types.h"
-#include "player/special-defense-types.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
@@ -230,7 +227,7 @@ static void print_stun_effect(PlayerType *player_ptr, player_attack_type *pa_ptr
     const auto &monrace = pa_ptr->m_ptr->get_monrace();
     if (stun_effect && ((pa_ptr->attack_damage + player_ptr->to_d[pa_ptr->hand]) < pa_ptr->m_ptr->hp)) {
         if (player_ptr->lev > randint1(monrace.level + resist_stun + 10)) {
-            if (set_monster_stunned(*player_ptr->current_floor_ptr, pa_ptr->g_ptr->m_idx, stun_effect + pa_ptr->m_ptr->get_remaining_stun())) {
+            if (player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, stun_effect + pa_ptr->m_ptr->get_remaining_stun())) {
                 msg_print(_("{}はフラフラになった。", "{} is stunned."), str_upcase_first(pa_ptr->m_name));
             } else {
                 msg_print(_("{}はさらにフラフラになった。", "{} is more stunned."), str_upcase_first(pa_ptr->m_name));

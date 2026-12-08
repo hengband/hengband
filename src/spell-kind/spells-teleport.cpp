@@ -8,7 +8,6 @@
 #include "avatar/avatar.h"
 #include "core/asking-player.h"
 #include "core/speed-table.h"
-#include "dungeon/quest.h"
 #include "effect/effect-characteristics.h"
 #include "floor/line-of-sight.h"
 #include "grid/grid.h"
@@ -16,7 +15,7 @@
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster/monster-info.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-util.h"
 #include "player-base/player-class.h"
 #include "player/player-move.h"
@@ -29,8 +28,6 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/grid-selector.h"
-#include "target/target-checker.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <array>
@@ -63,7 +60,7 @@ bool teleport_swap(PlayerType *player_ptr, const Direction &dir)
     const auto &monster = player_ptr->current_floor_ptr->m_list[grid.m_idx];
     auto &monrace = monster.get_monrace();
 
-    (void)set_monster_csleep(*player_ptr->current_floor_ptr, grid.m_idx, 0);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
 
     if (monrace.resistance_flags.has(MonsterResistanceType::RESIST_TELEPORT)) {
         msg_print(_("テレポートを邪魔された！", "Your teleportation is blocked!"));

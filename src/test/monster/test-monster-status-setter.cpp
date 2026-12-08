@@ -1,109 +1,118 @@
 /*!
- * @brief 時限効果のセッターが、モンスター自身の残りターンを更新することのテスト
+ * @file test-monster-status-setter.cpp
+ * @date 2026/12/11
+ * @author Hourier
+ * @brief ペット化と敵対化のテスト
  */
 
+#include "avatar/avatar.h"
+#include "monster-race/race-kind-flags.h"
+#include "monster/monster-flag-types.h"
 #include "monster/monster-status-setter.h"
-#include "monster/monster-timed-effects.h"
+#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
+#include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
+#include "system/player-type-definition.h"
 #include "test/scoped-redrawing-flags.h"
 #include "test/system/monrace-list-test-access.h"
-
+#include "util/finalizer.h"
+#include "view/display-messages.h"
 #include <doctest/doctest.h>
 #include <memory>
+#include <string>
 #include <vector>
 
-namespace {
-
-std::vector<short> collected_indices(const FloorType &floor, MonsterTimedEffect mte)
+TEST_CASE("set_pet marks the monster as a pet without completing a quest")
 {
-    const auto indices = floor.collect_monster_indices(mte);
-    return { indices.begin(), indices.end() };
-}
-
-}
-
-TEST_CASE("Monster timed effect setters store the duration on the monster")
-{
-    const auto restore_flags = test::scoped_restore_redrawing_flags<StatusRecalculatingFlag>();
-    // 睡眠の変化は種族の光源フラグを見るので、空の定義を用意する
-    test::MonraceListTestAccess monraces_guard;
-    MonraceList::get_instance().emplace(MonraceId::FILTHY_URCHIN);
+    test::MonraceListTestAccess monraces;
+    auto &monrace = MonraceList::get_instance().emplace(MonraceId::FILTHY_URCHIN);
+    auto player_ptr = std::make_unique<PlayerType>();
     auto floor_ptr = std::make_unique<FloorType>();
-    auto &floor = *floor_ptr;
-    floor.m_max = 2;
-    floor.m_list[1].r_idx = MonraceId::FILTHY_URCHIN;
-    const std::vector<short> index_one{ 1 };
+    player_ptr->current_floor_ptr = floor_ptr.get();
+    // 受託中クエストの階層と重ならないようにし、達成処理へ進まない
+    floor_ptr->dun_level = 999999;
+    auto &monster = floor_ptr->m_list[1];
+    monster.r_idx = MonraceId::FILTHY_URCHIN;
+    monster.sub_align = static_cast<decltype(monster.sub_align)>(SUB_ALIGN_EVIL);
 
-    SUBCASE("Sleep is clamped and only a change is reported")
+    SUBCASE("A race without good or evil becomes neutral")
     {
-        CHECK_UNARY(set_monster_csleep(floor, 1, 10001));
-        CHECK_EQ(floor.m_list[1].get_remaining_sleep(), 10000);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::SLEEP), index_one);
-        CHECK_UNARY_FALSE(set_monster_csleep(floor, 1, 20000));
-        CHECK_EQ(floor.m_list[1].get_remaining_sleep(), 10000);
-        CHECK_UNARY(set_monster_csleep(floor, 1, -4));
-        CHECK_EQ(floor.m_list[1].get_remaining_sleep(), 0);
-        CHECK_UNARY_FALSE(set_monster_csleep(floor, 1, -1));
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::SLEEP), std::vector<short>{});
+        set_pet(player_ptr.get(), monster);
+        CHECK_UNARY(monster.is_pet());
+        CHECK_EQ(monster.sub_align, SUB_ALIGN_NEUTRAL);
     }
 
-    SUBCASE("Acceleration is clamped to 200")
+    SUBCASE("A good or evil race keeps its sub-alignment")
     {
-        CHECK_UNARY(set_monster_fast(floor, 1, 201));
-        CHECK_EQ(floor.m_list[1].get_remaining_acceleration(), 200);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::FAST), index_one);
-        CHECK_UNARY_FALSE(set_monster_fast(floor, 1, 500));
-        CHECK_UNARY(set_monster_fast(floor, 1, 0));
-        CHECK_EQ(floor.m_list[1].get_remaining_acceleration(), 0);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::FAST), std::vector<short>{});
-        CHECK_EQ(floor.m_list[1].get_remaining_sleep(), 0);
+        monrace.kind_flags.set(MonsterKindType::GOOD);
+        set_pet(player_ptr.get(), monster);
+        CHECK_UNARY(monster.is_pet());
+        CHECK_EQ(monster.sub_align, SUB_ALIGN_EVIL);
+    }
+}
+
+TEST_CASE("anger_monster turns only a friendly monster hostile")
+{
+    test::MonraceListTestAccess monraces;
+    MonraceList::get_instance().emplace(MonraceId::FILTHY_URCHIN);
+    auto player_ptr = std::make_unique<PlayerType>();
+    auto &player = *player_ptr;
+    player.vir_types[0] = Virtue::INDIVIDUALISM;
+    player.vir_types[1] = Virtue::HONOUR;
+    player.vir_types[2] = Virtue::JUSTICE;
+    player.vir_types[3] = Virtue::COMPASSION;
+    auto monster_ptr = std::make_unique<MonsterEntity>();
+    auto &monster = *monster_ptr;
+    monster.r_idx = MonraceId::FILTHY_URCHIN;
+    monster.ap_r_idx = MonraceId::FILTHY_URCHIN;
+    auto &system = AngbandSystem::get_instance();
+    const auto restore_phase_out = util::make_finalizer([&system, was_phase_out = system.is_phase_out()] {
+        system.set_phase_out(was_phase_out);
+    });
+
+    SUBCASE("A monster that is not friendly is left unchanged")
+    {
+        ScopedMessageCapture capture;
+        anger_monster(player_ptr.get(), monster);
+        CHECK_UNARY(capture.messages().empty());
+        CHECK_UNARY_FALSE(monster.is_friendly());
+        CHECK_EQ(player.virtues[0], 0);
     }
 
-    SUBCASE("Each setter changes only its own effect")
+    SUBCASE("Phase out leaves a friendly monster friendly")
     {
-        CHECK_UNARY(set_monster_csleep(floor, 1, 10));
-        CHECK_UNARY(set_monster_fast(floor, 1, 11));
-        CHECK_UNARY(set_monster_slow(floor, 1, 12));
-        CHECK_UNARY(set_monster_stunned(floor, 1, 13));
-        CHECK_UNARY(set_monster_confused(floor, 1, 14));
-        CHECK_UNARY(set_monster_monfear(floor, 1, 15));
-        CHECK_UNARY(set_monster_invulner(floor, 1, 16, false));
-
-        const auto &monster = floor.m_list[1];
-        CHECK_EQ(monster.get_remaining_sleep(), 10);
-        CHECK_EQ(monster.get_remaining_acceleration(), 11);
-        CHECK_EQ(monster.get_remaining_deceleration(), 12);
-        CHECK_EQ(monster.get_remaining_stun(), 13);
-        CHECK_EQ(monster.get_remaining_confusion(), 14);
-        CHECK_EQ(monster.get_remaining_fear(), 15);
-        CHECK_EQ(monster.get_remaining_invulnerability(), 16);
-        CHECK_EQ(monster.energy_need, 0);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::SLEEP), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::FAST), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::SLOW), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::STUN), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::CONFUSION), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::FEAR), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::INVULNERABILITY), index_one);
+        monster.mflag2.set(MonsterConstantFlagType::FRIENDLY);
+        system.set_phase_out(true);
+        ScopedMessageCapture capture;
+        anger_monster(player_ptr.get(), monster);
+        CHECK_UNARY(capture.messages().empty());
+        CHECK_UNARY(monster.is_friendly());
+        CHECK_EQ(player.virtues[0], 0);
     }
 
-    SUBCASE("Clearing one effect leaves the others")
+    SUBCASE("A friendly monster becomes hostile and the virtues change")
     {
-        set_monster_csleep(floor, 1, 10);
-        set_monster_fast(floor, 1, 11);
-        set_monster_stunned(floor, 1, 13);
-        CHECK_UNARY(set_monster_fast(floor, 1, 0));
-
-        CHECK_EQ(floor.m_list[1].get_remaining_sleep(), 10);
-        CHECK_EQ(floor.m_list[1].get_remaining_acceleration(), 0);
-        CHECK_EQ(floor.m_list[1].get_remaining_stun(), 13);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::SLEEP), index_one);
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::FAST), std::vector<short>{});
-        CHECK_EQ(collected_indices(floor, MonsterTimedEffect::STUN), index_one);
+        const auto restore_srf = test::scoped_restore_redrawing_flags<StatusRecalculatingFlag>();
+        system.set_phase_out(false);
+        monster.mflag2.set(MonsterConstantFlagType::FRIENDLY);
+        ScopedMessageCapture capture;
+        anger_monster(player_ptr.get(), monster);
+#ifdef JP
+        const auto message = "\xe4\xbd\x95\xe3\x81\x8b\xe3\x81\xaf\xe6\x80\x92\xe3\x81\xa3\xe3\x81\x9f\xef\xbc\x81"; //!< 何かは怒った！
+#else
+        const auto message = "It gets angry!";
+#endif
+        CHECK_EQ(capture.messages(), std::vector<std::string>{ message });
+        CHECK_UNARY_FALSE(monster.is_friendly());
+        CHECK_UNARY(monster.is_hostile());
+        CHECK_EQ(player.virtues[0], 1);
+        CHECK_EQ(player.virtues[1], -1);
+        CHECK_EQ(player.virtues[2], -1);
+        CHECK_EQ(player.virtues[3], -1);
     }
 }

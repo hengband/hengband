@@ -20,6 +20,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "object-enchant/vorpal-weapon.h"
 #include "player-attack/attack-chaos-effect.h"
 #include "player-attack/blood-sucking-processor.h"
@@ -537,7 +538,7 @@ void exe_player_attack_to_monster(PlayerType *player_ptr, POSITION y, POSITION x
     get_attack_exp(player_ptr, pa_ptr);
 
     /* Disturb the monster */
-    (void)set_monster_csleep(*player_ptr->current_floor_ptr, pa_ptr->m_idx, 0);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::SLEEP, 0);
     angband_strcpy(pa_ptr->m_name, monster_desc(player_ptr, *pa_ptr->m_ptr, 0), sizeof(pa_ptr->m_name));
 
     int chance = calc_attack_quality(player_ptr, pa_ptr);

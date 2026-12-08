@@ -26,7 +26,7 @@
 #include "monster-floor/place-monster-types.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-list.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "monster/monster-util.h"
 #include "mutation/mutation-investor-remover.h"
@@ -57,7 +57,6 @@
 #include "view/display-messages.h"
 #include "view/original-tiles.h"
 #include "world/world-turn-processor.h"
-#include <fmt/format.h>
 
 bool load = true;
 bool can_save = false;
@@ -189,29 +188,26 @@ static bool start_player_turn(PlayerType *player_ptr)
         auto &floor = *player_ptr->current_floor_ptr;
         if (monster.is_asleep()) {
             const auto m_name = monster_desc(player_ptr, monster, 0);
-            (void)set_monster_csleep(floor, player_ptr->riding, 0);
+            (void)floor.set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::SLEEP, 0);
             msg_print(_("{}を起こした。", "You have woken {} up."), m_name);
         }
 
         if (monster.is_stunned()) {
-            if (set_monster_stunned(floor, player_ptr->riding,
-                    (randint0(monrace.level) < player_ptr->skill_exp[PlayerSkillKindType::RIDING]) ? 0 : (monster.get_remaining_stun() - 1))) {
+            if (floor.set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::STUN, (randint0(monrace.level) < player_ptr->skill_exp[PlayerSkillKindType::RIDING]) ? 0 : (monster.get_remaining_stun() - 1))) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
                 msg_print(_("{}を朦朧状態から立ち直らせた。", "{} is no longer stunned."), str_upcase_first(m_name));
             }
         }
 
         if (monster.is_confused()) {
-            if (set_monster_confused(floor, player_ptr->riding,
-                    (randint0(monrace.level) < player_ptr->skill_exp[PlayerSkillKindType::RIDING]) ? 0 : (monster.get_remaining_confusion() - 1))) {
+            if (floor.set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::CONFUSION, (randint0(monrace.level) < player_ptr->skill_exp[PlayerSkillKindType::RIDING]) ? 0 : (monster.get_remaining_confusion() - 1))) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
                 msg_print(_("{}を混乱状態から立ち直らせた。", "{} is no longer confused."), str_upcase_first(m_name));
             }
         }
 
         if (monster.is_fearful()) {
-            if (set_monster_monfear(floor, player_ptr->riding,
-                    (randint0(monrace.level) < player_ptr->skill_exp[PlayerSkillKindType::RIDING]) ? 0 : (monster.get_remaining_fear() - 1))) {
+            if (floor.set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::FEAR, (randint0(monrace.level) < player_ptr->skill_exp[PlayerSkillKindType::RIDING]) ? 0 : (monster.get_remaining_fear() - 1))) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
                 msg_print(_("{}を恐怖から立ち直らせた。", "{} is no longer fearful."), str_upcase_first(m_name));
             }

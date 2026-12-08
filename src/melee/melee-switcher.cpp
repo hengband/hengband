@@ -14,7 +14,7 @@
 #include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-kind-flags.h"
 #include "monster/monster-info.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "spell-kind/earthquake.h"
 #include "spell-kind/spells-polymorph.h"
 #include "spell-kind/spells-teleport.h"
@@ -314,7 +314,7 @@ void describe_monster_missed_monster(FloorType &floor, mam_type *mam_ptr)
         return;
     }
 
-    (void)set_monster_csleep(floor, mam_ptr->t_idx, 0);
+    (void)floor.set_monster_timed_effect(mam_ptr->t_idx, MonsterTimedEffect::SLEEP, 0);
     if (mam_ptr->see_m) {
 #ifdef JP
         msg_print("{}は{}の攻撃をかわした。", mam_ptr->t_name, str_upcase_first(mam_ptr->m_name));

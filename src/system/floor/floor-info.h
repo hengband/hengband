@@ -122,6 +122,7 @@ public:
     MonraceHookTerrain get_monrace_hook_terrain_at(const Pos2D &pos) const;
 
     std::set<short> collect_monster_indices(MonsterTimedEffect mte) const;
+    bool set_monster_timed_effect(short m_idx, MonsterTimedEffect effect, int turns, bool energy_need = false);
 
     void enter_dungeon(bool state);
     void leave_dungeon(bool state);

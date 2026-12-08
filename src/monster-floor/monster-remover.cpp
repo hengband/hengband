@@ -3,7 +3,7 @@
 #include "floor/floor-object.h"
 #include "grid/grid.h"
 #include "monster-race/race-brightness-mask.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -12,7 +12,6 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "target/target-checker.h"
 #include "tracking/health-bar-tracker.h"
 
 /*!
@@ -32,25 +31,25 @@ void delete_monster_idx(PlayerType *player_ptr, short m_idx)
     }
 
     if (monster.is_asleep()) {
-        (void)set_monster_csleep(floor, m_idx, 0);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
     }
     if (monster.is_accelerated()) {
-        (void)set_monster_fast(floor, m_idx, 0);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FAST, 0);
     }
     if (monster.is_decelerated()) {
-        (void)set_monster_slow(floor, m_idx, 0);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLOW, 0);
     }
     if (monster.is_stunned()) {
-        (void)set_monster_stunned(floor, m_idx, 0);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::STUN, 0);
     }
     if (monster.is_confused()) {
-        (void)set_monster_confused(floor, m_idx, 0);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::CONFUSION, 0);
     }
     if (monster.is_fearful()) {
-        (void)set_monster_monfear(floor, m_idx, 0);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FEAR, 0);
     }
     if (monster.is_invulnerable()) {
-        (void)set_monster_invulner(floor, m_idx, 0, false);
+        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::INVULNERABILITY, 0, false);
     }
 
     const auto target_m_idx = Target::get_last_target().get_m_idx();

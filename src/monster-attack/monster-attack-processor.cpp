@@ -10,15 +10,13 @@
 #include "monster-attack/monster-attack-player.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor-util.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 
 /*!
  * @brief モンスターが移動した結果、そこにプレイヤーがいたら直接攻撃を行う
@@ -143,7 +141,7 @@ bool process_monster_attack_to_monster(PlayerType *player_ptr, turn_flags *turn_
     if (do_move_body) {
         turn_flags_ptr->do_move = true;
         turn_flags_ptr->did_move_body = true;
-        (void)set_monster_csleep(*player_ptr->current_floor_ptr, grid.m_idx, 0);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
     }
 
     return false;

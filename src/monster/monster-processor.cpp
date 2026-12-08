@@ -14,7 +14,6 @@
 
 #include "monster/monster-processor.h"
 #include "avatar/avatar.h"
-#include "cmd-io/cmd-dump.h"
 #include "core/disturbance.h"
 #include "core/speed-table.h"
 #include "floor/geometry.h"
@@ -40,21 +39,16 @@
 #include "monster/monster-info.h"
 #include "monster/monster-list.h"
 #include "monster/monster-processor-util.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "monster/monster-util.h"
 #include "mspell/mspell-attack.h"
-#include "mspell/mspell-judgement.h"
 #include "mspell/mspell-util.h"
-#include "object-enchant/trc-types.h"
 #include "pet/pet-fall-off.h"
 #include "player-base/player-class.h"
 #include "player-info/ninja-data-type.h"
-#include "player/player-move.h"
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "spell/summon-types.h"
@@ -372,7 +366,7 @@ bool awake_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
-    (void)set_monster_csleep(*player_ptr->current_floor_ptr, m_idx, 0);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
     if (monster.ml) {
         const auto m_name = monster_desc(player_ptr, monster, 0);
         msg_print(_("{}が目を覚ました。", "{} wakes up."), str_upcase_first(m_name));
@@ -595,7 +589,7 @@ bool process_monster_fear(PlayerType *player_ptr, turn_flags *turn_flags_ptr, MO
         return false;
     }
 
-    (void)set_monster_monfear(*player_ptr->current_floor_ptr, m_idx, 0);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::FEAR, 0);
     if (!turn_flags_ptr->see_m) {
         return true;
     }

@@ -3,7 +3,7 @@
 #include "effect/effect-processor.h"
 #include "grid/grid.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "player-info/class-info.h"
 #include "player/player-damage.h"
 #include "spell-kind/spells-floor.h"
@@ -142,7 +142,7 @@ bool vanish_dungeon(PlayerType *player_ptr)
         grid.info &= ~(CAVE_ROOM | CAVE_NO_TELEPORT_DEST);
         const auto &monster = floor.m_list[grid.m_idx];
         if (grid.has_monster() && monster.is_asleep()) {
-            (void)set_monster_csleep(floor, grid.m_idx, 0);
+            (void)floor.set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
             if (monster.ml) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
                 msg_print(_("{}が目を覚ました。", "{} wakes up."), str_upcase_first(m_name));

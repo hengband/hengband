@@ -1,5 +1,4 @@
 #include "spell-kind/earthquake.h"
-#include "dungeon/quest.h"
 #include "floor/floor-object.h"
 #include "game-option/play-record-options.h"
 #include "game-option/text-display-options.h"
@@ -9,8 +8,7 @@
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-update.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-util.h"
 #include "player/player-damage.h"
 #include "player/player-move.h"
@@ -31,7 +29,6 @@
 #include "view/display-messages.h"
 #include <algorithm>
 #include <fmt/format.h>
-#include <functional>
 #include <ranges>
 #include <span>
 #include <vector>
@@ -175,7 +172,7 @@ bool process_monster_damage(PlayerType *player_ptr, MonsterEntity &monster, bool
     auto &floor = *player_ptr->current_floor_ptr;
     auto &grid = floor.get_grid(monster.get_position());
     const auto damage = (has_dodged ? Dice::roll(4, 8) : (monster.hp + 1));
-    (void)set_monster_csleep(floor, grid.m_idx, 0);
+    (void)floor.set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
     monster.hp -= damage;
     if (monster.hp >= 0) {
         return false;

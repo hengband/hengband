@@ -15,16 +15,14 @@
 #include "dungeon/dungeon-flag-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "inventory/inventory-slot-types.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster/monster-damage.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "mutation/mutation-flag-types.h"
-#include "object/item-use-flags.h"
 #include "player-attack/player-attack.h"
 #include "player-base/player-class.h"
 #include "player-info/equipment-info.h"
@@ -36,7 +34,6 @@
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
 #include "player/player-status.h"
-#include "player/special-defense-types.h"
 #include "status/action-setter.h"
 #include "system/angband-exceptions.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -48,11 +45,9 @@
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/lore-tracker.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "wizard/wizard-messages.h"
-#include <fmt/format.h>
 
 /*!
  * @brief プレイヤーの変異要素による打撃処理
@@ -233,7 +228,7 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
             msg_print(_("そっちには何か恐いものがいる！", "There is something scary in your way!"));
         }
 
-        (void)set_monster_csleep(*player_ptr->current_floor_ptr, grid.m_idx, 0);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
         return false;
     }
 

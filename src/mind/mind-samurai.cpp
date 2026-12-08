@@ -17,6 +17,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "pet/pet-util.h"
 #include "player-attack/player-attack.h"
 #include "player-base/player-class.h"
@@ -24,6 +25,7 @@
 #include "player/attack-defense-types.h"
 #include "status/action-setter.h"
 #include "system/deferred-update-requests.h"
+#include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
@@ -505,7 +507,7 @@ void mineuchi(PlayerType *player_ptr, player_attack_type *pa_ptr)
         msg_print(_("{} はもうろうとした。", "{} is dazed."), pa_ptr->m_name);
     }
 
-    (void)set_monster_stunned(*player_ptr->current_floor_ptr, pa_ptr->g_ptr->m_idx, pa_ptr->m_ptr->get_remaining_stun() + tmp);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, pa_ptr->m_ptr->get_remaining_stun() + tmp);
 }
 
 /*!

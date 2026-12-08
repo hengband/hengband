@@ -2,12 +2,11 @@
 #include "avatar/avatar.h"
 #include "core/disturbance.h"
 #include "core/speed-table.h"
-#include "core/window-redrawer.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/mind-force-trainer.h"
 #include "mind/mind-sniper.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "player-base/player-class.h"
 #include "player-info/class-info.h"
 #include "player-info/ninja-data-type.h"
@@ -19,10 +18,10 @@
 #include "spell-realm/spells-song.h"
 #include "status/action-setter.h"
 #include "status/base-status.h"
-#include "status/buff-setter.h"
 #include "status/element-resistance.h"
 #include "status/timed-effect-setter.h"
 #include "system/deferred-update-requests.h"
+#include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "view/display-messages.h"
@@ -149,9 +148,9 @@ void reset_tim_flags(PlayerType *player_ptr)
     player_ptr->timewalk = false;
 
     if (player_ptr->riding) {
-        (void)set_monster_fast(*player_ptr->current_floor_ptr, player_ptr->riding, 0);
-        (void)set_monster_slow(*player_ptr->current_floor_ptr, player_ptr->riding, 0);
-        (void)set_monster_invulner(*player_ptr->current_floor_ptr, player_ptr->riding, 0, false);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::FAST, 0);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::SLOW, 0);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(player_ptr->riding, MonsterTimedEffect::INVULNERABILITY, 0, false);
     }
 
     if (PlayerClass(player_ptr).equals(PlayerClassType::BARD)) {

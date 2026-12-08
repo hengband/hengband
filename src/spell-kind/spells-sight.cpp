@@ -5,20 +5,14 @@
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "game-option/birth-options.h"
-#include "game-option/map-screen-options.h"
 #include "grid/grid.h"
 #include "io/cursor.h"
 #include "io/input-context.h"
-#include "locale/english.h"
 #include "monster-race/monster-kind-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "monster/monster-flag-types.h"
-#include "monster/monster-info.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
+#include "monster/monster-timed-effects.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
@@ -226,7 +220,7 @@ void aggravate_monsters(PlayerType *player_ptr, MONSTER_IDX src_idx)
 
         if (monster.cdis < MAX_PLAYER_SIGHT * 2) {
             if (monster.is_asleep()) {
-                (void)set_monster_csleep(floor, i, 0);
+                (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::SLEEP, 0);
                 sleep = true;
             }
 
@@ -236,7 +230,7 @@ void aggravate_monsters(PlayerType *player_ptr, MONSTER_IDX src_idx)
         }
 
         if (floor.has_los_at({ monster.fy, monster.fx }) && !monster.is_pet()) {
-            (void)set_monster_fast(floor, i, monster.get_remaining_acceleration() + 100);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::FAST, monster.get_remaining_acceleration() + 100);
             speed = true;
         }
     }

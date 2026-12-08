@@ -1,17 +1,28 @@
+/*!
+ * @file monster-entity.cpp
+ * @date 2026/12/08
+ * @author Hourier
+ * @brief フロア上のモンスター個体の実装
+ */
+
 #include "system/monster-entity.h"
 #include "core/speed-table.h"
 #include "game-option/birth-options.h"
+#include "monster-race/race-brightness-mask.h"
 #include "monster-race/race-kind-flags.h"
 #include "monster/monster-pain-describer.h"
 #include "monster/monster-status.h"
 #include "system/angband-system.h"
+#include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "term/term-color-types.h"
+#include "tracking/health-bar-tracker.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
+#include "world/world.h"
 #include <algorithm>
 #include <fmt/format.h>
 
@@ -42,6 +53,65 @@ short MonsterEntity::get_timed_effect(MonsterTimedEffect mte) const
 void MonsterEntity::set_timed_effect(MonsterTimedEffect mte, int duration)
 {
     this->timed_effects.at(mte) = static_cast<short>(duration);
+}
+
+/*!
+ * @brief 無敵が切れたときの行動エネルギーを進める
+ * @param consume_energy 行動エネルギーを消費するなら true
+ * @details 広域マップでは消費しない。
+ */
+void MonsterEntity::consume_invulnerability_energy(bool consume_energy)
+{
+    if (!consume_energy || AngbandWorld::get_instance().is_wild_mode()) {
+        return;
+    }
+
+    this->energy_need += ENERGY_NEED();
+}
+
+/*!
+ * @brief 視認できるとき、体力ゲージの再描画を要求する
+ * @param m_idx モンスターのフロア内番号
+ */
+void MonsterEntity::mark_health_bar(short m_idx) const
+{
+    if (!this->ml) {
+        return;
+    }
+
+    HealthBarTracker::get_instance().set_flags_if_shown(m_idx, *this);
+}
+
+/*!
+ * @brief 時限効果の有無が変わったときの再計算を要求する
+ * @param m_idx モンスターのフロア内番号
+ * @param effect 変わった時限効果
+ * @details 睡眠は光源の再計算も要求する。加速と減速は、騎乗中だけ能力値の再計算を要求する。
+ */
+void MonsterEntity::request_timed_effect_redraw(short m_idx, MonsterTimedEffect effect) const
+{
+    switch (effect) {
+    case MonsterTimedEffect::SLEEP:
+        this->mark_health_bar(m_idx);
+        if (this->get_monrace().brightness_flags.has_any_of(has_ld_mask)) {
+            DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::MONSTER_LITE);
+        }
+        return;
+    case MonsterTimedEffect::FAST:
+    case MonsterTimedEffect::SLOW:
+        if (this->is_riding()) {
+            DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
+        }
+        return;
+    case MonsterTimedEffect::FEAR:
+    case MonsterTimedEffect::INVULNERABILITY:
+        this->mark_health_bar(m_idx);
+        return;
+    case MonsterTimedEffect::STUN:
+    case MonsterTimedEffect::CONFUSION:
+    case MonsterTimedEffect::MAX:
+        return;
+    }
 }
 
 /*!

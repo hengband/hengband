@@ -1,3 +1,10 @@
+/*!
+ * @file floor-info.cpp
+ * @date 2026/12/08
+ * @author Hourier
+ * @brief フロアの地形、モンスター、アイテムを扱う
+ */
+
 #include "system/floor/floor-info.h"
 #include "dungeon/quest.h"
 #include "floor/geometry.h"
@@ -608,6 +615,35 @@ std::set<short> FloorType::collect_monster_indices(MonsterTimedEffect mte) const
     }
 
     return indices;
+}
+
+/*!
+ * @brief モンスターの時限効果の残りターンを設定する
+ * @param m_idx モンスターのフロア内番号
+ * @param effect 設定する時限効果
+ * @param turns 設定する残りターン。負数は 0、上限を超える値は効果ごとの上限に切り詰める
+ * @param energy_need 無敵が切れるときに行動エネルギーを消費するなら true
+ * @return 効果が有効な状態と無効な状態が入れ替わったなら true
+ * @details 上限は MONSTER_TIMED_EFFECT_MAX_TURNS を使う。energy_need は無敵を無効にするときだけ使う。
+ */
+bool FloorType::set_monster_timed_effect(short m_idx, MonsterTimedEffect effect, int turns, bool energy_need)
+{
+    auto &monster = this->m_list[m_idx];
+    const auto max_turns = MONSTER_TIMED_EFFECT_MAX_TURNS.at(effect);
+    const auto duration = std::clamp(turns, 0, max_turns);
+    const auto active = monster.get_timed_effect(effect) > 0;
+    const auto will_be_active = duration > 0;
+    if ((effect == MonsterTimedEffect::INVULNERABILITY) && active && !will_be_active) {
+        monster.consume_invulnerability_energy(energy_need);
+    }
+
+    monster.set_timed_effect(effect, duration);
+    if (active == will_be_active) {
+        return false;
+    }
+
+    monster.request_timed_effect_redraw(m_idx, effect);
+    return true;
 }
 
 /*!

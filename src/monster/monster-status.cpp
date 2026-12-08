@@ -1,5 +1,4 @@
 #include "monster/monster-status.h"
-#include "autopick/autopick-pref-processor.h"
 #include "core/speed-table.h"
 #include "floor/geometry.h"
 #include "game-option/birth-options.h"
@@ -10,8 +9,7 @@
 #include "monster-race/race-special-flags.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
-#include "monster/monster-list.h"
-#include "monster/monster-status-setter.h" //!< @todo 相互依存. 後で何とかする.
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
@@ -23,7 +21,6 @@
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include <algorithm>
@@ -160,7 +157,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
         /* Monster wakes up "a little bit" */
 
         /* Still asleep */
-        if (!set_monster_csleep(floor, m_idx, monster.get_remaining_sleep() - d)) {
+        if (!floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, monster.get_remaining_sleep() - d)) {
             /* Notice the "not waking up" */
             if (is_original_ap_and_seen(player_ptr, monster)) {
                 /* Hack -- Count the ignores */
@@ -189,7 +186,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
     }
     case MonsterTimedEffect::FAST:
         /* Reduce by one, note if expires */
-        if (set_monster_fast(floor, m_idx, monster.get_remaining_acceleration() - 1)) {
+        if (floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FAST, monster.get_remaining_acceleration() - 1)) {
             if (is_seen(player_ptr, monster)) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
                 msg_print(_("{}はもう加速されていない。", "{} is no longer fast."), str_upcase_first(m_name));
@@ -199,7 +196,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
         break;
     case MonsterTimedEffect::SLOW:
         /* Reduce by one, note if expires */
-        if (set_monster_slow(floor, m_idx, monster.get_remaining_deceleration() - 1)) {
+        if (floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLOW, monster.get_remaining_deceleration() - 1)) {
             if (is_seen(player_ptr, monster)) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
                 msg_print(_("{}はもう減速されていない。", "{} is no longer slow."), str_upcase_first(m_name));
@@ -211,7 +208,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
         int rlev = monster.get_monrace().level;
 
         /* Recover from stun */
-        if (set_monster_stunned(floor, m_idx, (randint0(10000) <= rlev * rlev) ? 0 : (monster.get_remaining_stun() - 1))) {
+        if (floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::STUN, (randint0(10000) <= rlev * rlev) ? 0 : (monster.get_remaining_stun() - 1))) {
             /* Message if visible */
             if (is_seen(player_ptr, monster)) {
                 const auto m_name = monster_desc(player_ptr, monster, 0);
@@ -223,7 +220,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
     }
     case MonsterTimedEffect::CONFUSION: {
         /* Reduce the confusion */
-        if (!set_monster_confused(floor, m_idx, monster.get_remaining_confusion() - randint1(monster.get_monrace().level / 20 + 1))) {
+        if (!floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::CONFUSION, monster.get_remaining_confusion() - randint1(monster.get_monrace().level / 20 + 1))) {
             break;
         }
 
@@ -237,7 +234,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
     }
     case MonsterTimedEffect::FEAR: {
         /* Reduce the fear */
-        if (!set_monster_monfear(floor, m_idx, monster.get_remaining_fear() - randint1(monster.get_monrace().level / 20 + 1))) {
+        if (!floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FEAR, monster.get_remaining_fear() - randint1(monster.get_monrace().level / 20 + 1))) {
             break;
         }
 
@@ -260,7 +257,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
     }
     case MonsterTimedEffect::INVULNERABILITY: {
         /* Reduce by one, note if expires */
-        if (!set_monster_invulner(floor, m_idx, monster.get_remaining_invulnerability() - 1, true)) {
+        if (!floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::INVULNERABILITY, monster.get_remaining_invulnerability() - 1, true)) {
             break;
         }
 
@@ -331,19 +328,19 @@ void dispel_monster_status(PlayerType *player_ptr, MONSTER_IDX m_idx)
     auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
     const auto m_name = monster_desc(player_ptr, monster, 0);
-    if (set_monster_invulner(floor, m_idx, 0, true)) {
+    if (floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::INVULNERABILITY, 0, true)) {
         if (monster.ml) {
             msg_print(_("{}はもう無敵ではない。", "{} is no longer invulnerable."), str_upcase_first(m_name));
         }
     }
 
-    if (set_monster_fast(floor, m_idx, 0)) {
+    if (floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FAST, 0)) {
         if (monster.ml) {
             msg_print(_("{}はもう加速されていない。", "{} is no longer fast."), str_upcase_first(m_name));
         }
     }
 
-    if (set_monster_slow(floor, m_idx, 0)) {
+    if (floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLOW, 0)) {
         if (monster.ml) {
             msg_print(_("{}はもう減速されていない。", "{} is no longer slow."), str_upcase_first(m_name));
         }

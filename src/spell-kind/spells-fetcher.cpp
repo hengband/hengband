@@ -4,14 +4,13 @@
 #include "flavor/object-flavor-types.h"
 #include "grid/grid.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-util.h"
 #include "system/deferred-update-requests.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
-#include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
@@ -141,7 +140,7 @@ bool fetch_monster(PlayerType *player_ptr)
         }
     }
 
-    (void)set_monster_csleep(floor, m_idx, 0);
+    (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
     move_monster_to(player_ptr, monster, pos_target);
 
     if (monster.ml) {
