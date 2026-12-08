@@ -48,9 +48,12 @@
 #include "term/z-rand.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
+#include <algorithm>
 #include <array>
 #include <string_view>
 #include <tl/optional.hpp>
+#include <tuple>
+#include <vector>
 
 namespace {
 /*!
@@ -695,6 +698,125 @@ bool rondo(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 乱舞で飛び込む先を選ぶ
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos_target 相手の位置
+ * @return 飛び込む先 (相手の隣のマスのうち、射線が通って着地できそうな、自分にいちばん近いマス。無ければ tl::nullopt)
+ */
+tl::optional<Pos2D> find_wild_dance_landing(PlayerType *player_ptr, const Pos2D &pos_target)
+{
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto p_pos = player_ptr->get_position();
+    tl::optional<Pos2D> landing;
+    for (const auto &dir : Direction::directions_8()) {
+        const auto pos = pos_target + dir.vec();
+        if (!looks_landable(player_ptr, pos) || !projectable(floor, p_pos, pos)) {
+            continue;
+        }
+
+        if (!landing || (Grid::calc_distance(p_pos, pos) < Grid::calc_distance(p_pos, *landing))) {
+            landing = pos;
+        }
+    }
+
+    return landing;
+}
+
+/*!
+ * @brief 乱舞で狙える観客を集める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param attacked この乱舞ですでに攻撃した観客
+ * @return 狙える観客の番号・位置と飛び込む先の一覧 (隣にいる観客は飛び込まずに攻撃するので、飛び込む先は tl::nullopt)
+ */
+std::vector<std::tuple<short, Pos2D, tl::optional<Pos2D>>> collect_wild_dance_targets(PlayerType *player_ptr, const std::vector<short> &attacked)
+{
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto p_pos = player_ptr->get_position();
+    std::vector<std::tuple<short, Pos2D, tl::optional<Pos2D>>> targets;
+    for (const auto m_idx : PlayerDancer(player_ptr).collect_audience()) {
+        // 同じ観客を何度も攻撃すると、少ない相手に一方的に攻撃を重ねられるので、1 体につき 1 回にする
+        if (std::ranges::find(attacked, m_idx) != attacked.end()) {
+            continue;
+        }
+
+        const auto m_pos = floor.m_list[m_idx].get_position();
+        const auto distance = Grid::calc_distance(p_pos, m_pos);
+        if (distance <= 1) {
+            targets.emplace_back(m_idx, m_pos, tl::nullopt);
+            continue;
+        }
+
+        // 反テレポートの間は飛び込めないので、隣の観客だけを狙う
+        if (player_ptr->anti_tele || !projectable(floor, p_pos, m_pos)) {
+            continue;
+        }
+
+        if (const auto landing = find_wild_dance_landing(player_ptr, m_pos)) {
+            targets.emplace_back(m_idx, m_pos, landing);
+        }
+    }
+
+    return targets;
+}
+
+/*!
+ * @brief 乱舞: 拍を全て使い、使った拍の回数まで、ランダムに選んだまだ攻撃していない観客へ飛び込んで攻撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (狙える観客がいなければ false)
+ */
+bool wild_dance(PlayerType *player_ptr)
+{
+    PlayerDancer dancer(player_ptr);
+    if (refuse_blocked_melee(player_ptr)) {
+        return false;
+    }
+
+    if (refuse_with_poison_needle(player_ptr, _("乱舞", "Wild Dance"))) {
+        return false;
+    }
+
+    const auto beat = dancer.get_beat();
+    std::vector<short> attacked;
+    auto targets = collect_wild_dance_targets(player_ptr, attacked);
+    if (targets.empty()) {
+        msg_print(_("飛び込める観客がいない。", "There is no audience member you can dash at."));
+        return false;
+    }
+
+    msg_print(_("観客の間を乱れ舞った！", "You dance wildly through your audience!"));
+    for (int round = 0; round < beat; round++) {
+        // 1 回目は、断るかを決めたときに集めた相手を使う
+        if (round > 0) {
+            targets = collect_wild_dance_targets(player_ptr, attacked);
+            if (targets.empty()) {
+                break;
+            }
+        }
+
+        const auto &[m_idx, pos_target, landing] = targets[randint0(targets.size())];
+        if (landing) {
+            if (!can_land_on(player_ptr, *landing)) {
+                msg_print(_("飛び込もうとしたが、着地できずに乱舞が途切れた。", "You try to dash in, but cannot land, and your dance breaks off."));
+                break;
+            }
+
+            teleport_player_to(player_ptr, landing->y, landing->x, TELEPORT_SPONTANEOUS);
+            if (!player_ptr->is_located_at(*landing)) {
+                break;
+            }
+        }
+
+        attacked.push_back(m_idx);
+        (void)do_cmd_attack(player_ptr, pos_target.y, pos_target.x, DANCER_FOOTWORK);
+        if (player_ptr->is_dead || player_ptr->leaving) {
+            break;
+        }
+    }
+
+    return true;
+}
+
+/*!
  * @brief 終幕: 拍を全て使い、観客全てにダメージを与えて息切れする
  * @param player_ptr プレイヤーへの参照ポインタ
  * @return 技を使ったら true (観客がいなければ false)
@@ -825,6 +947,8 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         return finish(player_ptr, captivate(player_ptr));
     case MindDancerType::RONDO:
         return finish(player_ptr, rondo(player_ptr));
+    case MindDancerType::WILD_DANCE:
+        return finish(player_ptr, wild_dance(player_ptr));
     case MindDancerType::FINALE:
         return finish(player_ptr, finale(player_ptr));
     default:

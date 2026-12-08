@@ -114,6 +114,7 @@ enum class MindDancerType : int {
     APPLAUSE = 14,
     CHARM = 15,
     RONDO = 16,
-    BLADE = 17,
-    FINALE = 18,
+    WILD_DANCE = 17,
+    BLADE = 18,
+    FINALE = 19,
 };

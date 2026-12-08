@@ -132,6 +132,7 @@ const std::vector<mind_power> mind_powers = {
         { 25, 1, 35, _("喝采", "Applause") },
         { 30, 1, 40, _("魅了", "Captivate") },
         { 35, 1, 40, _("輪舞", "Rondo") },
+        { 38, 1, 45, _("乱舞", "Wild Dance") },
         { 40, 0, 45, _("剣の舞", "Dance of Blades") },
         { 45, 1, 50, _("終幕", "Finale") },
     } },
@@ -301,6 +302,9 @@ const std::vector<std::vector<std::string>> mind_tips = {
             " Does not work on uniques or quest monsters."),
         _("拍を全て使い、使った拍の回数だけ、隣の全ての見えている敵を 1 回ずつ攻撃する。",
             "Spends all your beat to attack every visible adjacent enemy once, as many times as the beat spent."),
+        _("拍を全て使い、使った拍の回数まで、射線の通る観客をランダムに選んで飛び込み、攻撃する。同じ観客は 1 回しか攻撃しない。攻撃回数は足さばきと同じ。",
+            "Spends all your beat to dash at a random member of your audience in a clear line and attack it,"
+            " up to as many times as the beat spent, never attacking the same one twice. Uses the same number of blows as your footwork."),
         _("移動するたびに、隣の全ての見えている敵を 1 回ずつ攻撃する舞を舞う。舞を切り替えると拍が半分になる。",
             "Dances to attack every visible adjacent enemy once whenever you move. Switching dances halves your beat."),
         _("拍を全て使い、観客全てに使った拍とレベルに応じたダメージを与える。その後の 3 行動は息が切れて拍が溜まらない。",
