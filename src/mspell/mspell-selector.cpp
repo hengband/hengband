@@ -19,7 +19,6 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "util/enum-converter.h"
 #include "world/world.h"
 
 /*!
@@ -316,7 +315,7 @@ MonsterAbilityType choose_attack_spell(PlayerType *player_ptr, msa_type *msa_ptr
         }
     }
 
-    if (((monster.hp < monster.maxhp / 3) || monster.is_fearful()) && one_in_(2)) {
+    if (((monster.hp < monster.maxhp / 3) || monster.has_timed_effect(MonsterTimedEffect::FEAR)) && one_in_(2)) {
         if (!escape.empty()) {
             return rand_choice(escape);
         }
@@ -368,7 +367,7 @@ MonsterAbilityType choose_attack_spell(PlayerType *player_ptr, msa_type *msa_ptr
         return rand_choice(tactic);
     }
 
-    if (!invul.empty() && !monster.get_remaining_invulnerability() && one_in_(2)) {
+    if (!invul.empty() && !monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY) && one_in_(2)) {
         return rand_choice(invul);
     }
 
@@ -378,7 +377,7 @@ MonsterAbilityType choose_attack_spell(PlayerType *player_ptr, msa_type *msa_ptr
         }
     }
 
-    if (!haste.empty() && one_in_(5) && !monster.is_accelerated()) {
+    if (!haste.empty() && one_in_(5) && !monster.has_timed_effect(MonsterTimedEffect::FAST)) {
         return rand_choice(haste);
     }
 

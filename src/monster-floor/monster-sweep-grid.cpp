@@ -20,9 +20,7 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
-#include "util/bit-flags-calculator.h"
 #include <algorithm>
-#include <functional>
 #include <span>
 
 namespace {
@@ -44,7 +42,7 @@ bool mon_will_run(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
-    if (monster.is_fearful()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
         return true;
     }
 

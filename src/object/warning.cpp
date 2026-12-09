@@ -349,7 +349,7 @@ bool process_warning(PlayerType *player_ptr, const Pos2D &pos)
 
             const auto &monster = floor.m_list[grid.m_idx];
 
-            if (monster.is_asleep()) {
+            if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
                 continue;
             }
             if (!monster.is_hostile()) {

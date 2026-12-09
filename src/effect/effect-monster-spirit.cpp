@@ -149,7 +149,7 @@ ProcessResult effect_monster_brain_smash(PlayerType *player_ptr, EffectMonster *
             em_ptr->do_stun = randint0(8) + 8;
         }
 
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_remaining_deceleration() + 10);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::SLOW) + 10);
     }
 
     return ProcessResult::PROCESS_CONTINUE;

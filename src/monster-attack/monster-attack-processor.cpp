@@ -44,7 +44,7 @@ void exe_monster_attack_to_player(PlayerType *player_ptr, turn_flags *turn_flags
         turn_flags_ptr->do_move = false;
     }
 
-    if (turn_flags_ptr->do_move && floor.get_dungeon_definition().flags.has(DungeonFeatureType::NO_MELEE) && !monster.is_confused()) {
+    if (turn_flags_ptr->do_move && floor.get_dungeon_definition().flags.has(DungeonFeatureType::NO_MELEE) && !monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         if (monrace.behavior_flags.has_not(MonsterBehaviorType::STUPID)) {
             turn_flags_ptr->do_move = false;
         } else if (is_original_ap_and_seen(player_ptr, monster)) {
@@ -92,7 +92,7 @@ static bool exe_monster_attack_to_monster(PlayerType *player_ptr, MONSTER_IDX m_
     if (floor.get_dungeon_definition().flags.has_not(DungeonFeatureType::NO_MELEE)) {
         return false;
     }
-    if (monster.is_confused()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         return true;
     }
     if (monrace.behavior_flags.has_not(MonsterBehaviorType::STUPID)) {
@@ -129,7 +129,7 @@ bool process_monster_attack_to_monster(PlayerType *player_ptr, turn_flags *turn_
     auto do_kill_body = monrace_from.behavior_flags.has(MonsterBehaviorType::KILL_BODY) && monrace_from.behavior_flags.has_not(MonsterBehaviorType::NEVER_BLOW);
     do_kill_body &= (monrace_from.mexp * monrace_from.level > monrace_to.mexp * monrace_to.level);
     do_kill_body &= !monster_to.is_riding();
-    if (do_kill_body || monster_from.is_hostile_to_melee(monster_to) || monster_from.is_confused()) {
+    if (do_kill_body || monster_from.is_hostile_to_melee(monster_to) || monster_from.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         return exe_monster_attack_to_monster(player_ptr, m_idx, grid);
     }
 

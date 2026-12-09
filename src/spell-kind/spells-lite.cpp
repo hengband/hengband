@@ -61,7 +61,7 @@ static void cave_temp_room_lite(PlayerType *player_ptr, const std::vector<Pos2D>
                 chance = 100;
             }
 
-            if (monster.is_asleep() && evaluate_percent(chance)) {
+            if (monster.has_timed_effect(MonsterTimedEffect::SLEEP) && evaluate_percent(chance)) {
                 (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
                 if (monster.ml) {
                     const auto m_name = monster_desc(player_ptr, monster, 0);

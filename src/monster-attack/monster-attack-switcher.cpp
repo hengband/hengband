@@ -371,7 +371,7 @@ void switch_monster_blow_to_player(PlayerType *player_ptr, MonsterAttackPlayer *
         break;
     case RaceBlowEffectType::EAT_GOLD:
         monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
-        if (monap_ptr->m_ptr->is_confused() || player_ptr->is_dead || check_multishadow(player_ptr)) {
+        if (monap_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::CONFUSION) || player_ptr->is_dead || check_multishadow(player_ptr)) {
             break;
         }
 

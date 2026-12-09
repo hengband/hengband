@@ -121,7 +121,7 @@ void process_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
     turn_flags_ptr->see_m = is_seen(player_ptr, monster);
 
     decide_drop_from_monster(player_ptr, m_idx, turn_flags_ptr->is_riding_mon);
-    if (monster.mflag2.has(MonsterConstantFlagType::CHAMELEON) && one_in_(13) && !monster.is_asleep()) {
+    if (monster.mflag2.has(MonsterConstantFlagType::CHAMELEON) && one_in_(13) && !monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         const auto &floor = *player_ptr->current_floor_ptr;
         const auto old_m_name = monster_desc(player_ptr, monster, 0);
         const auto &monrace = monster.get_monrace();
@@ -193,7 +193,7 @@ void process_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return;
     }
 
-    if (monster.is_stunned() && one_in_(2)) {
+    if (monster.has_timed_effect(MonsterTimedEffect::STUN) && one_in_(2)) {
         return;
     }
 
@@ -238,7 +238,7 @@ void process_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
         monster.mflag2.reset(MonsterConstantFlagType::NOFLOW);
     }
 
-    if (!turn_flags_ptr->do_turn && !turn_flags_ptr->do_move && !monster.is_fearful() && !turn_flags_ptr->is_riding_mon && turn_flags_ptr->aware) {
+    if (!turn_flags_ptr->do_turn && !turn_flags_ptr->do_move && !monster.has_timed_effect(MonsterTimedEffect::FEAR) && !turn_flags_ptr->is_riding_mon && turn_flags_ptr->aware) {
         if (monrace.freq_spell && randint1(100) <= monrace.freq_spell) {
             if (make_attack_spell(player_ptr, m_idx)) {
                 return;
@@ -358,7 +358,7 @@ bool awake_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
 {
     const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
     auto &monrace = monster.get_monrace();
-    if (!monster.is_asleep()) {
+    if (!monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         return true;
     }
 
@@ -584,7 +584,7 @@ bool cast_spell(PlayerType *player_ptr, MONSTER_IDX m_idx, bool aware)
 bool process_monster_fear(PlayerType *player_ptr, turn_flags *turn_flags_ptr, MONSTER_IDX m_idx)
 {
     const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
-    bool is_battle_determined = !turn_flags_ptr->do_turn && !turn_flags_ptr->do_move && monster.is_fearful() && turn_flags_ptr->aware;
+    bool is_battle_determined = !turn_flags_ptr->do_turn && !turn_flags_ptr->do_move && monster.has_timed_effect(MonsterTimedEffect::FEAR) && turn_flags_ptr->aware;
     if (!is_battle_determined) {
         return false;
     }
@@ -731,7 +731,7 @@ bool process_stalking(PlayerType *player_ptr, MONSTER_IDX m_idx)
     }
 
     // モンスターが恐怖しているならば寄ってこない
-    if (monster.is_fearful()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
         return false;
     }
 

@@ -23,7 +23,6 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
-#include "util/bit-flags-calculator.h"
 #include "util/enum-range.h"
 #include <iterator>
 
@@ -361,7 +360,7 @@ static bool set_melee_spell_set(PlayerType *player_ptr, melee_spell_type *ms_ptr
 
 bool check_melee_spell_set(PlayerType *player_ptr, melee_spell_type *ms_ptr)
 {
-    if (ms_ptr->m_ptr->is_confused()) {
+    if (ms_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         return false;
     }
 

@@ -13,8 +13,6 @@
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "floor/line-of-sight.h"
-#include "main/sound-definitions-table.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-status.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
@@ -192,12 +190,12 @@ Pos2D get_project_point(const FloorType &floor, const Pos2D &p_pos, const Pos2D 
 bool dispel_check_monster(PlayerType *player_ptr, MONSTER_IDX m_idx, MONSTER_IDX t_idx)
 {
     const auto &t_ref = player_ptr->current_floor_ptr->m_list[t_idx];
-    if (t_ref.is_invulnerable()) {
+    if (t_ref.has_timed_effect(MonsterTimedEffect::INVULNERABILITY)) {
         return true;
     }
 
     constexpr auto threshold = 25;
-    if ((t_ref.mspeed < (STANDARD_SPEED + threshold)) && t_ref.is_accelerated()) {
+    if ((t_ref.mspeed < (STANDARD_SPEED + threshold)) && t_ref.has_timed_effect(MonsterTimedEffect::FAST)) {
         return true;
     }
 
@@ -351,5 +349,5 @@ bool dispel_check(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
-    return (floor_ref.m_list[player_ptr->riding].mspeed < threshold_speed) && m_ref.is_accelerated();
+    return (floor_ref.m_list[player_ptr->riding].mspeed < threshold_speed) && m_ref.has_timed_effect(MonsterTimedEffect::FAST);
 }

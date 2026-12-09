@@ -1,6 +1,6 @@
 /*!
  * @file floor-info.cpp
- * @date 2026/12/08
+ * @date 2026/12/09
  * @author Hourier
  * @brief フロアの地形、モンスター、アイテムを扱う
  */
@@ -596,7 +596,7 @@ void FloorType::leave_dungeon(bool state)
  * @brief 指定した時限効果の残りターンが正であるモンスターの番号を返す
  * @param mte 時限効果
  * @return 生きているモンスターの番号。番号の昇順。0番は含まない
- * @details 無効な種族は含めない。残りターンが 0 の効果も含めない。
+ * @details 無効な種族は含めない。残りターンが正でない効果は含めない。
  */
 std::set<short> FloorType::collect_monster_indices(MonsterTimedEffect mte) const
 {
@@ -607,7 +607,7 @@ std::set<short> FloorType::collect_monster_indices(MonsterTimedEffect mte) const
             continue;
         }
 
-        if (monster.get_timed_effect(mte) <= 0) {
+        if (!monster.has_timed_effect(mte)) {
             continue;
         }
 
@@ -631,7 +631,7 @@ bool FloorType::set_monster_timed_effect(short m_idx, MonsterTimedEffect effect,
     auto &monster = this->m_list[m_idx];
     const auto max_turns = MONSTER_TIMED_EFFECT_MAX_TURNS.at(effect);
     const auto duration = std::clamp(turns, 0, max_turns);
-    const auto active = monster.get_timed_effect(effect) > 0;
+    const auto active = monster.has_timed_effect(effect);
     const auto will_be_active = duration > 0;
     if ((effect == MonsterTimedEffect::INVULNERABILITY) && active && !will_be_active) {
         monster.consume_invulnerability_energy(energy_need);

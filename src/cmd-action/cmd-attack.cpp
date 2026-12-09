@@ -232,7 +232,7 @@ bool do_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x, combat_option
         return false;
     }
 
-    if (monster.is_asleep()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         if (monrace.kind_flags.has_not(MonsterKindType::EVIL) || one_in_(5)) {
             chg_virtue(player_ptr, Virtue::COMPASSION, -1);
         }

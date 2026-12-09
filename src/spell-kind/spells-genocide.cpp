@@ -73,7 +73,7 @@ bool genocide_aux(PlayerType *player_ptr, MONSTER_IDX m_idx, int power, bool pla
             msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(m_name));
         }
 
-        if (monster.is_asleep()) {
+        if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
             (void)player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
             if (monster.ml) {
                 msg_print(_("{}が目を覚ました。", "{} wakes up."), str_upcase_first(m_name));

@@ -19,7 +19,6 @@
 #include "mspell/mspell-util.h"
 #include "player-base/player-class.h"
 #include "player-info/mane-data-type.h"
-#include "player/attack-defense-types.h"
 #include "spell-kind/spells-world.h"
 #include "spell-realm/spells-hex.h"
 #include "system/angband-system.h"
@@ -39,7 +38,6 @@
 #include <iterator>
 #ifdef JP
 #else
-#include "monster/monster-description-types.h"
 #endif
 
 static void set_no_magic_mask(msa_type *msa_ptr)
@@ -189,7 +187,7 @@ static bool check_mspell_unexploded(PlayerType *player_ptr, msa_type *msa_ptr)
         fail_rate = 0;
     }
 
-    if (!spell_is_inate(msa_ptr->thrown_spell) && (msa_ptr->in_no_magic_dungeon || (msa_ptr->m_ptr->get_remaining_stun() && one_in_(2)) || evaluate_percent(fail_rate))) {
+    if (!spell_is_inate(msa_ptr->thrown_spell) && (msa_ptr->in_no_magic_dungeon || (msa_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::STUN) && one_in_(2)) || evaluate_percent(fail_rate))) {
         disturb(player_ptr, true, true);
         msg_print(_("{}は呪文を唱えようとしたが失敗した。", "{} tries to cast a spell, but fails."), str_upcase_first(msa_ptr->m_name));
         return true;
@@ -309,7 +307,7 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
 {
     msa_type tmp_msa(player_ptr, m_idx);
     msa_type *msa_ptr = &tmp_msa;
-    if (msa_ptr->m_ptr->is_confused()) {
+    if (msa_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         msa_ptr->m_ptr->reset_target();
         return false;
     }

@@ -328,7 +328,7 @@ static bool effect_monster_crusade_domination(PlayerType *player_ptr, EffectMons
 
     if (em_ptr->m_ptr->is_pet()) {
         em_ptr->note = _("の動きが速くなった。", " starts moving faster.");
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FAST, em_ptr->m_ptr->get_remaining_acceleration() + 100);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FAST, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FAST) + 100);
         return true;
     }
 
@@ -348,7 +348,7 @@ static bool effect_monster_crusade_domination(PlayerType *player_ptr, EffectMons
 
     em_ptr->note = _("を支配した。", " is tamed!");
     set_pet(player_ptr, *em_ptr->m_ptr);
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FAST, em_ptr->m_ptr->get_remaining_acceleration() + 100);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FAST, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FAST) + 100);
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
         em_ptr->monrace->r_kind_flags.set(MonsterKindType::GOOD);
     }

@@ -5,7 +5,6 @@
 #include "monster/monster-status.h"
 #include "player-base/player-class.h"
 #include "player-info/ninja-data-type.h"
-#include "player/special-defense-types.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -188,7 +187,7 @@ void update_mon_lite(PlayerType *player_ptr)
             TerrainCharacteristics tc;
             if (rad > 0) {
                 auto should_lite = monrace.brightness_flags.has_none_of({ MonsterBrightnessType::SELF_LITE_1, MonsterBrightnessType::SELF_LITE_2 });
-                should_lite &= (monster.is_asleep() || (!floor.is_underground() && world.is_daytime()) || AngbandSystem::get_instance().is_phase_out());
+                should_lite &= (monster.has_timed_effect(MonsterTimedEffect::SLEEP) || (!floor.is_underground() && world.is_daytime()) || AngbandSystem::get_instance().is_phase_out());
                 if (should_lite) {
                     continue;
                 }
@@ -200,7 +199,7 @@ void update_mon_lite(PlayerType *player_ptr)
                 add_mon_lite = update_monster_lite;
                 tc = TerrainCharacteristics::LOS;
             } else {
-                if (monrace.brightness_flags.has_none_of({ MonsterBrightnessType::SELF_DARK_1, MonsterBrightnessType::SELF_DARK_2 }) && (monster.is_asleep() || (!floor.is_underground() && !world.is_daytime()))) {
+                if (monrace.brightness_flags.has_none_of({ MonsterBrightnessType::SELF_DARK_1, MonsterBrightnessType::SELF_DARK_2 }) && (monster.has_timed_effect(MonsterTimedEffect::SLEEP) || (!floor.is_underground() && !world.is_daytime()))) {
                     continue;
                 }
 

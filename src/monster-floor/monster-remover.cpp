@@ -30,26 +30,12 @@ void delete_monster_idx(PlayerType *player_ptr, short m_idx)
         floor.num_repro--;
     }
 
-    if (monster.is_asleep()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
-    }
-    if (monster.is_accelerated()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FAST, 0);
-    }
-    if (monster.is_decelerated()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLOW, 0);
-    }
-    if (monster.is_stunned()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::STUN, 0);
-    }
-    if (monster.is_confused()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::CONFUSION, 0);
-    }
-    if (monster.is_fearful()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::FEAR, 0);
-    }
-    if (monster.is_invulnerable()) {
-        (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::INVULNERABILITY, 0, false);
+    for (const auto effect : MONSTER_TIMED_EFFECT_RANGE) {
+        if (!monster.has_timed_effect(effect)) {
+            continue;
+        }
+
+        (void)floor.set_monster_timed_effect(m_idx, effect, 0);
     }
 
     const auto target_m_idx = Target::get_last_target().get_m_idx();

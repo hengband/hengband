@@ -282,7 +282,7 @@ MonsterSpellResult spell_RF5_SCARE(MONSTER_IDX m_idx, PlayerType *player_ptr, MO
     spell_badstatus_message_to_mons(player_ptr, m_idx, t_idx, msg, resist, saving_throw);
 
     if (!resist && !saving_throw) {
-        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::FEAR, monster_target.get_remaining_fear() + randint0(4) + 4);
+        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::FEAR, monster_target.get_timed_effect(MonsterTimedEffect::FEAR) + randint0(4) + 4);
     }
 
     return res;
@@ -342,7 +342,7 @@ MonsterSpellResult spell_RF5_BLIND(MONSTER_IDX m_idx, PlayerType *player_ptr, MO
     spell_badstatus_message_to_mons(player_ptr, m_idx, t_idx, msg, resist, saving_throw);
 
     if (!resist && !saving_throw) {
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::CONFUSION, monster_target.get_remaining_confusion() + 12 + randint0(4));
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::CONFUSION, monster_target.get_timed_effect(MonsterTimedEffect::CONFUSION) + 12 + randint0(4));
     }
 
     return res;
@@ -400,7 +400,7 @@ MonsterSpellResult spell_RF5_CONF(MONSTER_IDX m_idx, PlayerType *player_ptr, MON
     spell_badstatus_message_to_mons(player_ptr, m_idx, t_idx, msg, resist, saving_throw);
 
     if (!resist && !saving_throw) {
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::CONFUSION, monster_target.get_remaining_confusion() + 12 + randint0(4));
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::CONFUSION, monster_target.get_timed_effect(MonsterTimedEffect::CONFUSION) + 12 + randint0(4));
     }
 
     return res;
@@ -484,7 +484,7 @@ MonsterSpellResult spell_RF6_HASTE(PlayerType *player_ptr, MONSTER_IDX m_idx, MO
 
     monspell_message_base(player_ptr, m_idx, t_idx, msg, player_ptr->effects()->blindness().is_active(), target_type);
 
-    if (player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::FAST, monster.get_remaining_acceleration() + 100)) {
+    if (player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::FAST, monster.get_timed_effect(MonsterTimedEffect::FAST) + 100)) {
         if (target_type == MONSTER_TO_PLAYER || (target_type == MONSTER_TO_MONSTER && see_m)) {
             msg_print(_("{}の動きが速くなった。", "{} starts moving faster."), str_upcase_first(m_name));
         }
@@ -547,7 +547,7 @@ MonsterSpellResult spell_RF5_SLOW(MONSTER_IDX m_idx, PlayerType *player_ptr, MON
     spell_badstatus_message_to_mons(player_ptr, m_idx, t_idx, msg, resist, saving_throw);
 
     if (!resist && !saving_throw) {
-        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLOW, monster_target.get_remaining_deceleration() + 50);
+        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLOW, monster_target.get_timed_effect(MonsterTimedEffect::SLOW) + 50);
     }
 
     return res;
@@ -599,7 +599,7 @@ MonsterSpellResult spell_RF6_HEAL(PlayerType *player_ptr, MONSTER_IDX m_idx, MON
     monspell_message_base(player_ptr, m_idx, t_idx, msg, !seen, target_type);
     HealthBarTracker::get_instance().set_flags_if_shown(m_idx, monster);
 
-    if (!monster.is_fearful()) {
+    if (!monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
         return res;
     }
 
@@ -650,7 +650,7 @@ MonsterSpellResult spell_RF6_INVULNER(PlayerType *player_ptr, MONSTER_IDX m_idx,
         }
     }
 
-    if (!monster.is_invulnerable()) {
+    if (!monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY)) {
         (void)player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::INVULNERABILITY, randint1(4) + 4, false);
     }
 

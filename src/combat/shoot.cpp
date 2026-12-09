@@ -41,7 +41,6 @@
 #include "player/player-personality-types.h"
 #include "player/player-skill.h"
 #include "player/player-status-table.h"
-#include "sv-definition/sv-bow-types.h"
 #include "system/artifact/artifact-definition.h"
 #include "system/artifact/artifact-record.h"
 #include "system/baseitem/baseitem-key.h"
@@ -462,7 +461,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                 /* Note the collision */
                 hit_body = true;
 
-                if (monster.is_asleep()) {
+                if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
                     if (monrace.kind_flags.has_not(MonsterKindType::EVIL) || one_in_(5)) {
                         chg_virtue(player_ptr, Virtue::COMPASSION, -1);
                     }
@@ -739,7 +738,7 @@ bool test_hit_fire(PlayerType *player_ptr, int chance, const MonsterEntity &mons
     ac = monrace.ac;
     ac = ac * (8 - sniper_concent) / 8;
 
-    if (monster.r_idx == MonraceId::GOEMON && !monster.is_asleep()) {
+    if (monster.r_idx == MonraceId::GOEMON && !monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         ac *= 3;
     }
 
@@ -750,7 +749,7 @@ bool test_hit_fire(PlayerType *player_ptr, int chance, const MonsterEntity &mons
 
     /* Power competes against armor */
     if (randint0(chance) < (ac * 3 / 4)) {
-        if (monster.r_idx == MonraceId::GOEMON && !monster.is_asleep()) {
+        if (monster.r_idx == MonraceId::GOEMON && !monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
             const auto m_name = monster_desc(player_ptr, monster, 0);
             msg_print(_("{}は{}を斬り捨てた！", "{} cuts down {}!"), m_name, item_name);
         }

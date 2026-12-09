@@ -237,7 +237,7 @@ bool do_cmd_riding(PlayerType *player_ptr, bool force)
             return false;
         }
 
-        if (monster.is_asleep()) {
+        if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
             const auto m_name = monster_desc(player_ptr, monster, 0);
             (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
             msg_print(_("{}を起こした。", "You have woken {} up."), m_name);

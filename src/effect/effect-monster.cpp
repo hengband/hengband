@@ -410,9 +410,9 @@ static void effect_damage_piles_stun(PlayerType *player_ptr, EffectMonster *em_p
     }
 
     int turns = 0;
-    if (em_ptr->m_ptr->get_remaining_stun()) {
+    if (em_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::STUN)) {
         em_ptr->note = _("はひどくもうろうとした。", " is more dazed.");
-        turns = em_ptr->m_ptr->get_remaining_stun() + (em_ptr->do_stun / 2);
+        turns = em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::STUN) + (em_ptr->do_stun / 2);
     } else {
         em_ptr->note = _("はもうろうとした。", " is dazed.");
         turns = em_ptr->do_stun;
@@ -439,9 +439,9 @@ static void effect_damage_piles_confusion(PlayerType *player_ptr, EffectMonster 
     }
 
     int turns = 0;
-    if (em_ptr->m_ptr->is_confused()) {
+    if (em_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         em_ptr->note = _("はさらに混乱したようだ。", " looks more confused.");
-        turns = em_ptr->m_ptr->get_remaining_confusion() + (em_ptr->do_conf / 2);
+        turns = em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::CONFUSION) + (em_ptr->do_conf / 2);
     } else {
         em_ptr->note = _("は混乱したようだ。", " looks confused.");
         turns = em_ptr->do_conf;
@@ -465,7 +465,7 @@ static void effect_damage_piles_fear(PlayerType *player_ptr, EffectMonster *em_p
         return;
     }
 
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FEAR, em_ptr->m_ptr->get_remaining_fear() + em_ptr->do_fear);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FEAR, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FEAR) + em_ptr->do_fear);
     em_ptr->get_angry = true;
 }
 

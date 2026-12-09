@@ -127,20 +127,20 @@ TEST_CASE("Monster timed effects survive a save and load")
         const auto loaded = write_and_read(monster, monster_with_timed_effects(9));
 
         CHECK_EQ(loaded.r_idx, monster.r_idx);
-        CHECK_EQ(loaded.get_remaining_sleep(), 1000);
-        CHECK_EQ(loaded.get_remaining_acceleration(), 255);
-        CHECK_EQ(loaded.get_remaining_deceleration(), 22);
-        CHECK_EQ(loaded.get_remaining_stun(), 33);
-        CHECK_EQ(loaded.get_remaining_confusion(), 44);
-        CHECK_EQ(loaded.get_remaining_fear(), 55);
-        CHECK_EQ(loaded.get_remaining_invulnerability(), 66);
-        CHECK_UNARY(loaded.is_asleep());
-        CHECK_UNARY(loaded.is_accelerated());
-        CHECK_UNARY(loaded.is_decelerated());
-        CHECK_UNARY(loaded.is_stunned());
-        CHECK_UNARY(loaded.is_confused());
-        CHECK_UNARY(loaded.is_fearful());
-        CHECK_UNARY(loaded.is_invulnerable());
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLEEP), 1000);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FAST), 255);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLOW), 22);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::STUN), 33);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::CONFUSION), 44);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FEAR), 55);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::INVULNERABILITY), 66);
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::SLEEP));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::FAST));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::SLOW));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::STUN));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::CONFUSION));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::FEAR));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::INVULNERABILITY));
     }
 
     SUBCASE("A monster with no timed effects is loaded with zeros")
@@ -151,13 +151,13 @@ TEST_CASE("Monster timed effects survive a save and load")
             CHECK_EQ(loaded.get_timed_effect(mte), 0);
         }
 
-        CHECK_UNARY_FALSE(loaded.is_asleep());
-        CHECK_UNARY_FALSE(loaded.is_accelerated());
-        CHECK_UNARY_FALSE(loaded.is_decelerated());
-        CHECK_UNARY_FALSE(loaded.is_stunned());
-        CHECK_UNARY_FALSE(loaded.is_confused());
-        CHECK_UNARY_FALSE(loaded.is_fearful());
-        CHECK_UNARY_FALSE(loaded.is_invulnerable());
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::SLEEP));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::FAST));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::SLOW));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::STUN));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::CONFUSION));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::FEAR));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::INVULNERABILITY));
     }
 
     SUBCASE("Sleep keeps a value above 255 and a byte-sized effect does not")
@@ -166,12 +166,12 @@ TEST_CASE("Monster timed effects survive a save and load")
         monster.set_timed_effect(MonsterTimedEffect::SLEEP, 256);
         monster.set_timed_effect(MonsterTimedEffect::FAST, 256);
         const auto loaded = write_and_read(monster, monster_with_timed_effects(9));
-        CHECK_EQ(loaded.get_remaining_sleep(), 256);
-        CHECK_EQ(loaded.get_remaining_acceleration(), 0);
-        CHECK_EQ(loaded.get_remaining_deceleration(), 0);
-        CHECK_EQ(loaded.get_remaining_stun(), 0);
-        CHECK_EQ(loaded.get_remaining_confusion(), 0);
-        CHECK_EQ(loaded.get_remaining_fear(), 0);
-        CHECK_EQ(loaded.get_remaining_invulnerability(), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLEEP), 256);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FAST), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLOW), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::STUN), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::CONFUSION), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FEAR), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::INVULNERABILITY), 0);
     }
 }

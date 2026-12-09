@@ -60,7 +60,6 @@
 #include <concepts>
 #include <fmt/format.h>
 #include <mutex>
-#include <sstream>
 #include <string>
 #include <tl/optional.hpp>
 
@@ -207,7 +206,7 @@ void print_monster_list(const FloorType &floor, const std::vector<MONSTER_IDX> &
         monster_list_info.back().visible_count++;
 
         // 起きているモンスターをカウント
-        if (!monster.is_asleep()) {
+        if (!monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
             monster_list_info.back().awake_count++;
         }
     }

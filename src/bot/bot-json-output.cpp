@@ -3,7 +3,6 @@
 #include "autopick/autopick-entry.h"
 #include "autopick/autopick-util.h"
 #include "avatar/avatar.h"
-#include "combat/attack-power-table.h"
 #include "combat/shoot.h"
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
@@ -85,7 +84,6 @@
 #include "target/target-describer.h"
 #include "target/target-preparation.h"
 #include "target/target-types.h"
-#include "term/term-color-types.h"
 #include "timed-effect/player-cut.h"
 #include "timed-effect/player-stun.h"
 #include "timed-effect/timed-effects.h"
@@ -404,14 +402,14 @@ nlohmann::json make_visible_monster_json(short m_idx, const MonsterEntity &monst
         { "name", to_json_utf8(monrace.name.string()) },
         { "level", level_known ? nlohmann::json(monrace.level) : nlohmann::json(nullptr) },
         { "health", monster_health_band(monster) },
-        { "asleep", monster.is_asleep() },
-        { "stunned", monster.is_stunned() },
-        { "confused", monster.is_confused() },
-        { "fearful", monster.is_fearful() },
+        { "asleep", monster.has_timed_effect(MonsterTimedEffect::SLEEP) },
+        { "stunned", monster.has_timed_effect(MonsterTimedEffect::STUN) },
+        { "confused", monster.has_timed_effect(MonsterTimedEffect::CONFUSION) },
+        { "fearful", monster.has_timed_effect(MonsterTimedEffect::FEAR) },
         // 加速・減速・無敵は、体力ゲージで追跡しているモンスターの状態欄と同じ表示の対象
-        { "fast", monster.is_accelerated() },
-        { "slow", monster.is_decelerated() },
-        { "invulnerable", monster.is_invulnerable() },
+        { "fast", monster.has_timed_effect(MonsterTimedEffect::FAST) },
+        { "slow", monster.has_timed_effect(MonsterTimedEffect::SLOW) },
+        { "invulnerable", monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY) },
         { "friendly", monster.is_friendly() },
         { "pet", monster.is_pet() },
     };
@@ -462,13 +460,13 @@ nlohmann::json make_health_bar_json(PlayerType *player_ptr, bool riding)
             conditions.push_back(key);
         }
     };
-    add_condition(monster.is_invulnerable(), "invulnerable");
-    add_condition(monster.is_accelerated(), "fast");
-    add_condition(monster.is_decelerated(), "slow");
-    add_condition(monster.is_fearful(), "afraid");
-    add_condition(monster.is_confused(), "confused");
-    add_condition(monster.is_asleep(), "asleep");
-    add_condition(monster.is_stunned(), "stunned");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY), "invulnerable");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::FAST), "fast");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::SLOW), "slow");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::FEAR), "afraid");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::CONFUSION), "confused");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::SLEEP), "asleep");
+    add_condition(monster.has_timed_effect(MonsterTimedEffect::STUN), "stunned");
     result["conditions"] = std::move(conditions);
     return result;
 }

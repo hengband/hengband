@@ -376,7 +376,7 @@ void teleport_player(PlayerType *player_ptr, POSITION dis, BIT_FLAGS mode)
 
                 bool can_follow = monrace.ability_flags.has(MonsterAbilityType::TPORT);
                 can_follow &= monrace.resistance_flags.has_not(MonsterResistanceType::RESIST_TELEPORT);
-                can_follow &= !monster.is_asleep();
+                can_follow &= !monster.has_timed_effect(MonsterTimedEffect::SLEEP);
                 if (can_follow) {
                     teleport_monster_to(player_ptr, tmp_m_idx, player_ptr->y, player_ptr->x, monrace.level, TELEPORT_SPONTANEOUS);
                 }
@@ -421,7 +421,7 @@ void teleport_player_away(MONSTER_IDX m_idx, PlayerType *player_ptr, POSITION di
 
             bool can_follow = monrace.ability_flags.has(MonsterAbilityType::TPORT);
             can_follow &= monrace.resistance_flags.has_not(MonsterResistanceType::RESIST_TELEPORT);
-            can_follow &= !monster.is_asleep();
+            can_follow &= !monster.has_timed_effect(MonsterTimedEffect::SLEEP);
             if (can_follow) {
                 teleport_monster_to(player_ptr, tmp_m_idx, player_ptr->y, player_ptr->x, monrace.level, TELEPORT_SPONTANEOUS);
             }

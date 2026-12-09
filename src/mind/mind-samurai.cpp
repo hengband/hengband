@@ -500,14 +500,14 @@ void mineuchi(PlayerType *player_ptr, player_attack_type *pa_ptr)
     }
 
     int tmp = (10 + randint1(15) + player_ptr->lev / 5);
-    if (pa_ptr->m_ptr->get_remaining_stun()) {
+    if (pa_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::STUN)) {
         msg_print(_("{}はひどくもうろうとした。", "{} is more dazed."), pa_ptr->m_name);
         tmp /= 2;
     } else {
         msg_print(_("{} はもうろうとした。", "{} is dazed."), pa_ptr->m_name);
     }
 
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, pa_ptr->m_ptr->get_remaining_stun() + tmp);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::STUN) + tmp);
 }
 
 /*!

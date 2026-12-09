@@ -258,13 +258,13 @@ TEST_CASE("FloorType::set_monster_timed_effect stores the duration on the monste
         CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::INVULNERABILITY, 16, false));
 
         const auto &monster = floor.m_list[1];
-        CHECK_EQ(monster.get_remaining_sleep(), 10);
-        CHECK_EQ(monster.get_remaining_acceleration(), 11);
-        CHECK_EQ(monster.get_remaining_deceleration(), 12);
-        CHECK_EQ(monster.get_remaining_stun(), 13);
-        CHECK_EQ(monster.get_remaining_confusion(), 14);
-        CHECK_EQ(monster.get_remaining_fear(), 15);
-        CHECK_EQ(monster.get_remaining_invulnerability(), 16);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::SLEEP), 10);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::FAST), 11);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::SLOW), 12);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::STUN), 13);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::CONFUSION), 14);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::FEAR), 15);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::INVULNERABILITY), 16);
         CHECK_EQ(monster.energy_need, 0);
         CHECK_EQ(collected(MonsterTimedEffect::SLEEP), index_one);
         CHECK_EQ(collected(MonsterTimedEffect::FAST), index_one);
@@ -282,9 +282,9 @@ TEST_CASE("FloorType::set_monster_timed_effect stores the duration on the monste
         floor.set_monster_timed_effect(1, MonsterTimedEffect::STUN, 13);
         CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::FAST, 0));
 
-        CHECK_EQ(floor.m_list[1].get_remaining_sleep(), 10);
-        CHECK_EQ(floor.m_list[1].get_remaining_acceleration(), 0);
-        CHECK_EQ(floor.m_list[1].get_remaining_stun(), 13);
+        CHECK_EQ(floor.m_list[1].get_timed_effect(MonsterTimedEffect::SLEEP), 10);
+        CHECK_EQ(floor.m_list[1].get_timed_effect(MonsterTimedEffect::FAST), 0);
+        CHECK_EQ(floor.m_list[1].get_timed_effect(MonsterTimedEffect::STUN), 13);
         CHECK_EQ(collected(MonsterTimedEffect::SLEEP), index_one);
         CHECK_EQ(collected(MonsterTimedEffect::FAST), std::set<short>{});
         CHECK_EQ(collected(MonsterTimedEffect::STUN), index_one);

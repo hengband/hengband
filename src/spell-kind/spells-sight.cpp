@@ -219,7 +219,7 @@ void aggravate_monsters(PlayerType *player_ptr, MONSTER_IDX src_idx)
         }
 
         if (monster.cdis < MAX_PLAYER_SIGHT * 2) {
-            if (monster.is_asleep()) {
+            if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
                 (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::SLEEP, 0);
                 sleep = true;
             }
@@ -230,7 +230,7 @@ void aggravate_monsters(PlayerType *player_ptr, MONSTER_IDX src_idx)
         }
 
         if (floor.has_los_at({ monster.fy, monster.fx }) && !monster.is_pet()) {
-            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::FAST, monster.get_remaining_acceleration() + 100);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::FAST, monster.get_timed_effect(MonsterTimedEffect::FAST) + 100);
             speed = true;
         }
     }
@@ -402,19 +402,19 @@ std::string probed_monster_info(PlayerType *player_ptr, MonsterEntity &monster, 
         result.append("xxx ");
     }
 
-    if (monster.is_asleep()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         result.append(_("睡眠 ", "sleeping "));
     }
-    if (monster.is_stunned()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::STUN)) {
         result.append(_("朦朧 ", "stunned "));
     }
-    if (monster.is_fearful()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
         result.append(_("恐怖 ", "scared "));
     }
-    if (monster.is_confused()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         result.append(_("混乱 ", "confused "));
     }
-    if (monster.is_invulnerable()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY)) {
         result.append(_("無敵 ", "invulnerable "));
     }
     return result;

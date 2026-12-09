@@ -227,7 +227,7 @@ static void print_stun_effect(PlayerType *player_ptr, player_attack_type *pa_ptr
     const auto &monrace = pa_ptr->m_ptr->get_monrace();
     if (stun_effect && ((pa_ptr->attack_damage + player_ptr->to_d[pa_ptr->hand]) < pa_ptr->m_ptr->hp)) {
         if (player_ptr->lev > randint1(monrace.level + resist_stun + 10)) {
-            if (player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, stun_effect + pa_ptr->m_ptr->get_remaining_stun())) {
+            if (player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, stun_effect + pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::STUN))) {
                 msg_print(_("{}はフラフラになった。", "{} is stunned."), str_upcase_first(pa_ptr->m_name));
             } else {
                 msg_print(_("{}はさらにフラフラになった。", "{} is more stunned."), str_upcase_first(pa_ptr->m_name));

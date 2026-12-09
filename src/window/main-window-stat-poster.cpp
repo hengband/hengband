@@ -270,9 +270,9 @@ std::pair<std::string, TERM_COLOR> describe_player_speed(PlayerType *player_ptr)
     if (speed > 0) {
         if (player_ptr->riding) {
             const auto &monster = floor.m_list[player_ptr->riding];
-            if (monster.is_accelerated() && !monster.is_decelerated()) {
+            if (monster.has_timed_effect(MonsterTimedEffect::FAST) && !monster.has_timed_effect(MonsterTimedEffect::SLOW)) {
                 attr = TERM_L_BLUE;
-            } else if (monster.is_decelerated() && !monster.is_accelerated()) {
+            } else if (monster.has_timed_effect(MonsterTimedEffect::SLOW) && !monster.has_timed_effect(MonsterTimedEffect::FAST)) {
                 attr = TERM_VIOLET;
             } else {
                 attr = TERM_GREEN;
@@ -288,9 +288,9 @@ std::pair<std::string, TERM_COLOR> describe_player_speed(PlayerType *player_ptr)
     } else if (speed < 0) {
         if (player_ptr->riding) {
             const auto &monster = floor.m_list[player_ptr->riding];
-            if (monster.is_accelerated() && !monster.is_decelerated()) {
+            if (monster.has_timed_effect(MonsterTimedEffect::FAST) && !monster.has_timed_effect(MonsterTimedEffect::SLOW)) {
                 attr = TERM_L_BLUE;
-            } else if (monster.is_decelerated() && !monster.is_accelerated()) {
+            } else if (monster.has_timed_effect(MonsterTimedEffect::SLOW) && !monster.has_timed_effect(MonsterTimedEffect::FAST)) {
                 attr = TERM_VIOLET;
             } else {
                 attr = TERM_RED;

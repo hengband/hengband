@@ -186,7 +186,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
             energy.reset_player_turn();
             can_move = false;
             disturb(player_ptr, false, true);
-        } else if (riding_monster.is_fearful()) {
+        } else if (riding_monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
             const auto steed_name = monster_desc(player_ptr, riding_monster, 0);
             msg_print(_("{}が恐怖していて制御できない。", "{} is too scared to control."), str_upcase_first(steed_name));
             can_move = false;
@@ -217,7 +217,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
             disturb(player_ptr, false, true);
         }
 
-        if (can_move && riding_monster.is_stunned() && one_in_(2)) {
+        if (can_move && riding_monster.has_timed_effect(MonsterTimedEffect::STUN) && one_in_(2)) {
             const auto steed_name = monster_desc(player_ptr, riding_monster, 0);
             msg_print(_("{}が朦朧としていてうまく動けない！", "You cannot control stunned {}!"), steed_name);
             can_move = false;

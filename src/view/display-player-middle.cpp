@@ -18,7 +18,6 @@
 #include "player/player-status-flags.h"
 #include "player/player-status-table.h"
 #include "player/player-status.h"
-#include "sv-definition/sv-bow-types.h"
 #include "system/floor/floor-info.h"
 #include "system/inner-game-data.h"
 #include "system/item/item-entity.h"
@@ -219,11 +218,11 @@ static int calc_temporary_speed(PlayerType *player_ptr)
         }
     } else {
         const auto &m_ref = player_ptr->current_floor_ptr->m_list[player_ptr->riding];
-        if (m_ref.is_accelerated()) {
+        if (m_ref.has_timed_effect(MonsterTimedEffect::FAST)) {
             tmp_speed += 10;
         }
 
-        if (m_ref.is_decelerated()) {
+        if (m_ref.has_timed_effect(MonsterTimedEffect::SLOW)) {
             tmp_speed -= 10;
         }
     }

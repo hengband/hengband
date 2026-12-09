@@ -28,7 +28,6 @@
 #include "monster/monster-description-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
 #include "object-hook/hook-armor.h"
 #include "object/item-tester-hooker.h"
 #include "pet/pet-fall-off.h"
@@ -37,12 +36,10 @@
 #include "player/attack-defense-types.h"
 #include "player/player-damage.h"
 #include "player/player-skill.h"
-#include "player/special-defense-types.h"
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "status/action-setter.h"
 #include "status/bad-status-setter.h"
-#include "system/angband.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
@@ -167,7 +164,7 @@ bool MonsterAttackPlayer::process_monster_blows()
             hit = true;
         } else {
             const int power = mbe_info[enum2i(this->effect)].power;
-            hit = check_hit_from_monster_to_player(this->player_ptr, power, this->rlev, this->m_ptr->get_remaining_stun());
+            hit = check_hit_from_monster_to_player(this->player_ptr, power, this->rlev, this->m_ptr->get_timed_effect(MonsterTimedEffect::STUN));
         }
 
         if (hit) {
