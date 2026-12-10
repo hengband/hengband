@@ -1,8 +1,10 @@
 #pragma once
 /*!
  * @file main-win-wndproc.h
+ * @date 2026/12/10
+ * @author Hourier
  * @brief Windows版のウィンドウ手続き
- * @details クリップボードの処理は、メインウィンドウの手続きの中に置く。
+ * @details 手続きの宣言と、初期化が埋めるキー表を置く。
  */
 
 #include "main-win/main-win-term.h"

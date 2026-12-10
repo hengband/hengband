@@ -1,4 +1,7 @@
 /*!
+ * @file test-main-win-wndproc-decision.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定のテスト
  * @details キー入力、選択範囲、寸法、リサイズの分岐だけを確かめる。Windows だけで実行する。
  */
@@ -61,6 +64,14 @@ void expect_focus(bool pause_when_inactive, int message, bool activated, bool ic
 {
     const MusicFocusChange change{ pause_when_inactive, message, activated, iconic };
     CHECK_EQ(static_cast<int>(change.effect()), static_cast<int>(effect));
+}
+
+void expect_range(const CellRange &range, int origin_column, int origin_row, int columns, int rows)
+{
+    CHECK_EQ(range.origin_column, origin_column);
+    CHECK_EQ(range.origin_row, origin_row);
+    CHECK_EQ(range.columns, columns);
+    CHECK_EQ(range.rows, rows);
 }
 
 }
@@ -281,6 +292,62 @@ TEST_CASE("Music focus pauses only when the application deactivates")
     expect_focus(true, WM_WINDOWPOSCHANGING, false, true, MusicFocus::Keep);
     expect_focus(true, WM_WINDOWPOSCHANGING, false, false, MusicFocus::Resume);
     expect_focus(true, WM_MOVE, false, true, MusicFocus::Keep);
+}
+
+TEST_CASE("Cell selection without a drag copies the anchor cell")
+{
+    CellSelection selection;
+    selection.begin(4, 5);
+    const auto selected = selection.finish();
+    REQUIRE(selected.has_value());
+    expect_range(*selected, 4, 5, 1, 1);
+    CHECK_UNARY_FALSE(selection.is_tracking());
+}
+
+TEST_CASE("Cell selection drag keeps the anchor and reports the previous range")
+{
+    CellSelection selection;
+    selection.begin(2, 3);
+    const auto first = selection.drag(5, 3);
+    REQUIRE(first.has_value());
+    CHECK_UNARY_FALSE(first->previous.has_value());
+    expect_range(first->next, 2, 3, 4, 1);
+
+    const auto second = selection.drag(5, 7);
+    REQUIRE(second.has_value());
+    REQUIRE(second->previous.has_value());
+    expect_range(*second->previous, 2, 3, 4, 1);
+    expect_range(second->next, 2, 3, 4, 5);
+
+    const auto selected = selection.finish();
+    REQUIRE(selected.has_value());
+    expect_range(*selected, 2, 3, 4, 5);
+    CHECK_UNARY_FALSE(selection.drag(0, 0).has_value());
+    CHECK_UNARY_FALSE(selection.finish().has_value());
+}
+
+TEST_CASE("Cell selection ignores a drag that has not started")
+{
+    CellSelection selection;
+    CHECK_UNARY_FALSE(selection.is_tracking());
+    CHECK_UNARY_FALSE(selection.drag(1, 1).has_value());
+    CHECK_UNARY_FALSE(selection.finish().has_value());
+}
+
+TEST_CASE("Cell selection keeps an in-progress drag when the button is reported again")
+{
+    CellSelection selection;
+    selection.begin(0, 0);
+    const auto started = selection.drag(2, 0);
+    REQUIRE(started.has_value());
+    CHECK_UNARY_FALSE(started->previous.has_value());
+
+    selection.begin(1, 1);
+    const auto again = selection.drag(3, 1);
+    REQUIRE(again.has_value());
+    REQUIRE(again->previous.has_value());
+    expect_range(*again->previous, 1, 1, 1, 1);
+    expect_range(again->next, 1, 1, 3, 1);
 }
 
 #endif

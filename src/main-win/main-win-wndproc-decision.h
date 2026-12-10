@@ -1,13 +1,17 @@
 #pragma once
 /*!
  * @file main-win-wndproc-decision.h
+ * @date 2026/12/10
+ * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定
  * @details
  * windows.h はここには置かない。キー入力、選択範囲、寸法、リサイズの分岐を決める。
+ * ドラッグ中の選択は CellSelection が持つ。
  * メッセージの送信、再描画、クリップボードへの書き込みは呼び出し側に残す。
  */
 
 #include <string>
+#include <tl/optional.hpp>
 #include <vector>
 
 //! 特殊キーを、マクロ用のキー列にする材料
@@ -83,6 +87,32 @@ struct ClipboardRows {
     std::vector<std::string> rows;
 
     std::string text() const;
+};
+
+//! ドラッグで反転する範囲。previous が空なら、まだ反転していない
+struct CellDrag {
+    tl::optional<CellRange> previous;
+    CellRange next;
+};
+
+//! マウスでドラッグしている選択範囲。ボタンを押したマスが原点のまま残る
+class CellSelection {
+public:
+    //! 選択していない状態にする
+    CellSelection() = default;
+
+    void begin(int column, int row);
+    bool is_tracking() const;
+    tl::optional<CellDrag> drag(int column, int row);
+    tl::optional<CellRange> finish();
+
+private:
+    bool tracking = false;
+    bool painting = false;
+    int anchor_column = 0;
+    int anchor_row = 0;
+    int last_column = 0;
+    int last_row = 0;
 };
 
 //! クライアント領域の画素から、ターミナルの桁数と行数を求める
