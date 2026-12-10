@@ -137,6 +137,7 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-keyboard.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-lib-directory.cpp" />
+    <ClCompile Include="..\..\src\test\main-win\test-main-win-macro-key.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-module-path.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-plog-quit-plan.cpp" />

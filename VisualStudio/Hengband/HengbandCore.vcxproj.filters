@@ -1371,6 +1371,9 @@
     <ClCompile Include="..\..\src\main-win\main-win-lib-directory.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main-win\main-win-macro-key.cpp">
+      <Filter>main-win</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -4270,6 +4273,9 @@
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-lib-directory.h">
+      <Filter>main-win</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main-win\main-win-macro-key.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h">

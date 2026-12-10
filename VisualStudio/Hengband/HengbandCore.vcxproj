@@ -395,6 +395,7 @@
     <ClCompile Include="..\..\src\main-win\main-win-initialization.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-keyboard.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-lib-directory.cpp" />
+    <ClCompile Include="..\..\src\main-win\main-win-macro-key.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-menu.cpp" />
     <ClCompile Include="..\..\src\main-win\main-win-module-path.cpp" />
@@ -1366,6 +1367,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-initialization.h" />
     <ClInclude Include="..\..\src\main-win\main-win-keyboard.h" />
     <ClInclude Include="..\..\src\main-win\main-win-lib-directory.h" />
+    <ClInclude Include="..\..\src\main-win\main-win-macro-key.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menu.h" />
     <ClInclude Include="..\..\src\main-win\main-win-menuitem.h" />

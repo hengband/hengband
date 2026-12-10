@@ -7,9 +7,9 @@
 
 #include "main-win/main-win-window-input.h"
 #include "io/input-key-acceptor.h"
+#include "main-win/main-win-macro-key.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-utils.h"
-#include "main-win/main-win-wndproc.h"
 #include "term/gameterm.h"
 #include "term/z-term.h"
 #include "util/bit-flags-calculator.h"
@@ -140,7 +140,8 @@ bool WindowKeyInput::on_keydown(const WPARAM wparam, const LPARAM lparam)
     chord.control = control;
     chord.shift = shift;
     chord.alt = alt;
-    chord.special = special_key[virtual_key] || (alt && !ignore_key[virtual_key]);
+    const auto &macro_keys = MacroKeyTable::get_instance();
+    chord.special = macro_keys.is_special(virtual_key) || (alt && !macro_keys.is_ignored(virtual_key));
     chord.virtual_key = static_cast<int>(wparam);
     chord.extended = any_bits(static_cast<uint32_t>(lparam), 0x1000000U);
     chord.scan_code = LOBYTE(HIWORD(lparam));
