@@ -4,6 +4,14 @@
 個人の環境や好みに依存する設定はここに書かず、各エージェントの個人用設定
 （Claude Code なら `CLAUDE.local.md` など、Git の管理外のファイル）に書くこと。
 
+「しない」「必ず」は、そのまま守る。
+「原則として」は守る。守らないときは、理由をコミット本文か PR に書く。
+「適宜」は、その場で決めてよい。
+
+ルールの文に書いてある場合は、その文の通りにする。守らなくてよい場合を、別の一覧にはしない。
+書いていない場合は、「しない」と「必ず」以外で、その文が止めたい失敗を見て、同じ失敗を避ける書き方にする。別の書き方にするなら、理由をコミット本文か PR に書く。
+コードのコメントか PR に書いてある書き方には従う。同じ話をやり直さない。コンパイルできない、動作が変わる、は決定のあとでも指摘する。
+
 ## プロジェクト概要
 
 変愚蛮怒 (Hengband) は Moria/Angband 系ローグライクゲームの C++23 バリアント。Zangband から派生し、100 階層のダンジョンを探索してラストボスを撃破することが目標。
@@ -141,37 +149,29 @@ MSVC の Debug 構成（`/ZI`）では、失敗した行（`__LINE__`）がず�
 
 ## コーディング規約
 
+設計の判断（式と型、クラス、コメント、ファイル構成）は、末尾の「ソフトウェア設計指針」に従う。この節は、CI が検証する規約だけを書く。
+
 - フォーマットは `.clang-format` に従う（CI は clang-format-18）。インクルードの並び順もこれで決まる。
 - `#include` は、変愚蛮怒のソースヘッダ（`src/` 配下、`src/external-lib/` を除く）を `""`、
   外部ライブラリ（`src/external-lib/include/`）とシステムヘッダを `<>` で書く。
-- 関数の Doxygen コメント（`@brief` / `@param` / `@return` / `@details`）は、ヘッダの宣言側ではなく
-  **`.cpp` の定義側に書く。** ファイル全体の説明や、型・構造体・定数の説明はヘッダに書いてよい。
-- ranges のアルゴリズムやビューは、標準ライブラリのもの（`std::ranges::lower_bound`、`std::views::filter`、
-  `std::ranges::to` など）を使う。`std::views::enumerate` は libc++ に無いので、
-  `std::views::zip(std::views::iota(0), 範囲)` で代える。
-- `std::optional` と `std::expected` を使ってはならない。代わりに `tl::optional` と `tl::expected` を使うこと。
-  なお `tl::expected::error_or()` を独自に追加しているので、必要に応じて使うこと。
-- **1 つの式の中で乱数を 2 回以上引かない。** 関数・コンストラクタの引数の評価順や、多くの二項演算子の
-  両辺の評価順は規定されておらず（GCC は右から、clang は左から評価する）、コンパイラによってゲームの進行が
-  食い違う。`Pos2D(randint0(h), randint0(w))` は一時変数に分けるか、左から順に評価される波括弧の初期化
-  `Pos2D{ randint0(h), randint0(w) }` にする。CI の `check-rng-evaluation-order.py` が検出する。
-- C言語由来の `fprintf()` , `printf()` , `snprintf()` を使ってはならない。代わりに `fmt` ライブラリを使うこと。
-- コード内のコメントは日本語で書く。
+- 1 つの式で乱数を 2 回以上引いてはならない。括弧の実引数は評価順が規定されていないので、一時変数に分ける。波括弧の初期化 `Pos2D{ randint0(h), randint0(w) }` は左から評価されるので許す。書き方は `.claude/rules/cpp.md` に書く。引数が 17 個以上の関数やメソッドは生成しない。
 
 ### MSVC だけで失敗する警告
 
 Windows の CI は警告をエラーとして扱う。次の警告は gcc では検出できないことが多いので、
 Windows でビルドできない環境で作業するときは特に注意する。
 
-- **C4458**（ローカル変数がメンバー変数を隠す）: メンバー関数にローカル変数を足したら、
-  名前がメンバーと重ならないことを確かめる。`g++ -Wshadow -fsyntax-only` で検出できる。
-- **C4242**（縮小変換）: `int` の式を `byte` や `int16_t` の変数・引数に渡すと失敗する。
-  三項演算子の両側の型を揃える（`TERM_COLOR{ 255 }` など）、受け側の型で一時変数を受けるなどで避ける。
+- **C4458**（宣言がメンバー変数を隠す）: コンストラクタ以外の引数と、メンバー関数のローカル変数は、
+  メンバーと同じ名前にしない。コンストラクタ引数は同名にしてよい。詳細は `.claude/rules/classes.md`。
+  `g++ -Wshadow -fsyntax-only` で検出できる。
+- **C4242**（縮小変換）: `int` の式を `short` や `uint16_t` の変数・引数に渡すと失敗する。
+  三項演算子は両辺を受け側の型にする。受け側が `TERM_COLOR` なら `flag ? picked : TERM_COLOR{ 255 }` のように書く。
+  受け側の型の一時変数へ代入しても、初期化の箇所で同じ警告が出る。値域を確認してから `static_cast` で受け側の型へ変換する。
   gcc の `-Wconversion` でも多くは検出できるが、値の範囲を推定できる式などでは警告せず、MSVC だけが失敗することがある。
   clang の `-Wimplicit-int-conversion` も併用し、変更したファイルの警告を変更前と比べる。
-- **C4626 / C5027**（代入演算子が暗黙に削除される）: 参照のメンバーを持つクラスで出る。
-  コピー・ムーブの代入演算子を `= delete` で明示する（コピー・ムーブ自体が要らないクラスでは、
-  既存のクラスと同じくコンストラクタも合わせて `= delete` にする）。
+- **C4626 / C5027**（代入演算子が暗黙に削除される）: 代入が暗黙に削除されるクラスで出る。
+  どの操作を `= delete` し、どれを `= default` にするかは、型全体を見て `.claude/rules/classes.md` の手順で決める。
+  コピー構築だけをユーザ宣言しても、コピー代入は暗黙のまま使える。
 
 ## コミット
 
@@ -193,14 +193,15 @@ npx prettier --check $(git diff --name-only --diff-filter=d --merge-base upstrea
 ほかに `check-newline.sh`、`check-bom.sh` がある。
 
 - コミットは 1 つの論理的な変更ごとに分け、各コミットが単独でビルドとテストを通るようにする。
-  1 本の PR で複数段階のリファクタリングを行うときも、段階ごとにコミットを分ける。
+  1 本の PR で複数段階のリファクタリングを行うときも、段階ごとにコミットを分ける。段階の順は `.claude/rules/modules.md` の「リファクタリングの手順」に従う。
 - 件名は `[タグ] #<Issue 番号> 説明` の形（Issue が無ければ番号は省く）。説明は日本語・現在形で書く。
-  - 主なタグ: `[Feature]`（機能追加。`[Add]` ではなく）、`[Fix]`、`[Refactor]`、`[Chore]`、`[Doc]`、`[Test]`
+  - 主なタグ: `[Implement]`（機能追加。`[Add]` と `[Feature]` は表記揺れのため使わない）、`[Fix]`、`[Refactor]`、`[Chore]`、`[Doc]`、`[Test]`
   - `[Fix]` の件名は不具合の症状で止め、「〜を修正した」のようなタグと重複する語を付けない。
     例: `[Fix] #1234 武器匠で折れた武器を一度に複数修復できてしまう`
 - 件名だけにせず本文を付ける。空行の後に「何がどうなっていたか（原因と症状）」、
   さらに空行の後に「どう直すか」を書く。
-- PR への force-push は認められている。PR を出した後の修正も `git commit --fixup` と
+- AI との協業を示すクレジットは、本文の後さらに 1 行の空行を加えた後、作業した環境のツールに合わせて書く。
+- 自作ブランチに対する PR への force-push は認められている。PR を出した後の修正も `git commit --fixup` と
   `git rebase --autosquash` で該当コミットに折り込み、`git push --force-with-lease` で反映してよい。
 
 ## ゲームの動作確認（制御サーバ）
@@ -210,20 +211,32 @@ npx prettier --check $(git diff --name-only --diff-filter=d --merge-base upstrea
 `--headless` を付けるとウィンドウを持たずに動く。使う前に **`tools/bot/README.md` を読むこと。**
 
 ```sh
-# Unix 系
-W=<作業用ディレクトリ>/hb; mkdir -p $W/save $W/user
+# 例の番号は 9000。起動と hbctl.py には同じポートを渡す。
+# bind できなかったときだけ、別の番号で最初からやり直す。
+W=<作業用ディレクトリ>/hb; mkdir -p $W/save $W/user $W/apex
 printf 'Y:allow_debug_opts\n' > $W/user/pref.prf   # デバッグコマンド (^A) を使う場合
-# ポートが使用中だと起動に失敗し、hbctl.py が既存のゲームにつながってしまう。未使用のポートを選び、両方に同じものを渡す
-PORT=9001
+PORT=9000
+# 127.0.0.1 の $PORT へ bind できることだけを見る。終了コードが 0 のときだけ起動へ進む。
+# OSError も python3 の異常終了も、未使用とはみなさない。塞がっていたら PORT を変えてやり直す
+python3 -c 'import socket,sys
+s=socket.socket()
+try:
+    s.bind(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    sys.exit(1)
+finally:
+    s.close()' "$PORT"
 src/hengband --headless --control-port=$PORT --fixed-seed=12345 \
-    -ds=$W/save -du=$W/user -uBotTest -n < /dev/null 2> $W/headless.log &
-python3 tools/bot/hbctl.py --port=$PORT screen
+    -ds=$W/save -du=$W/user -da=$W/apex -uBotTest -n < /dev/null 2> $W/headless.log &
 ```
 
 README を補う注意点:
 
-- **Unix 系では必ず `-ds` と `-du` を付け、作業用ディレクトリに向ける。** 省略するとセーブデータや `playrecord-*.txt`、
-  自動拾い設定などが `~/.angband/Hengband` に書き込まれ、普段使いの環境を汚してしまう。
+- `hbctl.py` を呼ぶ前に、`$W/headless.log` に `bot-control: listening on 127.0.0.1:$PORT` が出ていて、起動したプロセスが残っていることを確認する。起動直後でログがまだ空なのは、成功でも失敗でもない。空きの判断は、上の Python が `127.0.0.1:$PORT` へ bind できたかどうかで行う。`ss` や `lsof` は使わない。それらが無い環境の終了コードを、ポートが空いているという意味に取らない。
+- `failed to bind the listening socket` が出た、またはプロセスが終了して `Unable to start the game control server!` なら、そのポートへ `hbctl.py` を送らない。`quit` も送らない。別の番号で bind の確認からやり直す。
+- 確認できてから `python3 tools/bot/hbctl.py --port=$PORT screen` を実行する。
+- **Unix 系では必ず `-ds`、`-du`、`-da` を付け、作業用ディレクトリに向ける。** `-ds` と `-du` を省くとセーブデータや `playrecord-*.txt`、
+  自動拾い設定などが `~/.angband/Hengband` に書き込まれる。`-da` を省くと、起動時に普段使いの `lib/apex` へ `scores.json` を作る。
 - Windows でデバッグコマンド (`^A`) を使うには、`lib/user/pref.prf` に `Y:allow_debug_opts` を書く。
 - Windows 版は多重起動できない。README のとおり 2 つ目を `--headless` で起動すると非ゼロで終了するが、
   ウィンドウ表示で起動すると「すでに起動しています」のダイアログで止まり、閉じると終了コード 0 で終わる。
@@ -241,3 +254,19 @@ README を補う注意点:
 - `lib/` — ゲームデータ。`edit/` のモンスター・アイテム・地形などの定義は JSON で、スキーマは `schema/` にある
 - `VisualStudio/` — Windows 版のソリューションとプロジェクト
 - `tools/bot/` — 制御サーバのクライアント (`hbctl.py`)
+
+## ソフトウェア設計指針
+
+実装時の設計の判断は、リポジトリのルートにある `.claude/rules/` に書く。
+この節は目次だけを残す。ここより前は、ビルド、テスト、コミット、制御サーバの手順である。
+次のリンクを Git リポジトリのルートからの相対パスとして読む。
+
+- [式と型](.claude/rules/cpp.md)
+- [クラス](.claude/rules/classes.md)
+- [コメント](.claude/rules/comments.md)
+- [ファイル構成](.claude/rules/modules.md)
+- [Windows](.claude/rules/windows.md)
+- [ヘッドレステスト](.claude/rules/headless.md)
+
+[変愚蛮怒 開発Wiki](https://github.com/hengband/hengband/wiki/%E5%A4%89%E6%84%9A%E8%9B%AE%E6%80%92-%E9%96%8B%E7%99%BAWiki) とこれらのルールが食い違うときは、`.claude/rules/` を優先する。
+生ポインタを使ってよい箇所は、`.claude/rules/cpp.md` の「文字列とポインタ」に書く。
