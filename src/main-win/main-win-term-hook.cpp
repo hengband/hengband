@@ -95,7 +95,7 @@ static errr term_user_win(int n)
  */
 void refresh_color_table()
 {
-    for (int i = 0; i < 256; i++) {
+    for (size_t i = 0; i < win_clr.size(); i++) {
         const uint8_t rv = angband_color_table[i][1];
         const uint8_t gv = angband_color_table[i][2];
         const uint8_t bv = angband_color_table[i][3];
