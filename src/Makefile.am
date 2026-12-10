@@ -1188,16 +1188,12 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/commandline-win.cpp main-win/commandline-win.h \
 	main-win/graphics-mode.h \
 	main-win/graphics-win.cpp main-win/graphics-win.h \
-	main-win/main-win-audio-startup.cpp main-win/main-win-audio-startup.h \
 	main-win/main-win-bg.cpp main-win/main-win-bg.h \
 	main-win/main-win-cfg-reader.cpp \
-	main-win/main-win-command-launch.cpp main-win/main-win-command-launch.h \
 	main-win/main-win-define.h \
-	main-win/main-win-display-startup.cpp main-win/main-win-display-startup.h \
 	main-win/main-win-display-startup-plan.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
 	main-win/main-win-game-main.cpp main-win/main-win-game-main.h \
-	main-win/main-win-game-session.cpp main-win/main-win-game-session.h \
 	main-win/main-win-game-start-plan.cpp main-win/main-win-game-start-plan.h \
 	main-win/main-win-game-start.cpp main-win/main-win-game-start.h \
 	main-win/main-win-headless.cpp main-win/main-win-headless.h \
@@ -1217,13 +1213,10 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-plog-quit-plan.cpp main-win/main-win-plog-quit-plan.h \
 	main-win/main-win-plog-quit.cpp main-win/main-win-plog-quit.h \
 	main-win/main-win-preference.cpp main-win/main-win-preference.h \
-	main-win/main-win-process-setup.cpp main-win/main-win-process-setup.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
 	main-win/main-win-spoiler.cpp main-win/main-win-spoiler.h \
 	main-win/main-win-state.cpp main-win/main-win-state.h \
-	main-win/main-win-startup-hooks.cpp main-win/main-win-startup-hooks.h \
 	main-win/main-win-startup-plan.cpp main-win/main-win-startup-plan.h \
-	main-win/main-win-startup-refusal.cpp main-win/main-win-startup-refusal.h \
 	main-win/main-win-startup-schedule.h \
 	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
 	main-win/main-win-term-hook.cpp main-win/main-win-term-hook.h \
