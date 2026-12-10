@@ -9,13 +9,23 @@
 #include <mciapi.h>
 
 #include "main-win/main-win-define.h"
-#include "main-win/main-win-mmsystem.h"
 #include "main-win/main-win-utils.h"
 #include "main/cfg-reader.h"
 #include "main/music-config.h"
 #include "term/z-term.h"
 #include <digitalv.h>
 #include <string>
+
+// 波形は使わない。MCI は上の mciapi.h から使うので、mmsystem.h の宣言と重ならないように消す。
+#define MMNODRV
+#define MMNOWAVE
+#define MMNOMIDI
+#define MMNOAUX
+#define MMNOTIMER
+#define MMNOJOY
+#define MMNOMCI
+#define MMNOMMIO
+#include <mmsystem.h>
 
 bool use_pause_music_inactive = false;
 static CurrentMusic current_music;

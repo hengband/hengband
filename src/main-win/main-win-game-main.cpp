@@ -3,7 +3,7 @@
  * @date 2026/12/10
  * @author Hourier
  * @brief ゲームの起動手続きを役割ごとの型で実行する
- * @details 判断は startup-plan と startup-schedule と display-startup-plan に置く。
+ * @details 判断は startup-plan と startup-schedule に置く。画面を用意する順も startup-schedule に置く。
  */
 
 #include "main-win/main-win-game-main.h"
@@ -15,7 +15,6 @@
 #include "main-win/commandline-win.h"
 #include "main-win/graphics-mode.h"
 #include "main-win/main-win-bg.h"
-#include "main-win/main-win-display-startup-plan.h"
 #include "main-win/main-win-game-start.h"
 #include "main-win/main-win-headless.h"
 #include "main-win/main-win-init-stuff.h"

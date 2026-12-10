@@ -133,7 +133,6 @@
     <ClCompile Include="..\..\src\test\lore\test-lore-output-factory.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-commandline-win.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-display-startup-plan.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-game-start-plan.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-keyboard.cpp" />
