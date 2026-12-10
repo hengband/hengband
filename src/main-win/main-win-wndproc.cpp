@@ -13,7 +13,6 @@
 #include "io/signal-handlers.h"
 #include "io/write-diary.h"
 #include "locale/language-switcher.h"
-#include "main-win/main-win-mci.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-state.h"

@@ -1203,7 +1203,6 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
 	main-win/main-win-keyboard.cpp main-win/main-win-keyboard.h \
 	main-win/main-win-lib-directory.cpp main-win/main-win-lib-directory.h \
-	main-win/main-win-mci.cpp main-win/main-win-mci.h \
 	main-win/main-win-menu-policy.cpp main-win/main-win-menu-policy.h \
 	main-win/main-win-menu.cpp main-win/main-win-menu.h \
 	main-win/main-win-menuitem.h \
@@ -1225,14 +1224,12 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
 	main-win/main-win-window-creation.cpp main-win/main-win-window-creation.h \
-	main-win/main-win-window-defaults.cpp main-win/main-win-window-defaults.h \
 	main-win/main-win-window-frame.cpp main-win/main-win-window-frame.h \
 	main-win/main-win-window-input.cpp main-win/main-win-window-input.h \
 	main-win/main-win-wndclass.cpp main-win/main-win-wndclass.h \
 	main-win/main-win-wndproc-decision.cpp main-win/main-win-wndproc-decision.h \
 	main-win/main-win-wndproc.cpp main-win/main-win-wndproc.h \
 	main-win/stack-trace-win.cpp \
-	main-win/wav-reader.cpp main-win/wav-reader.h \
 	wall.bmp \
 	stdafx.cpp stdafx.h
 
@@ -1359,7 +1356,6 @@ hengband_test_SOURCES = \
 	test/main-win/test-main-win-term-hook.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
 	test/main-win/test-main-win-window-creation.cpp \
-	test/main-win/test-main-win-window-defaults.cpp \
 	test/main-win/test-main-win-wndproc-decision.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \

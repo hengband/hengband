@@ -1,5 +1,7 @@
 /*!
  * @file main-win-init-windows.cpp
+ * @date 2026/12/10
+ * @author Hourier
  * @brief 設定を読み、ターミナルのウィンドウを作る
  */
 
@@ -11,7 +13,6 @@
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-window-creation.h"
-#include "main-win/main-win-window-defaults.h"
 #include "main-win/main-win-wndclass.h"
 #include "main-win/main-win-wndproc.h"
 #include "term/term-color-types.h"

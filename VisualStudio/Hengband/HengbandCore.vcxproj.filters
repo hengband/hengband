@@ -1371,9 +1371,6 @@
     <ClCompile Include="..\..\src\main-win\main-win-lib-directory.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-mci.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -1428,9 +1425,6 @@
     <ClCompile Include="..\..\src\main-win\main-win-window-creation.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-window-defaults.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-window-frame.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
@@ -1447,9 +1441,6 @@
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\stack-trace-win.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\wav-reader.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\angband-initializer.cpp">
@@ -4287,9 +4278,6 @@
     <ClInclude Include="..\..\src\main-win\main-win-lib-directory.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-mci.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4353,9 +4341,6 @@
     <ClInclude Include="..\..\src\main-win\main-win-window-creation.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-window-defaults.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-window-frame.h">
       <Filter>main-win</Filter>
     </ClInclude>
@@ -4369,9 +4354,6 @@
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-wndproc.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\wav-reader.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\angband-initializer.h">
