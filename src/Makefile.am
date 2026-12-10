@@ -1224,15 +1224,10 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
-	main-win/main-win-window-clipboard.cpp main-win/main-win-window-clipboard.h \
-	main-win/main-win-window-close.cpp main-win/main-win-window-close.h \
 	main-win/main-win-window-creation.cpp main-win/main-win-window-creation.h \
 	main-win/main-win-window-defaults.cpp main-win/main-win-window-defaults.h \
-	main-win/main-win-window-key.cpp main-win/main-win-window-key.h \
-	main-win/main-win-window-music.cpp main-win/main-win-window-music.h \
-	main-win/main-win-window-paint.cpp main-win/main-win-window-paint.h \
-	main-win/main-win-window-resize.cpp main-win/main-win-window-resize.h \
-	main-win/main-win-window-visibility.cpp main-win/main-win-window-visibility.h \
+	main-win/main-win-window-frame.cpp main-win/main-win-window-frame.h \
+	main-win/main-win-window-input.cpp main-win/main-win-window-input.h \
 	main-win/main-win-wndclass.cpp main-win/main-win-wndclass.h \
 	main-win/main-win-wndproc-decision.cpp main-win/main-win-wndproc-decision.h \
 	main-win/main-win-wndproc.cpp main-win/main-win-wndproc.h \
@@ -1363,7 +1358,6 @@ hengband_test_SOURCES = \
 	test/main-win/test-main-win-term-draw.cpp \
 	test/main-win/test-main-win-term-hook.cpp \
 	test/main-win/test-main-win-term-layout.cpp \
-	test/main-win/test-main-win-window-close.cpp \
 	test/main-win/test-main-win-window-creation.cpp \
 	test/main-win/test-main-win-window-defaults.cpp \
 	test/main-win/test-main-win-wndproc-decision.cpp \

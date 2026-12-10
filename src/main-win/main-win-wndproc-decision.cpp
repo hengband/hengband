@@ -346,3 +346,42 @@ MusicFocus MusicFocusChange::effect() const
     }
     return MusicFocus::Keep;
 }
+
+/*!
+ * @brief ゲームが始まっているかと、キャラクターがいるかを覚える
+ * @param in_progress ゲームの開始後
+ * @param generated キャラクターが作成済み
+ */
+GameWindowClose::GameWindowClose(const bool in_progress, const bool generated)
+    : in_progress(in_progress)
+    , generated(generated)
+{
+}
+
+/*!
+ * @brief メインウィンドウを閉じるときの動作を決める
+ * @param save_allowed 今セーブできる
+ * @return 直ちに終了する、断る、ゲームへ終了キーを渡す、のいずれか
+ */
+WindowCloseAction GameWindowClose::close(const bool save_allowed) const
+{
+    if (!this->in_progress || !this->generated) {
+        return WindowCloseAction::QUIT_NOW;
+    }
+    if (!save_allowed) {
+        return WindowCloseAction::REFUSE;
+    }
+    return WindowCloseAction::REQUEST_QUIT_KEY;
+}
+
+/*!
+ * @brief セッション終了のときの動作を決める
+ * @return キャラクターがいなければ直ちに終了し、いれば緊急セーブする
+ */
+SessionEndAction GameWindowClose::end_session() const
+{
+    if (!this->in_progress || !this->generated) {
+        return SessionEndAction::QUIT_NOW;
+    }
+    return SessionEndAction::PANIC_SAVE;
+}

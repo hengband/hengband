@@ -3,26 +3,30 @@
  * @date 2026/12/10
  * @author Hourier
  * @brief Windows版のウィンドウ手続き
- * @details メッセージの振り分けを行う。キー、寸法、描画、選択、終了はそれぞれの型に置く。
+ * @details メッセージの振り分けと、終了の実行を行う。キー、選択、寸法、描画は別の型に置く。
  */
 
 #include "main-win/main-win-wndproc.h"
 #include "core/player-processor.h"
+#include "core/special-internal-keys.h"
 #include "game-option/runtime-arguments.h"
-#include "io/input-key-acceptor.h"
+#include "io/signal-handlers.h"
+#include "io/write-diary.h"
+#include "locale/language-switcher.h"
 #include "main-win/main-win-mci.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-state.h"
-#include "main-win/main-win-window-clipboard.h"
-#include "main-win/main-win-window-close.h"
-#include "main-win/main-win-window-key.h"
-#include "main-win/main-win-window-music.h"
-#include "main-win/main-win-window-paint.h"
-#include "main-win/main-win-window-resize.h"
-#include "main-win/main-win-window-visibility.h"
+#include "main-win/main-win-window-frame.h"
+#include "main-win/main-win-window-input.h"
 #include "main-win/main-win-wndproc-decision.h"
+#include "save/save.h"
+#include "system/angband-system.h"
+#include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
+#include "term/z-term.h"
+#include "term/z-util.h"
+#include "view/display-messages.h"
 #include "world/world.h"
 #include <array>
 #include <cstdint>
@@ -189,6 +193,63 @@ int WindowMessagePump::flush()
 }
 
 /*!
+ * @brief ウィンドウを閉じる判断を、終了と緊急セーブとして実行する
+ */
+class GameWindowShutdown {
+public:
+    static void quit();
+    static void refuse();
+    static void request_quit_key();
+    static void panic_save();
+};
+
+/*!
+ * @brief セーブせずにゲームを終える
+ */
+void GameWindowShutdown::quit()
+{
+    ::quit("");
+}
+
+/*!
+ * @brief 今は終了できないことを知らせる
+ */
+void GameWindowShutdown::refuse()
+{
+    plog(_("今は終了できません。", "You may not do that right now."));
+}
+
+/*!
+ * @brief 照明を忘れ、ゲームへ終了キーを渡す
+ */
+void GameWindowShutdown::request_quit_key()
+{
+    msg_flag = false;
+    auto &floor = *p_ptr->current_floor_ptr;
+    floor.forget_lite();
+    floor.forget_view();
+    floor.forget_mon_lite();
+    term_key_push(SPECIAL_KEY_QUIT);
+}
+
+/*!
+ * @brief 緊急セーブをしてからゲームを終える
+ */
+void GameWindowShutdown::panic_save()
+{
+    msg_flag = false;
+    if (p_ptr->chp < 0) {
+        p_ptr->is_dead = false;
+    }
+    exe_write_diary(*p_ptr->current_floor_ptr, DiaryKind::GAMESTART, 0, _("----ゲーム中断----", "---- Save and Exit Game ----"));
+    AngbandSystem::get_instance().set_panic_save(true);
+    signals_ignore_tstp();
+    p_ptr->died_from = _("(緊急セーブ)", "(panic save)");
+    (void)save_player(p_ptr);
+    ::quit("");
+}
+
+/*!
  * @brief メインウィンドウのメッセージを、役割ごとの型へ振り分ける
  */
 class MainWindowProcedure {
@@ -196,79 +257,9 @@ public:
     static LRESULT dispatch(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam);
 
 private:
-    static CellSelection selection;
-
-    static LRESULT on_button_down(term_data *td, LPARAM lparam);
-    static LRESULT on_mouse_move(HWND hwnd, term_data *td, LPARAM lparam);
-    static LRESULT on_button_up(HWND hwnd);
     static LRESULT on_close();
     static LRESULT on_end_session();
 };
-
-CellSelection MainWindowProcedure::selection;
-
-/*!
- * @brief マウスボタンを押したマスから、選択を始める
- * @param td メインのターミナル
- * @param lparam クライアント座標
- * @return メッセージを処理した
- * @details マクロの実行中は、選択を始めない。
- */
-LRESULT MainWindowProcedure::on_button_down(term_data *td, const LPARAM lparam)
-{
-    if (macro_running()) {
-        return 0;
-    }
-
-    const auto column = CellHit{ LOWORD(lparam), td->tile_wid, td->cols }.cell();
-    const auto row = CellHit{ HIWORD(lparam), td->tile_hgt, td->rows }.cell();
-    selection.begin(column, row);
-    return 0;
-}
-
-/*!
- * @brief ドラッグ中の範囲を反転する
- * @param hwnd 反転を描くウィンドウ
- * @param td メインのターミナル
- * @param lparam クライアント座標
- * @return メッセージを処理した
- */
-LRESULT MainWindowProcedure::on_mouse_move(const HWND hwnd, term_data *td, const LPARAM lparam)
-{
-    if (!selection.is_tracking()) {
-        return 0;
-    }
-
-    const auto column = CellHit{ LOWORD(lparam), td->tile_wid, td->cols }.cell();
-    const auto row = CellHit{ HIWORD(lparam), td->tile_hgt, td->rows }.cell();
-    const auto drag = selection.drag(column, row);
-    if (!drag) {
-        return 0;
-    }
-
-    if (const auto &previous = drag->previous) {
-        term_inversed_area(hwnd, previous->origin_column, previous->origin_row, previous->columns, previous->rows);
-    }
-    const auto &next = drag->next;
-    term_inversed_area(hwnd, next.origin_column, next.origin_row, next.columns, next.rows);
-    return 0;
-}
-
-/*!
- * @brief 選択範囲をクリップボードへ書く
- * @param hwnd クリップボードを開くウィンドウ
- * @return メッセージを処理した
- */
-LRESULT MainWindowProcedure::on_button_up(const HWND hwnd)
-{
-    const auto selected = selection.finish();
-    if (!selected) {
-        return 0;
-    }
-
-    WindowClipboard::copy_selection(hwnd, *selected);
-    return 0;
-}
 
 /*!
  * @brief メインウィンドウを閉じる
@@ -350,11 +341,11 @@ LRESULT MainWindowProcedure::dispatch(const HWND hwnd, const UINT message, const
         WindowKeyInput::get_instance().on_char(static_cast<WCHAR>(wparam));
         return 0;
     case WM_LBUTTONDOWN:
-        return on_button_down(td, lparam);
+        return WindowSelection::on_button_down(td, lparam);
     case WM_LBUTTONUP:
-        return on_button_up(hwnd);
+        return WindowSelection::on_button_up(hwnd);
     case WM_MOUSEMOVE:
-        return on_mouse_move(hwnd, td, lparam);
+        return WindowSelection::on_mouse_move(hwnd, td, lparam);
     case WM_INITMENU:
         setup_menus();
         return 0;

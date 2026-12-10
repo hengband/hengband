@@ -3,7 +3,7 @@
  * @date 2026/12/12
  * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定のテスト
- * @details キー入力、選択範囲、寸法、リサイズの分岐だけを確かめる。Windows だけで実行する。
+ * @details キー入力、選択範囲、寸法、リサイズ、ウィンドウを閉じる判断を確かめる。終了と緊急セーブの実行は含めない。Windows だけで実行する。
  */
 
 #ifdef _WIN32
@@ -348,6 +348,30 @@ TEST_CASE("Cell selection keeps an in-progress drag when the button is reported 
     REQUIRE(again->previous.has_value());
     expect_range(*again->previous, 1, 1, 1, 1);
     expect_range(again->next, 1, 1, 3, 1);
+}
+
+TEST_CASE("Closing the window quits before a character exists")
+{
+    CHECK_EQ(GameWindowClose(false, false).close(true), WindowCloseAction::QUIT_NOW);
+    CHECK_EQ(GameWindowClose(false, true).close(true), WindowCloseAction::QUIT_NOW);
+    CHECK_EQ(GameWindowClose(true, false).close(false), WindowCloseAction::QUIT_NOW);
+}
+
+TEST_CASE("Closing the window refuses when saving is not allowed")
+{
+    CHECK_EQ(GameWindowClose(true, true).close(false), WindowCloseAction::REFUSE);
+}
+
+TEST_CASE("Closing the window asks the game to quit when saving is allowed")
+{
+    CHECK_EQ(GameWindowClose(true, true).close(true), WindowCloseAction::REQUEST_QUIT_KEY);
+}
+
+TEST_CASE("Ending the session panic-saves only after a character exists")
+{
+    CHECK_EQ(GameWindowClose(false, true).end_session(), SessionEndAction::QUIT_NOW);
+    CHECK_EQ(GameWindowClose(true, false).end_session(), SessionEndAction::QUIT_NOW);
+    CHECK_EQ(GameWindowClose(true, true).end_session(), SessionEndAction::PANIC_SAVE);
 }
 
 #endif

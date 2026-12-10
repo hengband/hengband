@@ -147,7 +147,6 @@
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-hook.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-window-close.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-window-creation.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-window-defaults.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-wndproc-decision.cpp" />

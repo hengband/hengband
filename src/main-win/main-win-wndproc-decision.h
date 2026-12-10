@@ -5,9 +5,9 @@
  * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定
  * @details
- * windows.h はここには置かない。キー入力、選択範囲、寸法、リサイズの分岐を決める。
+ * windows.h はここには置かない。キー入力、選択範囲、寸法、リサイズ、ウィンドウを閉じる判断を決める。
  * ドラッグ中の選択は CellSelection が持つ。
- * メッセージの送信、再描画、クリップボードへの書き込みは呼び出し側に残す。
+ * メッセージの送信、再描画、クリップボードへの書き込み、終了と緊急セーブの実行は呼び出し側に残す。
  */
 
 #include <string>
@@ -181,4 +181,30 @@ struct MusicFocusChange {
     bool iconic = false;
 
     MusicFocus effect() const;
+};
+
+//! メインウィンドウを閉じるときの動作
+enum class WindowCloseAction {
+    QUIT_NOW,
+    REFUSE,
+    REQUEST_QUIT_KEY,
+};
+
+//! セッション終了のときの動作
+enum class SessionEndAction {
+    QUIT_NOW,
+    PANIC_SAVE,
+};
+
+//! ゲームの進行状況から、閉じるときの動作を決める
+class GameWindowClose {
+public:
+    GameWindowClose(bool in_progress, bool generated);
+
+    WindowCloseAction close(bool save_allowed) const;
+    SessionEndAction end_session() const;
+
+private:
+    bool in_progress;
+    bool generated;
 };

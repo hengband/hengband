@@ -1,12 +1,14 @@
 /*!
- * @file main-win-window-resize.cpp
+ * @file main-win-window-frame.cpp
  * @date 2026/12/10
  * @author Hourier
- * @brief ウィンドウのリサイズをターミナルの寸法へ反映する
+ * @brief ウィンドウの寸法、描画、BGM、サブウィンドウの表示
  */
 
-#include "main-win/main-win-window-resize.h"
+#include "main-win/main-win-window-frame.h"
 #include "core/stuff-handler.h"
+#include "game-option/runtime-arguments.h"
+#include "main-win/main-win-music.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-wndproc-decision.h"
@@ -146,4 +148,123 @@ bool WindowResizeAction::apply(term_data *td, const UINT message, const WPARAM w
         return false;
     }
     return false;
+}
+
+/*!
+ * @brief 更新領域を描く
+ * @param hwnd 描くウィンドウ
+ * @param td 描くターミナル。未接続のときは黒で塗らない
+ * @param validate_after 真のときは、描いたあと更新領域を処理済みにする
+ * @details ターミナルを描けないときは、更新領域を黒で塗る。
+ */
+void WindowPaint::paint(const HWND hwnd, term_data *td, const bool validate_after)
+{
+    PAINTSTRUCT ps;
+    const auto hdc = BeginPaint(hwnd, &ps);
+    if (td) {
+        if (!td->render(ps.rcPaint)) {
+            SetBkColor(hdc, RGB(0, 0, 0));
+            ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &ps.rcPaint, NULL, 0, NULL);
+        }
+    }
+    EndPaint(hwnd, &ps);
+    if (validate_after) {
+        ValidateRect(hwnd, NULL);
+    }
+}
+
+/*!
+ * @brief アクティブの変化を、BGM の停止と再開へ反映する
+ * @param hwnd 変化したウィンドウ
+ * @param message ウィンドウメッセージ
+ * @param wparam アクティブになったかどうか
+ */
+void WindowMusicFocus::apply(const HWND hwnd, const UINT message, const WPARAM wparam)
+{
+    auto iconic = false;
+    if (message == WM_WINDOWPOSCHANGING) {
+        iconic = IsIconic(hwnd) != FALSE;
+    }
+
+    const MusicFocusChange change{ use_pause_music_inactive, static_cast<int>(message), wparam != 0, iconic };
+    switch (change.effect()) {
+    case MusicFocus::Resume:
+        main_win_music::resume_music();
+        return;
+    case MusicFocus::Pause:
+        main_win_music::pause_music();
+        return;
+    case MusicFocus::Keep:
+        return;
+    }
+}
+
+/*!
+ * @brief 位置を固定していないサブウィンドウを、メインに合わせて前面へ出す
+ * @param owner 基準にするメインウィンドウ
+ */
+void SubwindowVisibility::activate(const HWND owner)
+{
+    for (int i = 1; i < MAX_TERM_DATA; i++) {
+        if (!data[i].posfix) {
+            term_window_pos(&data[i], owner);
+        }
+    }
+    SetFocus(owner);
+}
+
+/*!
+ * @brief 見えているサブウィンドウを、アプリのアクティブに合わせて出すか隠す
+ * @param active アプリがアクティブ
+ */
+void SubwindowVisibility::show_or_hide(const bool active)
+{
+    for (int i = 1; i < MAX_TERM_DATA; i++) {
+        if (data[i].visible) {
+            if (active) {
+                ShowWindow(data[i].w, SW_SHOWNA);
+            } else {
+                ShowWindow(data[i].w, SW_HIDE);
+            }
+        }
+    }
+}
+
+/*!
+ * @brief ウィンドウが無効になったとき、見えているサブウィンドウを戻す
+ * @param enabled_state 有効なら真。WM_ENABLE の wParam
+ * @details サブウィンドウを残す設定のときだけ戻す。
+ */
+void SubwindowVisibility::restore_when_disabled(const WPARAM enabled_state)
+{
+    if (enabled_state == FALSE && keep_subwindows) {
+        for (int i = 1; i < MAX_TERM_DATA; i++) {
+            if (data[i].visible) {
+                ShowWindow(data[i].w, SW_SHOWNA);
+            }
+        }
+    }
+}
+
+/*!
+ * @brief キャプションの閉じるボタンとシステムメニューで、サブウィンドウを隠す
+ * @param td 隠すサブウィンドウ
+ * @param hit 非クライアント領域の当たり
+ * @return 閉じる操作として処理したときは真
+ */
+bool SubwindowVisibility::hide_from_caption(term_data *td, const WPARAM hit)
+{
+    auto caption_hit = hit;
+    if (caption_hit == HTCLOSE) {
+        caption_hit = HTSYSMENU;
+    }
+    if (caption_hit != HTSYSMENU) {
+        return false;
+    }
+
+    if (td->visible) {
+        td->visible = false;
+        ShowWindow(td->w, SW_HIDE);
+    }
+    return true;
 }
