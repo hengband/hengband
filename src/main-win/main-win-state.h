@@ -1,7 +1,7 @@
 #pragma once
 /*!
  * @file main-win-state.h
- * @date 2026/11/29
+ * @date 2026/12/10
  * @author Hourier
  * @brief Windows版で main-win.cpp とほかの翻訳単位が共有する状態
  */
@@ -20,7 +20,7 @@ extern bool keep_subwindows; //!< フォーカスが無くてもサブウィン�
 extern std::filesystem::path path_ini_file; //!< ANGBAND.INI のフルパス
 extern HINSTANCE hInstance; //!< アプリケーションのインスタンスハンドル
 extern HBRUSH hbrYellow; //!< カーソル用の黄色いブラシ
-extern COLORREF win_clr[256]; //!< パレットから作った色
+extern COLORREF win_clr[256]; //!< 色テーブルから作った色
 extern bool game_in_progress; //!< ゲームの開始後
 extern bool movie_in_progress; //!< ムービーの再生中
 extern bool initialized; //!< メニューの「新規」「開く」が使える

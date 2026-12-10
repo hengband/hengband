@@ -174,7 +174,6 @@ static void create_main_window()
  * @details 既定の配置を書いてから ini を読み、スタイルを上書きする。フォントと寸法のあと、
  * サブウィンドウを大きい番号から作り、最後にメインを作る。
  * 通常の表示は SW_SHOW、最大化されたメインは SW_SHOWMAXIMIZED にする。
- * SW_SHOWNA は使わない。256 色ではパレットを実現するために、ウィンドウを前面へ出す必要がある。
  */
 void init_windows()
 {
