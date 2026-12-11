@@ -402,7 +402,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
     }
     case MenuCommandKind::ToggleSound: {
         arg_sound = !arg_sound;
-        change_sound_mode(arg_sound);
+        AngbandSound::get_instance().change_mode(arg_sound);
         break;
     }
     case MenuCommandKind::SetSoundVolume: {
@@ -410,7 +410,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         break;
     }
     case MenuCommandKind::OpenSoundDir: {
-        const auto path = path_build(ANGBAND_DIR_XTRA_SOUND, "sound.cfg");
+        const auto path = path_build(AngbandSound::get_instance().get_directory(), "sound.cfg");
         open_dir_in_explorer(path);
         break;
     }
