@@ -20,6 +20,7 @@
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-define.h"
+#include "main-win/main-win-game-start.h"
 #include "main-win/main-win-menu-policy.h"
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
@@ -76,8 +77,9 @@ void set_menu_checked(HMENU menu, UINT command_id, bool checked)
 MenuSnapshot current_menu_snapshot()
 {
     MenuSnapshot snapshot;
-    snapshot.game_in_progress = game_in_progress;
-    snapshot.movie_in_progress = movie_in_progress;
+    const auto &session = AngbandSession::get_instance();
+    snapshot.game_in_progress = session.game_in_progress();
+    snapshot.movie_in_progress = session.movie_in_progress();
     snapshot.character_generated = AngbandWorld::get_instance().character_generated;
     snapshot.can_save = can_save;
     for (int i = 0; i < MAX_TERM_DATA; ++i) {
@@ -156,7 +158,8 @@ void setup_menus()
  */
 void process_menus(PlayerType *player_ptr, int wCmd)
 {
-    if (!initialized) {
+    auto &session = AngbandSession::get_instance();
+    if (!session.accepts_commands()) {
         plog(_("まだ初期化中です...", "You cannot do that yet..."));
         return;
     }
@@ -173,7 +176,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         if (decision.action == MenuFileNew::Busy) {
             plog(decision.message());
         } else {
-            game_in_progress = true;
+            session.start_game();
             savefile = "";
         }
 
@@ -193,7 +196,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             if (filename) {
                 savefile = *filename;
                 validate_file(savefile);
-                game_in_progress = true;
+                session.start_game();
             }
         }
 
@@ -261,7 +264,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             if (filename) {
                 savefile = *filename;
                 prepare_browse_movie_without_path_build(savefile);
-                movie_in_progress = true;
+                session.start_movie();
             }
         }
 
@@ -337,7 +340,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
     case MenuCommandKind::SetGraphics: {
         if (snapshot.changes_graphics_to(i2enum<GraphicsMode>(command.index))) {
             arg_graphics = static_cast<byte>(command.index);
-            if (game_in_progress) {
+            if (session.game_in_progress()) {
                 do_cmd_redraw(player_ptr);
             }
         }
@@ -362,7 +365,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         }
         auto *previous = game_term;
         term_activate(&data[0].t);
-        if (game_in_progress) {
+        if (session.game_in_progress()) {
             resize_map();
             do_cmd_redraw(player_ptr);
         }
@@ -378,7 +381,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         }
 
         AngbandMusic::get_instance().init();
-        if (game_in_progress) {
+        if (session.game_in_progress()) {
             select_floor_music(player_ptr);
         }
 

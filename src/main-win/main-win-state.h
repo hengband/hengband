@@ -19,6 +19,3 @@ extern std::filesystem::path path_ini_file; //!< ANGBAND.INI のフルパス
 extern HINSTANCE hInstance; //!< アプリケーションのインスタンスハンドル
 extern HBRUSH hbrYellow; //!< カーソル用の黄色いブラシ
 extern std::array<COLORREF, 256> win_clr; //!< 色テーブルから作った色
-extern bool game_in_progress; //!< ゲームの開始後
-extern bool movie_in_progress; //!< ムービーの再生中
-extern bool initialized; //!< メニューの「新規」「開く」が使える

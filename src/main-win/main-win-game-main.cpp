@@ -297,11 +297,12 @@ public:
 void GameSession::wait()
 {
     // ユーザーがゲーム開始を選択するまで待つループ
+    const auto &session = AngbandSession::get_instance();
     MSG msg;
     while (GetMessage(&msg, NULL, 0, 0)) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
-        if (StartupWait(game_in_progress, movie_in_progress).finished()) {
+        if (StartupWait(session.game_in_progress(), session.movie_in_progress()).finished()) {
             break;
         }
     }
@@ -313,7 +314,7 @@ void GameSession::wait()
 void GameSession::play()
 {
     term_flush();
-    const auto start = GameStartSelection(movie_in_progress, savefile.empty()).call();
+    const auto start = GameStartSelection(AngbandSession::get_instance().movie_in_progress(), savefile.empty()).call();
     play_game(p_ptr, start.new_game, start.browsing_movie);
 }
 
