@@ -19,6 +19,7 @@
 #include "io/screen-util.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
+#include "main-win/main-win-define.h"
 #include "main-win/main-win-menu-policy.h"
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
@@ -92,7 +93,7 @@ MenuSnapshot current_menu_snapshot()
     snapshot.pause_music_when_inactive = AngbandMusic::get_instance().pauses_when_inactive();
     snapshot.sound = arg_sound;
     snapshot.sound_volume_index = arg_sound_volume_table_index;
-    snapshot.background_mode = enum2i(current_bg_mode);
+    snapshot.background_mode = enum2i(AngbandWallpaper::get_instance().get_mode());
     return snapshot;
 }
 
@@ -103,9 +104,9 @@ MenuSnapshot current_menu_snapshot()
  */
 void setup_menus()
 {
-    static_assert(MENU_BACKGROUND_NONE == enum2i(bg_mode::BG_NONE));
-    static_assert(MENU_BACKGROUND_ONE == enum2i(bg_mode::BG_ONE));
-    static_assert(MENU_BACKGROUND_PRESET == enum2i(bg_mode::BG_PRESET));
+    static_assert(MENU_BACKGROUND_NONE == enum2i(BackgroundMode::NONE));
+    static_assert(MENU_BACKGROUND_ONE == enum2i(BackgroundMode::ONE));
+    static_assert(MENU_BACKGROUND_PRESET == enum2i(BackgroundMode::PRESET));
     HMENU hm = GetMenu(data[0].w);
     const auto appearance = current_menu_snapshot().appearance();
 
@@ -415,31 +416,32 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         break;
     }
     case MenuCommandKind::SetBackgroundNone: {
-        change_bg_mode(bg_mode::BG_NONE);
+        AngbandWallpaper::get_instance().change_mode(BackgroundMode::NONE);
         break;
     }
-    case MenuCommandKind::SetBackgroundPreset: {
-        change_bg_mode(bg_mode::BG_PRESET);
+    case MenuCommandKind::SetBackgroundPreset:
+        // プリセットの画像は無く、項目は無効なので、表示は変えない
         break;
-    }
-    case MenuCommandKind::SetBackgroundOne: {
-        if (change_bg_mode(bg_mode::BG_ONE)) {
-            break;
-        }
-        // 壁紙の設定に失敗した（ファイルが存在しない等）場合、壁紙に使うファイルを選択させる
-    }
-        [[fallthrough]];
+    case MenuCommandKind::SetBackgroundOne:
     case MenuCommandKind::OpenBackground: {
+        auto &wallpaper = AngbandWallpaper::get_instance();
+        if (command.kind == MenuCommandKind::SetBackgroundOne) {
+            if (wallpaper.change_mode(BackgroundMode::ONE)) {
+                break;
+            }
+            // 壁紙の設定に失敗した（ファイルが存在しない等）場合、壁紙に使うファイルを選択させる
+        }
+
         ofn.lStructSize = sizeof(ofn);
         ofn.hwndOwner = data[0].w;
         ofn.lpstrFilter = L"Image Files (*.bmp;*.png;*.jpg;*.jpeg;)\0*.bmp;*.png;*.jpg;*.jpeg;\0";
         ofn.nFilterIndex = 1;
         ofn.lpstrTitle = _(L"壁紙を選んでね。", L"Choose wall paper.");
         ofn.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
-        const auto &filename = get_open_filename(&ofn, "", wallpaper_path, MAIN_WIN_MAX_PATH);
+        const auto &filename = get_open_filename(&ofn, "", wallpaper.get_path(), MAIN_WIN_MAX_PATH);
         if (filename) {
-            wallpaper_path = *filename;
-            change_bg_mode(bg_mode::BG_ONE, true, true);
+            wallpaper.set_path(*filename);
+            wallpaper.change_mode(BackgroundMode::ONE, true, true);
         }
         break;
     }

@@ -9,6 +9,8 @@
 #include "game-option/special-options.h"
 #include "locale/multibyte-char.h"
 #include "main-win/graphics-win.h"
+#include "main-win/main-win-bg.h"
+#include "main-win/main-win-define.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-draw.h"
 #include "main-win/main-win-term-layout.h"
@@ -159,8 +161,9 @@ int term_wipe_win(int column, int row, int cell_count)
     HDC hdc = td->get_hdc();
     SetBkColor(hdc, RGB(0, 0, 0));
     SelectObject(hdc, td->font_id);
-    if (current_bg_mode != bg_mode::BG_NONE) {
-        draw_bg(hdc, &rc);
+    auto &wallpaper = AngbandWallpaper::get_instance();
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
+        wallpaper.draw(hdc, rc);
     } else {
         ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &rc, NULL, 0, NULL);
     }
@@ -203,13 +206,14 @@ int term_text_win(int column, int row, int cell_count, uint8_t color, std::strin
     SetTextColor(hdc, win_clr[color]);
 
     SelectObject(hdc, td->font_id);
-    if (current_bg_mode != bg_mode::BG_NONE) {
+    auto &wallpaper = AngbandWallpaper::get_instance();
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
         SetBkMode(hdc, TRANSPARENT);
     }
 
     ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &rc, NULL, 0, NULL);
-    if (current_bg_mode != bg_mode::BG_NONE) {
-        draw_bg(hdc, &rc);
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
+        wallpaper.draw(hdc, rc);
     }
 
     // text は cell_count マスの文字を並べた文字列で、2 マスの文字は文字全体が 1 度だけ現れる。

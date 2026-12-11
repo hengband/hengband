@@ -1,9 +1,12 @@
 /*!
  * @file main-win-wndclass.cpp
+ * @date 2026/12/11
+ * @author Hourier
  * @brief メインウィンドウとサブウィンドウのウィンドウクラス
  */
 
 #include "main-win/main-win-wndclass.h"
+#include "main-win/main-win-define.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-wndproc.h"
 #include <cstdlib>

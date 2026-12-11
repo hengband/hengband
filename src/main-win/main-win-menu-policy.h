@@ -1,6 +1,8 @@
 #pragma once
 /*!
  * @file main-win-menu-policy.h
+ * @date 2026/12/11
+ * @author Hourier
  * @brief メニュー項目の表示と、コマンドを実行してよいか
  * @details
  * windows.h はここには置かない。状態を持つ型が、表示と実行前の分岐を決める。
@@ -12,7 +14,7 @@
 #include <array>
 #include <cstdint>
 
-//! bg_mode の並び。main-win-bg.h は windows.h を含むので、ここでは値だけを持つ
+//! BackgroundMode の並び。main-win-bg.h は windows.h を含むので、ここでは値だけを持つ
 constexpr int MENU_BACKGROUND_NONE = 0;
 constexpr int MENU_BACKGROUND_ONE = 1;
 constexpr int MENU_BACKGROUND_PRESET = 2;
