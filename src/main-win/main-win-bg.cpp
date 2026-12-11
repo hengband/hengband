@@ -1,5 +1,7 @@
 /*!
  * @file main-win-bg.cpp
+ * @date 2026/12/11
+ * @author Hourier
  * @brief Windows版固有実装(壁紙)
  */
 
@@ -34,7 +36,7 @@ void delete_bg(void)
 bool load_bg(const std::filesystem::path &path)
 {
     delete_bg();
-    hBG = read_graphic(path);
+    hBG = Graphics::read_graphic(path);
 
     return hBG != NULL;
 }

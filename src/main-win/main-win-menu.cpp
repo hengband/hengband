@@ -1,5 +1,7 @@
 /*!
  * @file main-win-menu.cpp
+ * @date 2026/12/11
+ * @author Hourier
  * @brief Windows版のメニュー表示とメニューコマンド
  */
 
@@ -354,7 +356,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             break;
         }
         original_tiles::double_map_size = !original_tiles::double_map_size;
-        if (original_tiles::double_map_size && graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
+        if (original_tiles::double_map_size && Graphics::get_instance().get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
             arg_bigtile = use_bigtile = true;
         }
         auto *previous = game_term;
