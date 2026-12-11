@@ -1,5 +1,7 @@
 /*!
  * @file main-win-term.cpp
+ * @date 2026/12/11
+ * @author Hourier
  * @brief Windows版固有実装(ターミナル)
  */
 
@@ -303,7 +305,8 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         return term_wipe_win(column, row, cell_count);
     }
 
-    const tile_info &infGraph = graphic.get_tile_info();
+    const auto &tiles = Graphics::get_instance();
+    const tile_info &infGraph = tiles.get_tile_info();
     const bool has_mask = (infGraph.hBitmapMask != NULL);
     int source_cell_width = infGraph.CellWidth;
     int source_cell_height = infGraph.CellHeight;
@@ -329,7 +332,7 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         SelectObject(hdcMask, infGraph.hBitmapMask);
     }
 
-    if (graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
+    if (tiles.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
         SetStretchBltMode(hdc, COLORONCOLOR);
         const auto base_height = destination_cell_height;
         static std::map<term_data *, OriginalTileFonts> font_cache;

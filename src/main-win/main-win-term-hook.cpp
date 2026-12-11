@@ -1,6 +1,6 @@
 /*!
  * @file main-win-term-hook.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
  * @brief セル描画以外のターミナルフック
  */
@@ -109,7 +109,7 @@ void refresh_color_table()
  */
 void change_graphics_mode(const GraphicsMode mode)
 {
-    const auto ret = graphic.change_graphics(mode);
+    const auto ret = Graphics::get_instance().change_graphics(mode);
     if (ret != mode) {
         plog(_("グラフィクスを初期化できません!", "Cannot initialize graphics!"));
     }
@@ -128,14 +128,15 @@ static errr term_xtra_win_react(PlayerType *player_ptr)
 {
     refresh_color_table();
 
-    const auto current_mode = graphic.get_mode();
+    const auto &tiles = Graphics::get_instance();
+    const auto current_mode = tiles.get_mode();
     const auto was_zoomed = current_mode == GraphicsMode::ORIGINAL_TERRAIN && original_tiles::double_map_size && use_bigtile;
     const auto requested_mode = i2enum<GraphicsMode>(arg_graphics);
     if (current_mode != requested_mode) {
         change_graphics_mode(requested_mode);
         reset_visuals(player_ptr);
     }
-    const auto now_zoomed = graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN && original_tiles::double_map_size && use_bigtile;
+    const auto now_zoomed = tiles.get_mode() == GraphicsMode::ORIGINAL_TERRAIN && original_tiles::double_map_size && use_bigtile;
     if (was_zoomed != now_zoomed && AngbandWorld::get_instance().character_dungeon) {
         auto *previous = game_term;
         term_activate(&data[0].t);

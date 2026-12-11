@@ -1,6 +1,6 @@
 /*!
  * @file main-win-init-stuff.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
  * @brief 実行ファイルの場所から lib を用意し、キー配列とシステムの名前を決める
  */
@@ -57,43 +57,42 @@ static void validate_dir(const std::filesystem::path &s, const bool vital)
 
 /*!
  * @brief 計画にあるサブディレクトリを確かめる
- * @param requirement ディレクトリと、無いときに必須か
  * @details lib そのものと、graf、sound、music はここでは確かめない。
  */
-static void validate_subdirectory(const DirectoryRequirement &requirement)
+void DirectoryRequirement::validate() const
 {
-    switch (requirement.directory) {
+    switch (this->directory) {
     case LibDirectory::Lib:
         return;
     case LibDirectory::Apex:
-        validate_dir(ANGBAND_DIR_APEX, requirement.vital);
+        validate_dir(ANGBAND_DIR_APEX, this->vital);
         return;
     case LibDirectory::Bone:
-        validate_dir(ANGBAND_DIR_BONE, requirement.vital);
+        validate_dir(ANGBAND_DIR_BONE, this->vital);
         return;
     case LibDirectory::Data:
-        validate_dir(ANGBAND_DIR_DATA, requirement.vital);
+        validate_dir(ANGBAND_DIR_DATA, this->vital);
         return;
     case LibDirectory::File:
-        validate_dir(ANGBAND_DIR_FILE, requirement.vital);
+        validate_dir(ANGBAND_DIR_FILE, this->vital);
         return;
     case LibDirectory::Help:
-        validate_dir(ANGBAND_DIR_HELP, requirement.vital);
+        validate_dir(ANGBAND_DIR_HELP, this->vital);
         return;
     case LibDirectory::Info:
-        validate_dir(ANGBAND_DIR_INFO, requirement.vital);
+        validate_dir(ANGBAND_DIR_INFO, this->vital);
         return;
     case LibDirectory::Pref:
-        validate_dir(ANGBAND_DIR_PREF, requirement.vital);
+        validate_dir(ANGBAND_DIR_PREF, this->vital);
         return;
     case LibDirectory::Save:
-        validate_dir(ANGBAND_DIR_SAVE, requirement.vital);
+        validate_dir(ANGBAND_DIR_SAVE, this->vital);
         return;
     case LibDirectory::User:
-        validate_dir(ANGBAND_DIR_USER, requirement.vital);
+        validate_dir(ANGBAND_DIR_USER, this->vital);
         return;
     case LibDirectory::Xtra:
-        validate_dir(ANGBAND_DIR_XTRA, requirement.vital);
+        validate_dir(ANGBAND_DIR_XTRA, this->vital);
         return;
     case LibDirectory::Graf:
     case LibDirectory::Sound:
@@ -103,24 +102,23 @@ static void validate_subdirectory(const DirectoryRequirement &requirement)
 }
 
 /*!
- * @brief xtra の下のパスを決め、対応するグローバルへ代入してから確かめる
- * @param requirement 名前と、無いときに必須か
+ * @brief xtra の下のパスを決め、対応する置き場へ代入してから確かめる
  */
-static void validate_xtra_directory(const XtraDirectory &requirement)
+void XtraDirectory::validate() const
 {
-    const auto built = path_build(ANGBAND_DIR_XTRA, requirement.name);
-    switch (requirement.directory) {
+    const auto built = path_build(ANGBAND_DIR_XTRA, this->name);
+    switch (this->directory) {
     case LibDirectory::Graf:
-        ANGBAND_DIR_XTRA_GRAF = built;
-        validate_dir(ANGBAND_DIR_XTRA_GRAF, requirement.vital);
+        Graphics::get_instance().set_tile_directory(built);
+        validate_dir(built, this->vital);
         return;
     case LibDirectory::Sound:
         ANGBAND_DIR_XTRA_SOUND = built;
-        validate_dir(ANGBAND_DIR_XTRA_SOUND, requirement.vital);
+        validate_dir(ANGBAND_DIR_XTRA_SOUND, this->vital);
         return;
     case LibDirectory::Music:
         ANGBAND_DIR_XTRA_MUSIC = built;
-        validate_dir(ANGBAND_DIR_XTRA_MUSIC, requirement.vital);
+        validate_dir(ANGBAND_DIR_XTRA_MUSIC, this->vital);
         return;
     case LibDirectory::Lib:
     case LibDirectory::Apex:
@@ -161,13 +159,13 @@ void init_stuff()
     const auto edit_exists = is_directory(ANGBAND_DIR_EDIT);
     const LibDirectoryPlan plan(edit_exists);
     for (const auto &requirement : plan.subdirectories()) {
-        validate_subdirectory(requirement);
+        requirement.validate();
     }
 
     const auto path_news = path_build(ANGBAND_DIR_FILE, LibDirectoryPlan::news_file_name());
     validate_file(path_news);
     for (const auto &requirement : plan.xtra_directories()) {
-        validate_xtra_directory(requirement);
+        requirement.validate();
     }
 
     MacroKeyTable::get_instance().load();
