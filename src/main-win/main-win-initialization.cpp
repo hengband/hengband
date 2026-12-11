@@ -1,6 +1,6 @@
 /*!
  * @file main-win-initialization.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief Windows版固有実装(設定ファイルの読み書き)
  */
@@ -25,6 +25,20 @@
 #endif
 #include <fmt/format.h>
 #include <string>
+
+namespace {
+std::filesystem::path ini_file_path; //!< ANGBAND.INI のフルパス
+}
+
+/*!
+ * @brief ANGBAND.INI のフルパスを覚える
+ * @param file 実行ファイルの場所から決めたパス
+ * @details ファイルは開かない。読み書きは save_prefs() と load_prefs() が行う。
+ */
+void set_ini_path(const std::filesystem::path &file)
+{
+    ini_file_path = file;
+}
 
 /*!
  * @brief ウィンドウとモニタから設定を読み、ターミナルへ戻す
@@ -189,7 +203,7 @@ void save_prefs()
     }
 
 #endif
-    const auto ini_path = path_ini_file.string();
+    const auto ini_path = ini_file_path.string();
     const auto *ini_file = ini_path.data();
     write_ini_value("Angband", "Graphics", IniPreferences::number(arg_graphics), ini_file);
     write_ini_value("Angband", "Bigtile", IniPreferences::flag(arg_bigtile), ini_file);
@@ -256,12 +270,13 @@ static TermLoadInput read_term_input(int index, const char *ini_file)
  */
 void load_prefs()
 {
+    const auto &ini_location = ini_file_path;
 #ifdef JP
-    const auto prepared_ini = prepare_utf16_ini_file(path_ini_file);
+    const auto prepared_ini = prepare_utf16_ini_file(ini_location);
     is_ini_utf16 = prepared_ini.is_utf16;
-    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : path_ini_file).string();
+    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : ini_location).string();
 #else
-    const auto ini_path = path_ini_file.string();
+    const auto ini_path = ini_location.string();
 #endif
     const auto *ini_file = ini_path.data();
     arg_graphics = static_cast<byte>(GetPrivateProfileIntA("Angband", "Graphics", enum2i(GraphicsMode::NONE), ini_file));
