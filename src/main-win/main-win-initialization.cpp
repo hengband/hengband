@@ -1,7 +1,5 @@
 /*!
  * @file main-win-initialization.cpp
- * @date 2026/12/11
- * @author Hourier
  * @brief Windows版固有実装(設定ファイルの読み書き)
  */
 
@@ -25,6 +23,27 @@
 #endif
 #include <fmt/format.h>
 #include <string>
+
+AngbandIni AngbandIni::instance;
+
+/*!
+ * @brief プロセスで唯一の ini を返す
+ * @return ANGBAND.INI のパスと読み書きを持つインスタンス
+ */
+AngbandIni &AngbandIni::get_instance()
+{
+    return instance;
+}
+
+/*!
+ * @brief ANGBAND.INI のフルパスを覚える
+ * @param file 実行ファイルの場所から決めたパス
+ * @details ファイルは開かない。読み書きは load_prefs() と save_prefs() が行う。
+ */
+void AngbandIni::remember_path(const std::filesystem::path &file)
+{
+    this->path = file;
+}
 
 /*!
  * @brief ウィンドウとモニタから設定を読み、ターミナルへ戻す
@@ -172,24 +191,19 @@ static void write_term_record(int index, const TermSaveRecord &record, const cha
     }
 }
 
-#ifdef JP
-//! ini を UTF-16LE にできたか。できなければ、BOM の無い ini に UTF-8 を書き込んで CP932 と混ぜないよう、設定を保存しない
-static bool is_ini_utf16 = false;
-#endif
-
 /*!
- * @brief Write the "prefs"
- * We assume that the windows have all been initialized
+ * @brief 開いているウィンドウの設定を ANGBAND.INI へ書く
+ * @details ウィンドウは初期化済みである。日本語版では、ini が UTF-16LE でないときは書かない。
  */
-void save_prefs()
+void AngbandIni::save_prefs()
 {
 #ifdef JP
-    if (!IniPreferences::allows_save(is_ini_utf16, true)) {
+    if (!IniPreferences::allows_save(this->utf16, true)) {
         return;
     }
 
 #endif
-    const auto ini_path = path_ini_file.string();
+    const auto ini_path = this->path.string();
     const auto *ini_file = ini_path.data();
     write_ini_value("Angband", "Graphics", IniPreferences::number(arg_graphics), ini_file);
     write_ini_value("Angband", "Bigtile", IniPreferences::flag(arg_bigtile), ini_file);
@@ -252,16 +266,18 @@ static TermLoadInput read_term_input(int index, const char *ini_file)
 }
 
 /*!
- * @brief Load the "prefs"
+ * @brief ANGBAND.INI から設定を読む
+ * @details パスは remember_path() が覚えたものを使う。日本語版では、読む前に UTF-16LE へ揃える。
  */
-void load_prefs()
+void AngbandIni::load_prefs()
 {
+    const auto &ini_location = this->path;
 #ifdef JP
-    const auto prepared_ini = prepare_utf16_ini_file(path_ini_file);
-    is_ini_utf16 = prepared_ini.is_utf16;
-    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : path_ini_file).string();
+    const auto prepared_ini = prepare_utf16_ini_file(ini_location);
+    this->utf16 = prepared_ini.is_utf16;
+    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : ini_location).string();
 #else
-    const auto ini_path = path_ini_file.string();
+    const auto ini_path = ini_location.string();
 #endif
     const auto *ini_file = ini_path.data();
     arg_graphics = static_cast<byte>(GetPrivateProfileIntA("Angband", "Graphics", enum2i(GraphicsMode::NONE), ini_file));

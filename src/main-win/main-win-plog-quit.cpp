@@ -1,7 +1,5 @@
 /*!
  * @file main-win-plog-quit.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウ初期化後の警告表示と終了処理
  */
 
@@ -67,7 +65,7 @@ void hook_quit(std::string_view str)
     }
 
     shutdown_bot_control_server();
-    save_prefs();
+    AngbandIni::get_instance().save_prefs();
     const auto order = TerminalShutdownOrder::indices();
     const auto actions = TerminalShutdownOrder::actions();
     for (const auto index : order) {

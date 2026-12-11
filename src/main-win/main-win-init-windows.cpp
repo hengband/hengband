@@ -1,7 +1,5 @@
 /*!
  * @file main-win-init-windows.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 設定を読み、ターミナルのウィンドウを作る
  */
 
@@ -180,7 +178,7 @@ static void create_main_window()
 void init_windows()
 {
     apply_initial_geometry();
-    load_prefs();
+    AngbandIni::get_instance().load_prefs();
     apply_window_styles();
     prepare_window_fonts();
     const auto order = WindowCreationOrder::indices();

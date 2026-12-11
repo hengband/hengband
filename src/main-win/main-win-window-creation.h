@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-window-creation.h
- * @date 2026/12/10
- * @author Hourier
  * @brief ウィンドウを作る順番と、作る前の初期値
  * @details windows.h はここには置かない。CreateWindow と ShowWindow は呼び出し側に残す。
  */
@@ -98,7 +96,7 @@ public:
     }
 };
 
-//! load_prefs() より前に置く、ターミナルの初期配置
+//! AngbandIni::load_prefs() より前に置く、ターミナルの初期配置
 struct WindowInitialGeometry {
     std::wstring_view name{}; //!< ウィンドウ名。Windows API へは .data() で渡す
     int rows = 0;
@@ -110,7 +108,7 @@ struct WindowInitialGeometry {
     bool position_fixed = false;
 };
 
-//! load_prefs() より後に置くスタイル。数値は符号なし整数で、cpp で WS_* と照合する
+//! AngbandIni::load_prefs() より後に置くスタイル。数値は符号なし整数で、cpp で WS_* と照合する
 struct WindowStyle {
     unsigned long style = 0;
     unsigned long extended_style = 0;
