@@ -1,6 +1,6 @@
 /*!
  * @file main-win-state.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief Windows版で main-win.cpp とほかの翻訳単位が共有する状態
  */
@@ -13,5 +13,3 @@ bool win_maximized = false;
 bool keep_subwindows = true;
 std::filesystem::path path_ini_file;
 HINSTANCE hInstance;
-HBRUSH hbrYellow;
-std::array<COLORREF, 256> win_clr{};

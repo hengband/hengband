@@ -1,16 +1,47 @@
 #pragma once
 /*!
  * @file main-win-term.h
+ * @date 2026/12/12
+ * @author Hourier
  * @brief Windows版固有実装(ターミナル)ヘッダ
  */
 
 #include "term/z-term.h"
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
 #define NOMINMAX
 #include <windows.h>
+
+/*!
+ * @brief 描画に使う色と、カーソルの黄色いブラシ
+ * @details プロセスに 1 つ。色は refresh() が作り、ブラシはウィンドウ作成のあとで作る。
+ */
+class AngbandTermColors {
+public:
+    AngbandTermColors(const AngbandTermColors &) = delete;
+    AngbandTermColors(AngbandTermColors &&) = delete;
+    AngbandTermColors &operator=(const AngbandTermColors &) = delete;
+    AngbandTermColors &operator=(AngbandTermColors &&) = delete;
+
+    static AngbandTermColors &get_instance();
+
+    COLORREF color_at(int index) const;
+    HBRUSH cursor_brush() const;
+    void refresh();
+    void create_cursor_brush();
+    void finalize();
+
+private:
+    AngbandTermColors() = default;
+
+    static AngbandTermColors instance;
+
+    std::array<COLORREF, 256> colors{}; //!< 色テーブルから作った色
+    HBRUSH yellow_brush = nullptr; //!< カーソル用の黄色いブラシ
+};
 
 /*!
  * @brief ダブルバッファリング

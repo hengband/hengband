@@ -1,6 +1,6 @@
 /*!
  * @file main-win-plog-quit.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief ウィンドウ初期化後の警告表示と終了処理
  */
@@ -15,6 +15,7 @@
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
+#include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-wndclass.h"
 #include <cstdlib>
@@ -91,7 +92,7 @@ void hook_quit(std::string_view str)
         }
     }
 
-    DeleteObject(hbrYellow);
+    AngbandTermColors::get_instance().finalize();
     AngbandWallpaper::get_instance().finalize();
     Graphics::get_instance().finalize();
     AngbandSound::get_instance().finalize();

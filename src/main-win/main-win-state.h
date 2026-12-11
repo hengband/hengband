@@ -1,14 +1,13 @@
 #pragma once
 /*!
  * @file main-win-state.h
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief Windows版で main-win.cpp とほかの翻訳単位が共有する状態
  */
 
 #include "main-win/main-win-term.h"
 #include "term/gameterm.h"
-#include <array>
 #include <filesystem>
 
 extern term_data data[MAX_TERM_DATA]; //!< 各ターミナルの状態
@@ -17,5 +16,3 @@ extern bool win_maximized; //!< 前回、メインウィンドウが最大化さ
 extern bool keep_subwindows; //!< フォーカスが無くてもサブウィンドウを表示する
 extern std::filesystem::path path_ini_file; //!< ANGBAND.INI のフルパス
 extern HINSTANCE hInstance; //!< アプリケーションのインスタンスハンドル
-extern HBRUSH hbrYellow; //!< カーソル用の黄色いブラシ
-extern std::array<COLORREF, 256> win_clr; //!< 色テーブルから作った色
