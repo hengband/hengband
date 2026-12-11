@@ -438,30 +438,45 @@ DancerDanceType PlayerDancer::get_dance() const
 
 /*!
  * @brief 舞を切り替える
- * @param dance 新しく舞う舞
- * @details 舞っている舞を選んだら舞をやめる。舞を切り替えると拍が半分になる
+ * @param dance 新しく舞う舞 (NONE なら舞をやめる)
+ * @return 舞を変えたら true (舞っている舞を選んだ、舞っていないのにやめようとしたなら false)
+ * @details 別の舞へ切り替えると拍が半分になる。舞っていない状態から舞い始めるとき、やめるときは拍を減らさない
  */
-void PlayerDancer::switch_dance(DancerDanceType dance)
+bool PlayerDancer::switch_dance(DancerDanceType dance)
 {
     if (!this->data) {
-        return;
+        return false;
+    }
+
+    if (this->data->dance == dance) {
+        if (dance == DancerDanceType::NONE) {
+            msg_print(_("もともと舞っていない。", "You are not dancing."));
+        } else {
+            msg_print(_("すでに{}を舞っている。", "You are already performing the {}."), get_dance_name(dance));
+        }
+
+        return false;
     }
 
     const auto was_discerning = (this->data->dance == DancerDanceType::DISCERN);
-    if (this->data->dance == dance) {
+    if (dance == DancerDanceType::NONE) {
         msg_print(_("舞をやめた。", "You stop dancing."));
-        this->data->dance = DancerDanceType::NONE;
     } else {
         msg_print(_("{}を舞い始めた。", "You begin the {}."), get_dance_name(dance));
-        this->data->dance = dance;
-        this->set_beat(this->data->beat / 2);
+        if (this->data->dance != DancerDanceType::NONE) {
+            this->set_beat(this->data->beat / 2);
+        }
     }
+
+    this->data->dance = dance;
 
     request_status_update();
     if (was_discerning || (this->data->dance == DancerDanceType::DISCERN)) {
         // 見切りの舞の有無で、透明なモンスターなどが見えるかが変わる
         DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::MONSTER_STATUSES);
     }
+
+    return true;
 }
 
 /*!

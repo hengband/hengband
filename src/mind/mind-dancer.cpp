@@ -8,6 +8,7 @@
 #include "mind/mind-dancer.h"
 #include "cmd-action/cmd-attack.h"
 #include "combat/combat-options-type.h"
+#include "core/asking-player.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
@@ -16,6 +17,7 @@
 #include "floor/pattern-walk.h"
 #include "grid/grid.h"
 #include "hpmp/hp-mp-processor.h"
+#include "io/input-context.h"
 #include "io/input-key-requester.h"
 #include "mind/mind-numbers.h"
 #include "monster-race/race-behavior-flags.h"
@@ -45,11 +47,17 @@
 #include "target/grid-selector.h"
 #include "target/projection-path-calculator.h"
 #include "target/target-getter.h"
+#include "term/screen-processor.h"
 #include "term/z-rand.h"
+#include "util/int-char-converter.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
+#include "view/display-util.h"
 #include <algorithm>
 #include <array>
+#include <cctype>
+#include <fmt/format.h>
+#include <ranges>
 #include <string_view>
 #include <tl/optional.hpp>
 #include <tuple>
@@ -870,27 +878,110 @@ bool finish(PlayerType *player_ptr, bool is_cast)
 }
 
 /*!
- * @brief 舞の技に対応する舞を返す
- * @param spell 舞の技
- * @return 舞の種類
+ * @brief 舞の選択の一覧に出す舞
  */
-DancerDanceType to_dance(MindDancerType spell)
+struct DanceMenuEntry {
+    DancerDanceType dance; //!< 舞
+    int min_level; //!< 舞えるようになるレベル
+    std::string_view info; //!< 一覧に出す効果の説明
+    std::string_view detail; //!< 大文字で選んだときに出す詳しい説明
+};
+
+constexpr std::array<DanceMenuEntry, 6> DANCE_MENU = { {
+    { DancerDanceType::LURE, 1, _("見ている敵が呪文などを控えて近づいてくる", "Lures watchers in to melee"),
+        _("見ている敵が、拍に応じて呪文・射撃・ブレスを使わずに近づいてきやすくなる。ユニークやレベルの高い敵ほど乗りにくい。",
+            "Watching enemies close in instead of casting spells, shooting or breathing, more often with more beat."
+            " Uniques and higher-level enemies resist it more.") },
+    { DancerDanceType::BEWILDER, 5, _("見ている敵を混乱させる", "Confuses watchers"),
+        _("見ている敵を、拍に応じて混乱させる。", "Confuses watching enemies, more often with more beat.") },
+    { DancerDanceType::DISCERN, 8, _("視線の通るモンスターを感知する", "Senses monsters in line of sight"),
+        _("拍に応じた距離の視線の通るモンスターを、見えないものも含めて感知し続ける。",
+            "Keeps sensing monsters in line of sight, including invisible ones, within a range that grows with beat.") },
+    { DancerDanceType::INSPIRE, 12, _("加速し、視界のペットも加速させる", "Hastens you and pets in sight"),
+        _("拍 2 につき加速 +1 (最大 +5) を得て、視界のペットも加速させる。", "Gains +1 speed per 2 beat (up to +5) and hastens pets in sight.") },
+    { DancerDanceType::DAZZLE, 20, _("残像を強め、ボルトを逸らす", "Afterimage up, deflects bolts"),
+        _("残像に惑わせやすくなり、自分を狙ったボルト・ビームが拍に応じて隣のマスへ逸れる。",
+            "Makes your afterimage more convincing, and makes bolts and beams aimed at you go astray, more often with more beat.") },
+    { DancerDanceType::BLADE, 40, _("移動するたびに隣の敵を攻撃する", "Strikes neighbors as you move"),
+        _("移動するたびに、隣の全ての見えている敵を 1 回ずつ攻撃する。毒針では舞えない。",
+            "Attacks every visible adjacent enemy once whenever you move. Cannot be performed with a poison needle.") },
+} };
+
+/*!
+ * @brief 舞の選択の一覧を表示する
+ * @param level プレイヤーのレベル
+ * @param prompt 一覧の上に出す問い
+ */
+void display_dance_menu(int level, std::string_view prompt)
 {
-    switch (spell) {
-    case MindDancerType::LURE:
-        return DancerDanceType::LURE;
-    case MindDancerType::BEWILDER:
-        return DancerDanceType::BEWILDER;
-    case MindDancerType::DISCERN:
-        return DancerDanceType::DISCERN;
-    case MindDancerType::INSPIRE:
-        return DancerDanceType::INSPIRE;
-    case MindDancerType::DAZZLE:
-        return DancerDanceType::DAZZLE;
-    case MindDancerType::BLADE:
-        return DancerDanceType::BLADE;
-    default:
-        return DancerDanceType::NONE;
+    prt("", 1, 0);
+    prt(prompt, 1, 14);
+    prt(_(" a) 舞をやめる", " a) Stop dancing"), 2, 20);
+    for (const auto &[i, entry] : std::views::zip(std::views::iota(0), DANCE_MENU)) {
+        if (level >= entry.min_level) {
+            // 英語版の舞の名前は長いので、名前の欄を広げる
+            constexpr auto name_width = _(14, 22);
+            prt(fmt::format(" {:c}) {:<{}}  {}", I2A(i + 1), get_dance_name(entry.dance), name_width, entry.info), 3 + i, 20);
+        }
+    }
+}
+
+/*!
+ * @brief 舞の選択の一覧の下に、舞の詳しい説明を出す
+ * @param level プレイヤーのレベル
+ * @param index 一覧の位置 (0 は「舞をやめる」)
+ */
+void show_dance_detail(int level, int index)
+{
+    if ((index < 1) || (index > static_cast<int>(DANCE_MENU.size())) || (level < DANCE_MENU[index - 1].min_level)) {
+        return;
+    }
+
+    for (int row = 10; row < 16; row++) {
+        prt("", row, 20);
+    }
+
+    (void)display_wrap_around(DANCE_MENU[index - 1].detail, 58, 11, 21);
+}
+
+/*!
+ * @brief 舞の選択の一覧から舞を選ばせる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 選んだ舞 (やめるなら NONE、キャンセルしたら tl::nullopt)
+ */
+tl::optional<DancerDanceType> select_dance(PlayerType *player_ptr)
+{
+    constexpr auto prompt = _("どの舞を舞いますか？ (大文字で説明。切り替えると拍が半分)", "Which dance? (A-Z: describe; switching halves beat) ");
+    screen_save();
+    display_dance_menu(player_ptr->lev, prompt);
+    while (true) {
+        const auto choice = input_key_with_context(InputKind::COMMAND_CHAR, prompt);
+        if (choice == ESCAPE) {
+            screen_load();
+            return tl::nullopt;
+        }
+
+        // 日本語の入力の 1 バイトは負の値になるので、unsigned char にしてから文字の種類を調べる
+        const auto key = static_cast<unsigned char>(choice);
+        if (!std::isalpha(key)) {
+            continue;
+        }
+
+        const int index = A2I(static_cast<char>(std::tolower(key)));
+        if (std::isupper(key)) {
+            show_dance_detail(player_ptr->lev, index);
+            continue;
+        }
+
+        if (index == 0) {
+            screen_load();
+            return DancerDanceType::NONE;
+        }
+
+        if ((index <= static_cast<int>(DANCE_MENU.size())) && (player_ptr->lev >= DANCE_MENU[index - 1].min_level)) {
+            screen_load();
+            return DANCE_MENU[index - 1].dance;
+        }
     }
 }
 
@@ -926,23 +1017,6 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         return pass_by(player_ptr);
     case MindDancerType::PAS_DE_DEUX:
         return pas_de_deux(player_ptr);
-    case MindDancerType::LURE:
-    case MindDancerType::BEWILDER:
-    case MindDancerType::DISCERN:
-    case MindDancerType::INSPIRE:
-    case MindDancerType::DAZZLE:
-        PlayerDancer(player_ptr).switch_dance(to_dance(spell));
-        return true;
-    case MindDancerType::BLADE: {
-        PlayerDancer dancer(player_ptr);
-        // 舞をやめるときは断らない
-        if ((dancer.get_dance() != DancerDanceType::BLADE) && refuse_with_poison_needle(player_ptr, _("剣の舞", "Dance of Blades"))) {
-            return false;
-        }
-
-        dancer.switch_dance(DancerDanceType::BLADE);
-        return true;
-    }
     case MindDancerType::FAN_SLASH:
         return finish(player_ptr, fan_slash(player_ptr));
     case MindDancerType::STAGE_SURVEY:
@@ -974,4 +1048,24 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
     default:
         return false;
     }
+}
+
+/*!
+ * @brief レイシャルの「舞う」: 舞を選んで舞い始める、または舞をやめる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 舞を変えたら true (キャンセルした、舞を変えなかったなら false)
+ */
+bool choose_dance(PlayerType *player_ptr)
+{
+    const auto dance = select_dance(player_ptr);
+    if (!dance) {
+        return false;
+    }
+
+    PlayerDancer dancer(player_ptr);
+    if ((*dance == DancerDanceType::BLADE) && (dancer.get_dance() != DancerDanceType::BLADE) && refuse_with_poison_needle(player_ptr, _("剣の舞", "Dance of Blades"))) {
+        return false;
+    }
+
+    return dancer.switch_dance(*dance);
 }

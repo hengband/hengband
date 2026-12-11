@@ -116,25 +116,19 @@ const std::vector<mind_power> mind_powers = {
     { {
         /* Level gained,  必要な拍,  %fail,  name */
         { 1, 0, 10, _("ステップ斬り", "Step Slash") },
-        { 1, 0, 15, _("誘いの舞", "Dance of Luring") },
         { 3, 1, 15, _("扇の一閃", "Fan Slash") },
-        { 5, 0, 20, _("惑わしの舞", "Dance of Bewilderment") },
         { 5, 1, 15, _("舞台の下見", "Stage Survey") },
         { 5, 0, 15, _("呼び込み", "Call In") },
         { 7, 1, 25, _("舞台づくり", "Stage Making") },
-        { 8, 0, 20, _("見切りの舞", "Dance of Discernment") },
         { 10, 0, 15, _("すれ違い", "Pass By") },
-        { 12, 0, 25, _("鼓舞の舞", "Dance of Inspiration") },
         { 15, 1, 25, _("跳躍", "Leap") },
         { 18, 1, 30, _("影踏み", "Shadow Step") },
-        { 20, 0, 30, _("幻惑の舞", "Dance of Dazzlement") },
         { 22, 0, 30, _("パ・ド・ドゥ", "Pas de Deux") },
         { 25, 1, 35, _("喝采", "Applause") },
         { 28, 1, 40, _("薔薇投げ", "Rose Toss") },
         { 30, 1, 40, _("魅了", "Captivate") },
         { 35, 1, 40, _("輪舞", "Rondo") },
         { 38, 1, 45, _("乱舞", "Wild Dance") },
-        { 40, 0, 45, _("剣の舞", "Dance of Blades") },
         { 45, 1, 50, _("終幕", "Finale") },
     } },
 };
@@ -269,31 +263,18 @@ const std::vector<std::vector<std::string>> mind_tips = {
         _("1 マス動いてから、隣のモンスターを攻撃する。攻撃回数はレベルに応じて増えるが、ふだんより少ない。拍は移動と攻撃の両方で溜まる。",
             "Steps one square, then attacks an adjacent monster, with fewer blows than usual that increase with your level."
             " Gains beat for both the step and the attack."),
-        _("見ている敵が、拍に応じて呪文・射撃・ブレスを使わずに近づいてきやすくなる舞を舞う。舞を切り替えると拍が半分になる。",
-            "Dances to lure watching enemies into closing in instead of casting spells, shooting or breathing, more often with more beat."
-            " Switching dances halves your beat."),
         _("拍を全て使い、前方 3 マスまでの扇形の範囲に使った拍に応じたダメージを与える。",
             "Spends all your beat to slash a fan-shaped area up to 3 squares in front of you for damage that grows with the beat spent."),
-        _("見ている敵を、拍に応じて混乱させる舞を舞う。舞を切り替えると拍が半分になる。",
-            "Dances to confuse watching enemies, more often with more beat. Switching dances halves your beat."),
         _("拍を全て使い、使った拍の 3 倍の距離までの地形を知る。", "Spends all your beat to map the area within three times the beat spent."),
         _("視界内の眠っている敵を全て起こし、観客として呼び込む。", "Wakes up every sleeping enemy in sight to draw them in as your audience."),
         _("拍を全て使い、周囲の壁を崩して舞台を広げる。3 ターン分の時間がかかる。",
             "Spends all your beat to break down the walls around you and widen your stage. Takes three turns."),
-        _("拍に応じた距離の視線の通るモンスターを、見えないものも含めて感知し続ける舞を舞う。舞を切り替えると拍が半分になる。",
-            "Dances to keep sensing monsters in line of sight, including invisible ones, within a range that grows with beat."
-            " Switching dances halves your beat."),
         _("隣のモンスターを攻撃しながら、その向こう側のマスへすり抜ける。攻撃回数はレベルに応じて増えるが、ふだんより少ない。",
             "Attacks an adjacent monster while slipping past it to the square beyond, with fewer blows than usual that increase with your level."),
-        _("拍 2 につき加速 +1 (最大 +5) を得て、視界のペットも加速させる舞を舞う。舞を切り替えると拍が半分になる。",
-            "Dances to gain +1 speed per 2 beat (up to +5) and hasten pets in sight. Switching dances halves your beat."),
         _("拍を全て使い、使った拍と同じ距離までの見えている地点へ跳ぶ。", "Spends all your beat to leap to a visible spot up to as many squares away as the beat spent."),
         _("拍を全て使い、使った拍と同じ距離までの射線の通るモンスターの向こう側へ回り込んで、拍 2 につき 1 回 (少なくとも 1 回)、当たれば必ず会心になる攻撃をする。",
             "Spends all your beat to slip behind a monster in a clear line up to as many squares away as the beat spent,"
             " and attacks it once per 2 beat spent (at least once), each blow a sure critical hit if it lands."),
-        _("残像に惑わせやすくなり、自分を狙ったボルト・ビームが拍に応じて隣のマスへ逸れる舞を舞う。舞を切り替えると拍が半分になる。",
-            "Dances to make your afterimage more convincing and to make bolts and beams aimed at you go astray, more often with more beat."
-            " Switching dances halves your beat."),
         _("隣の見えている敵と位置を入れ替えてから、その敵を攻撃する。攻撃回数はレベルに応じて増えるが、ふだんより少ない。",
             "Trades places with an adjacent visible enemy, then attacks it with fewer blows than usual that increase with your level."),
         _("拍を全て使い、観客を朦朧とさせ、観客の数と使った拍に応じて HP を回復する。",
@@ -309,8 +290,6 @@ const std::vector<std::vector<std::string>> mind_tips = {
         _("拍を全て使い、使った拍の回数まで、射線の通る観客をランダムに選んで飛び込み、攻撃する。同じ観客は 1 回しか攻撃しない。攻撃回数は足さばきと同じ。",
             "Spends all your beat to dash at a random member of your audience in a clear line and attack it,"
             " up to as many times as the beat spent, never attacking the same one twice. Uses the same number of blows as your footwork."),
-        _("移動するたびに、隣の全ての見えている敵を 1 回ずつ攻撃する舞を舞う。舞を切り替えると拍が半分になる。",
-            "Dances to attack every visible adjacent enemy once whenever you move. Switching dances halves your beat."),
         _("拍を全て使い、観客全てに使った拍とレベルに応じたダメージを与える。その後の 3 行動は息が切れて拍が溜まらない。",
             "Spends all your beat to damage your whole audience for the beat spent times your level."
             " You are then out of breath and gain no beat for three actions."),

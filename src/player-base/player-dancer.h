@@ -53,7 +53,7 @@ public:
     tl::optional<Pos2D> roll_afterimage(const MonsterEntity &monster) const;
     tl::optional<Pos2D> roll_deflection(const MonsterEntity &monster) const;
     DancerDanceType get_dance() const;
-    void switch_dance(DancerDanceType dance);
+    bool switch_dance(DancerDanceType dance);
     bool is_lured(const MonsterEntity &monster) const;
     int calc_speed_bonus() const;
     tl::optional<std::pair<Pos2D, bool>> redirect_spell(MonsterAbilityType spell, const MonsterEntity &monster) const;
