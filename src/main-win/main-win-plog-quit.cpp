@@ -93,7 +93,7 @@ void hook_quit(std::string_view str)
     DeleteObject(hbrYellow);
     finalize_bg();
     Graphics::get_instance().finalize();
-    finalize_sound();
+    AngbandSound::get_instance().finalize();
 
     UnregisterClassW(APPLICATION_NAME.data(), hInstance);
     if (hIcon != nullptr) {

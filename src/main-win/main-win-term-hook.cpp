@@ -198,7 +198,7 @@ static errr term_xtra_win_sound(int v)
     if (!use_sound) {
         return 1;
     }
-    return play_sound(v, SOUND_VOLUME_TABLE[arg_sound_volume_table_index]);
+    return AngbandSound::get_instance().play(v, SOUND_VOLUME_TABLE[arg_sound_volume_table_index]);
 }
 
 /*!
