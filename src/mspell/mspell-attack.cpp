@@ -1,3 +1,10 @@
+/*!
+ * @file mspell-attack.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief モンスターの魔法・ブレスによる攻撃の処理
+ */
+
 #include "mspell/mspell-attack.h"
 #include "blue-magic/blue-magic-checker.h"
 #include "core/disturbance.h"
@@ -18,6 +25,7 @@
 #include "mspell/mspell-selector.h"
 #include "mspell/mspell-util.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-info/mane-data-type.h"
 #include "spell-kind/spells-world.h"
 #include "spell-realm/spells-hex.h"
@@ -320,6 +328,11 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
+    // 踊り子の誘いの舞に乗せられると、呪文・射撃・ブレスをやめて近づいてくる
+    if (PlayerDancer(player_ptr).is_lured(m_ref)) {
+        return false;
+    }
+
     decide_lite_range(player_ptr, msa_ptr);
     if (!decide_lite_projection(player_ptr, msa_ptr)) {
         return false;
@@ -344,6 +357,15 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
+    // 踊り子の残像や幻惑の舞に惑わされると、ボルト・ビームを逸れたマスへ放つ。射線上にプレイヤーがいれば当たる。
+    auto is_deflected = false;
+    if (player_ptr->is_located_at(msa_ptr->get_position())) {
+        if (const auto redirection = PlayerDancer(player_ptr).redirect_spell(msa_ptr->thrown_spell, *msa_ptr->m_ptr)) {
+            msa_ptr->set_position(redirection->first);
+            is_deflected = redirection->second;
+        }
+    }
+
     // 特技を使う。
     const auto monspell_res = monspell_to_player(player_ptr, msa_ptr->thrown_spell, msa_ptr->y, msa_ptr->x, m_idx);
     if (!monspell_res.valid) {
@@ -351,6 +373,10 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
     }
 
     msa_ptr->dam = monspell_res.dam;
+    if (is_deflected && !player_ptr->is_dead) {
+        msg_print(_("舞に幻惑され、狙いが逸れた。", "Dazzled by your dance, the shot goes astray."));
+    }
+
     check_mspell_imitation(player_ptr, msa_ptr);
     remember_mspell(msa_ptr);
     if (player_ptr->is_dead && (msa_ptr->monrace->r_deaths < MAX_SHORT) && !player_ptr->current_floor_ptr->inside_arena) {

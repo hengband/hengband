@@ -172,6 +172,7 @@
     <ClCompile Include="..\..\src\test\object\test-object-value-calc.cpp" />
     <ClCompile Include="..\..\src\test\object\test-object-value.cpp" />
     <ClCompile Include="..\..\src\test\player-base\test-player-class.cpp" />
+    <ClCompile Include="..\..\src\test\player-info\test-dancer-beat-calculator.cpp" />
     <ClCompile Include="..\..\src\test\player-status\test-player-speed.cpp" />
     <ClCompile Include="..\..\src\test\player-status\test-player-status-base.cpp" />
     <ClCompile Include="..\..\src\test\player\test-player-realm.cpp" />

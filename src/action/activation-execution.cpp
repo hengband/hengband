@@ -1,5 +1,7 @@
 /*!
  * @file activation-execution.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief アイテムの発動実行定義
  */
 
@@ -26,6 +28,7 @@
 #include "object-enchant/object-ego.h"
 #include "object-use/magic-device-chance.h"
 #include "object/object-info.h"
+#include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "racial/racial-android.h"
 #include "spell-kind/spells-launcher.h"
@@ -141,11 +144,18 @@ void exe_activate(PlayerType *player_ptr, INVENTORY_IDX i_idx)
     ae_type ae(player_ptr, i_idx);
     ae.decide_activation_level();
     if (cmd_limit_time_walk(player_ptr)) {
+        PlayerDancer(player_ptr).reset_beat();
         return;
     }
 
     const auto success = try_zap_rod_or_activate(player_ptr, ae.lev);
-    if (!check_activation_conditions(player_ptr, &ae, success)) {
+    const auto can_activate = check_activation_conditions(player_ptr, &ae, success);
+    // 燃料が無いときなど、手番を使わずに抜けたときは拍を失わない
+    if (player_ptr->energy_use > 0) {
+        PlayerDancer(player_ptr).reset_beat();
+    }
+
+    if (!can_activate) {
         return;
     }
 

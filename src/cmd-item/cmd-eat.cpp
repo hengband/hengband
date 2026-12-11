@@ -1,7 +1,8 @@
 /*!
+ * @file cmd-eat.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief プレイヤーの食べるコマンド実装
- * @date 2018/09/07
- @ @author deskull
  */
 
 #include "cmd-item/cmd-eat.h"
@@ -20,6 +21,7 @@
 #include "object/object-info.h"
 #include "perception/object-perception.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
 #include "player-info/mimic-info-table.h"
@@ -206,6 +208,8 @@ static bool exe_eat_charge_of_magic_device(PlayerType *player_ptr, ItemEntity *o
  */
 void exe_eat_food(PlayerType *player_ptr, INVENTORY_IDX i_idx)
 {
+    PlayerDancer(player_ptr).reset_beat();
+
     if (music_singing_any(player_ptr)) {
         stop_singing(player_ptr);
     }

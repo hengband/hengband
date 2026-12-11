@@ -9,8 +9,8 @@
     },
     "classes": {
       "type": "array",
-      "minItems": 29,
-      "maxItems": 29,
+      "minItems": 30,
+      "maxItems": 30,
       "items": {
         "$ref": "#/definitions/class"
       }
@@ -69,7 +69,7 @@
         "id": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 28
+          "maximum": 29
         },
         "weapons": {
           "type": "object",
