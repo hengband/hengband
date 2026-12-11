@@ -166,7 +166,7 @@ Direction get_direction(PlayerType *player_ptr)
 
     const auto &monster = player_ptr->current_floor_ptr->m_list[player_ptr->riding];
     const auto m_name = monster_desc(player_ptr, monster, 0);
-    if (monster.is_confused()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         msg_print(_("{}は混乱している。", "{} is confused."), str_upcase_first(m_name));
     } else {
         msg_print(_("{}は思い通りに動いてくれない。", "You cannot control {}."), m_name);
@@ -226,7 +226,7 @@ Direction get_rep_dir(PlayerType *player_ptr, bool under)
     } else if (player_ptr->riding) {
         const auto &monster = player_ptr->current_floor_ptr->m_list[player_ptr->riding];
         const auto &monrace = monster.get_monrace();
-        if (monster.is_confused()) {
+        if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
             if (evaluate_percent(75)) {
                 dir = rand_choice(Direction::directions_8());
             }
@@ -243,7 +243,7 @@ Direction get_rep_dir(PlayerType *player_ptr, bool under)
         } else {
             const auto &monster = player_ptr->current_floor_ptr->m_list[player_ptr->riding];
             const auto m_name = monster_desc(player_ptr, monster, 0);
-            if (monster.is_confused()) {
+            if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
                 msg_print(_("{}は混乱している。", "{} is confused."), str_upcase_first(m_name));
             } else {
                 msg_print(_("{}は思い通りに動いてくれない。", "You cannot control {}."), m_name);

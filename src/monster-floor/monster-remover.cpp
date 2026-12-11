@@ -3,7 +3,7 @@
 #include "floor/floor-object.h"
 #include "grid/grid.h"
 #include "monster-race/race-brightness-mask.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -12,7 +12,6 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "target/target-checker.h"
 #include "tracking/health-bar-tracker.h"
 
 /*!
@@ -31,26 +30,12 @@ void delete_monster_idx(PlayerType *player_ptr, short m_idx)
         floor.num_repro--;
     }
 
-    if (monster.is_asleep()) {
-        (void)set_monster_csleep(floor, m_idx, 0);
-    }
-    if (monster.is_accelerated()) {
-        (void)set_monster_fast(floor, m_idx, 0);
-    }
-    if (monster.is_decelerated()) {
-        (void)set_monster_slow(floor, m_idx, 0);
-    }
-    if (monster.is_stunned()) {
-        (void)set_monster_stunned(floor, m_idx, 0);
-    }
-    if (monster.is_confused()) {
-        (void)set_monster_confused(floor, m_idx, 0);
-    }
-    if (monster.is_fearful()) {
-        (void)set_monster_monfear(floor, m_idx, 0);
-    }
-    if (monster.is_invulnerable()) {
-        (void)set_monster_invulner(floor, m_idx, 0, false);
+    for (const auto effect : MONSTER_TIMED_EFFECT_RANGE) {
+        if (!monster.has_timed_effect(effect)) {
+            continue;
+        }
+
+        (void)floor.set_monster_timed_effect(m_idx, effect, 0);
     }
 
     const auto target_m_idx = Target::get_last_target().get_m_idx();
@@ -120,7 +105,6 @@ void wipe_monsters_list(PlayerType *player_ptr)
     monraces.reset_current_numbers();
     floor.m_max = 1;
     floor.m_cnt = 0;
-    floor.clear_mproc();
     floor.num_repro = 0;
     Target::clear_last_target();
     player_ptr->pet_t_m_idx = 0;

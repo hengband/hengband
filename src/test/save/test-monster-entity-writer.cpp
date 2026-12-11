@@ -1,6 +1,7 @@
 #include "load/load-util.h"
 #include "load/old/monster-loader-savefile50.h"
 #include "monster/monster-flag-types.h"
+#include "monster/monster-timed-effects.h"
 #include "save/monster-entity-writer.h"
 #include "save/save-util.h"
 #include "system/angband-system.h"
@@ -9,12 +10,24 @@
 #include "system/monster-entity.h"
 #include "test/save/scoped-save-io.h"
 #include "test/scoped-restore.h"
+#include "util/enum-converter.h"
 #include "util/finalizer.h"
 #include <doctest/doctest.h>
 #include <sstream>
 
 namespace {
-MonsterEntity write_and_read(const MonsterEntity &monster)
+
+MonsterEntity monster_with_timed_effects(int duration)
+{
+    MonsterEntity monster;
+    for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
+        monster.set_timed_effect(mte, duration);
+    }
+
+    return monster;
+}
+
+MonsterEntity write_and_read(const MonsterEntity &monster, MonsterEntity loaded = {})
 {
     std::stringstream file;
     const auto restore_io = test::preserve_save_io();
@@ -33,7 +46,6 @@ MonsterEntity write_and_read(const MonsterEntity &monster)
     v_check = x_check = 0;
     loading_savefile_version = SAVEFILE_VERSION;
     system.set_version({ H_VER_MAJOR, H_VER_MINOR, H_VER_PATCH, H_VER_EXTRA });
-    MonsterEntity loaded;
     loaded.mflag.set(MonsterTemporaryFlagType::LOS); // 読み込みで消えることを確かめるための古い値
     loaded.ml = !monster.ml; // 読み込みで書いた値に戻ることを確かめるための逆の値
     MonsterLoader50(nullptr).rd_monster(loaded);
@@ -95,4 +107,71 @@ TEST_CASE("An empty monster slot is written and loaded as an empty slot")
     const auto loaded = write_and_read(MonsterEntity{});
     CHECK_FALSE(loaded.is_valid());
     CHECK(loaded.mflag.none());
+}
+
+TEST_CASE("Monster timed effects survive a save and load")
+{
+    MonsterEntity monster;
+    monster.r_idx = MonraceId::FILTHY_URCHIN;
+    monster.ap_r_idx = MonraceId::FILTHY_URCHIN;
+
+    SUBCASE("Each effect is restored and an absent effect is cleared")
+    {
+        monster.set_timed_effect(MonsterTimedEffect::SLEEP, 1000);
+        monster.set_timed_effect(MonsterTimedEffect::FAST, 255);
+        monster.set_timed_effect(MonsterTimedEffect::SLOW, 22);
+        monster.set_timed_effect(MonsterTimedEffect::STUN, 33);
+        monster.set_timed_effect(MonsterTimedEffect::CONFUSION, 44);
+        monster.set_timed_effect(MonsterTimedEffect::FEAR, 55);
+        monster.set_timed_effect(MonsterTimedEffect::INVULNERABILITY, 66);
+        const auto loaded = write_and_read(monster, monster_with_timed_effects(9));
+
+        CHECK_EQ(loaded.r_idx, monster.r_idx);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLEEP), 1000);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FAST), 255);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLOW), 22);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::STUN), 33);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::CONFUSION), 44);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FEAR), 55);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::INVULNERABILITY), 66);
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::SLEEP));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::FAST));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::SLOW));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::STUN));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::CONFUSION));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::FEAR));
+        CHECK_UNARY(loaded.has_timed_effect(MonsterTimedEffect::INVULNERABILITY));
+    }
+
+    SUBCASE("A monster with no timed effects is loaded with zeros")
+    {
+        const auto loaded = write_and_read(monster, monster_with_timed_effects(9));
+        for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
+            CAPTURE(enum2i(mte));
+            CHECK_EQ(loaded.get_timed_effect(mte), 0);
+        }
+
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::SLEEP));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::FAST));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::SLOW));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::STUN));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::CONFUSION));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::FEAR));
+        CHECK_UNARY_FALSE(loaded.has_timed_effect(MonsterTimedEffect::INVULNERABILITY));
+    }
+
+    SUBCASE("Sleep keeps a value above 255 and a byte-sized effect does not")
+    {
+        // 睡眠は 2 バイト、加速などは 1 バイトで書く
+        monster.set_timed_effect(MonsterTimedEffect::SLEEP, 256);
+        monster.set_timed_effect(MonsterTimedEffect::FAST, 256);
+        const auto loaded = write_and_read(monster, monster_with_timed_effects(9));
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLEEP), 256);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FAST), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::SLOW), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::STUN), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::CONFUSION), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::FEAR), 0);
+        CHECK_EQ(loaded.get_timed_effect(MonsterTimedEffect::INVULNERABILITY), 0);
+    }
 }

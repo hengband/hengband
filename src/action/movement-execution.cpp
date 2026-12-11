@@ -15,16 +15,13 @@
 #include "floor/pattern-walk.h"
 #include "game-option/input-options.h"
 #include "grid/grid.h"
-#include "inventory/inventory-slot-types.h"
 #include "locale/english.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "mutation/mutation-flag-types.h"
 #include "object/warning.h"
 #include "player-base/player-class.h"
@@ -43,7 +40,6 @@
 #include "system/terrain/terrain-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/lore-tracker.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
@@ -155,7 +151,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
         can_cast &= !is_stunned;
         can_cast &= player_ptr->muta.has_not(PlayerMutationType::BERS_RAGE) || !is_shero(player_ptr);
         if (!monster.is_hostile() && can_cast && pattern_seq(player_ptr, pos) && (p_can_enter || p_can_kill_walls)) {
-            (void)set_monster_csleep(*player_ptr->current_floor_ptr, grid.m_idx, 0);
+            (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
             m_name = monster_desc(player_ptr, monster, 0);
             if (monster.ml) {
                 if (!is_hallucinated) {
@@ -190,7 +186,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
             energy.reset_player_turn();
             can_move = false;
             disturb(player_ptr, false, true);
-        } else if (riding_monster.is_fearful()) {
+        } else if (riding_monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
             const auto steed_name = monster_desc(player_ptr, riding_monster, 0);
             msg_print(_("{}が恐怖していて制御できない。", "{} is too scared to control."), str_upcase_first(steed_name));
             can_move = false;
@@ -221,7 +217,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
             disturb(player_ptr, false, true);
         }
 
-        if (can_move && riding_monster.is_stunned() && one_in_(2)) {
+        if (can_move && riding_monster.has_timed_effect(MonsterTimedEffect::STUN) && one_in_(2)) {
             const auto steed_name = monster_desc(player_ptr, riding_monster, 0);
             msg_print(_("{}が朦朧としていてうまく動けない！", "You cannot control stunned {}!"), steed_name);
             can_move = false;

@@ -43,7 +43,6 @@
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
-#include "util/bit-flags-calculator.h"
 #include "util/finalizer.h"
 #include "view/display-messages.h"
 #include "window/main-window-util.h"
@@ -686,7 +685,7 @@ bool change_wild_mode(PlayerType *player_ptr, bool encount)
             has_pet = true;
         }
 
-        if (monster.is_asleep() || (monster.cdis > MAX_PLAYER_SIGHT) || !monster.is_hostile()) {
+        if (monster.has_timed_effect(MonsterTimedEffect::SLEEP) || (monster.cdis > MAX_PLAYER_SIGHT) || !monster.is_hostile()) {
             continue;
         }
 

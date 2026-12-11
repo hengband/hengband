@@ -219,13 +219,13 @@ void process_surprise_attack(PlayerType *player_ptr, player_attack_type *pa_ptr)
     }
 
     auto ninja_data = PlayerClass(player_ptr).get_specific_data<ninja_data_type>();
-    if (pa_ptr->m_ptr->is_asleep() && pa_ptr->m_ptr->ml) {
+    if (pa_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::SLEEP) && pa_ptr->m_ptr->ml) {
         /* Can't backstab creatures that we can't see, right? */
         pa_ptr->backstab = true;
     } else if ((ninja_data && ninja_data->s_stealth) && (randint0(tmp) > (monrace.level + 20)) &&
                pa_ptr->m_ptr->ml && !monrace.resistance_flags.has(MonsterResistanceType::RESIST_ALL)) {
         pa_ptr->surprise_attack = true;
-    } else if (pa_ptr->m_ptr->is_fearful() && pa_ptr->m_ptr->ml) {
+    } else if (pa_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::FEAR) && pa_ptr->m_ptr->ml) {
         pa_ptr->stab_fleeing = true;
     }
 }

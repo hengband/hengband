@@ -1,3 +1,10 @@
+/*!
+ * @file floor-info.cpp
+ * @date 2026/12/09
+ * @author Hourier
+ * @brief フロアの地形、モンスター、アイテムを扱う
+ */
+
 #include "system/floor/floor-info.h"
 #include "dungeon/quest.h"
 #include "floor/geometry.h"
@@ -67,10 +74,6 @@ FloorType::FloorType()
     , quest_number(QuestId::NONE)
 {
     std::ranges::generate(this->o_list, [] { return std::make_shared<ItemEntity>(); });
-
-    for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        this->mproc_list[mte] = {};
-    }
 }
 
 int FloorType::get_level() const
@@ -590,56 +593,57 @@ void FloorType::leave_dungeon(bool state)
 }
 
 /*!
- * @brief モンスターの時限ステータスリストを作り直す
- * @details 死んでいるモンスターは対象外とする。
- * リストは番号の順に並ぶので、作り直しても並びは変わらない。
+ * @brief 指定した時限効果の残りターンが正であるモンスターの番号を返す
+ * @param mte 時限効果
+ * @return 生きているモンスターの番号。番号の昇順。0番は含まない
+ * @details 無効な種族は含めない。残りターンが正でない効果は含めない。
  */
-void FloorType::reset_mproc()
+std::set<short> FloorType::collect_monster_indices(MonsterTimedEffect mte) const
 {
-    this->clear_mproc();
-    for (short i = this->m_max - 1; i >= 1; i--) {
+    std::set<short> indices;
+    for (short i = 1; i < this->m_max; i++) {
         const auto &monster = this->m_list[i];
         if (!monster.is_valid()) {
             continue;
         }
 
-        for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-            if (monster.mtimed.at(mte) > 0) {
-                this->add_mproc(i, mte);
-            }
+        if (!monster.has_timed_effect(mte)) {
+            continue;
         }
+
+        indices.insert(i);
     }
+
+    return indices;
 }
 
 /*!
- * @brief モンスターの時限ステータスリストを空にする
+ * @brief モンスターの時限効果の残りターンを設定する
+ * @param m_idx モンスターのフロア内番号
+ * @param effect 設定する時限効果
+ * @param turns 設定する残りターン。負数は 0、上限を超える値は効果ごとの上限に切り詰める
+ * @param energy_need 無敵が切れるときに行動エネルギーを消費するなら true
+ * @return 効果が有効な状態と無効な状態が入れ替わったなら true
+ * @details 上限は MONSTER_TIMED_EFFECT_MAX_TURNS を使う。energy_need は無敵を無効にするときだけ使う。
  */
-void FloorType::clear_mproc()
+bool FloorType::set_monster_timed_effect(short m_idx, MonsterTimedEffect effect, int turns, bool energy_need)
 {
-    for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        this->mproc_list[mte].clear();
+    auto &monster = this->m_list[m_idx];
+    const auto max_turns = MONSTER_TIMED_EFFECT_MAX_TURNS.at(effect);
+    const auto duration = std::clamp(turns, 0, max_turns);
+    const auto active = monster.has_timed_effect(effect);
+    const auto will_be_active = duration > 0;
+    if ((effect == MonsterTimedEffect::INVULNERABILITY) && active && !will_be_active) {
+        monster.consume_invulnerability_energy(energy_need);
     }
-}
 
-/*!
- * @brief モンスターの時限ステータスリストに追加する
- * @param m_idx モンスターの参照ID
- * @param mte 追加したいモンスターの時限ステータスID
- */
-void FloorType::add_mproc(short m_idx, MonsterTimedEffect mte)
-{
-    this->mproc_list[mte].insert(m_idx);
-}
+    monster.set_timed_effect(effect, duration);
+    if (active == will_be_active) {
+        return false;
+    }
 
-/*!
- * @brief モンスターの時限ステータスリストから削除する
- * @param m_idx モンスターの参照ID
- * @param mte 削除したいモンスターの時限ステータスID
- * @return リストにあって削除したらtrue
- */
-bool FloorType::remove_mproc(short m_idx, MonsterTimedEffect mte)
-{
-    return this->mproc_list[mte].erase(m_idx) > 0;
+    monster.request_timed_effect_redraw(m_idx, effect);
+    return true;
 }
 
 /*!

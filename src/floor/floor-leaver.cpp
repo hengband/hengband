@@ -61,7 +61,7 @@ static bool check_pet_preservation_conditions(PlayerType *player_ptr, const Mons
     const auto p_pos = player_ptr->get_position();
     const auto m_pos = monster.get_position();
     const auto dis = Grid::calc_distance(p_pos, m_pos);
-    if (monster.is_confused() || monster.is_stunned() || monster.is_asleep() || monster.has_parent()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION) || monster.has_timed_effect(MonsterTimedEffect::STUN) || monster.has_timed_effect(MonsterTimedEffect::SLEEP) || monster.has_parent()) {
         return true;
     }
 

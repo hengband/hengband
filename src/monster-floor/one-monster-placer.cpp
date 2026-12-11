@@ -20,6 +20,7 @@
 #include "monster/monster-info.h"
 #include "monster/monster-list.h"
 #include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "monster/monster-util.h"
 #include "object/warning.h"
@@ -39,7 +40,6 @@
 #include "wizard/wizard-messages.h"
 #include "world/world.h"
 #include <algorithm>
-#include <fmt/format.h>
 
 /*!
  * @param player_ptr プレイヤーへの参照ポインタ
@@ -301,7 +301,7 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
     monster.current_floor_ptr = &floor;
 
     for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        monster.mtimed[mte] = 0;
+        monster.set_timed_effect(mte, 0);
     }
 
     monster.cdis = 0;
@@ -338,10 +338,10 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
         }
     }
 
-    monster.mtimed[MonsterTimedEffect::SLEEP] = 0;
+    monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     if (any_bits(mode, PM_ALLOW_SLEEP) && new_monrace.sleep && !ironman_nightmare) {
         const auto val = new_monrace.sleep;
-        (void)set_monster_csleep(floor, grid.m_idx, (val * 2) + randint1(val * 10));
+        (void)floor.set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, (val * 2) + randint1(val * 10));
     }
 
     if (new_monrace.misc_flags.has(MonsterMiscType::FORCE_MAXHP)) {
@@ -367,7 +367,7 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
     monster.set_individual_speed(floor.inside_arena);
 
     if (any_bits(mode, PM_HASTE)) {
-        (void)set_monster_fast(floor, grid.m_idx, 100);
+        (void)floor.set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::FAST, 100);
     }
 
     monster.energy_need = ENERGY_NEED();
@@ -378,7 +378,7 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
     }
 
     auto is_awake_lightning_monster = new_monrace.brightness_flags.has_any_of(self_ld_mask);
-    is_awake_lightning_monster |= new_monrace.brightness_flags.has_any_of(has_ld_mask) && !monster.is_asleep();
+    is_awake_lightning_monster |= new_monrace.brightness_flags.has_any_of(has_ld_mask) && !monster.has_timed_effect(MonsterTimedEffect::SLEEP);
     if (is_awake_lightning_monster) {
         DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::MONSTER_LITE);
     }

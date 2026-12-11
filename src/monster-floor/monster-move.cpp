@@ -28,7 +28,6 @@
 #include "player/player-status-flags.h"
 #include "system/angband-system.h"
 #include "system/dungeon/dungeon-definition.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
@@ -403,7 +402,7 @@ bool process_monster_movement(PlayerType *player_ptr, turn_flags *turn_flags_ptr
 
         if (turn_flags_ptr->is_riding_mon) {
             const auto &monster_riding = floor.m_list[player_ptr->riding];
-            if (!player_ptr->riding_ryoute && !monster_riding.is_fearful()) {
+            if (!player_ptr->riding_ryoute && !monster_riding.has_timed_effect(MonsterTimedEffect::FEAR)) {
                 turn_flags_ptr->do_move = false;
             }
         }
@@ -498,7 +497,7 @@ static bool can_speak(const MonraceDefinition &ap_r_ref, MonsterSpeakType mon_sp
 static tl::optional<MonsterMessageType> get_speak_type(const MonsterEntity &monster)
 {
     const auto &ap_monrace = monster.get_apparent_monrace();
-    if (monster.is_fearful() && can_speak(ap_monrace, MonsterSpeakType::SPEAK_FEAR)) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR) && can_speak(ap_monrace, MonsterSpeakType::SPEAK_FEAR)) {
         return MonsterMessageType::SPEAK_FEAR;
     }
 

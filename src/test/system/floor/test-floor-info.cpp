@@ -1,16 +1,28 @@
+/*!
+ * @file test-floor-info.cpp
+ * @date 2026/12/11
+ * @author Hourier
+ * @brief FloorType のテスト
+ */
+
+#include "monster/monster-timed-effects.h"
+#include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
+#include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
+#include "test/scoped-redrawing-flags.h"
+#include "test/system/monrace-list-test-access.h"
 #include "util/finalizer.h"
 #include <algorithm>
 #include <doctest/doctest.h>
 #include <initializer_list>
 #include <memory>
-#include <vector>
+#include <set>
 
 TEST_CASE("Walls between the old and new player rows and columns are redrawn")
 {
@@ -83,47 +95,198 @@ TEST_CASE("Walls between the old and new player rows and columns are redrawn")
     }
 }
 
-TEST_CASE("The monster timed effect list keeps monster indices in ascending order")
+TEST_CASE("Monster indices with a positive timed effect are collected in ascending order")
 {
     auto floor_ptr = std::make_unique<FloorType>();
     auto &floor = *floor_ptr;
-    const auto to_vector = [&floor](MonsterTimedEffect mte) {
-        const auto &list = floor.mproc_list.at(mte);
-        return std::vector<short>(list.begin(), list.end());
-    };
 
-    SUBCASE("Indices are sorted regardless of the order of additions and removals")
-    {
-        floor.add_mproc(5, MonsterTimedEffect::SLEEP);
-        floor.add_mproc(2, MonsterTimedEffect::SLEEP);
-        floor.add_mproc(9, MonsterTimedEffect::SLEEP);
-        floor.add_mproc(7, MonsterTimedEffect::SLEEP);
-        floor.remove_mproc(2, MonsterTimedEffect::SLEEP);
-        floor.add_mproc(3, MonsterTimedEffect::SLEEP);
-        CHECK(to_vector(MonsterTimedEffect::SLEEP) == std::vector<short>{ 3, 5, 7, 9 });
-        CHECK(floor.mproc_list.at(MonsterTimedEffect::FAST).empty());
-    }
-
-    SUBCASE("Rebuilding the list does not change the order")
+    SUBCASE("Living monsters are returned in index order")
     {
         floor.m_max = 6;
         for (short i = 1; i < floor.m_max; i++) {
             floor.m_list[i].r_idx = MonraceId::FILTHY_URCHIN;
         }
 
+        // 0番は空き番なので、効果があっても含めない
+        floor.m_list[0].r_idx = MonraceId::FILTHY_URCHIN;
+        floor.m_list[0].set_timed_effect(MonsterTimedEffect::SLEEP, 10);
+        // 無効な種族は含めない
         floor.m_list[2].r_idx = MonraceId::PLAYER;
-        floor.m_list[4].mtimed[MonsterTimedEffect::SLEEP] = 10;
-        floor.m_list[1].mtimed[MonsterTimedEffect::SLEEP] = 10;
-        floor.m_list[2].mtimed[MonsterTimedEffect::SLEEP] = 10;
-        floor.m_list[5].mtimed[MonsterTimedEffect::STUN] = 3;
-        floor.add_mproc(4, MonsterTimedEffect::SLEEP);
-        floor.add_mproc(1, MonsterTimedEffect::SLEEP);
-        floor.add_mproc(5, MonsterTimedEffect::STUN);
-        CHECK(to_vector(MonsterTimedEffect::SLEEP) == std::vector<short>{ 1, 4 });
+        floor.m_list[4].set_timed_effect(MonsterTimedEffect::SLEEP, 10);
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 10);
+        floor.m_list[2].set_timed_effect(MonsterTimedEffect::SLEEP, 10);
+        floor.m_list[3].set_timed_effect(MonsterTimedEffect::SLEEP, 0);
+        floor.m_list[5].set_timed_effect(MonsterTimedEffect::STUN, 3);
 
-        // 死んでいる 2 番は登録されず、並びは作り直す前と同じ
-        floor.reset_mproc();
-        CHECK(to_vector(MonsterTimedEffect::SLEEP) == std::vector<short>{ 1, 4 });
-        CHECK(to_vector(MonsterTimedEffect::STUN) == std::vector<short>{ 5 });
+        CHECK_EQ(floor.collect_monster_indices(MonsterTimedEffect::SLEEP), std::set<short>{ 1, 4 });
+        CHECK_EQ(floor.collect_monster_indices(MonsterTimedEffect::STUN), std::set<short>{ 5 });
+        CHECK_UNARY(floor.collect_monster_indices(MonsterTimedEffect::FAST).empty());
+    }
+}
+
+TEST_CASE("collect_monster_indices follows the current timed effect")
+{
+    auto floor_ptr = std::make_unique<FloorType>();
+    auto &floor = *floor_ptr;
+    const auto collected = [&floor](MonsterTimedEffect mte) {
+        return floor.collect_monster_indices(mte);
+    };
+
+    SUBCASE("A duration of one is included and a negative duration is excluded")
+    {
+        floor.m_max = 4;
+        for (short i = 1; i < floor.m_max; i++) {
+            floor.m_list[i].r_idx = MonraceId::FILTHY_URCHIN;
+        }
+
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 1);
+        floor.m_list[2].set_timed_effect(MonsterTimedEffect::SLEEP, -1);
+        floor.m_list[3].set_timed_effect(MonsterTimedEffect::SLEEP, 0);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1 });
+    }
+
+    SUBCASE("Indices at or above m_max are excluded")
+    {
+        floor.m_max = 3;
+        for (short i = 1; i <= 4; i++) {
+            floor.m_list[i].r_idx = MonraceId::FILTHY_URCHIN;
+            floor.m_list[i].set_timed_effect(MonsterTimedEffect::SLEEP, 5);
+        }
+
+        // m_max 以上に効果が残っていても、今のフロアのモンスターではない
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1, 2 });
+        floor.m_max = 2;
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1 });
+    }
+
+    SUBCASE("Effects on the same monster are collected separately")
+    {
+        floor.m_max = 3;
+        floor.m_list[1].r_idx = MonraceId::FILTHY_URCHIN;
+        floor.m_list[2].r_idx = MonraceId::FILTHY_URCHIN;
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 4);
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::FAST, 2);
+        floor.m_list[2].set_timed_effect(MonsterTimedEffect::FEAR, 1);
+
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1 });
+        CHECK_EQ(collected(MonsterTimedEffect::FAST), std::set<short>{ 1 });
+        CHECK_EQ(collected(MonsterTimedEffect::FEAR), std::set<short>{ 2 });
+        CHECK_EQ(collected(MonsterTimedEffect::STUN), std::set<short>{});
+    }
+
+    SUBCASE("Updating a duration changes the next result")
+    {
+        floor.m_max = 2;
+        floor.m_list[1].r_idx = MonraceId::FILTHY_URCHIN;
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 5);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1 });
+
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 0);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{});
+
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 2);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1 });
+    }
+
+    SUBCASE("Editing the returned set does not change the monsters")
+    {
+        floor.m_max = 2;
+        floor.m_list[1].r_idx = MonraceId::FILTHY_URCHIN;
+        floor.m_list[1].set_timed_effect(MonsterTimedEffect::SLEEP, 5);
+        auto indices = floor.collect_monster_indices(MonsterTimedEffect::SLEEP);
+        indices.insert(99);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), std::set<short>{ 1 });
+    }
+}
+
+TEST_CASE("Timed effect maxima match the effect range")
+{
+    auto expected = MONSTER_TIMED_EFFECT_RANGE.begin();
+    for (const auto &[effect, max_turns] : MONSTER_TIMED_EFFECT_MAX_TURNS) {
+        CAPTURE(effect);
+        CAPTURE(max_turns);
+        REQUIRE_NE(expected, MONSTER_TIMED_EFFECT_RANGE.end());
+        CHECK_EQ(effect, *expected);
+        CHECK_GT(max_turns, 0);
+        ++expected;
+    }
+
+    CHECK_EQ(expected, MONSTER_TIMED_EFFECT_RANGE.end());
+}
+
+TEST_CASE("FloorType::set_monster_timed_effect stores the duration on the monster")
+{
+    const auto restore_flags = test::scoped_restore_redrawing_flags<StatusRecalculatingFlag>();
+    // 睡眠の変化は種族の光源フラグを見るので、空の定義を用意する
+    test::MonraceListTestAccess monraces_guard;
+    MonraceList::get_instance().emplace(MonraceId::FILTHY_URCHIN);
+    auto floor_ptr = std::make_unique<FloorType>();
+    auto &floor = *floor_ptr;
+    floor.m_max = 2;
+    floor.m_list[1].r_idx = MonraceId::FILTHY_URCHIN;
+    const std::set<short> index_one{ 1 };
+    const auto collected = [&floor](MonsterTimedEffect mte) {
+        return floor.collect_monster_indices(mte);
+    };
+
+    SUBCASE("Each effect is clamped to its own maximum and only a change is reported")
+    {
+        for (const auto &[effect, max_turns] : MONSTER_TIMED_EFFECT_MAX_TURNS) {
+            CAPTURE(effect);
+            CAPTURE(max_turns);
+            CHECK_UNARY(floor.set_monster_timed_effect(1, effect, max_turns + 1));
+            CHECK_EQ(floor.m_list[1].get_timed_effect(effect), static_cast<short>(max_turns));
+            CHECK_EQ(collected(effect), index_one);
+            CHECK_UNARY_FALSE(floor.set_monster_timed_effect(1, effect, max_turns + 50));
+            CHECK_UNARY(floor.set_monster_timed_effect(1, effect, -1));
+            CHECK_EQ(floor.m_list[1].get_timed_effect(effect), 0);
+            CHECK_UNARY_FALSE(floor.set_monster_timed_effect(1, effect, -1));
+            CHECK_EQ(collected(effect), std::set<short>{});
+        }
+
+        CHECK_EQ(floor.m_list[1].energy_need, 0);
+    }
+
+    SUBCASE("Each effect changes only its own duration")
+    {
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::SLEEP, 10));
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::FAST, 11));
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::SLOW, 12));
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::STUN, 13));
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::CONFUSION, 14));
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::FEAR, 15));
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::INVULNERABILITY, 16, false));
+
+        const auto &monster = floor.m_list[1];
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::SLEEP), 10);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::FAST), 11);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::SLOW), 12);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::STUN), 13);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::CONFUSION), 14);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::FEAR), 15);
+        CHECK_EQ(monster.get_timed_effect(MonsterTimedEffect::INVULNERABILITY), 16);
+        CHECK_EQ(monster.energy_need, 0);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::FAST), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::SLOW), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::STUN), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::CONFUSION), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::FEAR), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::INVULNERABILITY), index_one);
+    }
+
+    SUBCASE("Clearing one effect leaves the others")
+    {
+        floor.set_monster_timed_effect(1, MonsterTimedEffect::SLEEP, 10);
+        floor.set_monster_timed_effect(1, MonsterTimedEffect::FAST, 11);
+        floor.set_monster_timed_effect(1, MonsterTimedEffect::STUN, 13);
+        CHECK_UNARY(floor.set_monster_timed_effect(1, MonsterTimedEffect::FAST, 0));
+
+        CHECK_EQ(floor.m_list[1].get_timed_effect(MonsterTimedEffect::SLEEP), 10);
+        CHECK_EQ(floor.m_list[1].get_timed_effect(MonsterTimedEffect::FAST), 0);
+        CHECK_EQ(floor.m_list[1].get_timed_effect(MonsterTimedEffect::STUN), 13);
+        CHECK_EQ(collected(MonsterTimedEffect::SLEEP), index_one);
+        CHECK_EQ(collected(MonsterTimedEffect::FAST), std::set<short>{});
+        CHECK_EQ(collected(MonsterTimedEffect::STUN), index_one);
     }
 }

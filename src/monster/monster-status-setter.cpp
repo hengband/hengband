@@ -1,30 +1,28 @@
+/*!
+ * @file monster-status-setter.cpp
+ * @date 2026/12/08
+ * @author Hourier
+ * @brief ペット化、敵対化、時間停止をモンスターへ設定する
+ */
+
 #include "monster/monster-status-setter.h"
 #include "avatar/avatar.h"
 #include "cmd-visual/cmd-draw.h"
-#include "core/speed-table.h"
 #include "core/stuff-handler.h"
-#include "core/window-redrawer.h"
 #include "dungeon/quest-completion-checker.h"
-#include "monster-floor/monster-move.h"
 #include "monster-race/monster-kind-mask.h"
-#include "monster-race/race-brightness-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-processor.h"
-#include "monster/monster-util.h"
-#include "monster/smart-learn-types.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
-#include "tracking/health-bar-tracker.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
-#include <string>
 
 /*!
  * @brief モンスターをペットにする
@@ -58,259 +56,6 @@ void anger_monster(PlayerType *player_ptr, MonsterEntity &monster)
     chg_virtue(player_ptr, Virtue::HONOUR, -1);
     chg_virtue(player_ptr, Virtue::JUSTICE, -1);
     chg_virtue(player_ptr, Virtue::COMPASSION, -1);
-}
-
-/*!
- * @brief モンスターの睡眠状態値をセットする。0で起きる
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_csleep(FloorType &floor, MONSTER_IDX m_idx, int v)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 10000) ? 10000 : (v < 0) ? 0
-                                      : v;
-    if (v) {
-        if (!monster.is_asleep()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::SLEEP);
-            notice = true;
-        }
-    } else {
-        if (monster.is_asleep()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::SLEEP);
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::SLEEP] = (int16_t)v;
-    if (!notice) {
-        return false;
-    }
-
-    auto &dur = DeferredUpdateRequests::get_instance();
-    if (monster.ml) {
-        HealthBarTracker::get_instance().set_flags_if_shown(m_idx, monster);
-    }
-
-    if (monster.get_monrace().brightness_flags.has_any_of(has_ld_mask)) {
-        dur.set_flag(StatusRecalculatingFlag::MONSTER_LITE);
-    }
-
-    return true;
-}
-
-/*!
- * @brief モンスターの加速状態値をセット
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_fast(FloorType &floor, MONSTER_IDX m_idx, int v)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 200) ? 200 : (v < 0) ? 0
-                                  : v;
-    if (v) {
-        if (!monster.is_accelerated()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::FAST);
-            notice = true;
-        }
-    } else {
-        if (monster.is_accelerated()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::FAST);
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::FAST] = (int16_t)v;
-    if (!notice) {
-        return false;
-    }
-
-    if (monster.is_riding()) {
-        DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
-    }
-
-    return true;
-}
-
-/*
- * @brief モンスターの原則状態値をセット
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_slow(FloorType &floor, MONSTER_IDX m_idx, int v)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 200) ? 200 : (v < 0) ? 0
-                                  : v;
-    if (v) {
-        if (!monster.is_decelerated()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::SLOW);
-            notice = true;
-        }
-    } else {
-        if (monster.is_decelerated()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::SLOW);
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::SLOW] = (int16_t)v;
-    if (!notice) {
-        return false;
-    }
-
-    if (monster.is_riding()) {
-        DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
-    }
-
-    return true;
-}
-
-/*!
- * @brief モンスターの朦朧状態値をセット
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_stunned(FloorType &floor, MONSTER_IDX m_idx, int v)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 200) ? 200 : (v < 0) ? 0
-                                  : v;
-    if (v) {
-        if (!monster.is_stunned()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::STUN);
-            notice = true;
-        }
-    } else {
-        if (monster.is_stunned()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::STUN);
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::STUN] = (int16_t)v;
-    return notice;
-}
-
-/*!
- * @brief モンスターの混乱状態値をセット
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_confused(FloorType &floor, MONSTER_IDX m_idx, int v)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 200) ? 200 : (v < 0) ? 0
-                                  : v;
-    if (v) {
-        if (!monster.is_confused()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::CONFUSION);
-            notice = true;
-        }
-    } else {
-        if (monster.is_confused()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::CONFUSION);
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::CONFUSION] = (int16_t)v;
-    return notice;
-}
-
-/*!
- * @brief モンスターの恐慌状態値をセット
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_monfear(FloorType &floor, MONSTER_IDX m_idx, int v)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 200) ? 200 : (v < 0) ? 0
-                                  : v;
-    if (v) {
-        if (!monster.is_fearful()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::FEAR);
-            notice = true;
-        }
-    } else {
-        if (monster.is_fearful()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::FEAR);
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::FEAR] = (int16_t)v;
-
-    if (!notice) {
-        return false;
-    }
-
-    if (monster.ml) {
-        HealthBarTracker::get_instance().set_flags_if_shown(m_idx, monster);
-    }
-
-    return true;
-}
-
-/*!
- * @brief モンスターの無敵状態値をセット
- * @param floor フロアへの参照
- * @param m_idx モンスター参照ID
- * @param v セットする値
- * @param energy_need TRUEならば無敵解除時に行動ターン消費を行う
- * @return 別途更新処理が必要な場合TRUEを返す
- */
-bool set_monster_invulner(FloorType &floor, MONSTER_IDX m_idx, int v, bool energy_need)
-{
-    auto &monster = floor.m_list[m_idx];
-    bool notice = false;
-    v = (v > 200) ? 200 : (v < 0) ? 0
-                                  : v;
-    if (v) {
-        if (!monster.is_invulnerable()) {
-            floor.add_mproc(m_idx, MonsterTimedEffect::INVULNERABILITY);
-            notice = true;
-        }
-    } else {
-        if (monster.is_invulnerable()) {
-            floor.remove_mproc(m_idx, MonsterTimedEffect::INVULNERABILITY);
-            if (energy_need && !AngbandWorld::get_instance().is_wild_mode()) {
-                monster.energy_need += ENERGY_NEED();
-            }
-            notice = true;
-        }
-    }
-
-    monster.mtimed[MonsterTimedEffect::INVULNERABILITY] = (int16_t)v;
-    if (!notice) {
-        return false;
-    }
-
-    if (monster.ml) {
-        HealthBarTracker::get_instance().set_flags_if_shown(m_idx, monster);
-    }
-
-    return true;
 }
 
 /*!

@@ -1,18 +1,13 @@
 #include "cmd-action/cmd-pet.h"
 #include "action/action-limited.h"
 #include "cmd-action/cmd-attack.h"
-#include "cmd-io/cmd-dump.h"
 #include "core/asking-player.h"
 #include "core/stuff-handler.h"
-#include "core/window-redrawer.h"
 #include "effect/spells-effect-util.h"
-#include "floor/geometry.h"
 #include "floor/pattern-walk.h"
 #include "game-option/input-options.h"
-#include "game-option/map-screen-options.h"
 #include "game-option/play-record-options.h"
 #include "game-option/text-display-options.h"
-#include "grid/grid.h"
 #include "inventory/inventory-slot-types.h"
 #include "io/command-repeater.h"
 #include "io/cursor.h"
@@ -24,11 +19,7 @@
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-info.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
-#include "object-hook/hook-weapon.h"
+#include "monster/monster-timed-effects.h"
 #include "pet/pet-util.h"
 #include "player-base/player-class.h"
 #include "player-info/class-info.h"
@@ -37,11 +28,9 @@
 #include "player-status/player-energy.h"
 #include "player-status/player-hand-types.h"
 #include "player/attack-defense-types.h"
-#include "player/player-damage.h"
 #include "player/player-move.h"
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "status/action-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
@@ -51,16 +40,13 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
-#include "target/target-checker.h"
 #include "target/target-getter.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
-#include "util/bit-flags-calculator.h"
 #include "util/int-char-converter.h"
-#include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <fmt/format.h>
@@ -251,9 +237,9 @@ bool do_cmd_riding(PlayerType *player_ptr, bool force)
             return false;
         }
 
-        if (monster.is_asleep()) {
+        if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
             const auto m_name = monster_desc(player_ptr, monster, 0);
-            (void)set_monster_csleep(*player_ptr->current_floor_ptr, grid.m_idx, 0);
+            (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
             msg_print(_("{}を起こした。", "You have woken {} up."), m_name);
         }
 

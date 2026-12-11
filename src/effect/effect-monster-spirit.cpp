@@ -4,14 +4,14 @@
 #include "monster-race/race-ability-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
-#include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-util.h"
+#include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 
@@ -149,7 +149,7 @@ ProcessResult effect_monster_brain_smash(PlayerType *player_ptr, EffectMonster *
             em_ptr->do_stun = randint0(8) + 8;
         }
 
-        (void)set_monster_slow(*player_ptr->current_floor_ptr, em_ptr->g_ptr->m_idx, em_ptr->m_ptr->get_remaining_deceleration() + 10);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::SLOW) + 10);
     }
 
     return ProcessResult::PROCESS_CONTINUE;

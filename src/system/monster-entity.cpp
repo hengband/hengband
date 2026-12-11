@@ -1,24 +1,126 @@
+/*!
+ * @file monster-entity.cpp
+ * @date 2026/12/09
+ * @author Hourier
+ * @brief フロア上のモンスター個体の実装
+ */
+
 #include "system/monster-entity.h"
 #include "core/speed-table.h"
 #include "game-option/birth-options.h"
+#include "monster-race/race-brightness-mask.h"
 #include "monster-race/race-kind-flags.h"
 #include "monster/monster-pain-describer.h"
 #include "monster/monster-status.h"
 #include "system/angband-system.h"
+#include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "term/term-color-types.h"
+#include "tracking/health-bar-tracker.h"
 #include "util/bit-flags-calculator.h"
-#include "util/string-processor.h"
+#include "world/world.h"
 #include <algorithm>
 #include <fmt/format.h>
 
 MonsterEntity::MonsterEntity()
 {
     for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
-        this->mtimed[mte] = 0;
+        this->timed_effects.emplace(mte, short{ 0 });
+    }
+}
+
+/*!
+ * @brief 時限効果の残りターンを返す
+ * @param mte コンストラクタで用意した時限効果
+ * @return 設定されている残りターン。負の値もそのまま返す
+ * @details 用意していない種類では例外になる。
+ */
+short MonsterEntity::get_timed_effect(MonsterTimedEffect mte) const
+{
+    return this->timed_effects.at(mte);
+}
+
+/*!
+ * @brief 時限効果が有効かを返す
+ * @param mte コンストラクタで用意した時限効果
+ * @return 残りターンが正なら true
+ * @details 負の残りターンは値として残るが、効果中とは扱わない。用意していない種類では例外になる。
+ */
+bool MonsterEntity::has_timed_effect(MonsterTimedEffect mte) const
+{
+    return this->get_timed_effect(mte) > 0;
+}
+
+/*!
+ * @brief 時限効果の残りターンを設定する
+ * @param mte コンストラクタで用意した時限効果
+ * @param duration 残りターン
+ * @details 効果の種類は増減しない。用意していない種類では例外になる。引数は保持する short へ変換する。
+ */
+void MonsterEntity::set_timed_effect(MonsterTimedEffect mte, int duration)
+{
+    this->timed_effects.at(mte) = static_cast<short>(duration);
+}
+
+/*!
+ * @brief 無敵が切れたときの行動エネルギーを進める
+ * @param consume_energy 行動エネルギーを消費するなら true
+ * @details 広域マップでは消費しない。
+ */
+void MonsterEntity::consume_invulnerability_energy(bool consume_energy)
+{
+    if (!consume_energy || AngbandWorld::get_instance().is_wild_mode()) {
+        return;
+    }
+
+    this->energy_need += ENERGY_NEED();
+}
+
+/*!
+ * @brief 視認できるとき、体力ゲージの再描画を要求する
+ * @param m_idx モンスターのフロア内番号
+ */
+void MonsterEntity::mark_health_bar(short m_idx) const
+{
+    if (!this->ml) {
+        return;
+    }
+
+    HealthBarTracker::get_instance().set_flags_if_shown(m_idx, *this);
+}
+
+/*!
+ * @brief 時限効果の有無が変わったときの再計算を要求する
+ * @param m_idx モンスターのフロア内番号
+ * @param effect 変わった時限効果
+ * @details 睡眠は光源の再計算も要求する。加速と減速は、騎乗中だけ能力値の再計算を要求する。
+ */
+void MonsterEntity::request_timed_effect_redraw(short m_idx, MonsterTimedEffect effect) const
+{
+    switch (effect) {
+    case MonsterTimedEffect::SLEEP:
+        this->mark_health_bar(m_idx);
+        if (this->get_monrace().brightness_flags.has_any_of(has_ld_mask)) {
+            DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::MONSTER_LITE);
+        }
+        return;
+    case MonsterTimedEffect::FAST:
+    case MonsterTimedEffect::SLOW:
+        if (this->is_riding()) {
+            DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
+        }
+        return;
+    case MonsterTimedEffect::FEAR:
+    case MonsterTimedEffect::INVULNERABILITY:
+        this->mark_health_bar(m_idx);
+        return;
+    case MonsterTimedEffect::STUN:
+    case MonsterTimedEffect::CONFUSION:
+    case MonsterTimedEffect::MAX:
+        return;
     }
 }
 
@@ -151,7 +253,7 @@ bool MonsterEntity::is_mimicry() const
         return true;
     }
 
-    return monrace.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE) || this->is_asleep();
+    return monrace.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE) || this->has_timed_effect(MonsterTimedEffect::SLEEP);
 }
 
 bool MonsterEntity::is_valid() const
@@ -213,82 +315,12 @@ std::shared_ptr<const MonraceDefinition> MonsterEntity::get_monrace_shared() con
     return MonraceList::get_instance().get_monrace_shared(this->r_idx);
 }
 
-short MonsterEntity::get_remaining_sleep() const
-{
-    return this->mtimed.at(MonsterTimedEffect::SLEEP);
-}
-
 bool MonsterEntity::is_dead() const
 {
     return this->hp < 0;
 }
 
-bool MonsterEntity::is_asleep() const
-{
-    return this->get_remaining_sleep() > 0;
-}
-
-short MonsterEntity::get_remaining_acceleration() const
-{
-    return this->mtimed.at(MonsterTimedEffect::FAST);
-}
-
-bool MonsterEntity::is_accelerated() const
-{
-    return this->get_remaining_acceleration() > 0;
-}
-
-short MonsterEntity::get_remaining_deceleration() const
-{
-    return this->mtimed.at(MonsterTimedEffect::SLOW);
-}
-
-bool MonsterEntity::is_decelerated() const
-{
-    return this->get_remaining_deceleration() > 0;
-}
-
-short MonsterEntity::get_remaining_stun() const
-{
-    return this->mtimed.at(MonsterTimedEffect::STUN);
-}
-
-bool MonsterEntity::is_stunned() const
-{
-    return this->get_remaining_stun() > 0;
-}
-
-short MonsterEntity::get_remaining_confusion() const
-{
-    return this->mtimed.at(MonsterTimedEffect::CONFUSION);
-}
-
-bool MonsterEntity::is_confused() const
-{
-    return this->get_remaining_confusion() > 0;
-}
-
-short MonsterEntity::get_remaining_fear() const
-{
-    return this->mtimed.at(MonsterTimedEffect::FEAR);
-}
-
-bool MonsterEntity::is_fearful() const
-{
-    return this->get_remaining_fear() > 0;
-}
-
-short MonsterEntity::get_remaining_invulnerability() const
-{
-    return this->mtimed.at(MonsterTimedEffect::INVULNERABILITY);
-}
-
-bool MonsterEntity::is_invulnerable() const
-{
-    return this->get_remaining_invulnerability() > 0;
-}
-
-/*
+/*!
  * @brief 悪夢モード、一時加速、一時減速に基づくモンスターの現在速度を返す
  */
 byte MonsterEntity::get_temporary_speed() const
@@ -298,11 +330,11 @@ byte MonsterEntity::get_temporary_speed() const
         speed += 5;
     }
 
-    if (this->is_accelerated()) {
+    if (this->has_timed_effect(MonsterTimedEffect::FAST)) {
         speed += 10;
     }
 
-    if (this->is_decelerated()) {
+    if (this->has_timed_effect(MonsterTimedEffect::SLOW)) {
         speed -= 10;
     }
 
@@ -393,10 +425,10 @@ std::pair<TERM_COLOR, int> MonsterEntity::get_hp_bar_data() const
     const auto percent = (this->maxhp > 0) ? (100 * this->hp / this->maxhp) : 0;
     const auto len = std::clamp(percent / 10 + 1, 1, 10);
 
-    if (this->is_invulnerable()) {
+    if (this->has_timed_effect(MonsterTimedEffect::INVULNERABILITY)) {
         return { TERM_WHITE, len };
     }
-    if (this->is_asleep()) {
+    if (this->has_timed_effect(MonsterTimedEffect::SLEEP)) {
         return { TERM_BLUE, len };
     }
     if (percent >= 100) {

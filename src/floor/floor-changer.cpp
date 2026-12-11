@@ -10,7 +10,6 @@
 #include "floor/floor-save-util.h"
 #include "floor/floor-save.h"
 #include "floor/floor-util.h"
-#include "floor/wild.h"
 #include "game-option/birth-options.h"
 #include "game-option/play-record-options.h"
 #include "grid/grid.h"
@@ -24,15 +23,12 @@
 #include "monster/monster-description-types.h"
 #include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
-#include "monster/monster-list.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "player-base/player-class.h"
 #include "spell-kind/spells-floor.h"
 #include "system/artifact/artifact-record.h"
 #include "system/dungeon/dungeon-definition.h"
-#include "system/enums/dungeon/dungeon-id.h"
 #include "system/enums/terrain/terrain-tag.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -44,12 +40,10 @@
 #include "system/terrain/terrain-list.h"
 #include "target/target.h"
 #include "timed-effect/timed-effects.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 #include "window/main-window-util.h"
 #include "world/world.h"
 #include <algorithm>
-#include <fmt/format.h>
 #include <ranges>
 #include <vector>
 
@@ -124,7 +118,7 @@ static MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int curre
     monster.fx = cx;
     monster.current_floor_ptr = player_ptr->current_floor_ptr;
     monster.ml = true;
-    monster.mtimed[MonsterTimedEffect::SLEEP] = 0;
+    monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     monster.hold_o_idx_list.clear();
     monster.target_y = 0;
     auto &r_ref = monster.get_real_monrace();
@@ -279,12 +273,12 @@ static void reset_unique_by_floor_change(PlayerType *player_ptr)
 
         if (!monster.is_pet()) {
             monster.hp = monster.maxhp = monster.max_maxhp;
-            (void)set_monster_fast(floor, i, 0);
-            (void)set_monster_slow(floor, i, 0);
-            (void)set_monster_stunned(floor, i, 0);
-            (void)set_monster_confused(floor, i, 0);
-            (void)set_monster_monfear(floor, i, 0);
-            (void)set_monster_invulner(floor, i, 0, false);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::FAST, 0);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::SLOW, 0);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::STUN, 0);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::CONFUSION, 0);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::FEAR, 0);
+            (void)floor.set_monster_timed_effect(i, MonsterTimedEffect::INVULNERABILITY, 0, false);
         }
 
         const auto &monrace = monster.get_real_monrace();

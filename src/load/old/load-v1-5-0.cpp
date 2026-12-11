@@ -394,7 +394,7 @@ void rd_monster_old(PlayerType *player_ptr, MonsterEntity &monster)
         monster.dealt_damage = rd_s32b();
     }
 
-    monster.mtimed[MonsterTimedEffect::SLEEP] = rd_s16b();
+    monster.set_timed_effect(MonsterTimedEffect::SLEEP, rd_s16b());
     monster.mspeed = rd_byte();
 
     if (h_older_than(0, 4, 2)) {
@@ -408,16 +408,16 @@ void rd_monster_old(PlayerType *player_ptr, MonsterEntity &monster)
     }
 
     if (h_older_than(0, 0, 7)) {
-        monster.mtimed[MonsterTimedEffect::FAST] = 0;
-        monster.mtimed[MonsterTimedEffect::SLOW] = 0;
+        monster.set_timed_effect(MonsterTimedEffect::FAST, 0);
+        monster.set_timed_effect(MonsterTimedEffect::SLOW, 0);
     } else {
-        monster.mtimed[MonsterTimedEffect::FAST] = rd_byte();
-        monster.mtimed[MonsterTimedEffect::SLOW] = rd_byte();
+        monster.set_timed_effect(MonsterTimedEffect::FAST, rd_byte());
+        monster.set_timed_effect(MonsterTimedEffect::SLOW, rd_byte());
     }
 
-    monster.mtimed[MonsterTimedEffect::STUN] = rd_byte();
-    monster.mtimed[MonsterTimedEffect::CONFUSION] = rd_byte();
-    monster.mtimed[MonsterTimedEffect::FEAR] = rd_byte();
+    monster.set_timed_effect(MonsterTimedEffect::STUN, rd_byte());
+    monster.set_timed_effect(MonsterTimedEffect::CONFUSION, rd_byte());
+    monster.set_timed_effect(MonsterTimedEffect::FEAR, rd_byte());
 
     if (h_older_than(0, 0, 10)) {
         monster.reset_target();
@@ -429,7 +429,7 @@ void rd_monster_old(PlayerType *player_ptr, MonsterEntity &monster)
         monster.target_x = rd_s16b();
     }
 
-    monster.mtimed[MonsterTimedEffect::INVULNERABILITY] = rd_byte();
+    monster.set_timed_effect(MonsterTimedEffect::INVULNERABILITY, rd_byte());
 
     auto tmp32u = rd_u32b();
     migrate_bitflag_to_flaggroup(monster.smart, tmp32u);

@@ -305,25 +305,25 @@ static std::vector<condition_layout_info> get_condition_layout_info(const Monste
 {
     std::vector<condition_layout_info> result;
 
-    if (monster.is_invulnerable()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::INVULNERABILITY), TERM_WHITE });
     }
-    if (monster.is_accelerated()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FAST)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::FAST), TERM_L_GREEN });
     }
-    if (monster.is_decelerated()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::SLOW)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::SLOW), TERM_UMBER });
     }
-    if (monster.is_fearful()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::FEAR), TERM_SLATE });
     }
-    if (monster.is_confused()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::CONFUSION), TERM_L_UMBER });
     }
-    if (monster.is_asleep()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::SLEEP), TERM_BLUE });
     }
-    if (monster.is_stunned()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::STUN)) {
         result.push_back({ effect_type_to_label.at(MonsterTimedEffect::STUN), TERM_ORANGE });
     }
 

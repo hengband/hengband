@@ -2,13 +2,10 @@
 #include "avatar/avatar.h"
 #include "core/asking-player.h"
 #include "core/stuff-handler.h"
-#include "core/window-redrawer.h"
 #include "dungeon/quest.h"
 #include "floor/geometry.h"
-#include "game-option/map-screen-options.h"
 #include "game-option/play-record-options.h"
 #include "game-option/special-options.h"
-#include "grid/grid.h"
 #include "io/cursor.h"
 #include "io/write-diary.h"
 #include "monster-floor/monster-remover.h"
@@ -16,8 +13,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "monster/monster-flag-types.h"
-#include "monster/monster-status-setter.h"
-#include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "player/player-damage.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
@@ -25,7 +21,6 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
@@ -78,8 +73,8 @@ bool genocide_aux(PlayerType *player_ptr, MONSTER_IDX m_idx, int power, bool pla
             msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(m_name));
         }
 
-        if (monster.is_asleep()) {
-            (void)set_monster_csleep(*player_ptr->current_floor_ptr, m_idx, 0);
+        if (monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
+            (void)player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
             if (monster.ml) {
                 msg_print(_("{}が目を覚ました。", "{} wakes up."), str_upcase_first(m_name));
             }

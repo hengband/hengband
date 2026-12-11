@@ -78,7 +78,7 @@ void process_eat_gold(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
  */
 bool check_eat_item(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
-    if (monap_ptr->m_ptr->is_confused()) {
+    if (monap_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::CONFUSION)) {
         return false;
     }
 

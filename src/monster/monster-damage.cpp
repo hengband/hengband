@@ -9,7 +9,6 @@
 #include "core/speed-table.h"
 #include "game-option/birth-options.h"
 #include "game-option/play-record-options.h"
-#include "io/files-util.h"
 #include "io/report.h"
 #include "io/write-diary.h"
 #include "main/sound-definitions-table.h"
@@ -17,11 +16,9 @@
 #include "mind/mind-ninja.h"
 #include "monster-floor/monster-death.h"
 #include "monster-floor/monster-remover.h"
-#include "monster-floor/monster-summon.h"
-#include "monster-floor/place-monster-types.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "object-enchant/object-curse.h"
 #include "player/player-status.h"
 #include "spell-kind/spells-random.h"
@@ -119,7 +116,7 @@ bool MonsterDamageProcessor::genocide_chaos_patron()
     }
 
     this->set_redraw();
-    (void)set_monster_csleep(*this->player_ptr->current_floor_ptr, this->m_idx, 0);
+    (void)this->player_ptr->current_floor_ptr->set_monster_timed_effect(this->m_idx, MonsterTimedEffect::SLEEP, 0);
     set_superstealth(this->player_ptr, false);
 
     return this->m_idx == 0;
@@ -413,15 +410,15 @@ void MonsterDamageProcessor::set_redraw()
 void MonsterDamageProcessor::add_monster_fear()
 {
     const auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    if (monster.is_fearful() && (this->dam > 0)) {
-        auto fear_remining = monster.get_remaining_fear() - randint1(this->dam);
-        if (set_monster_monfear(*this->player_ptr->current_floor_ptr, this->m_idx, fear_remining)) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR) && (this->dam > 0)) {
+        auto fear_remining = monster.get_timed_effect(MonsterTimedEffect::FEAR) - randint1(this->dam);
+        if (this->player_ptr->current_floor_ptr->set_monster_timed_effect(this->m_idx, MonsterTimedEffect::FEAR, fear_remining)) {
             *this->fear = false;
         }
     }
 
     const auto &monrace = monster.get_monrace();
-    if (monster.is_fearful() || monrace.resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FEAR) || monrace.resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
         return;
     }
 
@@ -433,5 +430,5 @@ void MonsterDamageProcessor::add_monster_fear()
     *this->fear = true;
     auto fear_condition = (this->dam >= monster.hp) && (percentage > 7);
     auto fear_value = randint1(10) + (fear_condition ? 20 : (11 - percentage) * 5);
-    (void)set_monster_monfear(*this->player_ptr->current_floor_ptr, this->m_idx, fear_value);
+    (void)this->player_ptr->current_floor_ptr->set_monster_timed_effect(this->m_idx, MonsterTimedEffect::FEAR, fear_value);
 }

@@ -70,6 +70,9 @@
     <Filter Include="mind">
       <UniqueIdentifier>{cef22bf3-1807-58fe-be7f-714acca7c397}</UniqueIdentifier>
     </Filter>
+    <Filter Include="monster">
+      <UniqueIdentifier>{1def2f6a-9f9f-5721-8e56-b0e4968fa44c}</UniqueIdentifier>
+    </Filter>
     <Filter Include="monster-race">
       <UniqueIdentifier>{eb4b30d0-a9aa-492e-b43c-12d323e03a83}</UniqueIdentifier>
     </Filter>
@@ -448,6 +451,12 @@
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp">
       <Filter>monster-race</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\monster\test-monster-status-setter.cpp">
+      <Filter>monster</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\monster\test-monster-status.cpp">
+      <Filter>monster</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\mspell\mspell-attack\test-mspell-ball.cpp">
       <Filter>mspell\mspell-attack</Filter>
     </ClCompile>
@@ -575,6 +584,9 @@
       <Filter>system</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\system\test-dungeon-record.cpp">
+      <Filter>system</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\system\test-monster-entity.cpp">
       <Filter>system</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\system\test-quest-list.cpp">

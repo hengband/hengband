@@ -5,25 +5,23 @@
  */
 
 #include "mspell/mspell-floor.h"
-#include "blue-magic/blue-magic-checker.h"
 #include "core/disturbance.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
 #include "mind/drs-types.h"
-#include "monster-race/race-ability-flags.h"
 #include "monster-race/race-brightness-mask.h"
 #include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "mspell/mspell-result.h"
 #include "mspell/mspell-status.h"
 #include "mspell/mspell-util.h"
 #include "player-base/player-class.h"
-#include "player/player-personality-types.h"
 #include "player/player-status-flags.h"
 #include "player/player-status.h"
 #include "spell-kind/spells-lite.h"
@@ -39,7 +37,6 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include <fmt/base.h>
@@ -70,7 +67,7 @@ MonsterSpellResult spell_RF4_SHRIEK(MONSTER_IDX m_idx, PlayerType *player_ptr, M
     if (target_type == MONSTER_TO_PLAYER) {
         aggravate_monsters(player_ptr, m_idx);
     } else if (target_type == MONSTER_TO_MONSTER) {
-        set_monster_csleep(*player_ptr->current_floor_ptr, t_idx, 0);
+        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLEEP, 0);
     }
 
     return result;
@@ -220,7 +217,7 @@ MonsterSpellResult spell_RF6_TELE_TO(PlayerType *player_ptr, MONSTER_IDX m_idx, 
     }
 
     if (resists_teleport_by_monster_spell(player_ptr, t_idx)) {
-        set_monster_csleep(*player_ptr->current_floor_ptr, t_idx, 0);
+        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLEEP, 0);
         return res;
     }
 
@@ -229,7 +226,7 @@ MonsterSpellResult spell_RF6_TELE_TO(PlayerType *player_ptr, MONSTER_IDX m_idx, 
     } else {
         teleport_monster_to(player_ptr, t_idx, monster.fy, monster.fx, 100, TELEPORT_PASSIVE);
     }
-    set_monster_csleep(*player_ptr->current_floor_ptr, t_idx, 0);
+    player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLEEP, 0);
 
     return res;
 }
@@ -276,7 +273,7 @@ MonsterSpellResult spell_RF6_TELE_AWAY(PlayerType *player_ptr, MONSTER_IDX m_idx
     }
 
     if (resists_teleport_by_monster_spell(player_ptr, t_idx)) {
-        set_monster_csleep(*player_ptr->current_floor_ptr, t_idx, 0);
+        player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLEEP, 0);
         return res;
     }
 
@@ -285,7 +282,7 @@ MonsterSpellResult spell_RF6_TELE_AWAY(PlayerType *player_ptr, MONSTER_IDX m_idx
     } else {
         teleport_away(player_ptr, t_idx, MAX_PLAYER_SIGHT * 2 + 5, TELEPORT_PASSIVE);
     }
-    set_monster_csleep(*player_ptr->current_floor_ptr, t_idx, 0);
+    player_ptr->current_floor_ptr->set_monster_timed_effect(t_idx, MonsterTimedEffect::SLEEP, 0);
 
     return res;
 }

@@ -19,8 +19,8 @@
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
+#include "monster/monster-timed-effects.h"
 #include "pet/pet-fall-off.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
@@ -76,7 +76,7 @@ static void prepare_redraw(mam_pp_type *mam_pp_ptr)
  */
 static bool process_invulnerability(mam_pp_type *mam_pp_ptr)
 {
-    if (!mam_pp_ptr->m_ptr->is_invulnerable() || one_in_(PENETRATE_INVULNERABILITY)) {
+    if (!mam_pp_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::INVULNERABILITY) || one_in_(PENETRATE_INVULNERABILITY)) {
         return false;
     }
 
@@ -193,7 +193,7 @@ static void cancel_fear_by_pain(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
 {
     const auto &m_ref = *mam_pp_ptr->m_ptr;
     const auto dam = mam_pp_ptr->dam;
-    if (!m_ref.is_fearful() || (dam <= 0) || !set_monster_monfear(*player_ptr->current_floor_ptr, mam_pp_ptr->m_idx, m_ref.get_remaining_fear() - randint1(dam / 4))) {
+    if (!m_ref.has_timed_effect(MonsterTimedEffect::FEAR) || (dam <= 0) || !player_ptr->current_floor_ptr->set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, m_ref.get_timed_effect(MonsterTimedEffect::FEAR) - randint1(dam / 4))) {
         return;
     }
 
@@ -208,7 +208,7 @@ static void cancel_fear_by_pain(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
 static void make_monster_fear(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
 {
     const auto &monrace = mam_pp_ptr->m_ptr->get_monrace();
-    if (mam_pp_ptr->m_ptr->is_fearful() || monrace.resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
+    if (mam_pp_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::FEAR) || monrace.resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
         return;
     }
 
@@ -219,8 +219,7 @@ static void make_monster_fear(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
     }
 
     *(mam_pp_ptr->fear) = true;
-    (void)set_monster_monfear(
-        *player_ptr->current_floor_ptr, mam_pp_ptr->m_idx, (randint1(10) + (((mam_pp_ptr->dam >= mam_pp_ptr->m_ptr->hp) && (percentage > 7)) ? 20 : ((11 - percentage) * 5))));
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, (randint1(10) + (((mam_pp_ptr->dam >= mam_pp_ptr->m_ptr->hp) && (percentage > 7)) ? 20 : ((11 - percentage) * 5))));
 }
 
 /*!
@@ -263,7 +262,7 @@ void mon_take_hit_mon(PlayerType *player_ptr, MONSTER_IDX m_idx, int dam, bool *
     mam_pp_type *mam_pp_ptr = &tmp_mam_pp;
     *dead = false;
     prepare_redraw(mam_pp_ptr);
-    (void)set_monster_csleep(*player_ptr->current_floor_ptr, m_idx, 0);
+    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
 
     if (monster.is_riding()) {
         disturb(player_ptr, true, true);

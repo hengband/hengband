@@ -126,7 +126,6 @@ bool polymorph_monster(PlayerType *player_ptr, POSITION y, POSITION x)
         m_idx = place_specific_monster(player_ptr, y, x, old_r_idx, (mode | PM_NO_KAGE | PM_IGNORE_TERRAIN));
         if (m_idx) {
             floor.m_list[*m_idx] = back_m.clone();
-            floor.reset_mproc();
         } else {
             preserve_hold_objects = false;
         }

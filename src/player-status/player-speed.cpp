@@ -1,5 +1,4 @@
 #include "player-status/player-speed.h"
-#include "artifact/fixed-art-types.h"
 #include "inventory/inventory-slot-types.h"
 #include "monster/monster-status.h"
 #include "mutation/mutation-flag-types.h"
@@ -15,9 +14,7 @@
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
 #include "player/player-status.h"
-#include "player/special-defense-types.h"
 #include "realm/realm-hex-numbers.h"
-#include "realm/realm-types.h"
 #include "spell-realm/spells-hex.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -302,11 +299,11 @@ int16_t PlayerSpeed::riding_bonus()
     }
 
     bonus += (this->player_ptr->skill_exp[PlayerSkillKindType::RIDING] + this->player_ptr->lev * 160L) / 3200;
-    if (monster.is_accelerated()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::FAST)) {
         bonus += 10;
     }
 
-    if (monster.is_decelerated()) {
+    if (monster.has_timed_effect(MonsterTimedEffect::SLOW)) {
         bonus -= 10;
     }
 

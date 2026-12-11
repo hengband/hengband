@@ -6,7 +6,7 @@
 #include "grid/grid.h"
 #include "mind/mind-ninja.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-status-setter.h"
+#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "spell-kind/spells-launcher.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -61,8 +61,8 @@ static void cave_temp_room_lite(PlayerType *player_ptr, const std::vector<Pos2D>
                 chance = 100;
             }
 
-            if (monster.is_asleep() && evaluate_percent(chance)) {
-                (void)set_monster_csleep(*player_ptr->current_floor_ptr, grid.m_idx, 0);
+            if (monster.has_timed_effect(MonsterTimedEffect::SLEEP) && evaluate_percent(chance)) {
+                (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
                 if (monster.ml) {
                     const auto m_name = monster_desc(player_ptr, monster, 0);
                     msg_print(_("{}が目を覚ました。", "{} wakes up."), str_upcase_first(m_name));

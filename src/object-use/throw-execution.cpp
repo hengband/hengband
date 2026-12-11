@@ -260,7 +260,7 @@ void ObjectThrowEntity::display_potion_throw()
     }
 
     auto &monster = *this->hit_monster->m_ptr;
-    if (!monster.is_friendly() || monster.is_invulnerable()) {
+    if (!monster.is_friendly() || monster.has_timed_effect(MonsterTimedEffect::INVULNERABILITY)) {
         return;
     }
 

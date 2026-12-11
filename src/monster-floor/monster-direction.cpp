@@ -228,7 +228,7 @@ tl::optional<MonsterMovementDirectionList> decide_monster_movement_direction(Pla
     const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
     const auto &monrace = monster.get_monrace();
 
-    if (monster.is_confused() || !aware) {
+    if (monster.has_timed_effect(MonsterTimedEffect::CONFUSION) || !aware) {
         return MonsterMovementDirectionList::random_move(m_idx);
     }
 

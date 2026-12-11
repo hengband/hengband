@@ -1,13 +1,19 @@
+/*!
+ * @file monster-entity.h
+ * @date 2026/12/09
+ * @author Hourier
+ * @brief フロア上のモンスター個体
+ */
+
 #pragma once
 
 #include "monster/monster-flag-types.h"
 #include "monster/monster-timed-effects.h"
 #include "monster/smart-learn-types.h"
 #include "object/object-index-list.h"
-#include "system/angband.h"
 #include "util/flag-group.h"
 #include "util/point-2d.h"
-#include <map>
+#include <flat_map>
 #include <memory>
 #include <string>
 
@@ -49,7 +55,6 @@ public:
     int maxhp{}; /*!< 現在の最大HP(衰弱効果などにより低下したものの反映) / Max Hit points */
     int max_maxhp{}; /*!< 生成時の初期最大HP / Max Max Hit points */
     int dealt_damage{}; /*!< これまでに蓄積して与えてきたダメージ / Sum of damages dealt by player */
-    std::map<MonsterTimedEffect, short> mtimed; /*!< 与えられた時限効果の残りターン / Timed status counter */
     byte mspeed{}; /*!< モンスターの個体加速値 / Monster "speed" */
     ACTION_ENERGY energy_need{}; /*!< モンスター次ターンまでに必要な行動エネルギー / Monster "energy" */
     POSITION cdis{}; /*!< 現在のプレイヤーから距離(逐一計算を避けるためのテンポラリ変数) Current dis from player */
@@ -89,21 +94,13 @@ public:
     MonraceDefinition &get_monrace() const;
     std::shared_ptr<MonraceDefinition> get_monrace_shared();
     std::shared_ptr<const MonraceDefinition> get_monrace_shared() const;
-    short get_remaining_sleep() const;
-    short get_remaining_acceleration() const;
-    short get_remaining_deceleration() const;
-    short get_remaining_stun() const;
-    short get_remaining_confusion() const;
-    short get_remaining_fear() const;
-    short get_remaining_invulnerability() const;
+    short get_timed_effect(MonsterTimedEffect mte) const;
+    bool has_timed_effect(MonsterTimedEffect mte) const;
+    void set_timed_effect(MonsterTimedEffect mte, int duration);
+    void consume_invulnerability_energy(bool consume_energy);
+    void mark_health_bar(short m_idx) const;
+    void request_timed_effect_redraw(short m_idx, MonsterTimedEffect effect) const;
     bool is_dead() const;
-    bool is_asleep() const;
-    bool is_accelerated() const;
-    bool is_decelerated() const;
-    bool is_stunned() const;
-    bool is_confused() const;
-    bool is_fearful() const;
-    bool is_invulnerable() const;
     byte get_temporary_speed() const;
     bool has_living_flag(bool is_apperance = false) const;
     bool has_demon_flag(bool is_apperance = false) const;
@@ -135,6 +132,8 @@ public:
 private:
     MonsterEntity(const MonsterEntity &) = default;
     MonsterEntity &operator=(const MonsterEntity &) = default;
+
+    std::flat_map<MonsterTimedEffect, short> timed_effects; /*!< 時限効果の残りターン。種類はコンストラクタで固定し、外部からは値だけを変える */
 
     tl::optional<bool> order_pet_named(const MonsterEntity &other) const;
     tl::optional<bool> order_pet_hp(const MonsterEntity &other) const;
