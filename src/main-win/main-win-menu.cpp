@@ -1,6 +1,6 @@
 /*!
  * @file main-win-menu.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief Windows版のメニュー表示とメニューコマンド
  */
@@ -28,6 +28,7 @@
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-utils.h"
+#include "main-win/main-win-window-frame.h"
 #include "main/sound-of-music.h"
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
@@ -86,7 +87,7 @@ MenuSnapshot current_menu_snapshot()
         snapshot.terms[i].visible = data[i].visible;
         snapshot.terms[i].position_fixed = data[i].posfix;
     }
-    snapshot.keep_subwindows = keep_subwindows;
+    snapshot.keep_subwindows = SubwindowVisibility::get_instance().keeps_subwindows();
     snapshot.graphics_mode = i2enum<GraphicsMode>(arg_graphics);
     snapshot.original_terrain_double_size = original_tiles::double_map_size;
     snapshot.big_tile = arg_bigtile;
@@ -334,7 +335,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         break;
     }
     case MenuCommandKind::ToggleKeepSubwindows: {
-        keep_subwindows = !keep_subwindows;
+        SubwindowVisibility::get_instance().toggle_subwindows();
         break;
     }
     case MenuCommandKind::SetGraphics: {

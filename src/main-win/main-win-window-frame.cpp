@@ -1,6 +1,6 @@
 /*!
  * @file main-win-window-frame.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief ウィンドウの寸法、描画、BGM、サブウィンドウの表示
  */
@@ -15,6 +15,92 @@
 #include "system/deferred-update-requests.h"
 #include "system/player-type-definition.h"
 #include "world/world.h"
+
+AngbandWindowFrame AngbandWindowFrame::instance;
+
+/*!
+ * @brief プロセスで唯一のウィンドウ枠の状態を返す
+ * @return 通常サイズと最大化
+ */
+AngbandWindowFrame &AngbandWindowFrame::get_instance()
+{
+    return instance;
+}
+
+/*!
+ * @brief 最大化する前の列数と行数を返す
+ * @return まだ覚えていなければ 0
+ */
+const POINT &AngbandWindowFrame::normal_size() const
+{
+    return this->normal_grid;
+}
+
+/*!
+ * @brief 最大化する前の列数と行数を覚える
+ * @param columns 列数
+ * @param rows 行数
+ */
+void AngbandWindowFrame::remember_normal_size(const LONG columns, const LONG rows)
+{
+    this->normal_grid.x = columns;
+    this->normal_grid.y = rows;
+}
+
+/*!
+ * @brief 前回、メインウィンドウが最大化されていたかを返す
+ * @return 最大化されていたなら true
+ */
+bool AngbandWindowFrame::was_maximized() const
+{
+    return this->maximized;
+}
+
+/*!
+ * @brief 前回の最大化を覚える
+ * @param zoomed 最大化されていたなら true
+ */
+void AngbandWindowFrame::remember_maximized(const bool zoomed)
+{
+    this->maximized = zoomed;
+}
+
+SubwindowVisibility SubwindowVisibility::instance;
+
+/*!
+ * @brief プロセスで唯一のサブウィンドウ表示を返す
+ * @return 残すかと、表示の操作
+ */
+SubwindowVisibility &SubwindowVisibility::get_instance()
+{
+    return instance;
+}
+
+/*!
+ * @brief フォーカスが無くてもサブウィンドウを表示するかを返す
+ * @return 表示するなら true
+ */
+bool SubwindowVisibility::keeps_subwindows() const
+{
+    return this->keep_subwindows;
+}
+
+/*!
+ * @brief フォーカスが無くてもサブウィンドウを表示するかを覚える
+ * @param keep 表示するなら true
+ */
+void SubwindowVisibility::remember_subwindows(const bool keep)
+{
+    this->keep_subwindows = keep;
+}
+
+/*!
+ * @brief サブウィンドウを残すかを反転する
+ */
+void SubwindowVisibility::toggle_subwindows()
+{
+    this->keep_subwindows = !this->keep_subwindows;
+}
 
 namespace {
 
@@ -42,8 +128,7 @@ void fit_term_size(term_data *td, const bool recalc_window_size)
         td->cols = cols;
         td->rows = rows;
         if (is_main_term(td) && !IsZoomed(td->w) && !IsIconic(td->w)) {
-            normsize.x = td->cols;
-            normsize.y = td->rows;
+            AngbandWindowFrame::get_instance().remember_normal_size(td->cols, td->rows);
         }
 
         rebuild_term(td, recalc_window_size);
@@ -237,7 +322,7 @@ void SubwindowVisibility::show_or_hide(const bool active)
  */
 void SubwindowVisibility::restore_when_disabled(const WPARAM enabled_state)
 {
-    if (enabled_state == FALSE && keep_subwindows) {
+    if (enabled_state == FALSE && SubwindowVisibility::get_instance().keeps_subwindows()) {
         for (int i = 1; i < MAX_TERM_DATA; i++) {
             if (data[i].visible) {
                 ShowWindow(data[i].w, SW_SHOWNA);
