@@ -1073,8 +1073,8 @@
         "caveInfo": ["MARK", "GLOW"],
         "special": 15,
       },
-      "when": "[AND [EQU $QUEST27 3] [EQU $CLASS Samurai Warrior-Mage] ]",
-      "comments": ["Quest 27 rewarding (Samurai and Warrior-Mage get The Katana 'Aglarang')"],
+      "when": "[AND [EQU $QUEST27 3] [EQU $CLASS Samurai Warrior-Mage Snatcher] ]",
+      "comments": ["Quest 27 rewarding (Samurai, Warrior-Mage and Snatcher get The Katana 'Aglarang')"],
     },
     {
       "symbol": "!",
@@ -1085,7 +1085,7 @@
         "special": 0,
         "artifact": 81,
       },
-      "when": "[AND [EQU $QUEST27 3] [EQU $CLASS Samurai Warrior-Mage] ]",
+      "when": "[AND [EQU $QUEST27 3] [EQU $CLASS Samurai Warrior-Mage Snatcher] ]",
     },
     {
       "symbol": "b",

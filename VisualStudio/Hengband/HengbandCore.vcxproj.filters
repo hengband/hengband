@@ -1635,6 +1635,9 @@
     <ClCompile Include="..\..\src\mind\mind-samurai.cpp">
       <Filter>mind</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\mind\mind-snatcher.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\mind\mind-sniper.cpp">
       <Filter>mind</Filter>
     </ClCompile>
@@ -2155,6 +2158,9 @@
       <Filter>player-attack</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-attack\player-attack.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\snatcher-attack.cpp">
       <Filter>player-attack</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-base\player-class.cpp">
@@ -4584,6 +4590,9 @@
     <ClInclude Include="..\..\src\mind\mind-samurai.h">
       <Filter>mind</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\mind\mind-snatcher.h">
+      <Filter>mind</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\mind\mind-sniper.h">
       <Filter>mind</Filter>
     </ClInclude>
@@ -5214,6 +5223,9 @@
     <ClInclude Include="..\..\src\player-attack\player-attack.h">
       <Filter>player-attack</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\snatcher-attack.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\player-base\player-class.h">
       <Filter>player-base</Filter>
     </ClInclude>
@@ -5293,6 +5305,9 @@
       <Filter>player-info</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-info\smith-data-type.h">
+      <Filter>player-info</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-info\snatcher-data-type.h">
       <Filter>player-info</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-info\sniper-data-type.h">

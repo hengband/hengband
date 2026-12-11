@@ -68,6 +68,7 @@
 #include "mind/mind-blue-mage.h"
 #include "mind/mind-elementalist.h"
 #include "mind/mind-magic-eater.h"
+#include "mind/mind-snatcher.h"
 #include "mind/mind-sniper.h"
 #include "mind/mind-weaponsmith.h"
 #include "mind/snipe-types.h"
@@ -476,6 +477,8 @@ void process_command(PlayerType *player_ptr)
             do_cmd_kaji(player_ptr, false);
         } else if (pc.equals(PlayerClassType::SNIPER)) {
             do_cmd_snipe(player_ptr);
+        } else if (pc.equals(PlayerClassType::SNATCHER)) {
+            (void)do_cmd_snatcher_spell(player_ptr);
         } else {
             (void)do_cmd_cast(player_ptr);
         }

@@ -10,7 +10,9 @@ class PlayerType;
 namespace original_tiles {
 constexpr auto PLAYER_ROW = 103;
 constexpr auto PLAYER_BASE_ROW = 295;
-constexpr auto PLAYER_ICONS = PLAYER_CLASS_TYPE_MAX * MAX_SEXES;
+// 画像が用意されている職業の数。これより後に追加された職業 (憑依術師) には専用の画像が無い
+constexpr auto PLAYER_TILE_CLASSES = 29;
+constexpr auto PLAYER_ICONS = PLAYER_TILE_CLASSES * MAX_SEXES;
 constexpr auto PLAYER_COLORS = 16;
 constexpr auto PLAYER_TILES = PLAYER_ICONS * PLAYER_COLORS;
 static_assert(PLAYER_ICONS == 58);

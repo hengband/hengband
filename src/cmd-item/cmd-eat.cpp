@@ -19,6 +19,8 @@
 #include "object/item-use-flags.h"
 #include "object/object-info.h"
 #include "perception/object-perception.h"
+#include "mind/mind-snatcher.h"
+#include "monster-race/race-kind-flags.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
@@ -266,7 +268,11 @@ void exe_eat_food(PlayerType *player_ptr, INVENTORY_IDX i_idx)
         }
     }
 
-    if (PlayerRace(player_ptr).equals(PlayerRaceType::SKELETON)) {
+    // 憑依術師は、憑依先が骸骨なら骸骨として、不死の存在なら不死者として食事をする
+    const auto is_snatching = is_snatcher(player_ptr);
+    const auto is_snatched_skeleton = is_snatching && get_snatcher_monrace(player_ptr).symbol_char_is_any_of("s");
+    const auto is_snatched_undead = is_snatching && get_snatcher_monrace(player_ptr).kind_flags.has(MonsterKindType::UNDEAD);
+    if (PlayerRace(player_ptr).equals(PlayerRaceType::SKELETON) || is_snatched_skeleton) {
         const auto sval = bi_key.sval();
         if ((sval != SV_FOOD_WAYBREAD) && (sval >= SV_FOOD_BISCUIT)) {
             ItemEntity item_skeleton(bi_key);
@@ -288,7 +294,7 @@ void exe_eat_food(PlayerType *player_ptr, INVENTORY_IDX i_idx)
     } else if (food_type == PlayerRaceFoodType::WATER) {
         msg_print(_("動物の食物はあなたにとってほとんど栄養にならない。", "The food of animals is poor sustenance for you."));
         set_food(player_ptr, player_ptr->food + item->pval / 20);
-    } else if (food_type != PlayerRaceFoodType::RATION) {
+    } else if ((food_type != PlayerRaceFoodType::RATION) || is_snatched_undead) {
         msg_print(_("生者の食物はあなたにとってほとんど栄養にならない。", "The food of mortals is poor sustenance for you."));
         set_food(player_ptr, player_ptr->food + item->pval / 20);
     } else {

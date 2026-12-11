@@ -29,6 +29,7 @@
 #include "object/object-mark-types.h"
 #include "perception/object-perception.h"
 #include "perception/simple-perception.h"
+#include "mind/mind-snatcher.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/equipment-info.h"
@@ -136,6 +137,11 @@ void do_cmd_wield(PlayerType *player_ptr)
     }
 
     auto slot = wield_slot(player_ptr, *item_chosen);
+    if (is_snatcher(player_ptr) && !can_snatcher_wield(player_ptr, slot)) {
+        msg_print(_("今はそれを装備できない！", "Can not wear/wield it now!"));
+        return;
+    }
+
     const auto o_ptr_mh = player_ptr->inventory[INVEN_MAIN_HAND].get();
     const auto o_ptr_sh = player_ptr->inventory[INVEN_SUB_HAND].get();
     const auto tval = item_chosen->bi_key.tval();

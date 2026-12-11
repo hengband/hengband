@@ -121,6 +121,7 @@ bool affect_feature(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION r, POS
     switch (typ) {
         /* Ignore most effects */
     case AttributeType::CAPTURE:
+    case AttributeType::SNATCH:
     case AttributeType::HAND_DOOM:
     case AttributeType::CAUSE_1:
     case AttributeType::CAUSE_2:

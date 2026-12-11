@@ -27,7 +27,7 @@ const player_race_info race_info[MAX_RACES] =
 		72,  6, 180, 25,
 		66,  4, 150, 20,
 		0,
-		0x1FFFFFFF,
+		0x3FFFFFFF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
 		{},
@@ -41,7 +41,7 @@ const player_race_info race_info[MAX_RACES] =
 		66,  6, 130, 15,
 		62,  6, 100, 10,
 		2,
-		0x1E77E7FF,
+		0x3E77E7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {},
@@ -155,7 +155,7 @@ const player_race_info race_info[MAX_RACES] =
 		82, 5, 190, 20,
 		78,  6, 180, 15,
 		0,
-		0x1FFFF7FF,
+		0x3FFFF7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -555,7 +555,7 @@ const player_race_info race_info[MAX_RACES] =
 		111, 11, 255, 50,
 		99, 11, 250, 45,
 		  0,
-		0x10010005,
+		0x30010005,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::WATER,
         {
@@ -571,7 +571,7 @@ const player_race_info race_info[MAX_RACES] =
 		82, 5, 190, 20,
 		78,  6, 180, 15,
 		3,
-		0x1779F777,
+		0x3779F777,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -588,7 +588,7 @@ const player_race_info race_info[MAX_RACES] =
 		100,10, 255, 65,
 		80, 10, 240, 64,
 		5,
-		0x07EDC4DB,
+		0x27EDC4DB,
 		PlayerRaceLifeType::DEMON,
 		PlayerRaceFoodType::CORPSE,
         {
@@ -623,7 +623,7 @@ const player_race_info race_info[MAX_RACES] =
 		 80,  8, 90, 20,
 		 73,  8, 80, 15,
 		  4,
-		0x1E33C7DF,
+		0x3E33C7DF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -640,7 +640,7 @@ const player_race_info race_info[MAX_RACES] =
 		48,  6, 150, 25,
 		44,  4, 130, 20,
 		0,
-		0x0C18B7AD,
+		0x2C18B7AD,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
@@ -656,7 +656,7 @@ const player_race_info race_info[MAX_RACES] =
 		72, 12, 240, 64,
 		66, 12, 220, 64,
 		0,
-		0x00800001,
+		0x20800001,
 		PlayerRaceLifeType::NONLIVING,
 		PlayerRaceFoodType::OIL,
         {
@@ -676,7 +676,7 @@ const player_race_info race_info[MAX_RACES] =
 		66,  6, 130, 15,
 		62,  6, 100, 10,
 		2,
-		0x1E77E7FF,
+		0x3E77E7FF,
 		PlayerRaceLifeType::LIVING,
 		PlayerRaceFoodType::RATION,
         {
