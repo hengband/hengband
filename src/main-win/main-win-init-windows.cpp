@@ -1,6 +1,6 @@
 /*!
  * @file main-win-init-windows.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief 設定を読み、ターミナルのウィンドウを作る
  */
@@ -12,6 +12,7 @@
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"
 #include "main-win/main-win-term-window.h"
+#include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-window-creation.h"
 #include "main-win/main-win-wndclass.h"
@@ -166,7 +167,7 @@ static void create_main_window()
     }
 
     SetWindowPos(td->w, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-    hbrYellow = CreateSolidBrush(win_clr[TERM_YELLOW]);
+    AngbandTermColors::get_instance().create_cursor_brush();
     (void)term_xtra_win_flush();
 }
 
