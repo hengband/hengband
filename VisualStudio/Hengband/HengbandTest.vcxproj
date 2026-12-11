@@ -132,6 +132,7 @@
     <ClCompile Include="..\..\src\test\locale\test-multibyte-char.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-lore-output-factory.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
+    <ClCompile Include="..\..\src\test\main-unix\test-x11-settings.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-commandline-win.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-display-startup-plan.cpp" />
     <ClCompile Include="..\..\src\test\main-win\test-main-win-game-start-plan.cpp" />

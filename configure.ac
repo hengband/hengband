@@ -321,7 +321,9 @@ if test "$have_x" = yes; then
   dnl 実行時に -- -fb / -- -ft でどちらのフォントを使うか選べるので、見つかれば既定で有効にする。
   dnl --enable-xft なら見つからないときに失敗し、指定が無ければ見つからない理由を知らせて無効にする。
   AS_IF([test "x$enable_xft" != "xno"], [
-    PKG_CHECK_MODULES(XFT, [xft],
+    dnl 設定ファイルのフォントのファミリが実在するかを fontconfig に問い合わせるので、fontconfig も直接リンクする
+    dnl FcPatternIter* (値の結び付きを読む) は 2.13.1 から
+    PKG_CHECK_MODULES(XFT, [xft fontconfig >= 2.13.1],
       [AC_DEFINE([USE_XFT], [1], [Use XFT])],
       [AS_IF([test -z "$PKG_CONFIG"],
          [xft_missing="a usable pkg-config was not found"],

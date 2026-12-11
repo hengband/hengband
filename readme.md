@@ -72,6 +72,8 @@
   ./hengband -g -- -t -b -n<ウィンドウ数>
   ```
 
+**ウィンドウの設定の保存:** ウィンドウの数・フォント・各ウィンドウの大きさと位置は、終了時にユーザーディレクトリ (既定では `~/.angband/Hengband`) の `x11.json` に保存され、次の起動で使われます。環境変数 (`ANGBAND_X11_FONT_0` など) と、`--` の後の `-n` は `x11.json` より優先し、そのとき使った値が終了時に保存されます。フォントの種類 (`-ft`・`-fb`) は保存しないので、起動のたびに指定してください。TrueType フォントとビットマップフォントの名前は別々に保存されます。最大化・全画面表示・最小化・シェードしているウィンドウは、大きさと位置を保存せず、起動したときの値を残します。全体が画面の外にあるウィンドウは、大きさは保存し、位置だけ起動したときの値を残します。
+
 **効果音・BGM・タイル:** 効果音、BGM (mp3)、8x8 のタイルは、`lib/xtra` サブモジュールの [hengband.xtra](https://github.com/hengband/hengband.xtra) にあります。git でクローンした場合は `git submodule update --init lib/xtra` で入手できます。GitHub が自動で作るソースのアーカイブ (Source code) では `lib/xtra` が空のディレクトリになり、`make dist` で作ったアーカイブには容量の都合で BGM が含まれません。その場合は hengband.xtra を入手し、中身を `lib/xtra` に置いてください。setgid でインストールする場合 (`./configure --with-setgid=games` の後に `make install`) は、`./configure` の前に置いてください。
 
 ## 🎮 遊び方ガイド
