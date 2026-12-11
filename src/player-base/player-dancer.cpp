@@ -137,7 +137,7 @@ void PlayerDancer::on_move(const Pos2D &pos_from, const Pos2D &pos_to)
 
 /*!
  * @brief 行動力を使った行動の後の処理を行う
- * @details 移動しなかった行動の後は拍が減り、直前の移動の向きと残像も消える。息切れの残りの行動を数え、最後に舞台の広さによる上限をかける
+ * @details 移動しなかった行動の後は拍が減り (舞を切り替えた行動を除く)、直前の移動の向きと残像も消える。息切れの残りの行動を数え、最後に舞台の広さによる上限をかける
  */
 void PlayerDancer::finish_action()
 {
@@ -146,12 +146,17 @@ void PlayerDancer::finish_action()
     }
 
     if (!this->data->moved_this_turn) {
-        const auto penalty = this->wears_ame_no_uzume() ? DancerBeat::STILL_PENALTY_IN_UZUME : DancerBeat::STILL_PENALTY;
-        this->set_beat(this->data->beat - penalty);
+        // 舞を切り替えた行動は、舞の半減だけで、止まった分の拍は減らさない
+        if (!this->data->switched_dance_this_turn) {
+            const auto penalty = this->wears_ame_no_uzume() ? DancerBeat::STILL_PENALTY_IN_UZUME : DancerBeat::STILL_PENALTY;
+            this->set_beat(this->data->beat - penalty);
+        }
+
         this->data->last_move = { 0, 0 };
     }
 
     this->data->moved_this_turn = false;
+    this->data->switched_dance_this_turn = false;
     if (this->data->breathless > 0) {
         this->data->breathless--;
         if (this->data->breathless == 0) {
@@ -457,30 +462,48 @@ DancerDanceType PlayerDancer::get_dance() const
 
 /*!
  * @brief 舞を切り替える
- * @param dance 新しく舞う舞
- * @details 舞っている舞を選んだら舞をやめる。舞を切り替えると拍が半分になる
+ * @param dance 新しく舞う舞 (NONE なら舞をやめる)
+ * @return 舞を変えたら true (舞っている舞を選んだ、舞っていないのにやめようとしたなら false)
+ * @details 別の舞へ切り替えるか、舞をやめると拍が半分になる。舞っていない状態から舞い始めるときは拍を減らさない
  */
-void PlayerDancer::switch_dance(DancerDanceType dance)
+bool PlayerDancer::switch_dance(DancerDanceType dance)
 {
     if (!this->data) {
-        return;
+        return false;
+    }
+
+    if (this->data->dance == dance) {
+        if (dance == DancerDanceType::NONE) {
+            msg_print(_("もともと舞っていない。", "You are not dancing."));
+        } else {
+            msg_print(_("すでに{}を舞っている。", "You are already performing the {}."), PlayerDancer::get_dance_name(dance));
+        }
+
+        return false;
     }
 
     const auto was_discerning = (this->data->dance == DancerDanceType::DISCERN);
-    if (this->data->dance == dance) {
+    if (dance == DancerDanceType::NONE) {
         msg_print(_("舞をやめた。", "You stop dancing."));
-        this->data->dance = DancerDanceType::NONE;
     } else {
         msg_print(_("{}を舞い始めた。", "You begin the {}."), PlayerDancer::get_dance_name(dance));
-        this->data->dance = dance;
+    }
+
+    // 一度やめてから舞い直すと半減を避けられないよう、やめるときも半分にする
+    if (this->data->dance != DancerDanceType::NONE) {
         this->set_beat(this->data->beat / 2);
     }
+
+    this->data->dance = dance;
+    this->data->switched_dance_this_turn = true;
 
     request_status_update();
     if (was_discerning || (this->data->dance == DancerDanceType::DISCERN)) {
         // 見切りの舞の有無で、透明なモンスターなどが見えるかが変わる
         DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::MONSTER_STATUSES);
     }
+
+    return true;
 }
 
 /*!

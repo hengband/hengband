@@ -27,6 +27,7 @@ struct dancer_data_type {
     Pos2DVec last_move{ 0, 0 }; //!< 直前の移動の向き (動いていなければ 0, 0)
     Pos2D prev_pos{ 0, 0 }; //!< 直前の移動で離れたマス (残像の位置)
     bool moved_this_turn{}; //!< この行動で移動したか (行動の終わりに参照して消す。セーブしない)
+    bool switched_dance_this_turn{}; //!< この行動で舞を切り替えたか (動かなくても拍を減らさない。行動の終わりに消す。セーブしない)
     int audience{}; //!< 観客 (自分を見ている敵対モンスター) の数 (毎ターン数え直すのでセーブしない)
     bool is_evading{}; //!< 範囲攻撃を見切っている最中か (被弾で拍を減らさない。セーブしない)
     int breathless{}; //!< 息切れで拍が溜まらない残りの行動の数
