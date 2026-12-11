@@ -89,7 +89,7 @@ MenuSnapshot current_menu_snapshot()
     snapshot.big_tile = arg_bigtile;
     snapshot.music = arg_music;
     snapshot.music_volume_index = arg_music_volume_table_index;
-    snapshot.pause_music_when_inactive = use_pause_music_inactive;
+    snapshot.pause_music_when_inactive = AngbandMusic::get_instance().pauses_when_inactive();
     snapshot.sound = arg_sound;
     snapshot.sound_volume_index = arg_sound_volume_table_index;
     snapshot.background_mode = enum2i(current_bg_mode);
@@ -372,11 +372,11 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         arg_music = !arg_music;
         use_music = arg_music;
         if (!use_music) {
-            main_win_music::stop_music();
+            AngbandMusic::get_instance().stop();
             break;
         }
 
-        init_music();
+        AngbandMusic::get_instance().init();
         if (game_in_progress) {
             select_floor_music(player_ptr);
         }
@@ -386,16 +386,17 @@ void process_menus(PlayerType *player_ptr, int wCmd)
     case MenuCommandKind::SetMusicVolume: {
         arg_music_volume_table_index = command.index;
         if (use_music) {
-            main_win_music::set_music_volume(main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
+            AngbandMusic::get_instance().set_volume(main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
         }
         break;
     }
     case MenuCommandKind::TogglePauseMusic: {
-        use_pause_music_inactive = !use_pause_music_inactive;
+        auto &music = AngbandMusic::get_instance();
+        music.set_pauses_when_inactive(!music.pauses_when_inactive());
         break;
     }
     case MenuCommandKind::OpenMusicDir: {
-        const auto path = path_build(ANGBAND_DIR_XTRA_MUSIC, "music.cfg");
+        const auto path = path_build(AngbandMusic::get_instance().get_directory(), "music.cfg");
         open_dir_in_explorer(path);
         break;
     }
