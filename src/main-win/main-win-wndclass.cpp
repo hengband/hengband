@@ -1,13 +1,13 @@
 /*!
  * @file main-win-wndclass.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief メインウィンドウとサブウィンドウのウィンドウクラス
  */
 
 #include "main-win/main-win-wndclass.h"
 #include "main-win/main-win-define.h"
-#include "main-win/main-win-state.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-wndproc.h"
 #include <cstdlib>
 
@@ -25,9 +25,10 @@ void register_wndclass()
     wc.lpfnWndProc = main_window_procedure;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 4;
-    wc.hInstance = hInstance;
+    const auto module = AngbandProcess::get_instance().handle();
+    wc.hInstance = module;
     constexpr auto app_name = APPLICATION_NAME.data();
-    wc.hIcon = hIcon = LoadIconW(hInstance, app_name);
+    wc.hIcon = hIcon = LoadIconW(module, app_name);
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hbrBackground = NULL;
     wc.lpszMenuName = app_name;

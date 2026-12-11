@@ -1,6 +1,6 @@
 /*!
  * @file main-win-game-main.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief ゲームの起動手続きを役割ごとの型で実行する
  * @details 判断は startup-plan と startup-schedule に置く。画面を用意する順も startup-schedule に置く。
@@ -26,7 +26,6 @@
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-startup-plan.h"
 #include "main-win/main-win-startup-schedule.h"
-#include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-wndclass.h"
@@ -38,35 +37,50 @@
 #include <cstdlib>
 #include <tl/optional.hpp>
 
+AngbandProcess AngbandProcess::instance;
+
+/*!
+ * @brief プロセスで唯一のインスタンスハンドルを返す
+ * @return WinMain が受け取ったハンドルを持つインスタンス
+ */
+AngbandProcess &AngbandProcess::get_instance()
+{
+    return instance;
+}
+
+/*!
+ * @brief アプリケーションのインスタンスハンドルを返す
+ * @return まだ公開していなければ nullptr
+ */
+HINSTANCE AngbandProcess::handle() const
+{
+    return this->module;
+}
+
+/*!
+ * @brief WinMain が受け取ったインスタンスハンドルを覚える
+ * @param startup_instance 起動時のインスタンス
+ * @details モジュールを取り直さない。ウィンドウとリソースの読み込みが、この値を使う。
+ */
+void AngbandProcess::publish(const HINSTANCE startup_instance)
+{
+    this->module = startup_instance;
+}
+
 namespace {
 /*!
- * @brief プロセスとしての起動準備。ロケール、インスタンス、診断用の名前
+ * @brief プロセスとしての起動準備。ロケールと診断用の名前
  */
 class ProcessSetup {
 public:
-    explicit ProcessSetup(const HINSTANCE startup_instance);
-
-    void prepare_locale() const;
-    void publish_instance() const;
-    void note_program_name() const;
-
-private:
-    HINSTANCE instance;
+    static void prepare_locale();
+    static void note_program_name();
 };
-
-/*!
- * @brief 起動時のインスタンスハンドルを覚える
- * @param startup_instance WinMain が受け取ったインスタンス
- */
-ProcessSetup::ProcessSetup(const HINSTANCE startup_instance)
-    : instance(startup_instance)
-{
-}
 
 /*!
  * @brief C ランタイムのロケールを起動用の名前にする
  */
-void ProcessSetup::prepare_locale() const
+void ProcessSetup::prepare_locale()
 {
 #ifdef JP
     // C ランタイムのナローの文字列 (ctype・mbstowcs など) も内部の文字コードの UTF-8 にする (言語と地域は旧版と同じく日本)
@@ -81,17 +95,9 @@ void ProcessSetup::prepare_locale() const
 }
 
 /*!
- * @brief インスタンスハンドルを、後の起動処理から見える場所へ置く
- */
-void ProcessSetup::publish_instance() const
-{
-    hInstance = this->instance;
-}
-
-/*!
  * @brief 診断メッセージに出すプログラム名を決める
  */
-void ProcessSetup::note_program_name() const
+void ProcessSetup::note_program_name()
 {
     // コマンドライン引数の解釈中に出力し得る診断メッセージに名前を付けるため、
     // plog()/quit()を呼び得る処理より先に設定する
@@ -202,7 +208,7 @@ void StartupHooks::install_before_windows()
             MessageBoxW(NULL, to_wchar(dialog.message).wc_str(), dialog.title.data(), MB_ICONEXCLAMATION | MB_OK | MB_ICONSTOP);
         }
 
-        UnregisterClassW(APPLICATION_NAME.data(), hInstance);
+        UnregisterClassW(APPLICATION_NAME.data(), AngbandProcess::get_instance().handle());
         if (hIcon != nullptr) {
             DestroyIcon(hIcon);
         }
@@ -361,13 +367,13 @@ tl::optional<int> GameMain::perform(const StartupPhase phase) const
 {
     switch (phase) {
     case StartupPhase::Locale:
-        ProcessSetup(this->instance).prepare_locale();
+        ProcessSetup::prepare_locale();
         return tl::nullopt;
     case StartupPhase::Instance:
-        ProcessSetup(this->instance).publish_instance();
+        AngbandProcess::get_instance().publish(this->instance);
         return tl::nullopt;
     case StartupPhase::ProgramName:
-        ProcessSetup(this->instance).note_program_name();
+        ProcessSetup::note_program_name();
         return tl::nullopt;
     case StartupPhase::CodePage:
         return StartupRefusal::refuse_unsupported_code_page();
