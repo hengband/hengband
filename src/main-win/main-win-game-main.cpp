@@ -1,6 +1,6 @@
 /*!
  * @file main-win-game-main.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
  * @brief ゲームの起動手続きを役割ごとの型で実行する
  * @details 判断は startup-plan と startup-schedule に置く。画面を用意する順も startup-schedule に置く。
@@ -274,7 +274,7 @@ void AudioStartup::apply()
     change_sound_mode(arg_sound);
     use_music = arg_music;
     if (use_music) {
-        init_music();
+        AngbandMusic::get_instance().init();
     }
 }
 

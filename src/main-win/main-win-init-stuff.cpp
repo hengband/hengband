@@ -117,8 +117,8 @@ void XtraDirectory::validate() const
         validate_dir(ANGBAND_DIR_XTRA_SOUND, this->vital);
         return;
     case LibDirectory::Music:
-        ANGBAND_DIR_XTRA_MUSIC = built;
-        validate_dir(ANGBAND_DIR_XTRA_MUSIC, this->vital);
+        AngbandMusic::get_instance().set_directory(built);
+        validate_dir(built, this->vital);
         return;
     case LibDirectory::Lib:
     case LibDirectory::Apex:
