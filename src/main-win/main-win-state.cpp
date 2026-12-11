@@ -8,6 +8,3 @@
 #include "main-win/main-win-state.h"
 
 term_data data[MAX_TERM_DATA];
-POINT normsize;
-bool win_maximized = false;
-bool keep_subwindows = true;

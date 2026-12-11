@@ -17,6 +17,7 @@
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
+#include "main-win/main-win-window-frame.h"
 #include "term/gameterm.h"
 #include "util/enum-converter.h"
 #include "view/map-tile-layout.h"
@@ -135,7 +136,7 @@ void WindowPreferenceSource::apply_term(int index, const TermLoadResult &loaded)
     td.cols = loaded.cols;
     td.rows = loaded.rows;
     if (loaded.apply_maximized) {
-        win_maximized = loaded.maximized;
+        AngbandWindowFrame::get_instance().remember_maximized(loaded.maximized);
     }
 
     if (loaded.apply_position) {
@@ -217,10 +218,11 @@ void save_prefs()
     write_ini_value("Angband", "BackGround", IniPreferences::number(enum2i(wallpaper.get_mode())), ini_file);
     write_ini_value("Angband", "BackGroundBitmap", IniPreferences::background_file_to_store(wallpaper.get_path()), ini_file);
     write_ini_value("Angband", "SaveFile", IniPreferences::save_file_to_store(ANGBAND_DIR.string(), savefile.string()), ini_file);
-    write_ini_value("Angband", "KeepSubwindows", IniPreferences::flag(keep_subwindows), ini_file);
+    write_ini_value("Angband", "KeepSubwindows", IniPreferences::flag(SubwindowVisibility::get_instance().keeps_subwindows()), ini_file);
+    const auto &normal = AngbandWindowFrame::get_instance().normal_size();
 
     for (auto i = 0; i < MAX_TERM_DATA; ++i) {
-        const auto record = IniPreferences::term_for_save(i, WindowPreferenceSource::capture(i), normsize.x, normsize.y);
+        const auto record = IniPreferences::term_for_save(i, WindowPreferenceSource::capture(i), normal.x, normal.y);
         if (!record) {
             continue;
         }
@@ -253,7 +255,7 @@ static TermLoadInput read_term_input(int index, const char *ini_file)
     input.cols = static_cast<int>(GetPrivateProfileIntA(section_name, "NumCols", td.cols, ini_file));
     input.rows = static_cast<int>(GetPrivateProfileIntA(section_name, "NumRows", td.rows, ini_file));
     if (index == 0) {
-        input.maximized = GetPrivateProfileIntA(section_name, "Maximized", win_maximized, ini_file) != 0;
+        input.maximized = GetPrivateProfileIntA(section_name, "Maximized", AngbandWindowFrame::get_instance().was_maximized(), ini_file) != 0;
     }
 
     input.position_x = static_cast<int>(GetPrivateProfileIntA(section_name, "PositionX", 0, ini_file));
@@ -296,7 +298,7 @@ void load_prefs()
     char save_file[1024]{};
     GetPrivateProfileStringA("Angband", "SaveFile", "", save_file, 1023, ini_file);
     savefile = IniPreferences::save_file_from_store(ANGBAND_DIR, save_file);
-    keep_subwindows = GetPrivateProfileIntA("Angband", "KeepSubwindows", 0, ini_file) != 0;
+    SubwindowVisibility::get_instance().remember_subwindows(GetPrivateProfileIntA("Angband", "KeepSubwindows", 0, ini_file) != 0);
 
     IniPreferences preferences;
     for (auto i = 0; i < MAX_TERM_DATA; ++i) {
@@ -305,6 +307,5 @@ void load_prefs()
         WindowPreferenceSource::apply_term(i, loaded);
     }
 
-    normsize.x = preferences.normal_columns();
-    normsize.y = preferences.normal_rows();
+    AngbandWindowFrame::get_instance().remember_normal_size(preferences.normal_columns(), preferences.normal_rows());
 }
