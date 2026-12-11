@@ -602,6 +602,24 @@ bool shadow_step(PlayerType *player_ptr)
 }
 
 /*!
+ * @brief 薔薇投げ: 拍を全て使い、くわえていた薔薇を投げて 1 体にダメージを与える
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 技を使ったら true (キャンセルしたら false)
+ */
+bool toss_rose(PlayerType *player_ptr)
+{
+    const auto dir = get_aim_dir(player_ptr);
+    if (!dir) {
+        return false;
+    }
+
+    const auto damage = dancer_beat::calc_rose_toss_damage(PlayerDancer(player_ptr).get_beat(), player_ptr->lev);
+    msg_print(_("くわえていた薔薇を投げつけた！", "You toss the rose from between your teeth!"));
+    (void)fire_bolt(player_ptr, AttributeType::MISSILE, dir, damage);
+    return true;
+}
+
+/*!
  * @brief 喝采: 拍を全て使い、観客を朦朧とさせて HP を回復する
  * @param player_ptr プレイヤーへの参照ポインタ
  * @return 技を使ったら true (観客がいなければ false)
@@ -943,6 +961,8 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
         return finish(player_ptr, shadow_step(player_ptr));
     case MindDancerType::APPLAUSE:
         return finish(player_ptr, applause(player_ptr));
+    case MindDancerType::ROSE_TOSS:
+        return finish(player_ptr, toss_rose(player_ptr));
     case MindDancerType::CHARM:
         return finish(player_ptr, captivate(player_ptr));
     case MindDancerType::RONDO:

@@ -265,6 +265,18 @@ int calc_charm_chance(int beat, int level, int monster_level)
 }
 
 /*!
+ * @brief 薔薇投げのダメージを求める
+ * @param beat 使った拍
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ * @details 1 体にしか当たらないので、扇の一閃より重くする
+ */
+int calc_rose_toss_damage(int beat, int level)
+{
+    return clamp_beat(beat) * (level + 10) / 2;
+}
+
+/*!
  * @brief 終幕のダメージを求める
  * @param beat 使った拍
  * @param level プレイヤーのレベル

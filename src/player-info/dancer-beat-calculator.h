@@ -63,5 +63,6 @@ int calc_deflect_chance(int beat, int monster_level, bool is_unique);
 int calc_applause_stun_power(int beat, int level);
 int calc_applause_heal(int beat, int audience);
 int calc_charm_chance(int beat, int level, int monster_level);
+int calc_rose_toss_damage(int beat, int level);
 int calc_finale_damage(int beat, int level);
 }

@@ -168,6 +168,10 @@ TEST_CASE("Dancer late finishing moves scale with the beat used")
     CHECK(dancer_beat::calc_charm_chance(1, 30, 80) == 0);
     CHECK(dancer_beat::calc_charm_chance(10, 50, 0) == dancer_beat::MAX_CHARM_PERCENT);
 
+    CHECK(dancer_beat::calc_rose_toss_damage(10, 30) == 200);
+    CHECK(dancer_beat::calc_rose_toss_damage(15, 30) == 200);
+    CHECK(dancer_beat::calc_rose_toss_damage(1, 28) == 19);
+
     CHECK(dancer_beat::calc_finale_damage(10, 45) == 450);
     CHECK(dancer_beat::calc_finale_damage(15, 45) == 450);
 }
