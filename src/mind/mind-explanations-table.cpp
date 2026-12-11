@@ -130,6 +130,7 @@ const std::vector<mind_power> mind_powers = {
         { 20, 0, 30, _("幻惑の舞", "Dance of Dazzlement") },
         { 22, 0, 30, _("パ・ド・ドゥ", "Pas de Deux") },
         { 25, 1, 35, _("喝采", "Applause") },
+        { 28, 1, 40, _("薔薇投げ", "Rose Toss") },
         { 30, 1, 40, _("魅了", "Captivate") },
         { 35, 1, 40, _("輪舞", "Rondo") },
         { 38, 1, 45, _("乱舞", "Wild Dance") },
@@ -297,6 +298,9 @@ const std::vector<std::vector<std::string>> mind_tips = {
             "Trades places with an adjacent visible enemy, then attacks it with fewer blows than usual that increase with your level."),
         _("拍を全て使い、観客を朦朧とさせ、観客の数と使った拍に応じて HP を回復する。",
             "Spends all your beat to stun your audience, and heals you by an amount that grows with the audience and the beat spent."),
+        _("拍を全て使い、くわえていた一輪の薔薇を投げて、狙った 1 体に使った拍とレベルに応じたダメージを与える。反射されることがある。",
+            "Spends all your beat to toss the rose held between your teeth at a single target for damage that grows with the beat spent and your level."
+            " It can be reflected."),
         _("拍を全て使い、観客のそれぞれを、使った拍に応じた確率で友好的にする。ユニークとクエストの敵には効かない。",
             "Spends all your beat to make each member of your audience friendly, with a chance that grows with the beat spent."
             " Does not work on uniques or quest monsters."),

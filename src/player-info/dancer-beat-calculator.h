@@ -67,5 +67,6 @@ public:
     static int calc_applause_stun_power(int beat, int level);
     static int calc_applause_heal(int beat, int audience);
     static int calc_charm_chance(int beat, int level, int monster_level);
+    static int calc_rose_toss_damage(int beat, int level);
     static int calc_finale_damage(int beat, int level);
 };
