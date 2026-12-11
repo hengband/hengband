@@ -15,18 +15,3 @@ std::filesystem::path path_ini_file;
 HINSTANCE hInstance;
 HBRUSH hbrYellow;
 std::array<COLORREF, 256> win_clr{};
-
-/*
- * game in progress
- */
-bool game_in_progress = false;
-
-/*
- * movie in progress
- */
-bool movie_in_progress = false;
-
-/*
- * note when "open"/"new" become valid
- */
-bool initialized = false;
