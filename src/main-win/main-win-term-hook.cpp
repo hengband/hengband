@@ -171,10 +171,11 @@ static errr term_xtra_win_clear()
     SelectObject(hdc, td->font_id);
     ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &rc, NULL, 0, NULL);
 
-    if (current_bg_mode != bg_mode::BG_NONE) {
+    auto &wallpaper = AngbandWallpaper::get_instance();
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
         rc.left = 0;
         rc.top = 0;
-        draw_bg(hdc, &rc);
+        wallpaper.draw(hdc, rc);
     }
 
     td->refresh();

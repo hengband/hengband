@@ -199,8 +199,9 @@ void save_prefs()
     write_ini_value("Angband", "Music", IniPreferences::flag(arg_music), ini_file);
     write_ini_value("Angband", "MusicVolumeTableIndex", IniPreferences::number(arg_music_volume_table_index), ini_file);
     write_ini_value("Angband", "MusicPauseInactive", IniPreferences::flag(AngbandMusic::get_instance().pauses_when_inactive()), ini_file);
-    write_ini_value("Angband", "BackGround", IniPreferences::number(enum2i(current_bg_mode)), ini_file);
-    write_ini_value("Angband", "BackGroundBitmap", IniPreferences::background_file_to_store(wallpaper_path), ini_file);
+    const auto &wallpaper = AngbandWallpaper::get_instance();
+    write_ini_value("Angband", "BackGround", IniPreferences::number(enum2i(wallpaper.get_mode())), ini_file);
+    write_ini_value("Angband", "BackGroundBitmap", IniPreferences::background_file_to_store(wallpaper.get_path()), ini_file);
     write_ini_value("Angband", "SaveFile", IniPreferences::save_file_to_store(ANGBAND_DIR.string(), savefile.string()), ini_file);
     write_ini_value("Angband", "KeepSubwindows", IniPreferences::flag(keep_subwindows), ini_file);
 
@@ -272,10 +273,11 @@ void load_prefs()
     arg_music = GetPrivateProfileIntA("Angband", "Music", 0, ini_file) != 0;
     arg_music_volume_table_index = IniPreferences::clamp_index(static_cast<int>(GetPrivateProfileIntA("Angband", "MusicVolumeTableIndex", 0, ini_file)), static_cast<int>(main_win_music::VOLUME_TABLE.size() - 1));
     AngbandMusic::get_instance().set_pauses_when_inactive(GetPrivateProfileIntA("Angband", "MusicPauseInactive", 0, ini_file) != 0);
-    current_bg_mode = static_cast<bg_mode>(GetPrivateProfileIntA("Angband", "BackGround", 0, ini_file));
+    auto &background = AngbandWallpaper::get_instance();
+    background.set_mode(static_cast<BackgroundMode>(GetPrivateProfileIntA("Angband", "BackGround", 0, ini_file)));
     char wallpaper[1024]{};
     GetPrivateProfileStringA("Angband", "BackGroundBitmap", std::string(IniPreferences::default_background_file).data(), wallpaper, 1023, ini_file);
-    wallpaper_path = wallpaper;
+    background.set_path(wallpaper);
     char save_file[1024]{};
     GetPrivateProfileStringA("Angband", "SaveFile", "", save_file, 1023, ini_file);
     savefile = IniPreferences::save_file_from_store(ANGBAND_DIR, save_file);

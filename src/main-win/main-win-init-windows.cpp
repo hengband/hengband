@@ -1,12 +1,13 @@
 /*!
  * @file main-win-init-windows.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
  * @brief 設定を読み、ターミナルのウィンドウを作る
  */
 
 #include "main-win/main-win-init-windows.h"
 #include "locale/language-switcher.h"
+#include "main-win/main-win-define.h"
 #include "main-win/main-win-initialization.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"

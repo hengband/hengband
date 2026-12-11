@@ -15,6 +15,7 @@
 #include "main-win/commandline-win.h"
 #include "main-win/graphics-mode.h"
 #include "main-win/main-win-bg.h"
+#include "main-win/main-win-define.h"
 #include "main-win/main-win-game-start.h"
 #include "main-win/main-win-headless.h"
 #include "main-win/main-win-init-stuff.h"
@@ -250,9 +251,11 @@ void DisplayStartup::initialize()
         case DisplayStartupStep::Graphics:
             change_graphics_mode(static_cast<GraphicsMode>(arg_graphics));
             break;
-        case DisplayStartupStep::Background:
-            change_bg_mode(current_bg_mode, true);
+        case DisplayStartupStep::Background: {
+            auto &wallpaper = AngbandWallpaper::get_instance();
+            wallpaper.change_mode(wallpaper.get_mode(), true);
             break;
+        }
         }
     }
 }
