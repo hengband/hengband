@@ -10,6 +10,7 @@
 #include "locale/language-switcher.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-initialization.h"
 #include "main-win/main-win-keyboard.h"
 #include "main-win/main-win-lib-directory.h"
@@ -17,7 +18,6 @@
 #include "main-win/main-win-module-path.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
-#include "main-win/main-win-state.h"
 #include "main-win/main-win-utils.h"
 #include "main/angband-initializer.h"
 #include "system/system-variables.h"
@@ -146,7 +146,7 @@ void XtraDirectory::validate() const
 void init_stuff()
 {
     char path[MAIN_WIN_MAX_PATH];
-    const auto path_len = GetModuleFileNameA(hInstance, path, MAIN_WIN_MAX_PATH);
+    const auto path_len = GetModuleFileNameA(AngbandProcess::get_instance().handle(), path, MAIN_WIN_MAX_PATH);
     if (path_len == 0) {
         quit(_("実行ファイルのパスを取得できません。", "Cannot get the executable path."));
     }

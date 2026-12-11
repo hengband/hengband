@@ -11,6 +11,7 @@
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-draw.h"
 #include "main-win/main-win-term-layout.h"
@@ -259,7 +260,7 @@ int term_text_win(int column, int row, int cell_count, uint8_t color, std::strin
     static bool init_done = false;
 
     if (!init_done) {
-        WALL = LoadBitmapW(hInstance, APPLICATION_NAME.data());
+        WALL = LoadBitmapW(AngbandProcess::get_instance().handle(), APPLICATION_NAME.data());
         myBrush = CreatePatternBrush(WALL);
         init_done = true;
     }

@@ -10,6 +10,7 @@
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
 #include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-initialization.h"
 #include "main-win/main-win-plog-quit-plan.h"
 #include "main-win/main-win-sound.h"
@@ -97,7 +98,7 @@ void hook_quit(std::string_view str)
     Graphics::get_instance().finalize();
     AngbandSound::get_instance().finalize();
 
-    UnregisterClassW(APPLICATION_NAME.data(), hInstance);
+    UnregisterClassW(APPLICATION_NAME.data(), AngbandProcess::get_instance().handle());
     if (hIcon != nullptr) {
         DestroyIcon(hIcon);
     }

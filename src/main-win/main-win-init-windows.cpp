@@ -8,6 +8,7 @@
 #include "main-win/main-win-init-windows.h"
 #include "locale/language-switcher.h"
 #include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-initialization.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"
@@ -97,7 +98,7 @@ static void create_sub_window(const int index)
 
     my_td = td;
     td->w = CreateWindowExW(
-        td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name.data(), td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
+        td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name.data(), td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, AngbandProcess::get_instance().handle(), NULL);
     my_td = NULL;
 
     if (td->w == NULL) {
@@ -141,7 +142,7 @@ static void create_main_window()
     const auto title = MainWindowTitle(td->name).text();
     td->w = CreateWindowExW(
         td->dwExStyle, APPLICATION_NAME.data(), title.data(), td->dwStyle,
-        td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
+        td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, AngbandProcess::get_instance().handle(), NULL);
     my_td = NULL;
 
     if (td->w == NULL) {
