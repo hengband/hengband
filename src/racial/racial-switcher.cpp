@@ -1,7 +1,9 @@
 /*!
+ * @file racial-switcher.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief レイシャルと突然変異の技能処理 / Racial powers (and mutations)
- * @date 2014/01/08
- * @author
+ * @details
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
  * This software may be copied and distributed for educational, research,\n
  * and not for profit purposes provided that this copyright and statement\n
@@ -28,6 +30,7 @@
 #include "melee/melee-postprocess.h"
 #include "mind/mind-archer.h"
 #include "mind/mind-cavalry.h"
+#include "mind/mind-dancer.h"
 #include "mind/mind-elementalist.h"
 #include "mind/mind-force-trainer.h"
 #include "mind/mind-hobbit.h"
@@ -84,6 +87,12 @@
 #include "util/int-char-converter.h"
 #include "view/display-messages.h"
 
+/*!
+ * @brief 職業によるレイシャル (U) を使う
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param command 選んだレイシャルの番号 (RC_IDX_CLASS_0 / RC_IDX_CLASS_1)
+ * @return レイシャルを使ったら true (キャンセルしたら false)
+ */
 bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command)
 {
     switch (player_ptr->pclass) {
@@ -244,6 +253,8 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
 
         DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
         return true;
+    case PlayerClassType::DANCER:
+        return choose_dance(player_ptr);
     case PlayerClassType::BLUE_MAGE:
         set_action(player_ptr, player_ptr->action == ACTION_LEARN ? ACTION_NONE : ACTION_LEARN);
         PlayerEnergy(player_ptr).reset_player_turn();
