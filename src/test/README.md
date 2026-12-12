@@ -68,6 +68,7 @@ Visual Studio の IDE から実行する場合は、`HengbandTest` を右クリ�
 （既定のスタートアッププロジェクトはゲーム本体の `Hengband` です）。
 
 `--list-test-cases` などの doctest のオプションは autotools 版と共通です。
+MSVC の Debug 構成（`/ZI`）では、失敗した行（`__LINE__`）がずれて表示されることがあります。
 
 ## テストの追加手順
 
