@@ -103,6 +103,8 @@ You can also change other window properties:
  * `ANGBAND_X11_COLS_<?>` - Width of the window in *half-characters*
  * `ANGBAND_X11_ROWS_<?>` - Height of the window in *half-characters*
 
+The number of windows, the fonts, and the size and position of each window are saved in `x11.json` in the user directory (`~/.angband/Hengband` by default) when the game exits, and are used the next time. The environment variables above and the `-n` option take precedence over `x11.json`, and the values in use are saved when the game exits. The font type (`-ft` or `-fb`) is not saved, so give it each time. The TrueType and bitmap font names are saved separately. For a window that is maximized, full-screen, minimized, or shaded, the size and position are not saved, and the values from the start of the game are kept. For a window entirely off the screen, the size is saved, but the position from the start of the game is kept.
+
 ### Other notes
 
 When using **XIM** with **XFree86 4.0** you need to set the environment variable `XMODIFIERS` to either `@im=skkinput` or `@im=kinput2`.

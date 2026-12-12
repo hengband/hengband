@@ -61,6 +61,9 @@
     <Filter Include="main">
       <UniqueIdentifier>{74de122d-b988-57b6-b73f-44f6c457da10}</UniqueIdentifier>
     </Filter>
+    <Filter Include="main-unix">
+      <UniqueIdentifier>{cd9ecb23-b373-5940-97e3-fbec78538803}</UniqueIdentifier>
+    </Filter>
     <Filter Include="main-win">
       <UniqueIdentifier>{03168b1b-cd6a-5649-a698-d556d6503297}</UniqueIdentifier>
     </Filter>
@@ -375,6 +378,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp">
       <Filter>lore</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-unix\test-x11-settings.cpp">
+      <Filter>main-unix</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\main-win\test-commandline-win.cpp">
       <Filter>main-win</Filter>

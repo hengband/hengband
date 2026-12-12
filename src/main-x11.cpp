@@ -1,4 +1,9 @@
-/* File: main-x11.c */
+/*!
+ * @file main-x11.cpp
+ * @date 2026/12/11
+ * @author Hengband Dev Team
+ * @brief X11 版のフロントエンド
+ */
 
 /*
  * Copyright (c) 1997 Ben Harrison, and others
@@ -23,6 +28,11 @@
  * The rest of this file is an implementation of "main-xxx.c" for X11.
  *
  * Most of this file is by Ben Harrison (benh@phial.com).
+ */
+
+/*
+ * ウィンドウの数・フォント・大きさ・位置は、終了時にユーザーディレクトリの x11.json に保存し、次の起動で使う。
+ * 下の環境変数とコマンドラインの -n は x11.json より優先する。フォントの種類 (-ft・-fb) は保存せず、起動ごとに決める。
  */
 
 /*
@@ -99,9 +109,11 @@
 #include "locale/japanese.h"
 #include "main-unix/unix-music.h"
 #include "main-unix/unix-sound.h"
+#include "main-unix/x11-settings.h"
 #include "main-unix/x11-type-string.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
+#include "system/angband-system.h"
 #include "system/angband.h"
 #include "system/system-variables.h"
 #include "term/gameterm.h"
@@ -122,11 +134,13 @@
 #include "view/original-symbol-tiles.h"
 #include "view/original-tiles.h"
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fmt/format.h>
 #include <map>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <tl/optional.hpp>
@@ -788,15 +802,6 @@ static errr Infowin_raise(void)
 }
 
 /*
- * Request that Infowin be moved to a new location
- */
-static errr Infowin_impell(int x, int y)
-{
-    XMoveWindow(Metadpy->dpy, Infowin->win, x, y);
-    return 0;
-}
-
-/*
  * Resize an infowin
  */
 static errr Infowin_resize(int w, int h)
@@ -1275,6 +1280,7 @@ struct term_data {
     int tiles_height; //!< タイルの画像の高さ (画素)
     XImage *original32_canvas; //!< Original32 のタイルを拡大して X の画素値に変える作業用の画像
     std::map<Original32TileKey, Original32Tile> original32_tiles; //!< これまでに使った Original32 のタイル
+    bool keeps_saved_font; //!< 設定ファイルのフォントを開けずに既定のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
 };
 }
 
@@ -2953,13 +2959,311 @@ static void IMDestroyCallback(XIM xim, XPointer client_data, XPointer call_data)
 }
 #endif
 
+namespace {
+//! 終了時に書き戻す設定 (起動時に読んだ設定ファイルの中身)。ターミナルを作り終えるまでと、設定ファイルを読めなかったときは書き戻さない
+tl::optional<X11Settings> settings_to_save;
+
+/*!
+ * @brief 設定ファイルのパスを求める
+ * @return ユーザーディレクトリの x11.json のパス
+ */
+std::filesystem::path settings_file_path()
+{
+    return path_parse(path_build(ANGBAND_DIR_USER, X11SettingsFile::FILE_NAME));
+}
+
+/*!
+ * @brief 環境変数を読む
+ * @param name 環境変数の名前
+ * @return 値。無ければ tl::nullopt
+ */
+tl::optional<std::string> lookup_environment(std::string_view name)
+{
+    const std::string key(name);
+    if (const auto *value = getenv(key.data())) {
+        return std::string(value);
+    }
+
+    return tl::nullopt;
+}
+
+/*!
+ * @brief ターミナルの既定のフォントを返す
+ * @param term_index ターミナルの番号
+ * @return メインのウィンドウとサブウィンドウで、使う種類 (TrueType かビットマップか) のフォントの既定値。
+ * TrueType フォントは、ANGBAND_X11_DEFAULT_FONT_<番号> があればそれを既定にする
+ * @details パッケージの起動スクリプトが、同梱したフォントを既定のフォントとして渡すのに使う。
+ * 利用者の指定 (ANGBAND_X11_FONT_<番号>) と違い、既定のフォントなので x11.json に保存したフォントより優先せず、保存もしない
+ */
+std::string default_font(int term_index)
+{
+#ifdef USE_XFT
+    if (use_xft_runtime) {
+        if (auto package_default = lookup_environment(fmt::format("ANGBAND_X11_DEFAULT_FONT_{}", term_index)); package_default && !package_default->empty()) {
+            return std::move(*package_default);
+        }
+
+        return (term_index == 0) ? DEFAULT_X11_FONT_TRUETYPE : DEFAULT_X11_FONT_TRUETYPE_SUB;
+    }
+#endif
+    return (term_index == 0) ? DEFAULT_X11_FONT_BMP : DEFAULT_X11_FONT_BMP_SUB;
+}
+
+/*!
+ * @brief ウィンドウの、書式が 32 のプロパティを読む
+ * @param win ウィンドウ
+ * @param name プロパティの名前
+ * @param type プロパティの型 (XA_CARDINAL・XA_ATOM など)
+ * @param max_count 読む値の数の上限
+ * @return 値の並び。プロパティが無い、型か書式が違うときは tl::nullopt
+ */
+tl::optional<std::vector<long>> get_long_property(Window win, const char *name, Atom type, long max_count)
+{
+    const auto atom = XInternAtom(DPY, name, True);
+    if (atom == None) {
+        return tl::nullopt;
+    }
+
+    Atom actual_type;
+    int format;
+    unsigned long count;
+    unsigned long remaining;
+    unsigned char *prop = nullptr;
+    if ((XGetWindowProperty(DPY, win, atom, 0, max_count, False, type, &actual_type, &format, &count, &remaining, &prop) != Success) || (prop == nullptr)) {
+        return tl::nullopt;
+    }
+
+    const auto free_prop = util::make_finalizer([prop] { XFree(prop); });
+    if ((actual_type != type) || (format != 32)) {
+        return tl::nullopt;
+    }
+
+    // 書式が 32 の値は long の配列で返る
+    const auto *values = reinterpret_cast<const long *>(prop);
+    return std::vector<long>(values, values + count);
+}
+
+/*!
+ * @brief ウィンドウの枠の幅のうち、左と上の分を求める
+ * @param win ウィンドウ
+ * @return 左と上の枠の幅 (画素)。ウィンドウマネージャが _NET_FRAME_EXTENTS を設定していなければ tl::nullopt
+ */
+tl::optional<std::pair<int, int>> get_frame_extents(Window win)
+{
+    // 並びは左・右・上・下
+    const auto extents = get_long_property(win, "_NET_FRAME_EXTENTS", XA_CARDINAL, 4);
+    if (!extents || (extents->size() != 4)) {
+        return tl::nullopt;
+    }
+
+    return std::make_pair(static_cast<int>((*extents)[0]), static_cast<int>((*extents)[2]));
+}
+
+/*!
+ * @brief ウィンドウを含む最も外側のウィンドウ (ルートウィンドウの子) を求める
+ * @param win ウィンドウ
+ * @return ウィンドウマネージャが付けた枠のウィンドウ。枠が無ければ win。求められなければ tl::nullopt
+ */
+tl::optional<Window> find_top_level_window(Window win)
+{
+    while (true) {
+        Window root;
+        Window parent;
+        Window *children = nullptr;
+        unsigned int count;
+        if (!XQueryTree(DPY, win, &root, &parent, &children, &count)) {
+            return tl::nullopt;
+        }
+
+        if (children != nullptr) {
+            XFree(children);
+        }
+
+        if ((parent == root) || (parent == None)) {
+            return win;
+        }
+
+        win = parent;
+    }
+}
+
+/*!
+ * @brief ウィンドウの枠の左上の位置を求める
+ * @param win ウィンドウ
+ * @return 画面の上の位置 (画素)。求められなければ tl::nullopt
+ * @details ウィンドウマネージャが枠を付けると、ConfigureNotify の位置は枠から見た位置になるので、画面から見た位置に直し、枠の分を引く。
+ * 枠の幅 (_NET_FRAME_EXTENTS) が分からないときは、枠のウィンドウ (ルートウィンドウの子) の、境界線を含めた外側の位置を使う。
+ * 起動時にこの位置を USPosition で渡すと、ウィンドウマネージャは枠の左上をこの位置に置く (ICCCM の NorthWestGravity)
+ */
+tl::optional<std::pair<int, int>> get_frame_position(Window win)
+{
+    int x;
+    int y;
+    Window child;
+    if (const auto extents = get_frame_extents(win)) {
+        if (!XTranslateCoordinates(DPY, win, Metadpy->root, 0, 0, &x, &y, &child)) {
+            return tl::nullopt;
+        }
+
+        return std::make_pair(x - extents->first, y - extents->second);
+    }
+
+    // 枠のウィンドウの境界線の外側の左上を使う。境界線の内側 (XTranslateCoordinates の原点) だと、起動のたびに境界線の幅だけずれていく
+    const auto top_level = find_top_level_window(win);
+    Window root;
+    unsigned int width;
+    unsigned int height;
+    unsigned int border_width;
+    unsigned int depth;
+    if (!top_level || !XGetGeometry(DPY, *top_level, &root, &x, &y, &width, &height, &border_width, &depth)) {
+        return tl::nullopt;
+    }
+
+    return std::make_pair(x, y);
+}
+
+/*!
+ * @brief ウィンドウが最大化・全画面表示・最小化・シェードされているかを調べる
+ * @param win ウィンドウ
+ * @return ウィンドウマネージャが _NET_WM_STATE に最大化 (縦か横)・全画面表示・最小化 (HIDDEN)・シェードを設定していれば true。
+ * これらの大きさや位置は、ウィンドウマネージャが一時的に決めたものである
+ */
+bool has_temporary_geometry(Window win)
+{
+    const auto states = get_long_property(win, "_NET_WM_STATE", XA_ATOM, 64);
+    if (!states) {
+        return false;
+    }
+
+    const std::array<Atom, 5> temporary_states{
+        XInternAtom(DPY, "_NET_WM_STATE_MAXIMIZED_VERT", True),
+        XInternAtom(DPY, "_NET_WM_STATE_MAXIMIZED_HORZ", True),
+        XInternAtom(DPY, "_NET_WM_STATE_FULLSCREEN", True),
+        XInternAtom(DPY, "_NET_WM_STATE_HIDDEN", True),
+        XInternAtom(DPY, "_NET_WM_STATE_SHADED", True),
+    };
+    return std::ranges::any_of(*states, [&temporary_states](long state) {
+        return (static_cast<Atom>(state) != None) && std::ranges::contains(temporary_states, static_cast<Atom>(state));
+    });
+}
+
+/*!
+ * @brief 今の画面 (ルートウィンドウ) の大きさを求める
+ * @return 幅と高さ (画素)
+ * @details WidthOfScreen・HeightOfScreen は接続したときの値のままで、起動後に xrandr などで画面を広げても変わらないので、ルートウィンドウに問い合わせる
+ */
+std::pair<int, int> get_screen_size()
+{
+    Window root;
+    int x;
+    int y;
+    unsigned int width;
+    unsigned int height;
+    unsigned int border_width;
+    unsigned int depth;
+    if (!XGetGeometry(DPY, Metadpy->root, &root, &x, &y, &width, &height, &border_width, &depth)) {
+        return { WidthOfScreen(Metadpy->screen), HeightOfScreen(Metadpy->screen) };
+    }
+
+    return { static_cast<int>(width), static_cast<int>(height) };
+}
+
+/*!
+ * @brief 開いているターミナルの今の状態を、そのターミナルの設定に書き戻す
+ * @param td ターミナルのデータ
+ * @param i ターミナルの番号
+ * @param term 書き戻す先の設定
+ */
+void write_back_term(const term_data &td, int i, X11TermSettings &term)
+{
+    // 設定ファイルは UTF-8 なので、UTF-8 でない名前 (ほかのロケールの環境変数で指定したものなど) は書かずに前の値を残す。
+    // 設定ファイルのフォントを一時的に開けなかった (フォントのディレクトリがまだ無いなど) ときも、次の起動のために前の値を残す。
+    // 既定のフォントは書かない。日本語版と英語版はユーザーディレクトリを共有するので、片方の既定のフォントをもう片方で使わないようにする
+    auto &saved_font = font_slot(term, use_xft_runtime);
+    if (!td.keeps_saved_font) {
+        if (td.fnt->name == default_font(i)) {
+            saved_font = tl::nullopt;
+        } else if (is_utf8_str(td.fnt->name)) {
+            saved_font = td.fnt->name;
+        }
+    }
+
+    // 最大化・全画面表示・最小化・シェードの大きさと位置を普通の値として残すと、次の起動で元の大きさや位置に戻せなくなるので、読んだときの値を残す
+    if (has_temporary_geometry(td.win->win)) {
+        return;
+    }
+
+    // ウィンドウマネージャによっては大きさのヒントの上限を超えて広げられるので、読める範囲に収める
+    const auto max_length = X11SettingsFile::max_term_length(i == 0);
+    term.cols = std::min<int>(td.t.wid, max_length);
+    term.rows = std::min<int>(td.t.hgt, max_length);
+    term.inner_border_x = td.win->ox;
+    term.inner_border_y = td.win->oy;
+    // 位置を求められないとき、またはウィンドウ全体が画面の外 (ほかの仮想デスクトップのページなど) にあるときは、読んだときの位置を残す
+    const auto position = get_frame_position(td.win->win);
+    if (!position) {
+        return;
+    }
+
+    const auto [x, y] = *position;
+    const auto [screen_width, screen_height] = get_screen_size();
+    const auto is_outside = (x >= screen_width) || (y >= screen_height) || (x + td.win->w <= 0) || (y + td.win->h <= 0);
+    if (is_outside) {
+        return;
+    }
+
+    // 画面の左や上へ一部がはみ出した位置は、設定ファイルでは扱わないので画面の端にする
+    term.x = std::max(x, 0);
+    term.y = std::max(y, 0);
+}
+
+/*!
+ * @brief 今のウィンドウの状態を設定ファイルに書き戻す
+ * @details 起動時に読んだ設定に、開いているターミナルのフォント・大きさ・位置などを上書きして書く。
+ * 開いていないターミナルの設定は、読んだときのまま残す
+ */
+void save_settings()
+{
+    // 異常終了 (緊急セーブ) では、X の応答を待つ問い合わせをしない
+    if (!settings_to_save || AngbandSystem::get_instance().is_panic_save_executed()) {
+        return;
+    }
+
+    auto settings = std::move(*settings_to_save);
+    settings_to_save = tl::nullopt;
+    int term_count = 0;
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        const auto &td = data[i];
+        if (!td.win || !td.fnt) {
+            continue;
+        }
+
+        term_count = i + 1;
+        write_back_term(td, i, settings.terms[i]);
+    }
+
+    settings.term_count = term_count;
+    const auto path = settings_file_path();
+    if (!X11SettingsFile::save(path, settings)) {
+        fmt::println(stderr, "Cannot save the X11 settings file '{}'", path.string());
+    }
+}
+}
+
 static char force_lower(char a)
 {
     return isupper(a) ? tolower(a) : a;
 }
 
+/*!
+ * @brief ターミナルを閉じるときに、ウィンドウの設定を保存してすべてのウィンドウと X の資源を解放する
+ * @details quit() から呼ばれる。どのターミナルから呼ばれても、すべてのターミナルを一度に片付ける
+ */
 static void game_term_nuke_x11(term_type *)
 {
+    // ウィンドウの位置を X サーバに問い合わせるので、ウィンドウを消す前に書き戻す
+    save_settings();
+
     for (auto i = 0; i < MAX_TERM_DATA; i++) {
         infofnt *ifnt = data[i].fnt.get();
         infowin *iwin = data[i].win.get();
@@ -3016,76 +3320,19 @@ static void game_term_nuke_x11(term_type *)
     XCloseDisplay(Metadpy->dpy);
 }
 
-static tl::optional<int> getenv_int(const std::string &key)
-{
-    if (const auto val = getenv(key.data())) {
-        return str_to_num<int>(val);
-    }
-
-    return tl::nullopt;
-}
-
-struct window_setting {
-    int x_pos;
-    int y_pos;
-    int cols;
-    int rows;
-    int x_inner_border;
-    int y_inner_border;
-};
-
-static window_setting get_window_setting(int window_no)
-{
-    const auto allow_positive = [](int val) { return val > 0 ? tl::make_optional(val) : tl::nullopt; };
-    const auto create_config_key = [window_no](auto key) { return fmt::format("ANGBAND_X11_{}_{}", key, window_no); };
-    const auto get_config = [&](auto key) { return getenv(create_config_key(key).data()); };
-    const auto get_config_as_int = [&](auto key) { return getenv_int(create_config_key(key)); };
-
-    window_setting ws = {
-        .x_pos = get_config_as_int("AT_X").value_or(-1),
-        .y_pos = get_config_as_int("AT_Y").value_or(-1),
-        .cols = get_config_as_int("COLS").and_then(allow_positive).value_or(TERM_DEFAULT_COLS),
-        .rows = get_config_as_int("ROWS").and_then(allow_positive).value_or(TERM_DEFAULT_ROWS),
-        .x_inner_border = get_config_as_int("IBOX").and_then(allow_positive).value_or(1),
-        .y_inner_border = get_config_as_int("IBOY").and_then(allow_positive).value_or(1),
-    };
-
-    if (const auto str = get_config("WINDOW")) {
-        const auto vals = str_split(str, ',', true);
-        if (vals.size() >= 2) {
-            ws.cols = str_to_num<int>(vals[0]).and_then(allow_positive).value_or(TERM_DEFAULT_COLS);
-            ws.rows = str_to_num<int>(vals[1]).and_then(allow_positive).value_or(TERM_DEFAULT_ROWS);
-        }
-        if (vals.size() >= 4) {
-            ws.x_pos = str_to_num<int>(vals[2]).value_or(-1);
-            ws.y_pos = str_to_num<int>(vals[3]).value_or(-1);
-        }
-        if (vals.size() >= 6) {
-            ws.x_inner_border = str_to_num<int>(vals[4]).and_then(allow_positive).value_or(1);
-            ws.y_inner_border = str_to_num<int>(vals[5]).and_then(allow_positive).value_or(1);
-        }
-    }
-
-    // メインウィンドウは最小サイズを制限する
-    if (window_no == 0) {
-        ws.cols = std::max(ws.cols, MAIN_TERM_MIN_COLS);
-        ws.rows = std::max(ws.rows, MAIN_TERM_MIN_ROWS);
-    }
-
-    return ws;
-}
-
-/*
- * Initialize a term_data
+/*!
+ * @brief ターミナルのウィンドウを作って初期化する
+ * @param td ターミナルのデータ
+ * @param i ターミナルの番号
+ * @param font フォントの名前
+ * @param ws ウィンドウの配置
+ * @return 常に 0。フォントを読めないときなどは終了する
  */
-static errr
-term_data_init(term_data *td, int i)
+static errr term_data_init(term_data &td, int i, std::string_view font, const X11WindowLayout &ws)
 {
-    term_type *t = &td->t;
+    auto *const t = &td.t;
 
-    concptr name = angband_term_name[i];
-
-    concptr font;
+    const concptr name = angband_term_name[i];
 
     XClassHint *ch;
 
@@ -3097,50 +3344,22 @@ term_data_init(term_data *td, int i)
     XWMHints *wh;
 #endif
 
-    font = getenv(fmt::format("ANGBAND_X11_FONT_{}", i).data());
-    if (!font) {
-        font = getenv("ANGBAND_X11_FONT");
-    }
+    // 位置は x と y の両方が指定されたときだけ決める
+    const auto has_position = ws.x && ws.y;
+    const auto x_pos = ws.x.value_or(-1);
+    const auto y_pos = ws.y.value_or(-1);
 
-    if (!font) {
-#ifdef USE_XFT
-        const auto font_main = use_xft_runtime ? DEFAULT_X11_FONT_TRUETYPE : DEFAULT_X11_FONT_BMP;
-        const auto font_sub = use_xft_runtime ? DEFAULT_X11_FONT_TRUETYPE_SUB : DEFAULT_X11_FONT_BMP_SUB;
-#else
-        const auto font_main = DEFAULT_X11_FONT_BMP;
-        const auto font_sub = DEFAULT_X11_FONT_BMP_SUB;
-#endif
-        switch (i) {
-        case 0:
-            font = font_main;
-            break;
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-            font = font_sub;
-            break;
-        default:
-            font = font_main;
-            break;
-        }
-    }
-
-    const auto ws = get_window_setting(i);
-
-    td->fnt = std::make_unique<infofnt>();
-    Infofnt_set(td->fnt.get());
-    Infofnt_init_data(font);
+    td.fnt = std::make_unique<infofnt>();
+    Infofnt_set(td.fnt.get());
+    const std::string font_name(font);
+    Infofnt_init_data(font_name.data());
 
     const auto num = ((i == 0) ? 1024 : 16);
-    const auto wid = ws.cols * td->fnt->wid + ws.x_inner_border * 2;
-    const auto hgt = ws.rows * td->fnt->hgt + ws.y_inner_border * 2;
-    td->win = std::make_unique<infowin>();
-    Infowin_set(td->win.get());
-    Infowin_init_top(ws.x_pos, ws.y_pos, wid, hgt, 0, Metadpy->fg, Metadpy->bg);
+    const auto wid = ws.cols * td.fnt->wid + ws.inner_border_x * 2;
+    const auto hgt = ws.rows * td.fnt->hgt + ws.inner_border_y * 2;
+    td.win = std::make_unique<infowin>();
+    Infowin_set(td.win.get());
+    Infowin_init_top(x_pos, y_pos, wid, hgt, 0, Metadpy->fg, Metadpy->bg);
 
 #if defined(USE_XIM)
     Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | FocusChangeMask);
@@ -3149,8 +3368,8 @@ term_data_init(term_data *td, int i)
 #endif
 
     Infowin_set_name(name);
-    Infowin->ox = ws.x_inner_border;
-    Infowin->oy = ws.y_inner_border;
+    Infowin->ox = static_cast<int16_t>(ws.inner_border_x);
+    Infowin->oy = static_cast<int16_t>(ws.inner_border_y);
     ch = XAllocClassHint();
 
     if (ch == nullptr) {
@@ -3173,24 +3392,31 @@ term_data_init(term_data *td, int i)
 
     if (i == 0) {
         sh->flags = PMinSize | PMaxSize;
-        sh->min_width = MAIN_TERM_MIN_COLS * td->fnt->wid + ws.x_inner_border * 2;
-        sh->min_height = MAIN_TERM_MIN_ROWS * td->fnt->hgt + ws.y_inner_border * 2;
-        sh->max_width = 255 * td->fnt->wid + ws.x_inner_border * 2;
-        sh->max_height = 255 * td->fnt->hgt + ws.y_inner_border * 2;
+        sh->min_width = MAIN_TERM_MIN_COLS * td.fnt->wid + ws.inner_border_x * 2;
+        sh->min_height = MAIN_TERM_MIN_ROWS * td.fnt->hgt + ws.inner_border_y * 2;
+        sh->max_width = X11SettingsFile::MAX_MAIN_TERM_LENGTH * td.fnt->wid + ws.inner_border_x * 2;
+        sh->max_height = X11SettingsFile::MAX_MAIN_TERM_LENGTH * td.fnt->hgt + ws.inner_border_y * 2;
     } else {
         sh->flags = PMinSize | PMaxSize;
-        sh->min_width = td->fnt->wid + ws.x_inner_border * 2;
-        sh->min_height = td->fnt->hgt + ws.y_inner_border * 2;
-        sh->max_width = 256 * td->fnt->wid + ws.x_inner_border * 2;
-        sh->max_height = 256 * td->fnt->hgt + ws.y_inner_border * 2;
+        sh->min_width = td.fnt->wid + ws.inner_border_x * 2;
+        sh->min_height = td.fnt->hgt + ws.inner_border_y * 2;
+        sh->max_width = X11SettingsFile::MAX_TERM_LENGTH * td.fnt->wid + ws.inner_border_x * 2;
+        sh->max_height = X11SettingsFile::MAX_TERM_LENGTH * td.fnt->hgt + ws.inner_border_y * 2;
     }
 
     sh->flags |= PResizeInc;
-    sh->width_inc = td->fnt->wid;
-    sh->height_inc = td->fnt->hgt;
+    sh->width_inc = td.fnt->wid;
+    sh->height_inc = td.fnt->hgt;
     sh->flags |= PBaseSize;
-    sh->base_width = ws.x_inner_border * 2;
-    sh->base_height = ws.y_inner_border * 2;
+    sh->base_width = ws.inner_border_x * 2;
+    sh->base_height = ws.inner_border_y * 2;
+
+    // 位置を利用者の指定 (USPosition) として渡すと、ウィンドウマネージャが自動で配置せずに、その位置に置く
+    if (has_position) {
+        sh->flags |= USPosition;
+        sh->x = x_pos;
+        sh->y = y_pos;
+    }
     XSetWMNormalHints(Metadpy->dpy, Infowin->win, sh);
     XFree(sh);
     Infowin_map();
@@ -3206,10 +3432,6 @@ term_data_init(term_data *td, int i)
     XFree(wh);
 #endif
 
-    if ((ws.x_pos >= 0) && (ws.y_pos >= 0)) {
-        Infowin_impell(ws.x_pos, ws.y_pos);
-    }
-
     term_init(t, ws.cols, ws.rows, num);
     t->soft_cursor = true;
     t->attr_blank = TERM_WHITE;
@@ -3220,19 +3442,248 @@ term_data_init(term_data *td, int i)
     t->wipe_hook = game_term_wipe_x11;
     t->text_hook = game_term_text_x11;
     t->nuke_hook = game_term_nuke_x11;
-    t->data = td;
+    t->data = &td;
     term_activate(t);
     return 0;
 }
 
-/*
- * Initialization function for an "X11" module to Angband
+namespace {
+#ifdef USE_XFT
+/*!
+ * @brief fontconfig にそのファミリのフォントがあるかを調べる
+ * @param family ファミリ名
+ * @return そのファミリ名を持つフォントが 1 つでもあれば true
+ */
+bool has_fonts_of_family(const FcChar8 *family)
+{
+    auto *const query = FcPatternBuild(nullptr, FC_FAMILY, FcTypeString, family, nullptr);
+    auto *const object_set = FcObjectSetBuild(FC_FAMILY, nullptr);
+    auto *const fonts = FcFontList(nullptr, query, object_set);
+    const auto found = (fonts != nullptr) && (fonts->nfont > 0);
+    if (fonts != nullptr) {
+        FcFontSetDestroy(fonts);
+    }
+
+    FcObjectSetDestroy(object_set);
+    FcPatternDestroy(query);
+    return found;
+}
+
+/*!
+ * @brief 汎用のファミリ (monospace など) の名前かを調べる
+ * @param name ファミリ名
+ * @return 汎用のファミリなら true
+ */
+bool is_generic_family(const FcChar8 *name)
+{
+    constexpr std::array<std::string_view, 8> generic_families{ "monospace", "mono", "sans-serif", "sans", "serif", "system-ui", "cursive", "fantasy" };
+    return std::ranges::any_of(generic_families, [name](std::string_view generic) {
+        return FcStrCmpIgnoreCase(name, reinterpret_cast<const FcChar8 *>(generic.data())) == 0;
+    });
+}
+
+/*!
+ * @brief 置き換えの規則を当てたファミリの並びに、別名として使えるファミリがあるかを調べる
+ * @param requested 指定したフォントのパターン
+ * @param substituted 指定したフォントのパターンに置き換えの規則を当てたもの
+ * @return 汎用のファミリかフォントのあるファミリが、別名の範囲にあれば true
+ * @details prefer の別名は要求の前に足され、結び付きが weak のこともある。
+ * どのフォントにも当たらないファミリへの汎用のファミリは、末尾に weak で足される。
+ * そのため、最後の要求のファミリまではすべての値を、その後ろは weak の値の手前までを調べる
+ */
+bool has_aliased_family(FcPattern *requested, FcPattern *substituted)
+{
+    FcPatternIter iter;
+    if (!FcPatternFindIter(substituted, &iter, FC_FAMILY)) {
+        return false;
+    }
+
+    const auto is_requested = [requested](const FcChar8 *name) {
+        FcChar8 *requested_family;
+        for (int i = 0; FcPatternGetString(requested, FC_FAMILY, i, &requested_family) == FcResultMatch; i++) {
+            if (FcStrCmpIgnoreCase(name, requested_family) == 0) {
+                return true;
+            }
+        }
+
+        return false;
+    };
+    const auto count = FcPatternIterValueCount(substituted, &iter);
+    std::vector<std::pair<const FcChar8 *, FcValueBinding>> candidates;
+    auto last_requested = -1;
+    for (int i = 0; i < count; i++) {
+        FcValue value;
+        FcValueBinding binding;
+        if ((FcPatternIterGetValue(substituted, &iter, i, &value, &binding) != FcResultMatch) || (value.type != FcTypeString)) {
+            continue;
+        }
+
+        if (is_requested(value.u.s)) {
+            last_requested = static_cast<int>(candidates.size());
+        }
+
+        candidates.emplace_back(value.u.s, binding);
+    }
+
+    for (const auto &[index, candidate] : std::views::zip(std::views::iota(0), candidates)) {
+        const auto &[name, binding] = candidate;
+        if ((index > last_requested) && (binding == FcValueBindingWeak)) {
+            return false;
+        }
+
+        if (is_generic_family(name) || has_fonts_of_family(name)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/*!
+ * @brief TrueType フォントの名前のファミリが、この環境で使えるかを調べる
+ * @param font_name フォントの名前 (fontconfig の書式。ファミリはカンマで複数書ける)
+ * @return ファミリの指定が無い、または指定したファミリとその別名の中に、汎用のファミリ (monospace など) か
+ * フォントのあるファミリが 1 つでもあるときは true
+ * @details XftFontOpenName は、ファミリが無くても近いフォントを選んで成功するので、開けたかどうかでは消えたフォントに気づけない。
+ * 指定したファミリに無いときは、指定した名前のパターンに置き換えの規則を当てて別名を調べる
+ */
+bool has_font_family(const std::string &font_name)
+{
+    auto *const requested = FcNameParse(reinterpret_cast<const FcChar8 *>(font_name.data()));
+    if (requested == nullptr) {
+        return false;
+    }
+
+    const auto destroy_requested = util::make_finalizer([requested] { FcPatternDestroy(requested); });
+    FcChar8 *family;
+    auto family_count = 0;
+    for (; FcPatternGetString(requested, FC_FAMILY, family_count, &family) == FcResultMatch; family_count++) {
+        // 汎用のファミリは置き換えの規則で別の名前 (sans → sans-serif など) に替わることがあるので、置き換える前に見る
+        if (is_generic_family(family) || has_fonts_of_family(family)) {
+            return true;
+        }
+    }
+
+    if (family_count == 0) {
+        return true;
+    }
+
+    // 別名の規則はスタイルなどほかの属性も条件にできるので、指定した名前の属性をすべて残して置き換える
+    auto *const substituted = FcPatternDuplicate(requested);
+    const auto destroy_substituted = util::make_finalizer([substituted] { FcPatternDestroy(substituted); });
+    FcConfigSubstitute(nullptr, substituted, FcMatchPattern);
+    return has_aliased_family(requested, substituted);
+}
+#endif
+
+/*!
+ * @brief フォントを開けるかを確かめる
+ * @param name フォントの名前
+ * @return 使う種類 (TrueType かビットマップか) のフォントとして開ければ true。TrueType フォントは、指定したファミリがこの環境で使えることも確かめる
+ */
+bool can_open_font(std::string_view name)
+{
+    if (name.empty()) {
+        return false;
+    }
+
+    const std::string font_name(name);
+#ifdef USE_XFT
+    if (use_xft_runtime) {
+        if (!has_font_family(font_name)) {
+            return false;
+        }
+
+        auto *const info = XftFontOpenName(Metadpy->dpy, XScreenNumberOfScreen(Metadpy->screen), font_name.data());
+        if (info == nullptr) {
+            return false;
+        }
+
+        XftFontClose(Metadpy->dpy, info);
+        return true;
+    }
+#endif
+
+    char **missing_list;
+    int missing_count;
+    char *default_string;
+    const auto info = XCreateFontSet(Metadpy->dpy, font_name.data(), &missing_list, &missing_count, &default_string);
+    if (missing_count > 0) {
+        XFreeStringList(missing_list);
+    }
+
+    if (info == nullptr) {
+        return false;
+    }
+
+    // Infofnt_prepare_fontset() と同じく、フォントを 1 つも含まないフォントセットは使えない
+    XFontStruct **fonts;
+    char **font_names;
+    const auto font_count = XFontsOfFontSet(info, &fonts, &font_names);
+    XFreeFontSet(Metadpy->dpy, info);
+    return font_count > 0;
+}
+
+/*!
+ * @brief ターミナルのフォントを決める
+ * @param term_index ターミナルの番号
+ * @param file_term 設定ファイルのターミナルの設定
+ * @param environment_term 環境変数のターミナルの設定
+ * @return フォントの名前と、設定ファイルのフォントを開けずに既定のフォントにしたか
+ * @details 環境変数のフォントは、開けなければ終了する。
+ * 設定ファイルのフォントは、アンインストールなどで開けなくなっても起動できるよう、警告して既定のフォントにする
+ */
+std::pair<std::string, bool> choose_font(int term_index, const X11TermSettings &file_term, const X11TermSettings &environment_term)
+{
+    const auto &environment_font = font_slot(environment_term, use_xft_runtime);
+    if (environment_font) {
+        return { *environment_font, false };
+    }
+
+    const auto &file_font = font_slot(file_term, use_xft_runtime);
+    if (!file_font) {
+        return { default_font(term_index), false };
+    }
+
+    if (can_open_font(*file_font)) {
+        return { *file_font, false };
+    }
+
+    fmt::println(stderr, "Cannot open the font \"{}\" in the X11 settings file. Using the default font.", *file_font);
+    return { default_font(term_index), true };
+}
+
+/*!
+ * @brief 設定ファイルの位置のうち、画面の外のものを取り消す
+ * @param settings 設定ファイルの設定
+ * @details 左上が画面 (ルートウィンドウ) の外なら、位置を指定しないものとする。モニタを外したときなどに、見えない位置へ置かないため。
+ * 環境変数で明示した位置は、画面の外でもそのまま使うので、重ねる前の設定ファイルの層だけを正す。
+ * 大きさの違うモニタを並べたときの、ルートウィンドウの中でどのモニタにも映らない領域は扱わない (XRandR に頼らないため)
+ */
+void forget_offscreen_positions(X11Settings &settings)
+{
+    const auto [screen_width, screen_height] = get_screen_size();
+    for (auto &term : settings.terms) {
+        if (term.x && term.y && ((*term.x >= screen_width) || (*term.y >= screen_height))) {
+            term.x = tl::nullopt;
+            term.y = tl::nullopt;
+        }
+    }
+}
+}
+
+/*!
+ * @brief X11 版のフロントエンドを初期化する
+ * @param argc 引数の数
+ * @param argv 引数 ("--" より後ろの、X11 版のオプション)
+ * @return X に接続できなければ -1、それ以外は 0
+ * @details ウィンドウの設定は、設定ファイル (x11.json) < 環境変数 < コマンドライン の順に重ねて決める
  */
 errr init_x11(int argc, char *argv[])
 {
     int i;
     concptr dpy_name = "";
-    int num_term = 3;
+    X11Settings command_line_settings;
 
     int pict_wid = 0;
     int pict_hgt = 0;
@@ -3288,12 +3739,7 @@ errr init_x11(int argc, char *argv[])
         }
 
         if (prefix(argv[i], "-n")) {
-            num_term = atoi(&argv[i][2]);
-            if (num_term > MAX_TERM_DATA) {
-                num_term = MAX_TERM_DATA;
-            } else if (num_term < 1) {
-                num_term = 1;
-            }
+            command_line_settings.term_count = std::clamp(atoi(&argv[i][2]), 1, MAX_TERM_DATA);
             continue;
         }
 
@@ -3334,6 +3780,20 @@ errr init_x11(int argc, char *argv[])
         return -1;
     }
 
+    // 設定は 設定ファイル < 環境変数 < コマンドライン の順に重ねる。
+    // フォントの種類 (-ft・-fb) は保存せず、起動ごとに決める。起動スクリプトがフォントの環境変数を設定するときに、
+    // 今回の起動引数だけで種類を判断できるようにするため
+    auto loaded_settings = X11SettingsFile::load(settings_file_path());
+    if (!loaded_settings) {
+        fmt::println(stderr, "{}", loaded_settings.error());
+    }
+
+    auto file_settings = loaded_settings.value_or(X11Settings{});
+    forget_offscreen_positions(file_settings);
+    const auto environment_settings = X11SettingsResolver::read_environment(lookup_environment, use_xft_runtime);
+    const auto settings = X11SettingsResolver::overlay(X11SettingsResolver::overlay(file_settings, environment_settings), command_line_settings);
+    const auto num_term = settings.term_count.value_or(3);
+
     xor_ = std::make_unique<infoclr>();
     Infoclr_set(xor_.get());
     Infoclr_init_ppn(Metadpy->fg, Metadpy->bg, "xor", 0);
@@ -3362,10 +3822,17 @@ errr init_x11(int argc, char *argv[])
 
     set_atoms();
     for (i = 0; i < num_term; i++) {
-        term_data *td = &data[i];
-        term_data_init(td, i);
-        set_wm_protocols(td->win->win);
+        auto &td = data[i];
+        const auto [font, keeps_saved_font] = choose_font(i, file_settings.terms[i], environment_settings.terms[i]);
+        term_data_init(td, i, font, X11SettingsResolver::layout(settings.terms[i], i == 0));
+        td.keeps_saved_font = keeps_saved_font;
+        set_wm_protocols(td.win->win);
         angband_terms[i] = game_term;
+    }
+
+    // ターミナルを作り終えたら、終了時に設定ファイルへ書き戻す。設定ファイルを読めなかったときは、手で編集した中身を消さないよう書き戻さない
+    if (loaded_settings) {
+        settings_to_save = std::move(*loaded_settings);
     }
 
     Infowin_set(data[0].win.get());

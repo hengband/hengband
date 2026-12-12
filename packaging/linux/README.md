@@ -77,7 +77,8 @@ fc-match "monospace-24:lang=ja:spacing=90"
 
 パッケージの日本語版では、これを避けるため、起動スクリプトがメインウィンドウの既定のフォントを同梱の
 `TakaoGothic-24:lang=ja:spacing=90` にする (96 DPI でメインウィンドウの高さは約 770px)。大きさは本体の既定の 24 のまま。
-`ANGBAND_X11_FONT_0` か `ANGBAND_X11_FONT` を指定したときは、そちらを使う。
+既定のフォントとして `ANGBAND_X11_DEFAULT_FONT_0` で渡すので、`x11.json` に保存したフォントがあればそちらを使い、このフォントは保存しない。
+`ANGBAND_X11_FONT_0` か `ANGBAND_X11_FONT` を指定したときも、そちらを使う。
 ビットマップフォントで描くとき (`-- -fb` を付けて起動したとき) は、このフォントを設定しない。
 
 フォントは、パッケージでも通常のビルドと同じく環境変数で変えられる (起動スクリプトはそのまま本体に渡す)。
@@ -87,6 +88,14 @@ fc-match "monospace-24:lang=ja:spacing=90"
 - `ANGBAND_X11_FONT`: 番号を付けて指定していないウィンドウすべてのフォント
 
 値は Xft のフォント名 (`ファミリ名-大きさ:属性`) で書く。ほかの環境変数は `readme-eng.md` の「Configuring display」を参照。
+
+環境変数で指定したフォントは、終了時にユーザーディレクトリの `x11.json` に保存され、次からは環境変数を付けずに起動しても使われる。
+`x11.json` は、AppImage では `~/.angband/Hengband/x11.json`、Flatpak では日本語版が `~/.var/app/io.github.hengband.Hengband/.angband/Hengband/x11.json`、
+英語版が `~/.var/app/io.github.hengband.HengbandEn/.angband/Hengband/x11.json` にある。
+ただし、起動時に `x11.json` を読めなかったとき (起動時に警告を出す) は、そのファイルを上書きしないよう、終了時に保存しない。
+`x11.json` に書き込みの権限が無いときも、何も知らせずに保存を省く。
+元のフォントに戻すには、ゲームを終了してから、環境変数の設定を消し、`x11.json` の該当するウィンドウの `truetype_font` の項目を消す
+(ファイルごと消すと、ウィンドウの数・大きさ・位置も既定に戻る)。
 
 AppImage では、起動するときに環境変数を付ける。
 
@@ -101,11 +110,11 @@ Flatpak では、`flatpak override` で設定しておくと、アイコンか�
 
 ```bash
 flatpak override --user --env=ANGBAND_X11_FONT_0="monospace-18:lang=ja:spacing=90" io.github.hengband.Hengband
-# 元に戻す
-flatpak override --user --reset io.github.hengband.Hengband
+# このフォントの環境変数の設定だけを消す (x11.json に保存したフォントは残る)
+flatpak override --user --unset-env=ANGBAND_X11_FONT_0 io.github.hengband.Hengband
 ```
 
-一度だけ試すなら `flatpak run --env=ANGBAND_X11_FONT_0=... io.github.hengband.Hengband` でもよい。
+`flatpak run --env=ANGBAND_X11_FONT_0=... io.github.hengband.Hengband` で起動してもよい。このときも、終了時にそのフォントが `x11.json` に保存される。
 
 ## Flatpak を手元で作る
 

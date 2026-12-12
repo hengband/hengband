@@ -51,6 +51,7 @@ fi
 # 日本語版に Takao ゴシックを同梱したときは、メインウィンドウの既定のフォントにする。
 # 既定の monospace は環境によって行の高い日本語フォント (Noto Sans Mono CJK JP など) に解決され、
 # ウィンドウが画面に収まらないことがあるため。大きさは本体の既定 (24) のまま。利用者の指定があればそちらを使う。
+# 利用者の指定 (ANGBAND_X11_FONT_0) ではなく既定のフォントとして渡すので、x11.json に保存したフォントが優先し、このフォントは保存されない。
 # フォント名は Xft の書式なので、TrueType フォントで描くときだけ設定する。描き方は "--" の後の -ft・-fb のうち
 # 最後のもので決まり、どちらも無ければ TrueType フォント (パッケージは Xft を有効にしてビルドする)
 use_xft=yes
@@ -66,7 +67,7 @@ for arg in "$@"; do
     esac
 done
 if [ "$use_xft" = yes ] && [ -z "${ANGBAND_X11_FONT_0:-}" ] && [ -z "${ANGBAND_X11_FONT:-}" ] && [ -f "$prefix/share/fonts/takao/TakaoGothic.ttf" ]; then
-    export ANGBAND_X11_FONT_0="TakaoGothic-24:lang=ja:spacing=90"
+    export ANGBAND_X11_DEFAULT_FONT_0="TakaoGothic-24:lang=ja:spacing=90"
 fi
 
 export ANGBAND_PATH="$libdir/"
