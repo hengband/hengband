@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせの実装
  * @details X には依存しない。Windows では使わない
@@ -26,7 +26,7 @@
 
 namespace {
 //! 設定ファイルの形式の版。読めない項目は保存のときに消えるので、項目を足したら上げる。古い版は新しい版のファイルを読まず、上書きもしない
-constexpr auto SETTINGS_FILE_VERSION = 1;
+constexpr auto SETTINGS_FILE_VERSION = 2;
 
 //! 余白の上限 (画素)
 constexpr auto MAX_INNER_BORDER = 255;
@@ -69,6 +69,22 @@ tl::optional<int> read_int(const nlohmann::json &object, std::string_view key, i
 }
 
 /*!
+ * @brief JSON のオブジェクトから真偽値を読む
+ * @param object オブジェクト
+ * @param key 欄の名前
+ * @return 真偽値。無い、真偽値でないときは tl::nullopt
+ */
+tl::optional<bool> read_bool(const nlohmann::json &object, std::string_view key)
+{
+    const auto it = object.find(key);
+    if ((it == object.end()) || !it->is_boolean()) {
+        return tl::nullopt;
+    }
+
+    return it->get<bool>();
+}
+
+/*!
  * @brief JSON のオブジェクトの文字列の欄を読む
  * @param object オブジェクト
  * @param key 欄の名前
@@ -104,6 +120,7 @@ X11TermSettings read_term(const nlohmann::json &object)
         .y = read_int(object, "y", 0, MAX_POSITION),
         .inner_border_x = read_int(object, "inner_border_x", 1, MAX_INNER_BORDER),
         .inner_border_y = read_int(object, "inner_border_y", 1, MAX_INNER_BORDER),
+        .visible = read_bool(object, "visible"),
     };
 }
 
@@ -291,6 +308,7 @@ std::string X11SettingsFile::dump(const X11Settings &settings)
         write_if_present(object, "y", term.y);
         write_if_present(object, "inner_border_x", term.inner_border_x);
         write_if_present(object, "inner_border_y", term.inner_border_y);
+        write_if_present(object, "visible", term.visible);
         terms.push_back(std::move(object));
     }
 
@@ -481,6 +499,8 @@ X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Sett
             .y = has_position ? up.y : low.y,
             .inner_border_x = pick(low.inner_border_x, up.inner_border_x),
             .inner_border_y = pick(low.inner_border_y, up.inner_border_y),
+            // 上の層がターミナルの数を指定したとき (コマンドラインの -n) は、それで表示を決め直すので、下の層の表示の有無を使わない
+            .visible = upper.term_count ? up.visible : pick(low.visible, up.visible),
         };
     }
 
@@ -505,4 +525,22 @@ X11WindowLayout X11SettingsResolver::layout(const X11TermSettings &term, bool is
         .inner_border_x = term.inner_border_x.value_or(1),
         .inner_border_y = term.inner_border_y.value_or(1),
     };
+}
+
+/*!
+ * @brief ターミナルごとに、ウィンドウを表示するかを決める
+ * @param settings 重ねた設定
+ * @param default_term_count ターミナルの数の指定も無いときに、先頭から表示する数
+ * @return 表示するなら true。メインのウィンドウは常に true
+ * @details ターミナルごとの visible があればそれに、無ければ先頭から term_count 個 (無ければ default_term_count 個) を表示する
+ */
+std::array<bool, MAX_TERM_DATA> X11SettingsResolver::visibility(const X11Settings &settings, int default_term_count)
+{
+    const auto term_count = settings.term_count.value_or(default_term_count);
+    std::array<bool, MAX_TERM_DATA> visible{};
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        visible[i] = (i == 0) || settings.terms[i].visible.value_or(i < term_count);
+    }
+
+    return visible;
 }
