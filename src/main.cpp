@@ -1,3 +1,10 @@
+/*!
+ * @file main.cpp
+ * @date 2026/12/12
+ * @author Hengband Dev Team
+ * @brief Unix 系のエントリポイント
+ */
+
 /*
  * Copyright (c) 1997 Ben Harrison, and others
  *
@@ -228,7 +235,7 @@ static void display_usage(const char *program)
     puts("  -- -z    Double the map size with Original32 (implies -b)");
     puts("  -- -b    Request Bigtile graphics mode");
     puts("  -- -s    Turn off smoothscaling graphics");
-    puts("  -- -n#   Number of terms to use");
+    puts("  -- -n#   Number of terms to show (Ctrl+Alt+1-7 shows or hides sub-windows)");
     puts("");
 #endif /* USE_X11 */
 
