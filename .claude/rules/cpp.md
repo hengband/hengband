@@ -32,7 +32,7 @@ int calculate_average(const ItemEntity &left, const ItemEntity &right)
 ## 制御
 
 - early return、early continue、early break を活用する。関数またはメソッドは、原則として 50 行まで、ネストは 3 段以下にする。段が増えるほど、品質を厳しく見る。
-- ファイルは、原則として 500 行までにする。超えたら単一責務を見て適宜分割する。行数だけを理由に分割するのは、リファクタリングを頼まれたとき、またはそのファイルの責務を直す作業のときに限る。順は `.claude/rules/modules.md` の「リファクタリングの手順」に従う。
+- ファイルは、原則として 500 行までにする。500 行はプロダクトコードの行数である。テストのファイルには当てはめない。超えたら単一責務を見て適宜分割する。行数だけを理由に分割するのは、リファクタリングを頼まれたとき、またはそのファイルの責務を直す作業のときに限る。順は `.claude/rules/modules.md` の「リファクタリングの手順」に従う。
 - `system/` の広いエンティティ型（`PlayerType`、`FloorType`、`MonsterEntity`、`ItemEntity`、`QuestList`）は、責務が散らばっていても一旦クラス内に凝集させ、分割は後で検討する。行数だけでは分割しない。
 - 1 つの式で乱数を 2 回以上引かない。関数・コンストラクタの引数の評価順や、多くの二項演算子の両辺の評価順は規定されておらず、コンパイラによってゲームの進行が食い違う。
 - `Pos2D(randint0(h), randint0(w))` は一時変数に分けるか、左から順に評価される波括弧の初期化 `Pos2D{ randint0(h), randint0(w) }` にする。引数が 17 個以上の関数やメソッドは生成しない。
@@ -62,7 +62,8 @@ int calculate_average(const ItemEntity &left, const ItemEntity &right)
 ## 整数と列挙
 
 - `IDX`、`FEAT_IDX`、`FLOOR_IDX` のような型エイリアス、及び型エイリアスを使った変数を新しく作らない。既存の変数に対する変更があったら、エイリアスを使わないように変更しつつ変数名で意味を表現する。
-- 符号なし整数は `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t`、`unsigned long long` は `uint64_t`。`long long` は `int64_t` にする。`int` と `short` はそのまま使ってよい。
+- 符号なし整数を新しく書くときは `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t`、`unsigned long long` は `uint64_t` にする。`long long` は `int64_t` にする。
+- 16ビットのフィールドは、`short` か `uint16_t` の今の型のままにする。`int` には広げない。新しく書く `uint16_t` は、そのフィールドに置く。そのフィールドへ値を渡す関数とメソッドの引数、および途中の計算は `int` にする。縮小の `static_cast` は、フィールドへ書く式に一度だけ書く。引数や途中の計算を 16 ビット型にすると、同じキャストと MSVC の C4242 が呼び出し側へ増える。
 - `long` と `unsigned long` を触るときは、周辺コードを調べ、値が `int32_t` または `uint32_t` に収まるかを確かめる。符号付きは `int32_t` か `int64_t`、符号なしは `uint32_t` か `uint64_t` を選ぶ。判断できないときは、開発者に確認する。
 - 外部 API の宣言で型が決まる値は、宣言のままにする。出力引数は、宣言された型の変数を作り、`&` で渡す。受け取った値を内部で保持するときは、必要な範囲に応じた固定幅の整数型にする。
 - 変更範囲に `byte` が含まれるならば、その箇所を `uint8_t` に替える。`byte` は `src/system/h-type.h` で `unsigned char` と定義されており、このプロジェクトのビルドでは `uint8_t` と同じ型である。
