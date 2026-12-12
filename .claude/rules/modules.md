@@ -52,6 +52,7 @@
 ## テスト
 
 - プロダクトコードには、対応するテストを置く。GUI の描画、Win32 API、ウィンドウ作成、`MessageBox`、`WinMain` は単体テストにしない。
+- テストのパターンがプロダクトの責務の膨らみを示しているときは、開発者に知らせて指示を仰ぐ。
 - `PlayerType` と `FloorType` は、スタックに作ると Visual Studio が警告を出す。`std::unique_ptr` で包み、ヒープに作る。
 
 ```cpp
