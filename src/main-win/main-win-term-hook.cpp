@@ -1,5 +1,7 @@
 /*!
  * @file main-win-term-hook.cpp
+ * @date 2026/12/10
+ * @author Hourier
  * @brief セル描画以外のターミナルフック
  */
 
@@ -89,15 +91,15 @@ static errr term_user_win(int n)
 }
 
 /*!
- * @brief カラーパレットの変更？
+ * @brief ゲームの色テーブルから、描画に使う色を作る
  */
 void refresh_color_table()
 {
-    for (int i = 0; i < 256; i++) {
+    for (size_t i = 0; i < win_clr.size(); i++) {
         const uint8_t rv = angband_color_table[i][1];
         const uint8_t gv = angband_color_table[i][2];
         const uint8_t bv = angband_color_table[i][3];
-        win_clr[i] = PALETTERGB(rv, gv, bv);
+        win_clr[i] = RGB(rv, gv, bv);
     }
 }
 

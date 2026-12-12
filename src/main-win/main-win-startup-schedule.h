@@ -1,7 +1,9 @@
 #pragma once
 /*!
  * @file main-win-startup-schedule.h
- * @brief ゲームを起動する手続きの順
+ * @date 2026/12/10
+ * @author Hourier
+ * @brief ゲームを起動する手続きの順と、画面を用意する順
  * @details windows.h はここには置かない。各段階の API 呼び出しは役割ごとの型が行う。
  */
 
@@ -54,6 +56,35 @@ public:
             StartupPhase::WaitForStart,
             StartupPhase::Play,
             StartupPhase::Quit,
+        };
+    }
+};
+
+//! 画面を用意する一段階
+enum class DisplayStartupStep {
+    Library,
+    Colors,
+    Windows,
+    Graphics,
+    Background,
+};
+
+//! 資料、色、ウィンドウ、タイル、壁紙の順
+class DisplayStartupOrder {
+public:
+    /*!
+     * @brief 画面を用意する順を返す
+     * @return 資料、色、ウィンドウ、タイル、壁紙
+     * @details ヘッダで定義する。std::array を別の翻訳単位から返すと C4686 になる
+     */
+    static constexpr std::array<DisplayStartupStep, 5> steps()
+    {
+        return {
+            DisplayStartupStep::Library,
+            DisplayStartupStep::Colors,
+            DisplayStartupStep::Windows,
+            DisplayStartupStep::Graphics,
+            DisplayStartupStep::Background,
         };
     }
 };

@@ -1,6 +1,6 @@
 /*!
  * @file main-win-state.cpp
- * @date 2026/11/29
+ * @date 2026/12/10
  * @author Hourier
  * @brief Windows版で main-win.cpp とほかの翻訳単位が共有する状態
  */
@@ -16,8 +16,7 @@ bool keep_subwindows = true;
 std::filesystem::path path_ini_file;
 HINSTANCE hInstance;
 HBRUSH hbrYellow;
-LPCWSTR AppName = L"ANGBAND";
-COLORREF win_clr[256];
+std::array<COLORREF, 256> win_clr{};
 
 /*
  * game in progress

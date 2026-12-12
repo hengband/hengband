@@ -1,6 +1,6 @@
 /*!
  * @file main-win-init-stuff.cpp
- * @date 2026/12/05
+ * @date 2026/12/10
  * @author Hourier
  * @brief 実行ファイルの場所から lib を用意し、キー配列とシステムの名前を決める
  */
@@ -12,12 +12,12 @@
 #include "main-win/main-win-define.h"
 #include "main-win/main-win-keyboard.h"
 #include "main-win/main-win-lib-directory.h"
+#include "main-win/main-win-macro-key.h"
 #include "main-win/main-win-module-path.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-utils.h"
-#include "main-win/main-win-wndproc.h"
 #include "main/angband-initializer.h"
 #include "system/system-variables.h"
 #include "term/z-util.h"
@@ -170,13 +170,7 @@ void init_stuff()
         validate_xtra_directory(requirement);
     }
 
-    for (const auto key : special_key_list) {
-        special_key[key] = true;
-    }
-
-    for (const auto key : ignore_key_list) {
-        ignore_key[key] = true;
-    }
+    MacroKeyTable::get_instance().load();
 
     ANGBAND_SYS = "win";
     const auto keyboard_type = GetKeyboardType(0);

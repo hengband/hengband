@@ -1,21 +1,25 @@
 /*!
  * @file main-win-sound.cpp
+ * @date 2026/12/10
+ * @author Hourier
  * @brief Windows版固有実装(効果音)
  */
 
 #define NOMINMAX
+#include <windows.h>
 
-#include "main-win/main-win-sound.h"
 #include "game-option/special-options.h"
 #include "main-win/main-win-define.h"
+#include "main-win/main-win-sound.h"
 #include "main-win/main-win-utils.h"
-#include "main-win/wav-reader.h"
 #include "main/cfg-reader.h"
 #include "main/sound-config.h"
+#include <cstdint>
 #include <memory>
 #include <mmsystem.h>
 #include <queue>
 #include <span>
+#include <vector>
 
 /*
  * Directory name
@@ -162,6 +166,125 @@ static bool add_sound_queue(const WAVEFORMATEX *wf, std::vector<uint8_t> &&buf, 
     }
 
     return true;
+}
+
+/*!
+ * WAVファイルの読み込み
+ */
+class wav_reader {
+public:
+    wav_reader()
+        : hmmio(NULL)
+    {
+    }
+    wav_reader(const wav_reader &) = delete;
+    wav_reader &operator=(const wav_reader &) = delete;
+
+    ~wav_reader()
+    {
+        close();
+    }
+
+    /*!
+     * WAVファイルを開く
+     *
+     * @param path ファイルパス
+     * @retval true 正常に処理された
+     * @retval false 処理エラー
+     */
+    bool open(const std::filesystem::path &path);
+
+    /*!
+     * PCMデータ取得
+     *
+     * @return PCMデータ
+     */
+    std::vector<uint8_t> retrieve_data();
+
+    const WAVEFORMATEX *get_waveformat() const
+    {
+        return &waveformatex;
+    }
+    void close();
+
+protected:
+    HMMIO hmmio;
+    MMCKINFO riff_chunk{};
+    MMCKINFO fmt_chunk{};
+    WAVEFORMATEX waveformatex{};
+    MMCKINFO data_chunk{};
+    std::vector<uint8_t> buffer;
+};
+
+bool wav_reader::open(const std::filesystem::path &path)
+{
+    close();
+
+    this->hmmio = ::mmioOpenW(path.wstring().data(), NULL, MMIO_READ);
+    if (this->hmmio == NULL) {
+        return false;
+    }
+
+    MMRESULT mmresult;
+    LONG read_size;
+    LONG readed_size;
+
+    this->riff_chunk.fccType = mmioFOURCC('W', 'A', 'V', 'E');
+    mmresult = ::mmioDescend(this->hmmio, &this->riff_chunk, NULL, MMIO_FINDRIFF);
+    if (mmresult != MMSYSERR_NOERROR) {
+        return false;
+    }
+
+    this->fmt_chunk.ckid = mmioFOURCC('f', 'm', 't', ' ');
+    mmresult = ::mmioDescend(this->hmmio, &this->fmt_chunk, &this->riff_chunk, MMIO_FINDCHUNK);
+    if (mmresult != MMSYSERR_NOERROR) {
+        return false;
+    }
+
+    if (this->fmt_chunk.cksize > sizeof(this->waveformatex)) {
+        return false;
+    }
+    read_size = this->fmt_chunk.cksize;
+    readed_size = ::mmioRead(this->hmmio, (HPSTR) & this->waveformatex, read_size);
+    if (readed_size != read_size) {
+        return false;
+    }
+    if (this->waveformatex.wFormatTag != WAVE_FORMAT_PCM) {
+        return false;
+    }
+    mmresult = ::mmioAscend(this->hmmio, &this->fmt_chunk, 0);
+    if (mmresult != MMSYSERR_NOERROR) {
+        return false;
+    }
+
+    this->data_chunk.ckid = mmioFOURCC('d', 'a', 't', 'a');
+    mmresult = ::mmioDescend(this->hmmio, &this->data_chunk, &riff_chunk, MMIO_FINDCHUNK);
+    if (mmresult != MMSYSERR_NOERROR) {
+        return false;
+    }
+
+    this->buffer.resize(data_chunk.cksize);
+    read_size = this->data_chunk.cksize;
+    readed_size = ::mmioRead(this->hmmio, reinterpret_cast<HPSTR>(this->buffer.data()), read_size);
+    if (readed_size != read_size) {
+        return false;
+    }
+
+    return true;
+}
+
+std::vector<uint8_t> wav_reader::retrieve_data()
+{
+    return std::move(this->buffer);
+}
+
+void wav_reader::close()
+{
+    this->buffer.clear();
+    if (this->hmmio != NULL) {
+        ::mmioClose(this->hmmio, 0);
+        this->hmmio = NULL;
+    }
 }
 
 /*!

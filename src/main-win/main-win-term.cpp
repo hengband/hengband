@@ -187,7 +187,7 @@ int term_text_win(int column, int row, int cell_count, uint8_t color, std::strin
     static bool init_done = false;
 
     if (!init_done) {
-        WALL = LoadBitmapW(hInstance, AppName);
+        WALL = LoadBitmapW(hInstance, APPLICATION_NAME.data());
         myBrush = CreatePatternBrush(WALL);
         init_done = true;
     }

@@ -1,5 +1,7 @@
 /*!
  * @file main-win-wndproc-decision.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定
  */
 
@@ -181,6 +183,72 @@ std::string ClipboardRows::text() const
 }
 
 /*!
+ * @brief ボタンを押したマスを、選択の原点にする
+ * @param column 押した桁
+ * @param row 押した行
+ * @details ドラッグの反転中かどうかは変えない。もう一度押すと、原点と最後のマスを新しい位置にする。次の移動が previous に出すのは、その新しいマスであり、すでに描いた範囲ではない。
+ */
+void CellSelection::begin(const int column, const int row)
+{
+    this->tracking = true;
+    this->anchor_column = column;
+    this->anchor_row = row;
+    this->last_column = column;
+    this->last_row = row;
+}
+
+/*!
+ * @brief ボタンを押したまま動かしているか
+ * @return 選択を始めているときは真
+ */
+bool CellSelection::is_tracking() const
+{
+    return this->tracking;
+}
+
+/*!
+ * @brief 現在位置までを、反転する範囲にする
+ * @param column 今の桁
+ * @param row 今の行
+ * @return 選択中でなければ空。previous は、すでに反転している範囲
+ * @details 原点はボタンを押したマスのままにする。離した位置は、最後に動かしたマスになる。
+ */
+tl::optional<CellDrag> CellSelection::drag(const int column, const int row)
+{
+    if (!this->tracking) {
+        return tl::nullopt;
+    }
+
+    CellDrag drag;
+    if (this->painting) {
+        drag.previous = CellSpan{ this->last_column, this->last_row, this->anchor_column, this->anchor_row }.range();
+    } else {
+        this->painting = true;
+    }
+
+    drag.next = CellSpan{ column, row, this->anchor_column, this->anchor_row }.range();
+    this->last_column = column;
+    this->last_row = row;
+    return drag;
+}
+
+/*!
+ * @brief 選択を終え、コピーする範囲を返す
+ * @return 選択中でなければ空。範囲は最後に動かしたマスから原点まで
+ */
+tl::optional<CellRange> CellSelection::finish()
+{
+    if (!this->tracking) {
+        return tl::nullopt;
+    }
+
+    const auto selected = CellSpan{ this->last_column, this->last_row, this->anchor_column, this->anchor_row }.range();
+    this->tracking = false;
+    this->painting = false;
+    return selected;
+}
+
+/*!
  * @brief クライアント領域に入る桁数
  * @return 左右の余白を除き、タイル幅で割った値
  * @details 余白の方が広いときは、符号なしの減算として回り込む。
@@ -277,4 +345,43 @@ MusicFocus MusicFocusChange::effect() const
         return this->iconic ? MusicFocus::Keep : MusicFocus::Resume;
     }
     return MusicFocus::Keep;
+}
+
+/*!
+ * @brief ゲームが始まっているかと、キャラクターがいるかを覚える
+ * @param in_progress ゲームの開始後
+ * @param generated キャラクターが作成済み
+ */
+GameWindowClose::GameWindowClose(const bool in_progress, const bool generated)
+    : in_progress(in_progress)
+    , generated(generated)
+{
+}
+
+/*!
+ * @brief メインウィンドウを閉じるときの動作を決める
+ * @param save_allowed 今セーブできる
+ * @return 直ちに終了する、断る、ゲームへ終了キーを渡す、のいずれか
+ */
+WindowCloseAction GameWindowClose::close(const bool save_allowed) const
+{
+    if (!this->in_progress || !this->generated) {
+        return WindowCloseAction::QUIT_NOW;
+    }
+    if (!save_allowed) {
+        return WindowCloseAction::REFUSE;
+    }
+    return WindowCloseAction::REQUEST_QUIT_KEY;
+}
+
+/*!
+ * @brief セッション終了のときの動作を決める
+ * @return キャラクターがいなければ直ちに終了し、いれば緊急セーブする
+ */
+SessionEndAction GameWindowClose::end_session() const
+{
+    if (!this->in_progress || !this->generated) {
+        return SessionEndAction::QUIT_NOW;
+    }
+    return SessionEndAction::PANIC_SAVE;
 }

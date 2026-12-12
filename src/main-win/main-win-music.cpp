@@ -1,12 +1,14 @@
 /*!
  * @file main-win-music.cpp
+ * @date 2026/12/10
+ * @author Hourier
  * @brief Windows版固有実装(BGM)
  */
 
 #include "main-win/main-win-music.h"
+#include <mciapi.h>
+
 #include "main-win/main-win-define.h"
-#include "main-win/main-win-mci.h"
-#include "main-win/main-win-mmsystem.h"
 #include "main-win/main-win-utils.h"
 #include "main/cfg-reader.h"
 #include "main/music-config.h"
@@ -14,8 +16,23 @@
 #include <digitalv.h>
 #include <string>
 
+// 波形は使わない。MCI は上の mciapi.h から使うので、mmsystem.h の宣言と重ならないように消す。
+#define MMNODRV
+#define MMNOWAVE
+#define MMNOMIDI
+#define MMNOAUX
+#define MMNOTIMER
+#define MMNOJOY
+#define MMNOMCI
+#define MMNOMMIO
+#include <mmsystem.h>
+
 bool use_pause_music_inactive = false;
 static CurrentMusic current_music;
+
+MCI_OPEN_PARMSW mci_open_parms;
+MCI_PLAY_PARMS mci_play_parms;
+std::wstring mci_device_type;
 
 /*
  * Directory name
@@ -147,4 +164,14 @@ void init_music()
         main_win_music::load_music_prefs();
         can_use_music = true;
     }
+}
+
+/*!
+ * @brief MCI用設定の初期化
+ * @param hWnd MCI コマンドのコールバックウィンドウ
+ */
+void setup_mci(HWND hWnd)
+{
+    mci_open_parms.dwCallback = (DWORD)hWnd;
+    mci_play_parms.dwCallback = (DWORD)hWnd;
 }

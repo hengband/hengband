@@ -1,5 +1,7 @@
 /*!
  * @file main-win-init-windows.cpp
+ * @date 2026/12/10
+ * @author Hourier
  * @brief 設定を読み、ターミナルのウィンドウを作る
  */
 
@@ -11,7 +13,6 @@
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-window-creation.h"
-#include "main-win/main-win-window-defaults.h"
 #include "main-win/main-win-wndclass.h"
 #include "main-win/main-win-wndproc.h"
 #include "term/term-color-types.h"
@@ -27,7 +28,7 @@ static void apply_initial_geometry()
         *td = {};
         const WindowDefaults defaults(i);
         const auto geometry = defaults.geometry();
-        td->name = geometry.name.data();
+        td->name = geometry.name;
         td->rows = geometry.rows;
         td->cols = geometry.cols;
         td->visible = geometry.visible;
@@ -94,7 +95,7 @@ static void create_sub_window(const int index)
 
     my_td = td;
     td->w = CreateWindowExW(
-        td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name, td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
+        td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name.data(), td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
     my_td = NULL;
 
     if (td->w == NULL) {
@@ -137,7 +138,7 @@ static void create_main_window()
     my_td = td;
     const auto title = MainWindowTitle(td->name).text();
     td->w = CreateWindowExW(
-        td->dwExStyle, AppName, title.data(), td->dwStyle,
+        td->dwExStyle, APPLICATION_NAME.data(), title.data(), td->dwStyle,
         td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
     my_td = NULL;
 
@@ -173,7 +174,6 @@ static void create_main_window()
  * @details 既定の配置を書いてから ini を読み、スタイルを上書きする。フォントと寸法のあと、
  * サブウィンドウを大きい番号から作り、最後にメインを作る。
  * 通常の表示は SW_SHOW、最大化されたメインは SW_SHOWMAXIMIZED にする。
- * SW_SHOWNA は使わない。256 色ではパレットを実現するために、ウィンドウを前面へ出す必要がある。
  */
 void init_windows()
 {
