@@ -3,9 +3,8 @@
 /*!
  * @file h-type.h
  * @brief ゲーム中に用いる変数型定義 / Basic "types".
- * @date 2017/12/03
- * @author
- * 不明(変愚蛮怒スタッフ？)
+ * @date 2026/12/12
+ * @author Hourier
  * @details
  * <pre>
  * Note the attempt to make all basic types have 4 letters.
@@ -63,7 +62,6 @@ constexpr auto MAX_MONSTER_NAME = 160; /*!< モンスター名称の最大バイ
  * @brief 符号なし整数の簡潔な定義
  */
 typedef unsigned char byte;
-typedef unsigned short ushort;
 typedef unsigned int uint;
 typedef unsigned long ulong;
 

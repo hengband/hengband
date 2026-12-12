@@ -7,7 +7,7 @@
 - 参照を受け取り、コピーしたくないときは `auto &name = source();`。`auto` だけにするとコピーになるが、MSVCは「autoは参照を推論しない」というサジェストを出すことがあるので注意する。
 - コピーしたいとき、ナローイングのとき、アップキャストのときは左辺の型を書く
   - `std::string name = source();`
-  - `short count = 0;`
+  - `uint8_t x = 0;`
   - `std::unique_ptr<Base> value = std::make_unique<Derived>();`。
 - 文字列リテラルを所有するローカル変数は、適宜使い分ける。引数は `std::string_view`、ワイド文字列の定数は `constexpr std::wstring_view` のままにする。
   - ほとんどの場合で文字列を使う。`std::string text = "Hello, world!";`
@@ -32,7 +32,7 @@ int calculate_average(const ItemEntity &left, const ItemEntity &right)
 ## 制御
 
 - early return、early continue、early break を活用する。関数またはメソッドは、原則として 50 行まで、ネストは 3 段以下にする。段が増えるほど、品質を厳しく見る。
-- ファイルは、原則として 500 行までにする。超えたら単一責務を見て適宜分割する。行数だけを理由に分割するのは、リファクタリングを頼まれたとき、またはそのファイルの責務を直す作業のときに限る。順は `.claude/rules/modules.md` の「リファクタリングの手順」に従う。
+- ファイルは、原則として 500 行までにする。500 行はプロダクトコードの行数である。テストのファイルには当てはめない。超えたら単一責務を見て適宜分割する。行数だけを理由に分割するのは、リファクタリングを頼まれたとき、またはそのファイルの責務を直す作業のときに限る。順は `.claude/rules/modules.md` の「リファクタリングの手順」に従う。
 - `system/` の広いエンティティ型（`PlayerType`、`FloorType`、`MonsterEntity`、`ItemEntity`、`QuestList`）は、責務が散らばっていても一旦クラス内に凝集させ、分割は後で検討する。行数だけでは分割しない。
 - 1 つの式で乱数を 2 回以上引かない。関数・コンストラクタの引数の評価順や、多くの二項演算子の両辺の評価順は規定されておらず、コンパイラによってゲームの進行が食い違う。
 - `Pos2D(randint0(h), randint0(w))` は一時変数に分けるか、左から順に評価される波括弧の初期化 `Pos2D{ randint0(h), randint0(w) }` にする。引数が 17 個以上の関数やメソッドは生成しない。
@@ -62,19 +62,30 @@ int calculate_average(const ItemEntity &left, const ItemEntity &right)
 ## 整数と列挙
 
 - `IDX`、`FEAT_IDX`、`FLOOR_IDX` のような型エイリアス、及び型エイリアスを使った変数を新しく作らない。既存の変数に対する変更があったら、エイリアスを使わないように変更しつつ変数名で意味を表現する。
-- 符号なし整数は `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t`、`unsigned long long` は `uint64_t`。`long long` は `int64_t` にする。`int` と `short` はそのまま使ってよい。
+- 符号なし整数を新しく書くときは `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t`、`unsigned long long` は `uint64_t` にする。`long long` は `int64_t` にする。
+- 16ビットのフィールドは、`short` か `uint16_t` の今の型のままにする。`int` には広げない。新しく書く `uint16_t` は、そのフィールドに置く。そのフィールドへ値を渡す関数とメソッドの引数、および途中の計算は `int` にする。縮小の `static_cast` は、フィールドへ書く式に一度だけ書く。引数や途中の計算を 16 ビット型にすると、同じキャストと MSVC の C4242 が呼び出し側へ増える。
 - `long` と `unsigned long` を触るときは、周辺コードを調べ、値が `int32_t` または `uint32_t` に収まるかを確かめる。符号付きは `int32_t` か `int64_t`、符号なしは `uint32_t` か `uint64_t` を選ぶ。判断できないときは、開発者に確認する。
 - 外部 API の宣言で型が決まる値は、宣言のままにする。出力引数は、宣言された型の変数を作り、`&` で渡す。受け取った値を内部で保持するときは、必要な範囲に応じた固定幅の整数型にする。
 - 変更範囲に `byte` が含まれるならば、その箇所を `uint8_t` に替える。`byte` は `src/system/h-type.h` で `unsigned char` と定義されており、このプロジェクトのビルドでは `uint8_t` と同じ型である。
-- 三項演算子の両辺の型を揃える。`int` の式を `short` や `uint16_t` に渡すと MSVC の C4242 になる。受け側の型の一時変数へ代入しても、初期化の箇所で同じ警告が出る。値域を確認してから `static_cast` で受け側の型へ変換する。警告番号の詳細は `AGENTS.md` の「MSVC だけで失敗する警告」に書く。
+- 三項演算子の両辺の型を揃える。`int` の式を `short` や `uint16_t` に渡すと MSVC の C4242 になる。受け側の型の一時変数へ代入しても、初期化の箇所で同じ警告が出る。値域を確認してから `static_cast` で受け側の型へ変換する。受け側が `TERM_COLOR` なら `flag ? picked : TERM_COLOR{ 255 }` のように、両辺を受け側の型にする。gcc の `-Wconversion` でも多くは検出できるが、値の範囲を推定できる式などでは警告せず、MSVC だけが失敗することがある。clang の `-Wimplicit-int-conversion` も併用し、変更したファイルの警告を変更前と比べる。
 - `enum class` の型名はパスカルケース、列挙子は大文字スネークケースにする。
-- 既存の C 由来の enum を `enum class` に変えるのは、その型を直す作業を頼まれたとき、またはその型の責務を直す作業のときに行う。そのとき、列挙子と型の命名を `enum class` の規則に揃える。変更範囲に名前が見えるだけでは変えない。
+- 既存の C 由来の enum を `enum class` に変えるのは、その型を直す作業を頼まれたとき、またはその型の責務を直す作業のときに行う。変更範囲に名前が見えるだけでは変えない。列挙子からは、下の例のように型名の接頭辞を外す。
 - 原則として、列挙の値と同じ整数定数を別に作らない。新しい整数定数を足すときは、開発者に許可を求める。
+- `main.cpp` と `main-x11.cpp` の `GRAPHICS_*` は、Windows の `GraphicsMode` とは別の一覧である。
 - 添字や外部形式のように整数が要る箇所では `enum2i()` を使う。比較には使わない。既存の添字や出力と同じ `enum2i()` を踏襲するときは、そのたびに許可を求めない。
 - `enum class` の最後の列挙子にもカンマを付け、併せてフォーマット調整も行う。`MAX` は `EnumClassFlagGroup` または `EnumRange` と併用するときだけ付ける。
 - 原則として、同じ `enum class` 同士は直接比べる。比較のためだけに整数へキャストしない。
 
 ```cpp
+// リファクタリング前
+enum puella_magi {
+    PUELLA_MAGI_MADO,
+    PUELLA_MAGI_HOMU,
+    PUELLA_MAGI_MAMI,
+    PUELLA_MAGI_KYOU,
+};
+
+// リファクタリング後
 enum class PuellaMagi {
     MADO,
     HOMU,
