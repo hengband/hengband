@@ -1,4 +1,10 @@
 #pragma once
+/*!
+ * @file main-win-bg.h
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief Windows 版の壁紙
+ */
 
 #include "main-win/main-win-define.h"
 #include <filesystem>
@@ -6,7 +12,10 @@
 #include <windows.h>
 
 /*!
- * mode of background
+ * @brief 壁紙の表示方法
+ * @details
+ * ゲームは、下の `= 0` から `= 2` をユーザーの ini の `[Angband]` の `BackGround` に書く。次の起動では、その整数を読んで壁紙の表示方法を選ぶ。
+ * 開発者がソースのこの整数を変えると、すでに ini を保存しているユーザーは、別の表示方法で起動する。
  */
 enum class bg_mode {
     BG_NONE = 0,

@@ -1,10 +1,14 @@
 #pragma once
 /*!
  * @file graphics-mode.h
+ * @date 2026/12/12
+ * @author Hourier
  * @brief タイル描画のモード
  * @details
- * windows.h はここには置かない。数値は ini とメニューが保存している番号なので変えない。
+ * windows.h はここには置かない。
  * タイルの読み込みは graphics-win.h に残す。
+ * ゲームは、下の `= 0` から `= 4` をユーザーの ini の `[Angband]` の `Graphics` に書く。次の起動では、その整数を読んで描画モードを選ぶ。
+ * 開発者がソースのこの整数を変えると、すでに ini を保存しているユーザーは、別の描画モードで起動する。
  */
 
 #include <cstdint>
