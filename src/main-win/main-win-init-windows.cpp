@@ -1,18 +1,22 @@
 /*!
  * @file main-win-init-windows.cpp
- * @date 2026/12/10
+ * @date 2026/12/12
  * @author Hourier
  * @brief 設定を読み、ターミナルのウィンドウを作る
  */
 
 #include "main-win/main-win-init-windows.h"
 #include "locale/language-switcher.h"
+#include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-initialization.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-hook.h"
 #include "main-win/main-win-term-window.h"
+#include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-window-creation.h"
+#include "main-win/main-win-window-frame.h"
 #include "main-win/main-win-wndclass.h"
 #include "main-win/main-win-wndproc.h"
 #include "term/term-color-types.h"
@@ -95,7 +99,7 @@ static void create_sub_window(const int index)
 
     my_td = td;
     td->w = CreateWindowExW(
-        td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name.data(), td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
+        td->dwExStyle, ANGBAND_WINDOW_CLASS.data(), td->name.data(), td->dwStyle, td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, AngbandProcess::get_instance().handle(), NULL);
     my_td = NULL;
 
     if (td->w == NULL) {
@@ -139,7 +143,7 @@ static void create_main_window()
     const auto title = MainWindowTitle(td->name).text();
     td->w = CreateWindowExW(
         td->dwExStyle, APPLICATION_NAME.data(), title.data(), td->dwStyle,
-        td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, hInstance, NULL);
+        td->pos_x, td->pos_y, td->size_wid, td->size_hgt, HWND_DESKTOP, NULL, AngbandProcess::get_instance().handle(), NULL);
     my_td = NULL;
 
     if (td->w == NULL) {
@@ -155,17 +159,17 @@ static void create_main_window()
 
     term_data_link(td);
     angband_terms[0] = &td->t;
-    normsize.x = td->cols;
-    normsize.y = td->rows;
+    auto &frame = AngbandWindowFrame::get_instance();
+    frame.remember_normal_size(td->cols, td->rows);
 
-    if (win_maximized) {
+    if (frame.was_maximized()) {
         ShowWindow(td->w, SW_SHOWMAXIMIZED);
     } else {
         ShowWindow(td->w, SW_SHOW);
     }
 
     SetWindowPos(td->w, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
-    hbrYellow = CreateSolidBrush(win_clr[TERM_YELLOW]);
+    AngbandTermColors::get_instance().create_cursor_brush();
     (void)term_xtra_win_flush();
 }
 

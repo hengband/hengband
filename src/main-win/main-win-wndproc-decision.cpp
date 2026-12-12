@@ -291,9 +291,30 @@ int TermMinimumClient::height() const
 }
 
 /*!
+ * @brief WM_SIZE で行う処理を決める
+ * @return 取り直し中、および最小化・最大化・復元以外は Ignore
+ * @details 最小化はサブウィンドウを隠す。最大化と復元は、寸法を合わせたあとサブウィンドウを出す。
+ */
+WindowResizeStep WindowResize::step_for_size() const
+{
+    if (this->size_hack) {
+        return WindowResizeStep::Ignore;
+    }
+
+    switch (this->size_kind) {
+    case SIZE_MINIMIZED:
+        return WindowResizeStep::HideSubwindows;
+    case SIZE_MAXIMIZED:
+    case SIZE_RESTORED:
+        return WindowResizeStep::RefitAndShowSubwindows;
+    }
+    return WindowResizeStep::Ignore;
+}
+
+/*!
  * @brief リサイズメッセージで行う処理を決める
  * @return 端末かウィンドウが無いとき、および size_hack 中は Ignore
- * @details 位置変化は、サイズもビットコピーも変わらないときだけ Refit にする。
+ * @details 位置変化は、サイズもビットコピーも変わらないときだけ Refit にする。サイズの種類は step_for_size() が決める。
  */
 WindowResizeStep WindowResize::step() const
 {
@@ -312,18 +333,7 @@ WindowResizeStep WindowResize::step() const
         }
         return WindowResizeStep::Ignore;
     case WM_SIZE:
-        //!< @todo 二重のswitch文。後で分割する.
-        if (this->size_hack) {
-            return WindowResizeStep::Ignore;
-        }
-        switch (this->size_kind) {
-        case SIZE_MINIMIZED:
-            return WindowResizeStep::HideSubwindows;
-        case SIZE_MAXIMIZED:
-        case SIZE_RESTORED:
-            return WindowResizeStep::RefitAndShowSubwindows;
-        }
-        return WindowResizeStep::Ignore;
+        return this->step_for_size();
     }
     return WindowResizeStep::Ignore;
 }

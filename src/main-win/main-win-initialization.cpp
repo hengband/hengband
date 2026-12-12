@@ -1,5 +1,7 @@
 /*!
  * @file main-win-initialization.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief Windows版固有実装(設定ファイルの読み書き)
  */
 
@@ -15,6 +17,7 @@
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
+#include "main-win/main-win-window-frame.h"
 #include "term/gameterm.h"
 #include "util/enum-converter.h"
 #include "view/map-tile-layout.h"
@@ -23,6 +26,20 @@
 #endif
 #include <fmt/format.h>
 #include <string>
+
+namespace {
+std::filesystem::path ini_file_path; //!< ANGBAND.INI のフルパス
+}
+
+/*!
+ * @brief ANGBAND.INI のフルパスを覚える
+ * @param file 実行ファイルの場所から決めたパス
+ * @details ファイルは開かない。読み書きは save_prefs() と load_prefs() が行う。
+ */
+void set_ini_path(const std::filesystem::path &file)
+{
+    ini_file_path = file;
+}
 
 /*!
  * @brief ウィンドウとモニタから設定を読み、ターミナルへ戻す
@@ -119,7 +136,7 @@ void WindowPreferenceSource::apply_term(int index, const TermLoadResult &loaded)
     td.cols = loaded.cols;
     td.rows = loaded.rows;
     if (loaded.apply_maximized) {
-        win_maximized = loaded.maximized;
+        AngbandWindowFrame::get_instance().remember_maximized(loaded.maximized);
     }
 
     if (loaded.apply_position) {
@@ -187,7 +204,7 @@ void save_prefs()
     }
 
 #endif
-    const auto ini_path = path_ini_file.string();
+    const auto ini_path = ini_file_path.string();
     const auto *ini_file = ini_path.data();
     write_ini_value("Angband", "Graphics", IniPreferences::number(arg_graphics), ini_file);
     write_ini_value("Angband", "Bigtile", IniPreferences::flag(arg_bigtile), ini_file);
@@ -196,14 +213,16 @@ void save_prefs()
     write_ini_value("Angband", "SoundVolumeTableIndex", IniPreferences::number(arg_sound_volume_table_index), ini_file);
     write_ini_value("Angband", "Music", IniPreferences::flag(arg_music), ini_file);
     write_ini_value("Angband", "MusicVolumeTableIndex", IniPreferences::number(arg_music_volume_table_index), ini_file);
-    write_ini_value("Angband", "MusicPauseInactive", IniPreferences::flag(use_pause_music_inactive), ini_file);
-    write_ini_value("Angband", "BackGround", IniPreferences::number(enum2i(current_bg_mode)), ini_file);
-    write_ini_value("Angband", "BackGroundBitmap", IniPreferences::background_file_to_store(wallpaper_path), ini_file);
+    write_ini_value("Angband", "MusicPauseInactive", IniPreferences::flag(AngbandMusic::get_instance().pauses_when_inactive()), ini_file);
+    const auto &wallpaper = AngbandWallpaper::get_instance();
+    write_ini_value("Angband", "BackGround", IniPreferences::number(enum2i(wallpaper.get_mode())), ini_file);
+    write_ini_value("Angband", "BackGroundBitmap", IniPreferences::background_file_to_store(wallpaper.get_path()), ini_file);
     write_ini_value("Angband", "SaveFile", IniPreferences::save_file_to_store(ANGBAND_DIR.string(), savefile.string()), ini_file);
-    write_ini_value("Angband", "KeepSubwindows", IniPreferences::flag(keep_subwindows), ini_file);
+    write_ini_value("Angband", "KeepSubwindows", IniPreferences::flag(SubwindowVisibility::get_instance().keeps_subwindows()), ini_file);
+    const auto &normal = AngbandWindowFrame::get_instance().normal_size();
 
     for (auto i = 0; i < MAX_TERM_DATA; ++i) {
-        const auto record = IniPreferences::term_for_save(i, WindowPreferenceSource::capture(i), normsize.x, normsize.y);
+        const auto record = IniPreferences::term_for_save(i, WindowPreferenceSource::capture(i), normal.x, normal.y);
         if (!record) {
             continue;
         }
@@ -236,7 +255,7 @@ static TermLoadInput read_term_input(int index, const char *ini_file)
     input.cols = static_cast<int>(GetPrivateProfileIntA(section_name, "NumCols", td.cols, ini_file));
     input.rows = static_cast<int>(GetPrivateProfileIntA(section_name, "NumRows", td.rows, ini_file));
     if (index == 0) {
-        input.maximized = GetPrivateProfileIntA(section_name, "Maximized", win_maximized, ini_file) != 0;
+        input.maximized = GetPrivateProfileIntA(section_name, "Maximized", AngbandWindowFrame::get_instance().was_maximized(), ini_file) != 0;
     }
 
     input.position_x = static_cast<int>(GetPrivateProfileIntA(section_name, "PositionX", 0, ini_file));
@@ -253,12 +272,13 @@ static TermLoadInput read_term_input(int index, const char *ini_file)
  */
 void load_prefs()
 {
+    const auto &ini_location = ini_file_path;
 #ifdef JP
-    const auto prepared_ini = prepare_utf16_ini_file(path_ini_file);
+    const auto prepared_ini = prepare_utf16_ini_file(ini_location);
     is_ini_utf16 = prepared_ini.is_utf16;
-    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : path_ini_file).string();
+    const auto ini_path = (prepared_ini.reading_copy ? prepared_ini.reading_copy->get_path() : ini_location).string();
 #else
-    const auto ini_path = path_ini_file.string();
+    const auto ini_path = ini_location.string();
 #endif
     const auto *ini_file = ini_path.data();
     arg_graphics = static_cast<byte>(GetPrivateProfileIntA("Angband", "Graphics", enum2i(GraphicsMode::NONE), ini_file));
@@ -269,15 +289,16 @@ void load_prefs()
     arg_sound_volume_table_index = IniPreferences::clamp_index(static_cast<int>(GetPrivateProfileIntA("Angband", "SoundVolumeTableIndex", 0, ini_file)), static_cast<int>(SOUND_VOLUME_TABLE.size() - 1));
     arg_music = GetPrivateProfileIntA("Angband", "Music", 0, ini_file) != 0;
     arg_music_volume_table_index = IniPreferences::clamp_index(static_cast<int>(GetPrivateProfileIntA("Angband", "MusicVolumeTableIndex", 0, ini_file)), static_cast<int>(main_win_music::VOLUME_TABLE.size() - 1));
-    use_pause_music_inactive = GetPrivateProfileIntA("Angband", "MusicPauseInactive", 0, ini_file) != 0;
-    current_bg_mode = static_cast<bg_mode>(GetPrivateProfileIntA("Angband", "BackGround", 0, ini_file));
+    AngbandMusic::get_instance().set_pauses_when_inactive(GetPrivateProfileIntA("Angband", "MusicPauseInactive", 0, ini_file) != 0);
+    auto &background = AngbandWallpaper::get_instance();
+    background.set_mode(static_cast<BackgroundMode>(GetPrivateProfileIntA("Angband", "BackGround", 0, ini_file)));
     char wallpaper[1024]{};
     GetPrivateProfileStringA("Angband", "BackGroundBitmap", std::string(IniPreferences::default_background_file).data(), wallpaper, 1023, ini_file);
-    wallpaper_path = wallpaper;
+    background.set_path(wallpaper);
     char save_file[1024]{};
     GetPrivateProfileStringA("Angband", "SaveFile", "", save_file, 1023, ini_file);
     savefile = IniPreferences::save_file_from_store(ANGBAND_DIR, save_file);
-    keep_subwindows = GetPrivateProfileIntA("Angband", "KeepSubwindows", 0, ini_file) != 0;
+    SubwindowVisibility::get_instance().remember_subwindows(GetPrivateProfileIntA("Angband", "KeepSubwindows", 0, ini_file) != 0);
 
     IniPreferences preferences;
     for (auto i = 0; i < MAX_TERM_DATA; ++i) {
@@ -286,6 +307,5 @@ void load_prefs()
         WindowPreferenceSource::apply_term(i, loaded);
     }
 
-    normsize.x = preferences.normal_columns();
-    normsize.y = preferences.normal_rows();
+    AngbandWindowFrame::get_instance().remember_normal_size(preferences.normal_columns(), preferences.normal_rows());
 }

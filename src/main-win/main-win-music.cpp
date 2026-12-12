@@ -1,22 +1,17 @@
 /*!
  * @file main-win-music.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
- * @brief Windows版固有実装(BGM)
+ * @brief Windows版の BGM
  */
 
 #include "main-win/main-win-music.h"
-#include <mciapi.h>
 
-#include "main-win/main-win-define.h"
 #include "main-win/main-win-utils.h"
-#include "main/cfg-reader.h"
-#include "main/music-config.h"
 #include "term/z-term.h"
 #include <digitalv.h>
-#include <string>
 
-// 波形は使わない。MCI は上の mciapi.h から使うので、mmsystem.h の宣言と重ならないように消す。
+// 波形は使わない。MCI はヘッダの mciapi.h から使うので、mmsystem.h の宣言と重ならないように消す。
 #define MMNODRV
 #define MMNOWAVE
 #define MMNOMIDI
@@ -27,103 +22,175 @@
 #define MMNOMMIO
 #include <mmsystem.h>
 
-bool use_pause_music_inactive = false;
-static CurrentMusic current_music;
-
-MCI_OPEN_PARMSW mci_open_parms;
-MCI_PLAY_PARMS mci_play_parms;
-std::wstring mci_device_type;
-
-/*
- * Directory name
- */
-std::filesystem::path ANGBAND_DIR_XTRA_MUSIC;
-
-/*
- * "music.cfg" data
- */
-tl::optional<CfgData> music_cfg_data;
-
-namespace main_win_music {
+namespace {
 
 /*!
- * @brief BGMの設定を読み込む。
- * @details
- * "music_debug.cfg"ファイルを優先して読み込む。無ければ"music.cfg"ファイルを読み込む。
+ * @brief 場面の選曲が、再生を関数ポインタで呼ぶ入口
+ * @param type BGM の種類
+ * @param val 種類ごとの番号
+ * @return 再生の要求を受け付けたか
  */
-void load_music_prefs()
+bool play_requested(int type, int val)
 {
-    const auto reader = create_music_cfg_reader(ANGBAND_DIR_XTRA_MUSIC);
+    return AngbandMusic::get_instance().play(type, val);
+}
+
+}
+
+AngbandMusic AngbandMusic::instance;
+
+/*!
+ * @brief 共有している BGM を返す
+ * @return プロセスに 1 つある BGM
+ */
+AngbandMusic &AngbandMusic::get_instance()
+{
+    return instance;
+}
+
+/*!
+ * @brief 曲ファイルのディレクトリを覚える
+ * @param directory xtra/music のパス
+ */
+void AngbandMusic::set_directory(const std::filesystem::path &directory)
+{
+    this->music_directory = directory;
+}
+
+/*!
+ * @brief 曲ファイルのディレクトリを返す
+ * @return xtra/music のパス
+ */
+const std::filesystem::path &AngbandMusic::get_directory() const
+{
+    return this->music_directory;
+}
+
+/*!
+ * @brief 非アクティブのときに再生を止めるかを返す
+ * @return 止めるなら true
+ */
+bool AngbandMusic::pauses_when_inactive() const
+{
+    return this->pause_when_inactive;
+}
+
+/*!
+ * @brief 非アクティブのときに再生を止めるかを覚える
+ * @param pauses 止めるなら true
+ */
+void AngbandMusic::set_pauses_when_inactive(bool pauses)
+{
+    this->pause_when_inactive = pauses;
+}
+
+/*!
+ * @brief 曲のディレクトリから、装置種別と曲の一覧を読む
+ */
+void AngbandMusic::load_prefs()
+{
+    const auto reader = create_music_cfg_reader(this->music_directory);
     constexpr auto size = 256;
-    char device_type[size];
-    GetPrivateProfileStringA("Device", "type", "MPEGVideo", device_type, size, reader.get_cfg_path().string().data());
-    mci_device_type = to_wchar(device_type).wc_str();
-
-    music_cfg_data = read_music_cfg(reader);
+    char configured_type[size];
+    GetPrivateProfileStringA("Device", "type", "MPEGVideo", configured_type, size, reader.get_cfg_path().string().data());
+    this->device_type = to_wchar(configured_type).wc_str();
+    this->cfg = read_music_cfg(reader);
 }
 
-/*
- * Stop a music
+/*!
+ * @brief 設定を一度だけ読む
+ * @details 起動時と、メニューで BGM をオンにしたときに呼ぶ。
  */
-void stop_music()
+void AngbandMusic::init()
 {
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_STOP, MCI_WAIT, 0);
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_CLOSE, MCI_WAIT, 0);
-    current_music.reset();
+    if (this->prefs_loaded) {
+        return;
+    }
+
+    this->load_prefs();
+    this->prefs_loaded = true;
 }
 
-/*
- * Play a music
+/*!
+ * @brief MCI の通知先ウィンドウを覚える
+ * @param window 通知を受け取るウィンドウ
  */
-bool play_music(int type, int val)
+void AngbandMusic::setup_mci(HWND window)
+{
+    this->open_parms.dwCallback = (DWORD)window;
+    this->play_parms.dwCallback = (DWORD)window;
+}
+
+/*!
+ * @brief 再生を止め、開いている装置を閉じる
+ */
+void AngbandMusic::stop()
+{
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_STOP, MCI_WAIT, 0);
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_CLOSE, MCI_WAIT, 0);
+    this->current_music.reset();
+}
+
+/*!
+ * @brief BGM を再生する
+ * @param type BGM の種類。TERM_XTRA_MUSIC_MUTE なら止める
+ * @param val 種類ごとの番号
+ * @return 再生を始めるか、同じ曲を鳴らし続けるか、停止できたなら true
+ * @details ファイルを開く通知が来てから、on_mci_notify() が再生を始める。
+ */
+bool AngbandMusic::play(int type, int val)
 {
     if (type == TERM_XTRA_MUSIC_MUTE) {
-        stop_music();
+        this->stop();
         return true;
     }
 
-    const auto [result, path_music] = current_music.request(music_cfg_data, ANGBAND_DIR_XTRA_MUSIC, type, val);
+    const auto [result, path_music] = this->current_music.request(this->cfg, this->music_directory, type, val);
     if (result != MusicRequestResult::START) {
         return result == MusicRequestResult::ALREADY_PLAYING;
     }
 
     const auto path_music_str = path_music.wstring();
-    mci_open_parms.lpstrDeviceType = mci_device_type.data();
-    mci_open_parms.lpstrElementName = path_music_str.data();
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_STOP, MCI_WAIT, 0);
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_CLOSE, MCI_WAIT, 0);
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_ELEMENT | MCI_NOTIFY, (DWORD)&mci_open_parms);
-    // Send MCI_PLAY in the notification event once MCI_OPEN is completed
+    this->open_parms.lpstrDeviceType = this->device_type.data();
+    this->open_parms.lpstrElementName = path_music_str.data();
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_STOP, MCI_WAIT, 0);
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_CLOSE, MCI_WAIT, 0);
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_ELEMENT | MCI_NOTIFY, (DWORD) & this->open_parms);
     return true;
 }
 
-/*
- * Pause a music
+/*!
+ * @brief 場面に合う BGM を選んで再生する
+ * @param val 場面の番号
  */
-void pause_music(void)
+void AngbandMusic::play_scene(int val)
 {
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_PAUSE, MCI_WAIT, 0);
+    play_music_for_scene(val, play_requested);
 }
 
-/*
- * Resume a music
+/*!
+ * @brief 再生を一時停止する
  */
-void resume_music(void)
+void AngbandMusic::pause()
 {
-    mciSendCommandW(mci_open_parms.wDeviceID, MCI_RESUME, MCI_WAIT, 0);
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_PAUSE, MCI_WAIT, 0);
 }
 
-/*
- * Play a music matches a situation
+/*!
+ * @brief 一時停止した再生を再開する
  */
-void play_music_scene(int val)
+void AngbandMusic::resume()
 {
-    play_music_for_scene(val, play_music);
+    mciSendCommandW(this->open_parms.wDeviceID, MCI_RESUME, MCI_WAIT, 0);
 }
 
-void set_music_volume(int volume)
+/*!
+ * @brief 再生中の音量を変える
+ * @param volume MCI に渡す音量。無音のときは何もしない
+ */
+void AngbandMusic::set_volume(int volume)
 {
-    if (current_music.is_mute()) {
+    if (this->current_music.is_mute()) {
         return;
     }
 
@@ -131,47 +198,26 @@ void set_music_volume(int volume)
     mci_vol.dwItem = MCI_DGV_SETAUDIO_VOLUME;
     mci_vol.dwValue = volume;
     mciSendCommandW(
-        mci_open_parms.wDeviceID,
+        this->open_parms.wDeviceID,
         MCI_SETAUDIO,
         MCI_DGV_SETAUDIO_ITEM | MCI_DGV_SETAUDIO_VALUE,
         (DWORD)&mci_vol);
 }
 
-/*
- * Notify event
- */
-void on_mci_notify(WPARAM wFlags, LONG lDevID, int volume)
-{
-    if (wFlags == MCI_NOTIFY_SUCCESSFUL) {
-        // play a music (repeat)
-        set_music_volume(volume);
-        mciSendCommandW(lDevID, MCI_SEEK, MCI_SEEK_TO_START | MCI_WAIT, 0);
-        mciSendCommandW(lDevID, MCI_PLAY, MCI_NOTIFY, (DWORD)&mci_play_parms);
-    }
-}
-
-}
-
 /*!
- * @brief Initialize music
+ * @brief MCI の通知を受ける
+ * @param flags 通知の種類
+ * @param device_id 通知してきた装置
+ * @param volume 繰り返し再生に合わせる音量
+ * @details 再生が終わったら音量を合わせて、先頭から繰り返す。
  */
-void init_music()
+void AngbandMusic::on_mci_notify(WPARAM flags, LONG device_id, int volume)
 {
-    // Flag set once "music" has been initialized
-    static bool can_use_music = false;
-
-    if (!can_use_music) {
-        main_win_music::load_music_prefs();
-        can_use_music = true;
+    if (flags != MCI_NOTIFY_SUCCESSFUL) {
+        return;
     }
-}
 
-/*!
- * @brief MCI用設定の初期化
- * @param hWnd MCI コマンドのコールバックウィンドウ
- */
-void setup_mci(HWND hWnd)
-{
-    mci_open_parms.dwCallback = (DWORD)hWnd;
-    mci_play_parms.dwCallback = (DWORD)hWnd;
+    this->set_volume(volume);
+    mciSendCommandW(device_id, MCI_SEEK, MCI_SEEK_TO_START | MCI_WAIT, 0);
+    mciSendCommandW(device_id, MCI_PLAY, MCI_NOTIFY, (DWORD) & this->play_parms);
 }

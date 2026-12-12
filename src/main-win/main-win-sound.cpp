@@ -1,51 +1,39 @@
 /*!
  * @file main-win-sound.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
- * @brief Windows版固有実装(効果音)
+ * @brief Windows版の効果音
  */
 
 #define NOMINMAX
 #include <windows.h>
 
 #include "game-option/special-options.h"
-#include "main-win/main-win-define.h"
 #include "main-win/main-win-sound.h"
-#include "main-win/main-win-utils.h"
-#include "main/cfg-reader.h"
 #include "main/sound-config.h"
+#include <algorithm>
 #include <cstdint>
-#include <memory>
+#include <iterator>
+#include <limits>
 #include <mmsystem.h>
-#include <queue>
 #include <span>
 #include <vector>
 
-/*
- * Directory name
- */
-std::filesystem::path ANGBAND_DIR_XTRA_SOUND;
-
-/*
- * "sound.cfg" data
- */
-tl::optional<CfgData> sound_cfg_data;
-
 /*!
- * 効果音データ
+ * @brief 再生中の PCM と、開いている波形装置
  */
-struct sound_res {
-    sound_res(std::vector<uint8_t> &&_buf)
-        : buf(std::move(_buf))
+struct AngbandSound::SoundResource {
+    SoundResource(std::vector<uint8_t> &&samples)
+        : buf(std::move(samples))
     {
         this->wh.lpData = reinterpret_cast<LPSTR>(this->buf.data());
         this->wh.dwBufferLength = this->buf.size();
         this->wh.dwFlags = 0;
     }
-    sound_res(const sound_res &) = delete;
-    sound_res &operator=(const sound_res &) = delete;
+    SoundResource(const SoundResource &) = delete;
+    SoundResource &operator=(const SoundResource &) = delete;
 
-    ~sound_res()
+    ~SoundResource()
     {
         if (this->hwo == nullptr) {
             return;
@@ -57,42 +45,75 @@ struct sound_res {
     }
 
     HWAVEOUT hwo = NULL;
-    /*!
-     * PCMデータバッファ
-     */
-    std::vector<uint8_t> buf;
+    std::vector<uint8_t> buf; //!< PCMデータバッファ
     WAVEHDR wh{};
 
     /*!
-     * 再生完了判定
-     * @retval true 完了
-     * @retval false 再生中
+     * @brief 再生が終わったかを返す
+     * @return 装置が無い、または再生が終わっていれば true
      */
-    bool isDone() const
+    bool is_done() const
     {
         return (this->hwo == NULL) || (this->wh.dwFlags & WHDR_DONE);
     }
 };
 
 /*!
- * 効果音リソースの管理キュー
+ * @brief WAVファイルの読み込み
  */
-std::queue<std::unique_ptr<sound_res>> sound_queue;
+class WavReader {
+public:
+    WavReader()
+        : hmmio(NULL)
+    {
+    }
+    WavReader(const WavReader &) = delete;
+    WavReader &operator=(const WavReader &) = delete;
+
+    ~WavReader()
+    {
+        close();
+    }
+
+    /*!
+     * @brief WAVファイルを開く
+     * @param path ファイルパス
+     * @return 開けて PCM を読めれば true
+     */
+    bool open(const std::filesystem::path &path);
+
+    /*!
+     * @brief 読んだ PCM を返す
+     * @return PCMデータ
+     */
+    std::vector<uint8_t> retrieve_data();
+
+    const WAVEFORMATEX *get_waveformat() const
+    {
+        return &this->waveformatex;
+    }
+    void close();
+
+private:
+    HMMIO hmmio;
+    MMCKINFO riff_chunk{};
+    MMCKINFO fmt_chunk{};
+    WAVEFORMATEX waveformatex{};
+    MMCKINFO data_chunk{};
+    std::vector<uint8_t> buffer;
+};
+
+namespace {
 
 /*!
  * @brief PCMデータの振幅を変調する
- *
- * 引数で与えられたPCMデータの振幅を mult/div 倍に変調する。
- * PCMデータのサンプリングビット数は bits_per_sample 引数で指定する。
- * 変調した値がサンプリングビット数で表現可能な範囲に収まらない場合は表現可能な範囲の最大値/最小値に制限する。
- * サンプリングビット数で有効なのは 8 か 16 のみであり、それ以外の値が指定された場合はなにも行わない。
- *
- * @param bits_per_sample PCMデータのサンプリングビット数 (8 or 16)
+ * @param bits_per_sample PCMデータのサンプリングビット数。8 か 16 以外は変えない
  * @param pcm_buf PCMデータ
  * @param mult 振幅変調倍率 mult/div の mult
  * @param div 振幅変調倍率 mult/div の div
+ * @details 変調した値が表現できる範囲を外れたら、その範囲の端に収める。
  */
-static void modulate_amplitude(int bits_per_sample, std::span<uint8_t> pcm_buf, int mult, int div)
+void modulate_amplitude(int bits_per_sample, std::span<uint8_t> pcm_buf, int mult, int div)
 {
     auto modulate = [mult, div](auto sample, int standard = 0) {
         using sample_t = decltype(sample);
@@ -109,116 +130,109 @@ static void modulate_amplitude(int bits_per_sample, std::span<uint8_t> pcm_buf, 
             sample = modulate(sample, 128);
         }
         break;
-
     case 16:
         for (auto i = 0; i < std::ssize(pcm_buf) - 1; i += 2) {
             const auto sample = static_cast<int16_t>(pcm_buf[i] | (pcm_buf[i + 1] << 8));
             const auto modulated_sample = static_cast<uint16_t>(modulate(sample));
-            pcm_buf[i + 1] = modulated_sample >> 8;
-            pcm_buf[i] = modulated_sample & 0xff;
+            pcm_buf[i + 1] = static_cast<uint8_t>(modulated_sample >> 8);
+            pcm_buf[i] = static_cast<uint8_t>(modulated_sample & 0xff);
         }
         break;
-
     default:
         break;
     }
 }
 
+}
+
+AngbandSound::~AngbandSound() = default;
+
+AngbandSound AngbandSound::instance;
+
 /*!
- * 効果音の再生と管理キューへの追加.
- *
- * @param wf WAVEFORMATEXへのポインタ
- * @param buf PCMデータバッファ
- * @retval true 正常に処理された
- * @retval false 処理エラー
+ * @brief 共有している効果音を返す
+ * @return プロセスに 1 つある効果音
  */
-static bool add_sound_queue(const WAVEFORMATEX *wf, std::vector<uint8_t> &&buf, int volume)
+AngbandSound &AngbandSound::get_instance()
 {
-    if (buf.empty()) {
-        return false;
-    }
-
-    // 再生完了データをキューから削除する
-    while (!sound_queue.empty()) {
-        if (!sound_queue.front()->isDone()) {
-            break;
-        }
-        sound_queue.pop();
-    }
-
-    modulate_amplitude(wf->wBitsPerSample, buf, volume, SOUND_VOLUME_MAX);
-
-    auto res = std::make_unique<sound_res>(std::move(buf));
-
-    if (auto mr = ::waveOutOpen(&res->hwo, WAVE_MAPPER, wf, NULL, NULL, CALLBACK_NULL); mr != MMSYSERR_NOERROR) {
-        return false;
-    }
-    if (auto mr = ::waveOutPrepareHeader(res->hwo, &res->wh, sizeof(WAVEHDR)); mr != MMSYSERR_NOERROR) {
-        return false;
-    }
-    if (auto mr = ::waveOutWrite(res->hwo, &res->wh, sizeof(WAVEHDR)); mr != MMSYSERR_NOERROR) {
-        return false;
-    }
-
-    sound_queue.push(std::move(res));
-    while (sound_queue.size() >= 16) {
-        sound_queue.pop();
-    }
-
-    return true;
+    return instance;
 }
 
 /*!
- * WAVファイルの読み込み
+ * @brief 効果音ファイルのディレクトリを覚える
+ * @param directory xtra/sound のパス
  */
-class wav_reader {
-public:
-    wav_reader()
-        : hmmio(NULL)
-    {
-    }
-    wav_reader(const wav_reader &) = delete;
-    wav_reader &operator=(const wav_reader &) = delete;
-
-    ~wav_reader()
-    {
-        close();
-    }
-
-    /*!
-     * WAVファイルを開く
-     *
-     * @param path ファイルパス
-     * @retval true 正常に処理された
-     * @retval false 処理エラー
-     */
-    bool open(const std::filesystem::path &path);
-
-    /*!
-     * PCMデータ取得
-     *
-     * @return PCMデータ
-     */
-    std::vector<uint8_t> retrieve_data();
-
-    const WAVEFORMATEX *get_waveformat() const
-    {
-        return &waveformatex;
-    }
-    void close();
-
-protected:
-    HMMIO hmmio;
-    MMCKINFO riff_chunk{};
-    MMCKINFO fmt_chunk{};
-    WAVEFORMATEX waveformatex{};
-    MMCKINFO data_chunk{};
-    std::vector<uint8_t> buffer;
-};
-
-bool wav_reader::open(const std::filesystem::path &path)
+void AngbandSound::set_directory(const std::filesystem::path &directory)
 {
-    close();
+    this->sound_directory = directory;
+}
+
+/*!
+ * @brief 効果音ファイルのディレクトリを返す
+ * @return xtra/sound のパス
+ */
+const std::filesystem::path &AngbandSound::get_directory() const
+{
+    return this->sound_directory;
+}
+
+/*!
+ * @brief 効果音のディレクトリから、鳴らすファイルの一覧を読む
+ */
+void AngbandSound::load_prefs()
+{
+    this->cfg = read_sound_cfg(this->sound_directory);
+}
+
+/*!
+ * @brief 効果音のオンオフを反映する
+ * @param new_mode オンなら true
+ * @details オンにしたときだけ、設定を一度読む。
+ */
+void AngbandSound::change_mode(bool new_mode)
+{
+    use_sound = new_mode;
+    if (!use_sound || this->prefs_loaded) {
+        return;
+    }
+
+    this->load_prefs();
+    this->prefs_loaded = true;
+}
+
+/*!
+ * @brief 再生中の効果音を止めて、装置を閉じる
+ */
+void AngbandSound::finalize()
+{
+    while (!this->sound_queue.empty()) {
+        this->sound_queue.pop();
+    }
+}
+
+/*!
+ * @brief 指定の効果音を鳴らす
+ * @param val 効果音の種類
+ * @param volume SOUND_VOLUME_TABLE の値
+ * @return 鳴らせたら 0。設定が無ければ 1。再生に失敗したら -1
+ */
+int AngbandSound::play(int val, int volume)
+{
+    const auto path = choose_sound_file(this->cfg, this->sound_directory, val);
+    if (!path) {
+        return 1;
+    }
+
+    if (this->play_file(*path, volume)) {
+        return 0;
+    }
+
+    return -1;
+}
+
+bool WavReader::open(const std::filesystem::path &path)
+{
+    this->close();
 
     this->hmmio = ::mmioOpenW(path.wstring().data(), NULL, MMIO_READ);
     if (this->hmmio == NULL) {
@@ -258,12 +272,12 @@ bool wav_reader::open(const std::filesystem::path &path)
     }
 
     this->data_chunk.ckid = mmioFOURCC('d', 'a', 't', 'a');
-    mmresult = ::mmioDescend(this->hmmio, &this->data_chunk, &riff_chunk, MMIO_FINDCHUNK);
+    mmresult = ::mmioDescend(this->hmmio, &this->data_chunk, &this->riff_chunk, MMIO_FINDCHUNK);
     if (mmresult != MMSYSERR_NOERROR) {
         return false;
     }
 
-    this->buffer.resize(data_chunk.cksize);
+    this->buffer.resize(this->data_chunk.cksize);
     read_size = this->data_chunk.cksize;
     readed_size = ::mmioRead(this->hmmio, reinterpret_cast<HPSTR>(this->buffer.data()), read_size);
     if (readed_size != read_size) {
@@ -273,12 +287,12 @@ bool wav_reader::open(const std::filesystem::path &path)
     return true;
 }
 
-std::vector<uint8_t> wav_reader::retrieve_data()
+std::vector<uint8_t> WavReader::retrieve_data()
 {
     return std::move(this->buffer);
 }
 
-void wav_reader::close()
+void WavReader::close()
 {
     this->buffer.clear();
     if (this->hmmio != NULL) {
@@ -288,85 +302,48 @@ void wav_reader::close()
 }
 
 /*!
- * 指定ファイルを再生する
- *
- * @param path ファイルパス
- * @retval true 正常に処理された
- * @retval false 処理エラー
+ * @brief WAV を読んで再生キューへ加える
+ * @param path 効果音ファイル
+ * @param volume SOUND_VOLUME_TABLE の値
+ * @return 再生を始められれば true
  */
-static bool play_sound_impl(const std::filesystem::path &path, int volume)
+bool AngbandSound::play_file(const std::filesystem::path &path, int volume)
 {
-    wav_reader reader;
+    WavReader reader;
     if (!reader.open(path)) {
         return false;
     }
 
-    return add_sound_queue(reader.get_waveformat(), reader.retrieve_data(), volume);
-}
-
-/*!
- * @brief 効果音の設定を読み込む。
- * @details
- * "sound_debug.cfg"ファイルを優先して読み込む。無ければ"sound.cfg"ファイルを読み込む。
- */
-void load_sound_prefs(void)
-{
-    sound_cfg_data = read_sound_cfg(ANGBAND_DIR_XTRA_SOUND);
-}
-
-/*!
- * @brief 効果音の終了処理
- */
-void finalize_sound(void)
-{
-    while (!sound_queue.empty()) {
-        sound_queue.pop();
-    }
-}
-
-/*!
- * @brief 指定の効果音を鳴らす。
- * @param val see SoundKind
- * @retval 0 正常終了
- * @retval 1 設定なし
- * @retval -1 PlaySoundの戻り値が正常終了以外
- */
-int play_sound(int val, int volume)
-{
-    const auto path = choose_sound_file(sound_cfg_data, ANGBAND_DIR_XTRA_SOUND, val);
-    if (!path) {
-        return 1;
+    auto buf = reader.retrieve_data();
+    const auto *format = reader.get_waveformat();
+    if (buf.empty()) {
+        return false;
     }
 
-    if (play_sound_impl(*path, volume)) {
-        return 0;
+    while (!this->sound_queue.empty()) {
+        if (!this->sound_queue.front()->is_done()) {
+            break;
+        }
+        this->sound_queue.pop();
     }
 
-    return -1;
-}
+    modulate_amplitude(format->wBitsPerSample, buf, volume, SOUND_VOLUME_MAX);
 
-/*!
- * @brief Initialize sound
- */
-static void init_sound()
-{
-    // Flag set once "sound" has been initialized
-    static bool can_use_sound = false;
-
-    if (!can_use_sound) {
-        load_sound_prefs();
-        can_use_sound = true;
+    auto res = std::make_unique<SoundResource>(std::move(buf));
+    if (const auto opened = ::waveOutOpen(&res->hwo, WAVE_MAPPER, format, NULL, NULL, CALLBACK_NULL); opened != MMSYSERR_NOERROR) {
+        return false;
     }
-}
-
-/*!
- * @brief Change sound mode
- * @param new_mode bool
- */
-void change_sound_mode(bool new_mode)
-{
-    use_sound = new_mode;
-    if (use_sound) {
-        init_sound();
+    if (const auto prepared = ::waveOutPrepareHeader(res->hwo, &res->wh, sizeof(WAVEHDR)); prepared != MMSYSERR_NOERROR) {
+        return false;
     }
+    if (const auto wrote = ::waveOutWrite(res->hwo, &res->wh, sizeof(WAVEHDR)); wrote != MMSYSERR_NOERROR) {
+        return false;
+    }
+
+    this->sound_queue.push(std::move(res));
+    while (this->sound_queue.size() >= 16) {
+        this->sound_queue.pop();
+    }
+
+    return true;
 }

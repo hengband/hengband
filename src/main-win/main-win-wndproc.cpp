@@ -1,6 +1,6 @@
 /*!
  * @file main-win-wndproc.cpp
- * @date 2026/12/10
+ * @date 2026/12/11
  * @author Hourier
  * @brief Windows版のウィンドウ手続き
  * @details メッセージの振り分けと、終了の実行を行う。キー、選択、寸法、描画は別の型に置く。
@@ -13,6 +13,7 @@
 #include "io/signal-handlers.h"
 #include "io/write-diary.h"
 #include "locale/language-switcher.h"
+#include "main-win/main-win-game-start.h"
 #include "main-win/main-win-menu.h"
 #include "main-win/main-win-music.h"
 #include "main-win/main-win-state.h"
@@ -158,7 +159,7 @@ private:
  */
 LRESULT MainWindowProcedure::on_close()
 {
-    const GameWindowClose choice(game_in_progress, AngbandWorld::get_instance().character_generated);
+    const GameWindowClose choice(AngbandSession::get_instance().game_in_progress(), AngbandWorld::get_instance().character_generated);
     switch (choice.close(can_save)) {
     case WindowCloseAction::QUIT_NOW:
         GameWindowShutdown::quit();
@@ -179,7 +180,7 @@ LRESULT MainWindowProcedure::on_close()
  */
 LRESULT MainWindowProcedure::on_end_session()
 {
-    const GameWindowClose choice(game_in_progress, AngbandWorld::get_instance().character_generated);
+    const GameWindowClose choice(AngbandSession::get_instance().game_in_progress(), AngbandWorld::get_instance().character_generated);
     switch (choice.end_session()) {
     case SessionEndAction::QUIT_NOW:
         GameWindowShutdown::quit();
@@ -212,7 +213,7 @@ LRESULT MainWindowProcedure::dispatch(const HWND hwnd, const UINT message, const
         SetWindowLong(hwnd, 0, (LONG)my_td);
         break;
     case WM_CREATE:
-        setup_mci(hwnd);
+        AngbandMusic::get_instance().setup_mci(hwnd);
         return 0;
     case WM_ERASEBKGND:
         return 1;
@@ -220,7 +221,7 @@ LRESULT MainWindowProcedure::dispatch(const HWND hwnd, const UINT message, const
         WindowPaint::paint(hwnd, td, true);
         return 0;
     case MM_MCINOTIFY:
-        main_win_music::on_mci_notify(wparam, lparam, main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
+        AngbandMusic::get_instance().on_mci_notify(wparam, lparam, main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
         return 0;
     case WM_SYSKEYDOWN:
     case WM_KEYDOWN:

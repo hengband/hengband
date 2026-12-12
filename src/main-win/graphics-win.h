@@ -1,17 +1,24 @@
 #pragma once
 /*!
  * @file graphics-win.h
- * @brief Windows版固有実装(タイル、イメージファイルの読み込み)ヘッダ
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief Windows版のタイル読み込みとモード管理
  */
 
 #include "main-win/graphics-mode.h"
+#include <cstdint>
 #include <filesystem>
+#include <string>
+#include <string_view>
+#include <tl/optional.hpp>
+
 #define NOMINMAX
 #include <windows.h>
 
 /*!
  * @struct tile_info
- * @brief Information about a tile
+ * @brief タイル1枚分のビットマップと寸法
  */
 struct tile_info {
     HANDLE hBitmap = NULL;
@@ -43,66 +50,64 @@ struct tile_info {
 };
 
 /*!
- * @brief グラフィクスのモード、タイル情報管理
+ * @brief グラフィクスのモードとタイルを管理する
+ * @details プロセスに 1 つ。画像のディレクトリは起動時に set_tile_directory() で覚える。
  */
 class Graphics {
 public:
-    Graphics() = default;
+    Graphics(const Graphics &) = delete;
+    Graphics(Graphics &&) = delete;
+    Graphics &operator=(const Graphics &) = delete;
+    Graphics &operator=(Graphics &&) = delete;
 
-    /*!
-     * @brief 現在のモードを取得する
-     * @return 現在のモード
-     */
-    GraphicsMode get_mode();
+    static Graphics &get_instance();
+    static HBITMAP read_graphic(const std::filesystem::path &path);
 
-    /*!
-     * @brief 指定モードのタイルに変更する / Change graphics (tile)
-     * @param arg GraphicsMode
-     * @return 変更後のモードを返す。失敗した場合は「なし」のモードを返す。
-     */
-    GraphicsMode change_graphics(GraphicsMode arg);
-
-    /*!
-     * @brief 現在のタイル情報を取得する
-     * @return tile_info
-     */
-    const tile_info &get_tile_info();
-
-    /*!
-     * @brief 初期化
-     * @details
-     * 必要な時に自動的に初期化が行われるため、明示的に行う必要はない。
-     * 事前に初期化処理を済ませたい場合に使用すること。
-     */
+    void set_tile_directory(const std::filesystem::path &directory);
+    GraphicsMode get_mode() const;
+    GraphicsMode change_graphics(GraphicsMode mode);
+    const tile_info &get_tile_info() const;
     void init();
-
-    /*!
-     * @brief 終了処理
-     * @details graphicsのリソースを解放する。
-     * プロセスの終了前のみ使用すること。
-     * 繰り返し初期化と終了処理を行わないこと。
-     */
     void finalize();
 
-    Graphics(const Graphics &) = delete;
-    void operator=(const Graphics &) = delete;
+private:
+    //! モードに対応するタイルファイルと寸法
+    struct TileSpec {
+        uint8_t cell_width = 0;
+        uint8_t cell_height = 0;
+        uint8_t tile_width = 0;
+        uint8_t tile_height = 0;
+        int offset_x = 0;
+        int offset_y = 0;
+        std::string file_name;
+        std::string mask_name;
+        std::string_view graf_name;
+    };
+
+    //! タイルファイルを読めたか
+    enum class TileLoad : uint8_t {
+        LOADED,
+        MAIN_FAILED,
+        MASK_FAILED,
+    };
+
+    Graphics() = default;
+
+    static Graphics instance;
+    static bool gdi_plus_started;
+    static ULONG_PTR gdiplus_token;
+
+    static void start_gdi_plus();
+    static void shutdown_gdi_plus();
+    static HBITMAP readable_actor_bitmap(HBITMAP original);
+
+    void clear_tile_catalogs();
+    tl::optional<TileSpec> tile_spec_for(GraphicsMode mode);
+    TileLoad load_tile(GraphicsMode mode, const TileSpec &spec);
+    void prepare_original_terrain();
+    GraphicsMode use_ascii();
+
+    GraphicsMode current_graphics_mode = GraphicsMode::NONE; //!< 今のタイルモード
+    tile_info current_tile{}; //!< 今のタイル画像
+    std::filesystem::path tile_directory; //!< タイル画像のディレクトリ
 };
-
-/*!
- * グラフィックのモード、タイル情報管理
- */
-extern Graphics graphic;
-
-/*
- * Directory names
- */
-extern std::filesystem::path ANGBAND_DIR_XTRA_GRAF;
-
-/*!
- * @brief Creates a GDI bitmap from an image file
- * @details
- * Supported Image File Formats : BMP, ICON, GIF, JPEG, Exif, PNG, TIFF, WMF, and EMF.
- * @param filename an image file name
- * @return bitmap handle
- */
-HBITMAP read_graphic(const std::filesystem::path &path);
