@@ -7,7 +7,7 @@
 - 参照を受け取り、コピーしたくないときは `auto &name = source();`。`auto` だけにするとコピーになるが、MSVCは「autoは参照を推論しない」というサジェストを出すことがあるので注意する。
 - コピーしたいとき、ナローイングのとき、アップキャストのときは左辺の型を書く
   - `std::string name = source();`
-  - `short count = 0;`
+  - `uint8_t x = 0;`
   - `std::unique_ptr<Base> value = std::make_unique<Derived>();`。
 - 文字列リテラルを所有するローカル変数は、適宜使い分ける。引数は `std::string_view`、ワイド文字列の定数は `constexpr std::wstring_view` のままにする。
   - ほとんどの場合で文字列を使う。`std::string text = "Hello, world!";`
@@ -69,13 +69,23 @@ int calculate_average(const ItemEntity &left, const ItemEntity &right)
 - 変更範囲に `byte` が含まれるならば、その箇所を `uint8_t` に替える。`byte` は `src/system/h-type.h` で `unsigned char` と定義されており、このプロジェクトのビルドでは `uint8_t` と同じ型である。
 - 三項演算子の両辺の型を揃える。`int` の式を `short` や `uint16_t` に渡すと MSVC の C4242 になる。受け側の型の一時変数へ代入しても、初期化の箇所で同じ警告が出る。値域を確認してから `static_cast` で受け側の型へ変換する。受け側が `TERM_COLOR` なら `flag ? picked : TERM_COLOR{ 255 }` のように、両辺を受け側の型にする。gcc の `-Wconversion` でも多くは検出できるが、値の範囲を推定できる式などでは警告せず、MSVC だけが失敗することがある。clang の `-Wimplicit-int-conversion` も併用し、変更したファイルの警告を変更前と比べる。
 - `enum class` の型名はパスカルケース、列挙子は大文字スネークケースにする。
-- 既存の C 由来の enum を `enum class` に変えるのは、その型を直す作業を頼まれたとき、またはその型の責務を直す作業のときに行う。そのとき、列挙子と型の命名を `enum class` の規則に揃える。変更範囲に名前が見えるだけでは変えない。
+- 既存の C 由来の enum を `enum class` に変えるのは、その型を直す作業を頼まれたとき、またはその型の責務を直す作業のときに行う。変更範囲に名前が見えるだけでは変えない。列挙子からは、下の例のように型名の接頭辞を外す。
 - 原則として、列挙の値と同じ整数定数を別に作らない。新しい整数定数を足すときは、開発者に許可を求める。
+- `main.cpp` と `main-x11.cpp` の `GRAPHICS_*` は、Windows の `GraphicsMode` とは別の一覧である。
 - 添字や外部形式のように整数が要る箇所では `enum2i()` を使う。比較には使わない。既存の添字や出力と同じ `enum2i()` を踏襲するときは、そのたびに許可を求めない。
 - `enum class` の最後の列挙子にもカンマを付け、併せてフォーマット調整も行う。`MAX` は `EnumClassFlagGroup` または `EnumRange` と併用するときだけ付ける。
 - 原則として、同じ `enum class` 同士は直接比べる。比較のためだけに整数へキャストしない。
 
 ```cpp
+// リファクタリング前
+enum puella_magi {
+    PUELLA_MAGI_MADO,
+    PUELLA_MAGI_HOMU,
+    PUELLA_MAGI_MAMI,
+    PUELLA_MAGI_KYOU,
+};
+
+// リファクタリング後
 enum class PuellaMagi {
     MADO,
     HOMU,
