@@ -2,11 +2,8 @@
 #include "locale/japanese.h"
 #include "lore/lore-calculator.h"
 #include "lore/lore-util.h"
-#include "monster-race/race-brightness-flags.h"
-#include "monster-race/race-flags-resistance.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
-#include "term/term-color-types.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 #include <tl/optional.hpp>
@@ -440,7 +437,7 @@ void display_monster_alert_summary(lore_type *lore_ptr)
 {
     auto alert = ((int)lore_ptr->monrace->r_wake * (int)lore_ptr->monrace->r_wake) > lore_ptr->monrace->sleep;
     alert |= lore_ptr->monrace->r_ignore == MAX_UCHAR;
-    alert |= (lore_ptr->monrace->sleep == 0) && (lore_ptr->monrace->r_tkills >= 10);
+    alert |= (lore_ptr->monrace->sleep == 0) && (lore_ptr->record->get_kills_all_games() >= 10);
     alert |= lore_ptr->know_everything;
     if (!alert) {
         return;
@@ -452,7 +449,7 @@ void display_monster_alert(lore_type *lore_ptr)
 {
     auto alert = ((int)lore_ptr->monrace->r_wake * (int)lore_ptr->monrace->r_wake) > lore_ptr->monrace->sleep;
     alert |= lore_ptr->monrace->r_ignore == MAX_UCHAR;
-    alert |= (lore_ptr->monrace->sleep == 0) && (lore_ptr->monrace->r_tkills >= 10);
+    alert |= (lore_ptr->monrace->sleep == 0) && (lore_ptr->record->get_kills_all_games() >= 10);
     alert |= lore_ptr->know_everything;
     if (!alert) {
         return;

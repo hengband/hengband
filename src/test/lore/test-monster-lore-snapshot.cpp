@@ -6,7 +6,6 @@
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
 #include "lore/monster-lore-snapshot.h"
-#include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
 #include "test/scoped-restore.h"
 #include "test/system/monrace-records-test-access.h"
@@ -36,10 +35,6 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     {
         // 初期化子の写し間違いに気づけるよう、値を 1 つずつ変えて比べる
         const std::vector<std::pair<std::string_view, std::function<void(MonraceDefinition &)>>> changes{
-            { "r_deaths", [](auto &r) { r.r_deaths++; } },
-            { "r_pkills", [](auto &r) { r.r_pkills++; } },
-            { "r_akills", [](auto &r) { r.r_akills++; } },
-            { "r_tkills", [](auto &r) { r.r_tkills++; } },
             { "r_wake", [](auto &r) { r.r_wake++; } },
             { "r_ignore", [](auto &r) { r.r_ignore++; } },
             { "r_can_evolve", [](auto &r) { r.r_can_evolve = true; } },
@@ -60,6 +55,23 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         MonraceDefinition other_race;
         other_race.idx = static_cast<MonraceId>(2);
         CHECK_NE(snapshot, MonsterLoreSnapshot(player, other_race));
+
+        const auto kill_record = MonraceRecords::get_instance().get_record(monrace.idx);
+        const std::vector<std::pair<std::string_view, std::function<void()>>> kill_changes{
+            { "killed_player_count", [&] { kill_record->set_killed_player_count(1); } },
+            { "witnessed_kills_this_game", [&] { kill_record->set_witnessed_kills_this_game(1); } },
+            { "kills_this_game", [&] { kill_record->set_kills_this_game(1); } },
+            { "kills_all_games", [&] { kill_record->set_kills_all_games(1); } },
+        };
+        for (const auto &[name, change] : kill_changes) {
+            CAPTURE(name);
+            change();
+            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            kill_record->set_killed_player_count(0);
+            kill_record->set_witnessed_kills_this_game(0);
+            kill_record->set_kills_this_game(0);
+            kill_record->set_kills_all_games(0);
+        }
 
         for (const auto &[name, change] : changes) {
             CAPTURE(name);

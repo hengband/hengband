@@ -2,11 +2,9 @@
 #include "artifact/fixed-art-types.h"
 #include "avatar/avatar.h"
 #include "definitions-reader/definition-hash-data.h"
-#include "dungeon/quest.h"
 #include "flavor/flavor-describer.h"
 #include "game-option/birth-options.h"
 #include "game-option/game-play-options.h"
-#include "inventory/inventory-slot-types.h"
 #include "io-dump/player-status-dump.h"
 #include "io-dump/special-class-dump.h"
 #include "io/mutations-dump.h"
@@ -17,7 +15,6 @@
 #include "monster/monster-description-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
 #include "object/object-info.h"
 #include "pet/pet-util.h"
 #include "player-info/alignment.h"
@@ -25,24 +22,21 @@
 #include "player/player-status-flags.h"
 #include "player/player-status-table.h"
 #include "player/race-info-table.h"
-#include "store/store-util.h"
 #include "store/store.h"
-#include "system/angband-system.h"
 #include "system/building-type-definition.h"
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/floor/floor-info.h"
 #include "system/floor/town-list.h"
 #include "system/inner-game-data.h"
-#include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/services/dungeon-service.h"
 #include "term/gameterm.h"
 #include "util/buffer-shaper.h"
-#include "util/enum-converter.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -310,6 +304,7 @@ static void dump_aux_monsters(std::ostream &fff)
     fmt::println(fff, _("\n  [倒したモンスター]\n", "\n  [Defeated Monsters]\n"));
     std::vector<MonraceId> monrace_ids;
     const auto &monraces = MonraceList::get_instance();
+    const auto &records = MonraceRecords::get_instance();
     auto norm_total = 0;
     for (const auto &[monrace_id, monrace] : monraces) {
         /* Ignore unused index */
@@ -328,8 +323,9 @@ static void dump_aux_monsters(std::ostream &fff)
             continue;
         }
 
-        if (monrace->r_pkills > 0) {
-            norm_total += monrace->r_pkills;
+        const auto witnessed_kills = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+        if (witnessed_kills > 0) {
+            norm_total += witnessed_kills;
         }
     }
 

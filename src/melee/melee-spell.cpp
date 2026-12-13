@@ -15,8 +15,8 @@
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -125,8 +125,8 @@ bool monst_spell_monst(PlayerType *player_ptr, MONSTER_IDX m_idx)
     ms_ptr->dam = res.dam;
     process_special_melee_spell(player_ptr, ms_ptr);
     process_rememberance(ms_ptr);
-    if (player_ptr->is_dead && (ms_ptr->monrace->r_deaths < MAX_SHORT) && !player_ptr->current_floor_ptr->inside_arena) {
-        ms_ptr->monrace->r_deaths++;
+    if (player_ptr->is_dead && !player_ptr->current_floor_ptr->inside_arena) {
+        ms_ptr->m_ptr->get_record().increment_killed_player_count();
     }
 
     return true;

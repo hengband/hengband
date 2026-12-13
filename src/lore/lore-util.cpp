@@ -1,12 +1,14 @@
+/*!
+ * @file lore-util.cpp
+ * @brief モンスターの思い出の文を組み立てる
+ */
+
 #include "lore/lore-util.h"
 #include "game-option/birth-options.h"
-#include "locale/language-switcher.h"
-#include "monster-attack/monster-attack-table.h"
 #include "monster-race/race-sex.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
-#include "term/term-color-types.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 
@@ -71,7 +73,7 @@ bool lore_type::has_reinforce() const
 
 bool lore_type::is_details_known() const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id).is_details_known();
+    return this->monrace->is_details_known(this->record->get_kills_all_games());
 }
 
 bool lore_type::is_blow_damage_known(int num_blow) const
@@ -188,9 +190,9 @@ tl::optional<std::vector<lore_msg>> lore_type::build_kill_unique_description() c
 
     std::vector<lore_msg> texts;
     const auto is_dead = this->monrace->is_dead_unique();
-    if (this->monrace->r_deaths > 0) {
+    if (this->record->has_killed_player()) {
         constexpr auto fmt = _("{}はあなたの先祖を {} 人葬っている", "{} has slain {} of your ancestors");
-        texts.emplace_back(fmt::format(fmt, str_upcase_first(Who::who(this->msex)), this->monrace->r_deaths));
+        texts.emplace_back(fmt::format(fmt, str_upcase_first(Who::who(this->msex)), this->record->get_killed_player_count()));
         texts.emplace_back(this->build_revenge_description(is_dead));
         texts.emplace_back("\n");
     } else {
@@ -211,12 +213,13 @@ std::string lore_type::build_revenge_description(bool has_defeated) const
 #ifdef JP
     return has_defeated ? "が、すでに仇討ちは果たしている！" : "のに、まだ仇討ちを果たしていない。";
 #else
+    const auto killed_one_player = this->record->get_killed_player_count() == 1;
     if (has_defeated) {
-        return fmt::format(", but you have avenged {}!  ", Who::whom(this->msex, this->monrace->r_deaths == 1));
+        return fmt::format(", but you have avenged {}!  ", Who::whom(this->msex, killed_one_player));
     }
 
     std::stringstream ss;
-    ss << ", who remain" << (this->monrace->r_deaths != 1 ? "" : "s") << " unavenged.  ";
+    ss << ", who remain" << (killed_one_player ? "s" : "") << " unavenged.  ";
     return ss.str();
 #endif
 }

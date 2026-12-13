@@ -16,7 +16,6 @@
 #include "monster-race/race-kind-flags.h"
 #include "monster-race/race-misc-flags.h"
 #include "monster-race/race-population-flags.h"
-#include "monster-race/race-speak-flags.h"
 #include "monster-race/race-special-flags.h"
 #include "monster-race/race-visual-flags.h"
 #include "monster-race/race-wilderness-flags.h"
@@ -131,10 +130,6 @@ public:
     MONSTER_NUMBER max_num{}; //!< 階に最大存在できる数 / Maximum population allowed per level
     MONSTER_NUMBER cur_num{}; //!< 階に現在いる数 / Monster population on current level
     FLOOR_IDX floor_id{}; //!< 存在している保存階ID /  Location of unique monster
-    MONSTER_NUMBER r_deaths{}; //!< このモンスターに殺された人数 / Count deaths from this monster
-    MONSTER_NUMBER r_pkills{}; //!< このゲームで倒すのを見た数 / Count visible monsters killed in this life
-    MONSTER_NUMBER r_akills{}; //!< このゲームで倒した数 / Count all monsters killed in this life
-    MONSTER_NUMBER r_tkills{}; //!< 全ゲームで倒した数 / Count monsters killed in all lives
     byte r_wake{}; //!< @に気づいて起きた数 / Number of times woken up (?)
     byte r_ignore{}; //!< @に気づいていない数 / Number of times ignored (?)
     bool r_can_evolve{}; //!< 進化するか否か / Flag being able to evolve
@@ -233,7 +228,7 @@ public:
     //!< @todo ここから先はミュータブルなフィールドなので分離すべき.
     bool has_entity() const;
     bool should_display(bool is_alive) const;
-    bool is_details_known() const;
+    bool is_details_known(int kills_all_games) const;
     bool is_blow_damage_known(int num_blow) const;
     void kill_unique();
     void clear_defeat();
@@ -243,10 +238,6 @@ public:
     void increment_current_numbers();
     void decrement_current_numbers();
     void reset_max_number();
-
-    void increment_akills();
-    void increment_pkills();
-    void increment_tkills();
 
     void emplace_final_summon(MonraceId id, int probability, int min_num, int max_num, int radius);
     const std::vector<MonsterSummon> &get_final_summons() const;

@@ -1,17 +1,10 @@
 #include "definitions-reader/definitions-reader-util.h"
-#include "definitions-reader/parse-error-types.h"
 #include "definitions-reader/race-reader.h"
 #include "locale/character-encoding.h"
-#include "monster-attack/monster-attack-effect.h"
 #include "monster-attack/monster-attack-table.h"
 #include "player-ability/player-ability-types.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-list.h"
-#include "system/monrace/monrace-record.h"
-#include "system/monrace/monrace-records.h"
 #include "test/definitions-reader/parse-result-helpers.h"
-#include "test/definitions-reader/scoped-reader-state.h"
 #include "test/scoped-rng.h"
 #include "test/system/artifact-list-test-access.h"
 #include "test/system/monrace-list-test-access.h"
@@ -357,11 +350,12 @@ TEST_CASE("RaceReader preserves existing definition messages and record after he
     auto &original = list.emplace(static_cast<MonraceId>(1));
     original.name = { "original", "original" };
     original.level = 42;
-    original.r_pkills = 17;
+
     original.emplace_reinforce(static_cast<MonraceId>(2), Dice(3, 4));
     const auto identity = list.get_monrace_shared(static_cast<MonraceId>(1));
     const auto record = MonraceRecords::get_instance().get_record(static_cast<MonraceId>(1));
     record->set_seen_count(23);
+    record->set_witnessed_kills_this_game(17);
     data["escorts"] = nlohmann::json::array({ { { "escorts_id", 2 }, { "escort_num", "1d2" } } });
     auto &message_list = MonraceMessageList::get_instance();
     message_list.emplace(1, MonsterMessageType::SPEAK_ALL, 1, false, "old");
@@ -458,7 +452,7 @@ TEST_CASE("RaceReader preserves existing definition messages and record after he
     CHECK_EQ(list.get_monrace_shared(static_cast<MonraceId>(1)), identity);
     CHECK_EQ(original.name.en_string(), "original");
     CHECK_EQ(original.level, 42);
-    CHECK_EQ(original.r_pkills, 17);
+    CHECK_EQ(record->get_witnessed_kills_this_game(), 17);
     CHECK_UNARY(original.resistance_flags.none());
     REQUIRE_EQ(original.get_reinforces().size(), 1);
     CHECK_EQ(original.get_reinforces()[0].get_dice_as_string(), "3d4");
@@ -564,14 +558,14 @@ TEST_CASE("RaceReader rereading a file keeps identity and appends optional colle
     REQUIRE_UNARY(read_as_first_record(data, session).has_value());
     auto &list = MonraceList::get_instance();
     const auto identity = list.get_monrace_shared(static_cast<MonraceId>(1));
-    identity->r_pkills = 19;
     const auto record = MonraceRecords::get_instance().get_record(static_cast<MonraceId>(1));
     record->set_seen_count(31);
+    record->set_witnessed_kills_this_game(19);
     data["level"] = 50;
     REQUIRE_UNARY(read_as_first_record(data, session).has_value());
     CHECK_EQ(list.get_monrace_shared(static_cast<MonraceId>(1)), identity);
     CHECK_EQ(identity->level, 50);
-    CHECK_EQ(identity->r_pkills, 19);
+    CHECK_EQ(record->get_witnessed_kills_this_game(), 19);
     CHECK_EQ(identity->get_reinforces().size(), 2);
     CHECK_EQ(messages.message_count(1, MonsterMessageType::SPEAK_ALL), 2);
     data.erase("escorts");

@@ -12,7 +12,6 @@
 #include "system/enums/grid-flow.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-list.h"
-#include "system/monrace/monrace-message.h"
 #include "system/system-variables.h"
 #include "util/enum-converter.h"
 #include "world/world.h"
@@ -902,12 +901,13 @@ bool MonraceDefinition::should_display(bool is_alive) const
 
 /*!
  * @brief 詳細情報(HP,AC,スキルダメージの量)を得ることができるかを返す
+ * @param kills_all_games 全ゲームで倒した数
  * @return モンスターの詳細情報を得る条件が満たされているか否か
  * @details 高レベルモンスターほど撃破数は少なくても詳細を知ることができる
  */
-bool MonraceDefinition::is_details_known() const
+bool MonraceDefinition::is_details_known(int kills_all_games) const
 {
-    if ((this->r_cast_spell == MAX_UCHAR) || (this->r_tkills > 304 / (4 + this->level))) {
+    if ((this->r_cast_spell == MAX_UCHAR) || (kills_all_games > 304 / (4 + this->level))) {
         return true;
     }
 
@@ -915,7 +915,7 @@ bool MonraceDefinition::is_details_known() const
         return false;
     }
 
-    return this->r_tkills > 304 / (38 + (5 * this->level) / 4);
+    return kills_all_games > 304 / (38 + (5 * this->level) / 4);
 }
 
 /*!
@@ -999,27 +999,6 @@ void MonraceDefinition::reset_max_number()
     }
 
     this->max_num = MAX_MONSTER_NUM;
-}
-
-void MonraceDefinition::increment_akills()
-{
-    if (this->r_akills < MAX_SHORT) {
-        this->r_akills++;
-    }
-}
-
-void MonraceDefinition::increment_pkills()
-{
-    if (this->r_pkills < MAX_SHORT) {
-        this->r_pkills++;
-    }
-}
-
-void MonraceDefinition::increment_tkills()
-{
-    if (this->r_tkills < MAX_SHORT) {
-        this->r_tkills++;
-    }
 }
 
 void MonraceDefinition::emplace_final_summon(MonraceId id, int probability, int min_summon_num, int max_summon_num, int radius)

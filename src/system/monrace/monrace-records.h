@@ -1,16 +1,14 @@
 #pragma once
 
 /*!
- * @brief モンスター種族に関するプレイ中の動的な記録を集合論的に取り扱うリポジトリ
- * @author Hourier
- * @date 2026/05/26
+ * @file monrace-records.h
+ * @brief モンスター種族のプレイ中の記録をまとめて扱う
  */
 
 #include "system/enums/monrace/monrace-id.h"
+#include "system/monrace/monrace-record.h"
 #include <memory>
 #include <vector>
-
-class MonraceRecord;
 namespace test {
 class MonraceRecordsTestAccess;
 }

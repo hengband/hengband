@@ -1,21 +1,15 @@
 /*!
+ * @file monster-lore.cpp
  * @brief モンスターの思い出表示に必要なフラグ類の処理
- * @date 2020/06/09
- * @author Hourier
  */
 
 #include "lore/monster-lore.h"
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
-#include "lore/lore-calculator.h"
-#include "lore/lore-util.h"
 #include "lore/magic-types-setter.h"
-#include "monster-race/race-misc-flags.h"
 #include "player-ability/player-ability-types.h"
-#include "system/angband.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
-#include "term/term-color-types.h"
 #include "util/string-processor.h"
 #include "view/display-lore-attacks.h"
 #include "view/display-lore-drops.h"
@@ -50,7 +44,7 @@ static void set_flags1(lore_type *lore_ptr)
 
 static void set_race_flags(lore_type *lore_ptr)
 {
-    if (!lore_ptr->monrace->r_tkills && !lore_ptr->know_everything) {
+    if (!lore_ptr->record->has_been_killed() && !lore_ptr->know_everything) {
         return;
     }
 

@@ -9,10 +9,8 @@
 
 #pragma once
 
-#include "system/angband.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
-#include "util/flag-group.h"
 #include <array>
 
 class PlayerType;
@@ -32,10 +30,10 @@ private:
     bool shows_depth_in_feet = false; //!< depth_in_feet なら出現する階をフィートで表示する
     bool has_been_seen = false; //!< オベロンと混沌のサーペントで、倒したい衝動の説明に使う
     MONSTER_NUMBER max_num = 0; //!< ユニークの生死やナズグルの残りの数の説明に使う
-    MONSTER_NUMBER r_deaths = 0;
-    MONSTER_NUMBER r_pkills = 0;
-    MONSTER_NUMBER r_akills = 0;
-    MONSTER_NUMBER r_tkills = 0;
+    int killed_player_count = 0;
+    int witnessed_kills_this_game = 0;
+    int kills_this_game = 0;
+    int kills_all_games = 0;
     byte r_wake = 0;
     byte r_ignore = 0;
     bool r_can_evolve = false;

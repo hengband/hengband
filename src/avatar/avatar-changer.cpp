@@ -1,7 +1,6 @@
-/*
+/*!
+ * @file avatar-changer.cpp
  * @brief 敵への攻撃によって徳を変化させる処理
- * @date 2021/08/05
- * @author Hourier
  */
 
 #include "avatar/avatar-changer.h"
@@ -11,9 +10,9 @@
 #include "monster-race/race-ability-mask.h"
 #include "monster/monster-info.h"
 #include "system/dungeon/dungeon-definition.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
@@ -45,7 +44,8 @@ void AvatarChanger::change_virtue()
     }
 
     this->change_virtue_revenge();
-    if (r_ref.misc_flags.has(MonsterMiscType::MULTIPLY) && (r_ref.r_akills > 1000) && one_in_(10)) {
+    const auto kills_this_game = MonraceRecords::get_instance().get_record(this->m_ptr->get_real_monrace_id())->get_kills_this_game();
+    if (r_ref.misc_flags.has(MonsterMiscType::MULTIPLY) && (kills_this_game > 1000) && one_in_(10)) {
         chg_virtue(this->player_ptr, Virtue::VALOUR, -1);
     }
 
@@ -144,7 +144,7 @@ void AvatarChanger::change_virtue_revenge()
 {
     const auto &floor = *this->player_ptr->current_floor_ptr;
     const auto &monrace = this->m_ptr->get_monrace();
-    if (monrace.r_deaths == 0) {
+    if (!this->m_ptr->get_record().has_killed_player()) {
         return;
     }
 

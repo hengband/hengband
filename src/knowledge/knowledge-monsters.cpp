@@ -1,8 +1,6 @@
 /*!
  * @file knowledge-monsters.cpp
  * @brief 既知のモンスターに関する情報を表示する
- * @date 2020/04/24
- * @author Hourier
  * @todo サブルーチン分割を行うと行数が膨れ上がりそう、再分割も検討すべし
  */
 
@@ -17,7 +15,6 @@
 #include "io/temp-file.h"
 #include "knowledge/monster-group-table.h"
 #include "locale/multibyte-char.h"
-#include "lore/lore-util.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "pet/pet-util.h"
@@ -161,6 +158,7 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
 
     std::vector<MonraceId> monrace_ids = monraces.get_valid_monrace_ids();
     std::stable_sort(monrace_ids.begin(), monrace_ids.end(), [&monraces](auto x, auto y) { return monraces.order(x, y); });
+    const auto &records = MonraceRecords::get_instance();
     for (const auto monrace_id : monrace_ids) {
         const auto &monrace = monraces.get_monrace(monrace_id);
         if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
@@ -176,7 +174,7 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
             continue;
         }
 
-        auto this_monster = monrace.r_pkills;
+        const auto this_monster = records.get_record(monrace_id)->get_witnessed_kills_this_game();
         if (this_monster <= 0) {
             continue;
         }
@@ -215,6 +213,7 @@ static void display_monster_list(int col, int row, int per_page, const std::vect
 {
     const auto is_wizard = AngbandWorld::get_instance().wizard;
     const auto &monraces = MonraceList::get_instance();
+    const auto &records = MonraceRecords::get_instance();
     int i;
     for (i = 0; i < per_page && mon_top + i < static_cast<int>(mon_idx.size()); i++) {
         const auto monrace_id = mon_idx[mon_top + i];
@@ -234,7 +233,13 @@ static void display_monster_list(int col, int row, int per_page, const std::vect
         term_queue_bigchar(use_bigtile ? 69 : 70, row + i, { symbol_config, {} });
         if (!visual_only) {
             if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
-                put_str(fmt::format("{:5}", monrace.r_pkills), row + i, 73);
+                // プレイヤー行は記録を持たない。記録APIは ID 0 を拒否する。
+                auto witnessed_kills = 0;
+                if (MonraceList::is_valid(monrace_id)) {
+                    witnessed_kills = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+                }
+
+                put_str(fmt::format("{:5}", witnessed_kills), row + i, 73);
             } else {
                 const auto is_dead = monrace.is_dead_unique();
                 c_put_str((is_dead ? TERM_L_DARK : TERM_WHITE), (is_dead ? _("死亡", " dead") : _("生存", "alive")), row + i, 74);

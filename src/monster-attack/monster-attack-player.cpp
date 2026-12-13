@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターからプレイヤーへの直接攻撃処理
- * @date 2020/05/23
- * @author Hourier
  */
 
 #include "monster-attack/monster-attack-player.h"
@@ -10,17 +8,13 @@
 #include "combat/attack-accuracy.h"
 #include "combat/attack-criticality.h"
 #include "combat/aura-counterattack.h"
-#include "combat/combat-options-type.h"
 #include "combat/hallucination-attacks-table.h"
 #include "core/disturbance.h"
-#include "dungeon/dungeon-flag-types.h"
 #include "inventory/inventory-slot-types.h"
-#include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/mind-ninja.h"
 #include "mind/mind-samurai.h"
 #include "monster-attack/monster-attack-describer.h"
-#include "monster-attack/monster-attack-effect.h"
 #include "monster-attack/monster-attack-switcher.h"
 #include "monster-attack/monster-attack-table.h"
 #include "monster/monster-damage.h"
@@ -46,8 +40,8 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -483,9 +477,8 @@ void MonsterAttackPlayer::postprocess_monster_blows()
     spell_hex.eyes_on_eyes(this->m_idx, this->get_damage);
     musou_counterattack(this->player_ptr, this);
     this->process_thief_teleport(spell_hex);
-    auto &monrace = this->m_ptr->get_monrace();
-    if (this->player_ptr->is_dead && (monrace.r_deaths < MAX_SHORT) && !this->player_ptr->current_floor_ptr->inside_arena) {
-        monrace.r_deaths++;
+    if (this->player_ptr->is_dead && !this->player_ptr->current_floor_ptr->inside_arena) {
+        this->m_ptr->get_record().increment_killed_player_count();
     }
 
     if (this->m_ptr->ml && this->fear && this->alive && !this->player_ptr->is_dead) {

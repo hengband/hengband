@@ -4,6 +4,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
@@ -197,6 +198,8 @@ void target_sensing_monsters_prepare(PlayerType *player_ptr, std::vector<MONSTER
         const auto &monster2 = floor.m_list[idx2];
         const auto &monrace1 = monster1.get_apparent_monrace();
         const auto &monrace2 = monster2.get_apparent_monrace();
+        const auto killed1 = monster1.get_apparent_record().has_been_killed();
+        const auto killed2 = monster2.get_apparent_record().has_been_killed();
 
         /* Unique monsters first */
         if (monrace1.kind_flags.has(MonsterKindType::UNIQUE) != monrace2.kind_flags.has(MonsterKindType::UNIQUE)) {
@@ -209,12 +212,12 @@ void target_sensing_monsters_prepare(PlayerType *player_ptr, std::vector<MONSTER
         }
 
         /* Unknown monsters first */
-        if ((monrace1.r_tkills == 0) != (monrace2.r_tkills == 0)) {
-            return monrace1.r_tkills == 0;
+        if (killed1 != killed2) {
+            return !killed1;
         }
 
         /* Higher level monsters first (if known) */
-        if (monrace1.r_tkills && monrace2.r_tkills && monrace1.level != monrace2.level) {
+        if (killed1 && killed2 && monrace1.level != monrace2.level) {
             return monrace1.order_level_strictly(monrace2);
         }
 
@@ -270,7 +273,9 @@ std::vector<MONSTER_IDX> target_pets_prepare(PlayerType *player_ptr)
             return ap_monrace1.kind_flags.has(MonsterKindType::UNIQUE);
         }
 
-        if (ap_monrace1.r_tkills && ap_monrace2.r_tkills && (ap_monrace1.level != ap_monrace2.level)) {
+        const auto killed1 = monster1.get_apparent_record().has_been_killed();
+        const auto killed2 = monster2.get_apparent_record().has_been_killed();
+        if (killed1 && killed2 && (ap_monrace1.level != ap_monrace2.level)) {
             return ap_monrace1.order_level_strictly(ap_monrace2);
         }
 

@@ -1,25 +1,18 @@
 /*!
  * @brief モンスター情報のアップデート処理
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "monster/monster-update.h"
 #include "core/disturbance.h"
 #include "core/window-redrawer.h"
-#include "dungeon/dungeon-flag-types.h"
-#include "floor/geometry.h"
 #include "game-option/birth-options.h"
 #include "game-option/disturbance-options.h"
 #include "grid/grid.h"
 #include "mind/drs-types.h"
-#include "monster-race/race-brightness-flags.h"
 #include "monster-race/race-brightness-mask.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor-util.h"
 #include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
 #include "player-base/player-class.h"
 #include "player-info/samurai-data-type.h"
 #include "player-info/sniper-data-type.h"
@@ -27,17 +20,14 @@
 #include "player/player-status-flags.h"
 #include "player/special-defense-types.h"
 #include "status/element-resistance.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
@@ -552,7 +542,7 @@ void update_monster(PlayerType *player_ptr, MONSTER_IDX m_idx, bool full)
     um_type *um_ptr = initialize_um_type(player_ptr, &tmp_um, m_idx, full);
     if (disturb_high) {
         const auto &apparent_monrace = um_ptr->m_ptr->get_apparent_monrace();
-        if (apparent_monrace.r_tkills && apparent_monrace.level >= player_ptr->lev) {
+        if (um_ptr->m_ptr->get_apparent_record().has_been_killed() && apparent_monrace.level >= player_ptr->lev) {
             um_ptr->do_disturb = true;
         }
     }

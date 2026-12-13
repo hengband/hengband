@@ -12,12 +12,11 @@
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/enums/dungeon/dungeon-id.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
-#include "system/system-variables.h"
 #include "term/screen-processor.h"
 #include "util/bit-flags-calculator.h"
 #include "util/int-char-converter.h"
@@ -178,8 +177,7 @@ void wiz_restore_monster_max_num(MonraceId monrace_id)
 
     monrace.max_num = *max_num;
     monrace.clear_defeat();
-    monrace.r_pkills = 0;
-    monrace.r_akills = 0;
+    MonraceRecords::get_instance().get_record(monrace_id)->clear_this_game_kills();
 
     std::stringstream ss;
     ss << monrace.name << _("の出現数を復元しました。", " can appear again now.");

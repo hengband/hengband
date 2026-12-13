@@ -1,7 +1,6 @@
-/*
+/*!
+ * @file monster-damage.cpp
  * @brief モンスターがダメージを受けた時の処理と経験値の加算処理
- * @date 2021/08/04
- * @author Hourier
  */
 
 #include "monster/monster-damage.h"
@@ -18,12 +17,10 @@
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-timed-effects.h"
 #include "object-enchant/object-curse.h"
 #include "player/player-status.h"
 #include "spell-kind/spells-random.h"
 #include "status/experience.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
@@ -193,21 +190,21 @@ void MonsterDamageProcessor::increase_kill_numbers()
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
     auto &monrace = monster.get_real_monrace();
-    monrace.increment_akills();
+    auto record = MonraceRecords::get_instance().get_record(monster.get_real_monrace_id());
+    record->increment_kills_this_game();
 
     const auto is_hallucinated = this->player_ptr->effects()->hallucination().is_active();
     if (((monster.ml == 0) || is_hallucinated) && monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
         return;
     }
 
-    auto &monraces = MonraceList::get_instance();
     if (monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
-        auto &shadower = monraces.get_monrace(MonraceId::KAGE);
-        shadower.increment_pkills();
-        shadower.increment_tkills();
+        record = MonraceRecords::get_instance().get_record(MonraceId::KAGE);
+        record->increment_witnessed_kills_this_game();
+        record->increment_kills_all_games();
     } else {
-        monrace.increment_pkills();
-        monrace.increment_tkills();
+        record->increment_witnessed_kills_this_game();
+        record->increment_kills_all_games();
     }
 
     LoreTracker::get_instance().set_trackee(monster.ap_r_idx);
@@ -372,7 +369,8 @@ void MonsterDamageProcessor::get_exp_from_mon(const MonsterEntity &monster, int 
 
     /* Special penalty for mutiply-monster */
     if (monrace.misc_flags.has(MonsterMiscType::MULTIPLY) || (monster.r_idx == MonraceId::DAWN)) {
-        int monnum_penarty = monrace.r_akills / 400;
+        const auto kills_this_game = monster.get_record().get_kills_this_game();
+        int monnum_penarty = kills_this_game / 400;
         if (monnum_penarty > 8) {
             monnum_penarty = 8;
         }

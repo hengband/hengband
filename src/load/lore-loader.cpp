@@ -4,10 +4,8 @@
 #include "load/load-util.h"
 #include "load/old/load-v1-5-0.h"
 #include "load/savedata-old-flag-types.h"
-#include "system/angband.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
-#include "system/monrace/monrace-record.h"
 #include "system/monrace/monrace-records.h"
 #include "system/system-variables.h"
 #include "util/bit-flags-calculator.h"
@@ -335,16 +333,22 @@ static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
 {
     auto &records = MonraceRecords::get_instance();
     records.set_seen_count(r_idx, rd_s16b());
-    monrace.r_deaths = rd_s16b();
-    monrace.r_pkills = rd_s16b();
-
+    const auto killed_player_count = rd_s16b();
+    const auto witnessed_kills_this_game = rd_s16b();
+    int kills_this_game;
     if (h_older_than(1, 7, 0, 5)) {
-        monrace.r_akills = monrace.r_pkills;
+        kills_this_game = witnessed_kills_this_game;
     } else {
-        monrace.r_akills = rd_s16b();
+        kills_this_game = rd_s16b();
     }
-
-    monrace.r_tkills = rd_s16b();
+    const auto kills_all_games = rd_s16b();
+    if (r_idx != MonraceId::PLAYER) {
+        const auto record = records.get_record(r_idx);
+        record->set_killed_player_count(killed_player_count);
+        record->set_witnessed_kills_this_game(witnessed_kills_this_game);
+        record->set_kills_this_game(kills_this_game);
+        record->set_kills_all_games(kills_all_games);
+    }
 
     monrace.r_wake = rd_byte();
     monrace.r_ignore = rd_byte();

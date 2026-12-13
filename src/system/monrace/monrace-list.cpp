@@ -1,12 +1,10 @@
 /*!
  * @brief モンスター種族の集合論的処理実装
- * @author Hourier
- * @date 2024/12/03
  */
 
 #include "system/monrace/monrace-list.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-records.h"
 #include "util/enum-converter.h"
 #include "util/probability-table.h"
 #include <algorithm>
@@ -308,8 +306,9 @@ bool MonraceList::order(MonraceId id1, MonraceId id2, bool is_detailed) const
     const auto &monrace1 = this->find(id1);
     const auto &monrace2 = this->find(id2);
     if (is_detailed) {
-        const auto pkills1 = monrace1->r_pkills;
-        const auto pkills2 = monrace2->r_pkills;
+        const auto &records = MonraceRecords::get_instance();
+        const auto pkills1 = records.get_record(id1)->get_witnessed_kills_this_game();
+        const auto pkills2 = records.get_record(id2)->get_witnessed_kills_this_game();
         if (pkills1 < pkills2) {
             return true;
         }
@@ -318,8 +317,8 @@ bool MonraceList::order(MonraceId id1, MonraceId id2, bool is_detailed) const
             return false;
         }
 
-        const auto tkills1 = monrace1->r_tkills;
-        const auto tkills2 = monrace2->r_tkills;
+        const auto tkills1 = records.get_record(id1)->get_kills_all_games();
+        const auto tkills2 = records.get_record(id2)->get_kills_all_games();
         if (tkills1 < tkills2) {
             return true;
         }
@@ -422,7 +421,12 @@ const MonraceDefinition &MonraceList::pick_monrace_at_random() const
 int MonraceList::calc_defeat_count() const
 {
     auto total = 0;
-    for (const auto &[_, monrace] : this->monraces) {
+    const auto &records = MonraceRecords::get_instance();
+    for (const auto &[monrace_id, monrace] : this->monraces) {
+        if (!monrace->is_valid()) {
+            continue;
+        }
+
         if (monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
             if (monrace->is_dead_unique()) {
                 total++;
@@ -431,8 +435,9 @@ int MonraceList::calc_defeat_count() const
             continue;
         }
 
-        if (monrace->r_pkills > 0) {
-            total += monrace->r_pkills;
+        const auto witnessed_kills = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+        if (witnessed_kills > 0) {
+            total += witnessed_kills;
         }
     }
 

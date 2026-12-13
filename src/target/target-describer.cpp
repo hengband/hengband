@@ -5,7 +5,6 @@
 #include "core/window-redrawer.h"
 #include "dungeon/quest.h"
 #include "flavor/flavor-describer.h"
-#include "floor/geometry.h"
 #include "floor/object-scanner.h"
 #include "game-option/input-options.h"
 #include "grid/grid.h"
@@ -21,23 +20,19 @@
 #include "system/dungeon/dungeon-list.h"
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
-#include "system/enums/grid-flow.h"
 #include "system/enums/terrain/terrain-tag.h"
 #include "system/floor/floor-info.h"
 #include "system/floor/town-list.h"
 #include "system/grid-type-definition.h"
-#include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "system/system-variables.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "target/target-types.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/lore-tracker.h"
-#include "util/enum-converter.h"
 #include "view/display-lore.h"
 #include "view/display-messages.h"
 #include "window/display-sub-windows.h"
@@ -118,7 +113,7 @@ std::string evaluate_monster_exp(PlayerType *player_ptr, const MonsterEntity &mo
         return "**";
     }
 
-    if (!monrace.r_tkills || monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
+    if (!monster.get_apparent_record().has_been_killed() || monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
         if (!AngbandWorld::get_instance().wizard) {
             return "??";
         }
