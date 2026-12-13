@@ -174,7 +174,7 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
             continue;
         }
 
-        const auto this_monster = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+        const auto this_monster = records.get_record(monrace_id).get_witnessed_kills_this_game();
         if (this_monster <= 0) {
             continue;
         }
@@ -236,7 +236,7 @@ static void display_monster_list(int col, int row, int per_page, const std::vect
                 // プレイヤー行は記録を持たない。記録APIは ID 0 を拒否する。
                 auto witnessed_kills = 0;
                 if (MonraceList::is_valid(monrace_id)) {
-                    witnessed_kills = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+                    witnessed_kills = records.get_record(monrace_id).get_witnessed_kills_this_game();
                 }
 
                 put_str(fmt::format("{:5}", witnessed_kills), row + i, 73);

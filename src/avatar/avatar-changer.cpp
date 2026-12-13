@@ -44,7 +44,7 @@ void AvatarChanger::change_virtue()
     }
 
     this->change_virtue_revenge();
-    const auto kills_this_game = MonraceRecords::get_instance().get_record(this->m_ptr->get_real_monrace_id())->get_kills_this_game();
+    const auto kills_this_game = MonraceRecords::get_instance().get_record(this->m_ptr->get_real_monrace_id()).get_kills_this_game();
     if (r_ref.misc_flags.has(MonsterMiscType::MULTIPLY) && (kills_this_game > 1000) && one_in_(10)) {
         chg_virtue(this->player_ptr, Virtue::VALOUR, -1);
     }

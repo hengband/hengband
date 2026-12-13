@@ -290,7 +290,7 @@ MonraceDefinition &MonsterEntity::get_apparent_monrace() const
  */
 const MonraceRecord &MonsterEntity::get_apparent_record() const
 {
-    return *MonraceRecords::get_instance().get_record(this->ap_r_idx);
+    return MonraceRecords::get_instance().get_record(this->ap_r_idx);
 }
 
 std::shared_ptr<MonraceDefinition> MonsterEntity::get_apparent_monrace_shared()
@@ -313,7 +313,7 @@ MonraceDefinition &MonsterEntity::get_monrace() const
  */
 MonraceRecord &MonsterEntity::get_record()
 {
-    return *MonraceRecords::get_instance().get_record(this->r_idx);
+    return MonraceRecords::get_instance().get_record(this->r_idx);
 }
 
 /*!
@@ -321,7 +321,7 @@ MonraceRecord &MonsterEntity::get_record()
  */
 const MonraceRecord &MonsterEntity::get_record() const
 {
-    return *MonraceRecords::get_instance().get_record(this->r_idx);
+    return MonraceRecords::get_instance().get_record(this->r_idx);
 }
 
 std::shared_ptr<MonraceDefinition> MonsterEntity::get_monrace_shared()

@@ -56,21 +56,21 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         other_race.idx = static_cast<MonraceId>(2);
         CHECK_NE(snapshot, MonsterLoreSnapshot(player, other_race));
 
-        const auto kill_record = MonraceRecords::get_instance().get_record(monrace.idx);
+        auto &kill_record = MonraceRecords::get_instance().get_record(monrace.idx);
         const std::vector<std::pair<std::string_view, std::function<void()>>> kill_changes{
-            { "killed_player_count", [&] { kill_record->set_killed_player_count(1); } },
-            { "witnessed_kills_this_game", [&] { kill_record->set_witnessed_kills_this_game(1); } },
-            { "kills_this_game", [&] { kill_record->set_kills_this_game(1); } },
-            { "kills_all_games", [&] { kill_record->set_kills_all_games(1); } },
+            { "killed_player_count", [&] { kill_record.set_killed_player_count(1); } },
+            { "witnessed_kills_this_game", [&] { kill_record.set_witnessed_kills_this_game(1); } },
+            { "kills_this_game", [&] { kill_record.set_kills_this_game(1); } },
+            { "kills_all_games", [&] { kill_record.set_kills_all_games(1); } },
         };
         for (const auto &[name, change] : kill_changes) {
             CAPTURE(name);
             change();
             CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
-            kill_record->set_killed_player_count(0);
-            kill_record->set_witnessed_kills_this_game(0);
-            kill_record->set_kills_this_game(0);
-            kill_record->set_kills_all_games(0);
+            kill_record.set_killed_player_count(0);
+            kill_record.set_witnessed_kills_this_game(0);
+            kill_record.set_kills_this_game(0);
+            kill_record.set_kills_all_games(0);
         }
 
         for (const auto &[name, change] : changes) {

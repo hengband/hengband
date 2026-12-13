@@ -343,11 +343,11 @@ static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
     }
     const auto kills_all_games = rd_s16b();
     if (r_idx != MonraceId::PLAYER) {
-        const auto record = records.get_record(r_idx);
-        record->set_killed_player_count(killed_player_count);
-        record->set_witnessed_kills_this_game(witnessed_kills_this_game);
-        record->set_kills_this_game(kills_this_game);
-        record->set_kills_all_games(kills_all_games);
+        auto &record = records.get_record(r_idx);
+        record.set_killed_player_count(killed_player_count);
+        record.set_witnessed_kills_this_game(witnessed_kills_this_game);
+        record.set_kills_this_game(kills_this_game);
+        record.set_kills_all_games(kills_all_games);
     }
 
     monrace.r_wake = rd_byte();

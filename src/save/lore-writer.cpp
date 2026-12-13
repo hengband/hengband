@@ -21,11 +21,11 @@ void wr_lore(MonraceId monrace_id)
         wr_s16b(0);
         wr_s16b(0);
     } else {
-        const auto record = monrace_records.get_record(monrace_id);
-        wr_s16b(static_cast<short>(record->get_killed_player_count()));
-        wr_s16b(static_cast<short>(record->get_witnessed_kills_this_game()));
-        wr_s16b(static_cast<short>(record->get_kills_this_game()));
-        wr_s16b(static_cast<short>(record->get_kills_all_games()));
+        const auto &record = monrace_records.get_record(monrace_id);
+        wr_s16b(static_cast<short>(record.get_killed_player_count()));
+        wr_s16b(static_cast<short>(record.get_witnessed_kills_this_game()));
+        wr_s16b(static_cast<short>(record.get_kills_this_game()));
+        wr_s16b(static_cast<short>(record.get_kills_all_games()));
     }
 
     wr_byte(monrace.r_wake);

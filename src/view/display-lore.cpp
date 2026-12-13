@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <fmt/format.h>
 #include <memory>
+#include <string>
 
 /*!
  * @brief モンスター情報のヘッダを記述する
@@ -115,35 +116,42 @@ void output_monster_spoiler(MonraceId r_idx, LoreOutputBase &output)
     process_monster_lore(dummy_ptr, r_idx, MONSTER_LORE_DEBUG, output);
 }
 
-static void display_killed(lore_type *lore_ptr)
+/*!
+ * @brief このゲームで見た撃破、全ゲームの撃破、未撃破の順で文を書く
+ * @param lore_ptr 思い出の文の出力先
+ * @param witnessed このゲームで見た撃破数を埋め込む書式
+ * @param ancestors 全ゲームの撃破数を埋め込む書式
+ * @param none まだ倒していないときの文
+ */
+static void write_shown_kills(lore_type *lore_ptr, const char *witnessed, const char *ancestors, std::string none)
 {
     const auto &record = *lore_ptr->record;
-    const auto killed_player_count = record.get_killed_player_count();
+    if (record.has_witnessed_kill()) {
+        lore_ptr->output.write(fmt::format(fmt::runtime(witnessed), record.get_witnessed_kills_this_game()));
+        return;
+    }
+    if (record.has_been_killed()) {
+        lore_ptr->output.write(fmt::format(fmt::runtime(ancestors), record.get_kills_all_games()));
+        return;
+    }
+    lore_ptr->output.write(std::move(none));
+}
+
+static void display_killed(lore_type *lore_ptr)
+{
+    const auto killed_player_count = lore_ptr->record->get_killed_player_count();
 #ifdef JP
     lore_ptr->output.write(fmt::format("このモンスターはあなたの先祖を {} 人葬っている", killed_player_count));
 #else
     const auto present_perfect_tense = killed_player_count == 1 ? "has" : "have";
     lore_ptr->output.write(fmt::format("{} of your ancestors {} been killed by this creature, ", killed_player_count, present_perfect_tense));
 #endif
-    if (record.has_witnessed_kill()) {
-        lore_ptr->output.write(fmt::format(_("が、あなたはこのモンスターを少なくとも {} 体は倒している。", "and you have exterminated at least {} of the creatures.  "), record.get_witnessed_kills_this_game()));
-    } else if (record.has_been_killed()) {
-        lore_ptr->output.write(fmt::format(_("が、あなたの先祖はこのモンスターを少なくとも {} 体は倒している。", "and your ancestors have exterminated at least {} of the creatures.  "), record.get_kills_all_games()));
-    } else {
-        lore_ptr->output.write(fmt::format(_("が、まだ{}を倒したことはない。", "and {} is not ever known to have been defeated.  "), Who::who(lore_ptr->msex)));
-    }
+    write_shown_kills(lore_ptr, _("が、あなたはこのモンスターを少なくとも {} 体は倒している。", "and you have exterminated at least {} of the creatures.  "), _("が、あなたの先祖はこのモンスターを少なくとも {} 体は倒している。", "and your ancestors have exterminated at least {} of the creatures.  "), fmt::format(_("が、まだ{}を倒したことはない。", "and {} is not ever known to have been defeated.  "), Who::who(lore_ptr->msex)));
 }
 
 static void display_no_killed(lore_type *lore_ptr)
 {
-    const auto &record = *lore_ptr->record;
-    if (record.has_witnessed_kill()) {
-        lore_ptr->output.write(fmt::format(_("あなたはこのモンスターを少なくとも {} 体は殺している。", "You have killed at least {} of these creatures.  "), record.get_witnessed_kills_this_game()));
-    } else if (record.has_been_killed()) {
-        lore_ptr->output.write(fmt::format(_("あなたの先祖はこのモンスターを少なくとも {} 体は殺している。", "Your ancestors have killed at least {} of these creatures.  "), record.get_kills_all_games()));
-    } else {
-        lore_ptr->output.write(_("このモンスターを倒したことはない。", "No battles to the death are recalled.  "));
-    }
+    write_shown_kills(lore_ptr, _("あなたはこのモンスターを少なくとも {} 体は殺している。", "You have killed at least {} of these creatures.  "), _("あなたの先祖はこのモンスターを少なくとも {} 体は殺している。", "Your ancestors have killed at least {} of these creatures.  "), std::string(_("このモンスターを倒したことはない。", "No battles to the death are recalled.  ")));
 }
 
 /*!

@@ -2456,7 +2456,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
             if (monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
                 row["dead"] = monrace->is_dead_unique();
             } else {
-                row["kills"] = records.get_record(id)->get_witnessed_kills_this_game();
+                row["kills"] = records.get_record(id).get_witnessed_kills_this_game();
             }
             rows.push_back(std::move(row));
         }
@@ -2482,7 +2482,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
                 rows.push_back(std::move(row));
                 continue;
             }
-            const auto witnessed_kills = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+            const auto witnessed_kills = records.get_record(monrace_id).get_witnessed_kills_this_game();
             if (witnessed_kills <= 0) {
                 continue;
             }

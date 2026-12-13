@@ -323,7 +323,7 @@ static void dump_aux_monsters(std::ostream &fff)
             continue;
         }
 
-        const auto witnessed_kills = records.get_record(monrace_id)->get_witnessed_kills_this_game();
+        const auto witnessed_kills = records.get_record(monrace_id).get_witnessed_kills_this_game();
         if (witnessed_kills > 0) {
             norm_total += witnessed_kills;
         }

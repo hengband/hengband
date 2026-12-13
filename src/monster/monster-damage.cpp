@@ -190,7 +190,7 @@ void MonsterDamageProcessor::increase_kill_numbers()
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
     auto &monrace = monster.get_real_monrace();
-    auto record = MonraceRecords::get_instance().get_record(monster.get_real_monrace_id());
+    auto record = MonraceRecords::get_instance().get_record_shared(monster.get_real_monrace_id());
     record->increment_kills_this_game();
 
     const auto is_hallucinated = this->player_ptr->effects()->hallucination().is_active();
@@ -199,7 +199,7 @@ void MonsterDamageProcessor::increase_kill_numbers()
     }
 
     if (monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
-        record = MonraceRecords::get_instance().get_record(MonraceId::KAGE);
+        record = MonraceRecords::get_instance().get_record_shared(MonraceId::KAGE);
         record->increment_witnessed_kills_this_game();
         record->increment_kills_all_games();
     } else {
