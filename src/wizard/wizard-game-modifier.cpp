@@ -1,6 +1,6 @@
 /*!
+ * @file wizard-game-modifier.cpp
  * @brief ゲーム属性を変更するデバッグコマンド
- * @date 2021/03/07
  */
 
 #include "wizard/wizard-game-modifier.h"
@@ -145,6 +145,11 @@ void wiz_complete_quest(PlayerType *player_ptr)
     }
 }
 
+/*!
+ * @brief 制限付きモンスターの出現数を戻し、倒した記録を消す
+ * @param monrace_id 戻すモンスター種族ID
+ * @details 出現数を戻すと、そのユニークモンスター、または NAZGUL フラグを持つモンスターは、再び出現できる状態に戻る。そのセーブデータにおける撃破数と撃破レベルと撃破時刻をリセットする。
+ */
 void wiz_restore_monster_max_num(MonraceId monrace_id)
 {
     auto &monraces = MonraceList::get_instance();
@@ -172,6 +177,7 @@ void wiz_restore_monster_max_num(MonraceId monrace_id)
     }
 
     monrace.max_num = *max_num;
+    monrace.clear_defeat();
     monrace.r_pkills = 0;
     monrace.r_akills = 0;
 

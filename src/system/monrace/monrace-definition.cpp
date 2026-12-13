@@ -1,3 +1,8 @@
+/*!
+ * @file monrace-definition.cpp
+ * @brief モンスター種族定義 (MonraceDefinition) の実装
+ */
+
 #include "system/monrace/monrace-definition.h"
 #include "monster-attack/monster-attack-table.h"
 #include "monster-race/race-ability-mask.h"
@@ -945,6 +950,15 @@ bool MonraceDefinition::is_blow_damage_known(int num_blow) const
 void MonraceDefinition::kill_unique()
 {
     this->max_num = 0;
+}
+
+/*!
+ * @brief ユニークを倒したレベルと時刻を消す
+ */
+void MonraceDefinition::clear_defeat()
+{
+    this->defeat_level = 0;
+    this->defeat_time = 0;
 }
 
 bool MonraceDefinition::is_dead_unique() const

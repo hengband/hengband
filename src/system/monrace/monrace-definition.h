@@ -1,3 +1,8 @@
+/*!
+ * @file monrace-definition.h
+ * @brief モンスター種族定義 (MonraceDefinition) の宣言
+ */
+
 #pragma once
 
 #include "locale/localized-string.h"
@@ -231,6 +236,7 @@ public:
     bool is_details_known() const;
     bool is_blow_damage_known(int num_blow) const;
     void kill_unique();
+    void clear_defeat();
     bool is_dead_unique() const;
 
     void reset_current_numbers();

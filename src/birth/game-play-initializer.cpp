@@ -1,3 +1,8 @@
+/*!
+ * @file game-play-initializer.cpp
+ * @brief キャラクター作成時のゲーム状態の初期化
+ */
+
 #include "birth/game-play-initializer.h"
 #include "dungeon/quest.h"
 #include "floor/floor-util.h"
@@ -64,6 +69,7 @@ void player_wipe_without_name(PlayerType *player_ptr)
         }
         monrace->reset_current_numbers();
         monrace->reset_max_number();
+        monrace->clear_defeat();
         monrace->r_pkills = 0;
         monrace->r_akills = 0;
     }
