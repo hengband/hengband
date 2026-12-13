@@ -1,3 +1,8 @@
+/*!
+ * @file mspell-attack.cpp
+ * @brief モンスターからプレイヤーへの魔法
+ */
+
 #include "mspell/mspell-attack.h"
 #include "blue-magic/blue-magic-checker.h"
 #include "core/disturbance.h"
@@ -25,7 +30,6 @@
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "target/projection-path-calculator.h"
 #include "timed-effect/timed-effects.h"
@@ -288,9 +292,7 @@ static void remember_mspell(msa_type *msa_ptr)
     }
 
     msa_ptr->monrace->r_ability_flags.set(msa_ptr->thrown_spell);
-    if (msa_ptr->monrace->r_cast_spell < MAX_UCHAR) {
-        msa_ptr->monrace->r_cast_spell++;
-    }
+    msa_ptr->m_ptr->get_record().increment_seen_spell_kinds_count();
 }
 
 /*!

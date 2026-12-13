@@ -35,13 +35,6 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     {
         // 初期化子の写し間違いに気づけるよう、値を 1 つずつ変えて比べる
         const std::vector<std::pair<std::string_view, std::function<void(MonraceDefinition &)>>> changes{
-            { "r_wake", [](auto &r) { r.r_wake++; } },
-            { "r_ignore", [](auto &r) { r.r_ignore++; } },
-            { "r_can_evolve", [](auto &r) { r.r_can_evolve = true; } },
-            { "r_drop_gold", [](auto &r) { r.r_drop_gold++; } },
-            { "r_drop_item", [](auto &r) { r.r_drop_item++; } },
-            { "r_cast_spell", [](auto &r) { r.r_cast_spell++; } },
-            { "r_blows", [](auto &r) { r.r_blows[MAX_NUM_BLOWS - 1]++; } },
             { "r_ability_flags", [](auto &r) { r.r_ability_flags.set(MonsterAbilityType::SHRIEK); } },
             { "r_aura_flags", [](auto &r) { r.r_aura_flags.set(MonsterAuraType::FIRE); } },
             { "r_behavior_flags", [](auto &r) { r.r_behavior_flags.set(MonsterBehaviorType::NEVER_MOVE); } },
@@ -71,6 +64,22 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
             kill_record.set_witnessed_kills_this_game(0);
             kill_record.set_kills_this_game(0);
             kill_record.set_kills_all_games(0);
+        }
+
+        const std::vector<std::pair<std::string_view, std::function<void()>>> observation_changes{
+            { "woken_count", [&] { kill_record.increment_woken_count(); } },
+            { "unnoticed_count", [&] { kill_record.increment_unnoticed_count(); } },
+            { "knows_evolution", [&] { kill_record.notice_evolution(); } },
+            { "most_gold_dropped", [&] { kill_record.set_most_gold_dropped(1); } },
+            { "most_items_dropped", [&] { kill_record.set_most_items_dropped(1); } },
+            { "seen_spell_kinds_count", [&] { kill_record.increment_seen_spell_kinds_count(); } },
+            { "seen_blows_count", [&] { kill_record.increment_seen_blows_count(MAX_NUM_BLOWS - 1); } },
+        };
+        for (const auto &[name, change] : observation_changes) {
+            CAPTURE(name);
+            change();
+            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            kill_record.reset_all();
         }
 
         for (const auto &[name, change] : changes) {
@@ -124,7 +133,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         // 思い出の破滅の手の威力は固定の文言で、HP によらない
         monrace.ability_flags.set(MonsterAbilityType::HAND_DOOM);
         monrace.r_ability_flags.set(MonsterAbilityType::HAND_DOOM);
-        monrace.r_cast_spell = MAX_UCHAR;
+        MonraceRecords::get_instance().get_record(monrace.idx).set_seen_spell_kinds_count(MAX_UCHAR);
         const MonsterLoreSnapshot snapshot_doom(player, monrace);
         player.chp = 50;
         CHECK_EQ(snapshot_doom, MonsterLoreSnapshot(player, monrace));

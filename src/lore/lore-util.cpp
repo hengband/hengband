@@ -9,6 +9,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 
@@ -53,8 +54,8 @@ lore_type::lore_type(MonraceId monrace_id, monster_lore_mode mode, LoreOutputBas
     }
 
     this->speed = this->nightmare ? this->monrace->speed + 5 : this->monrace->speed;
-    this->drop_gold = this->monrace->r_drop_gold;
-    this->drop_item = this->monrace->r_drop_item;
+    this->drop_gold = this->record->get_most_gold_dropped();
+    this->drop_item = this->record->get_most_items_dropped();
     this->ability_flags = (this->monrace->ability_flags & this->monrace->r_ability_flags);
     this->aura_flags = (this->monrace->aura_flags & this->monrace->r_aura_flags);
     this->behavior_flags = (this->monrace->behavior_flags & this->monrace->r_behavior_flags);
@@ -73,12 +74,12 @@ bool lore_type::has_reinforce() const
 
 bool lore_type::is_details_known() const
 {
-    return this->monrace->is_details_known(this->record->get_kills_all_games());
+    return MonraceService::is_details_known(this->monrace_id);
 }
 
 bool lore_type::is_blow_damage_known(int num_blow) const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id).is_blow_damage_known(num_blow);
+    return this->record->is_blow_damage_known(*this->monrace, num_blow);
 }
 
 term_color_type lore_type::get_speed_color() const

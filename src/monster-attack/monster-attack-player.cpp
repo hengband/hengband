@@ -1,4 +1,5 @@
 /*!
+ * @file monster-attack-player.cpp
  * @brief モンスターからプレイヤーへの直接攻撃処理
  */
 
@@ -40,7 +41,6 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
@@ -460,14 +460,12 @@ void MonsterAttackPlayer::increase_blow_type_seen(const int ap_cnt)
         return;
     }
 
-    auto &monrace = this->m_ptr->get_monrace();
-    if (!this->obvious && (this->damage == 0) && (monrace.r_blows[ap_cnt] <= 10)) {
+    auto &record = this->m_ptr->get_record();
+    if (!this->obvious && (this->damage == 0) && (record.get_seen_blows_count(ap_cnt) <= 10)) {
         return;
     }
 
-    if (monrace.r_blows[ap_cnt] < MAX_UCHAR) {
-        monrace.r_blows[ap_cnt]++;
-    }
+    record.increment_seen_blows_count(ap_cnt);
 }
 
 void MonsterAttackPlayer::postprocess_monster_blows()

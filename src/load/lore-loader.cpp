@@ -1,3 +1,8 @@
+/*!
+ * @file lore-loader.cpp
+ * @brief モンスターの思い出のロード
+ */
+
 #include "load/lore-loader.h"
 #include "game-option/runtime-arguments.h"
 #include "load/angband-version-comparer.h"
@@ -342,33 +347,40 @@ static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
         kills_this_game = rd_s16b();
     }
     const auto kills_all_games = rd_s16b();
+    const auto woken_count = rd_byte();
+    const auto unnoticed_count = rd_byte();
+    const auto knows_evolution = rd_byte() > 0;
+    if (loading_savefile_version_is_older_than(6)) {
+        // バージョン 6 より前は、進化の直後に未使用の 1 バイトがある.
+        strip_bytes(1);
+    }
+
+    const auto most_gold_dropped = rd_byte();
+    const auto most_items_dropped = rd_byte();
+
+    strip_bytes(1);
+    const auto seen_spell_kinds_count = rd_byte();
+    const auto seen_blow_0 = rd_byte();
+    const auto seen_blow_1 = rd_byte();
+    const auto seen_blow_2 = rd_byte();
+    const auto seen_blow_3 = rd_byte();
     if (r_idx != MonraceId::PLAYER) {
         auto &record = records.get_record(r_idx);
         record.set_killed_player_count(killed_player_count);
         record.set_witnessed_kills_this_game(witnessed_kills_this_game);
         record.set_kills_this_game(kills_this_game);
         record.set_kills_all_games(kills_all_games);
+        record.set_woken_count(woken_count);
+        record.set_unnoticed_count(unnoticed_count);
+        record.set_knows_evolution(knows_evolution);
+        record.set_most_gold_dropped(most_gold_dropped);
+        record.set_most_items_dropped(most_items_dropped);
+        record.set_seen_spell_kinds_count(seen_spell_kinds_count);
+        record.set_seen_blows_count(0, seen_blow_0);
+        record.set_seen_blows_count(1, seen_blow_1);
+        record.set_seen_blows_count(2, seen_blow_2);
+        record.set_seen_blows_count(3, seen_blow_3);
     }
-
-    monrace.r_wake = rd_byte();
-    monrace.r_ignore = rd_byte();
-
-    monrace.r_can_evolve = rd_byte() > 0;
-    if (loading_savefile_version_is_older_than(6)) {
-        // かつては未使用フラグmonrace.r_xtra2だった.
-        strip_bytes(1);
-    }
-
-    monrace.r_drop_gold = rd_byte();
-    monrace.r_drop_item = rd_byte();
-
-    strip_bytes(1);
-    monrace.r_cast_spell = rd_byte();
-
-    monrace.r_blows[0] = rd_byte();
-    monrace.r_blows[1] = rd_byte();
-    monrace.r_blows[2] = rd_byte();
-    monrace.r_blows[3] = rd_byte();
 
     if (loading_savefile_version_is_older_than(21)) {
         auto r_flags1 = rd_u32b();

@@ -1,9 +1,7 @@
 /*!
+ * @file attack-chaos-effect.cpp
  * @brief 特殊属性武器で攻撃した際の追加効果処理
- * @date 2020/05/23
- * @author Hourier
- * @details
- * カオス属性、魔術属性、ゴールデンハンマー
+ * @details カオス属性、魔術属性、ゴールデンハンマー
  */
 
 #include "player-attack/attack-chaos-effect.h"
@@ -13,16 +11,12 @@
 #include "inventory/inventory-object.h"
 #include "inventory/inventory-slot-types.h"
 #include "monster-race//race-ability-mask.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
-#include "monster/monster-timed-effects.h"
-#include "object/object-mark-types.h"
 #include "player-attack/player-attack.h"
 #include "player/attack-defense-types.h"
-#include "realm/realm-hex-numbers.h"
 #include "spell-kind/spells-polymorph.h"
 #include "spell-kind/spells-sight.h"
 #include "spell-kind/spells-teleport.h"
@@ -31,6 +25,7 @@
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
@@ -161,7 +156,7 @@ static void attack_probe(PlayerType *player_ptr, player_attack_type *pa_ptr)
     msg_erase();
     msg_print(probed_monster_info(player_ptr, *pa_ptr->m_ptr, *pa_ptr->monrace));
     msg_erase();
-    const auto mes = pa_ptr->monrace->probe_lore();
+    const auto mes = MonraceService::probe_lore(pa_ptr->r_idx);
     if (mes) {
         msg_print(*mes);
         msg_erase();

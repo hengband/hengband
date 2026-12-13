@@ -1,3 +1,8 @@
+/*!
+ * @file lore-writer.cpp
+ * @brief モンスターの思い出のセーブ
+ */
+
 #include "save/lore-writer.h"
 #include "load/old/monster-flag-types-savefile50.h"
 #include "save/save-util.h"
@@ -20,30 +25,36 @@ void wr_lore(MonraceId monrace_id)
         wr_s16b(0);
         wr_s16b(0);
         wr_s16b(0);
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0); /* unused now */
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0);
+        wr_byte(0);
     } else {
         const auto &record = monrace_records.get_record(monrace_id);
         wr_s16b(static_cast<short>(record.get_killed_player_count()));
         wr_s16b(static_cast<short>(record.get_witnessed_kills_this_game()));
         wr_s16b(static_cast<short>(record.get_kills_this_game()));
         wr_s16b(static_cast<short>(record.get_kills_all_games()));
+        wr_byte(record.get_woken_count());
+        wr_byte(record.get_unnoticed_count());
+        const uint8_t knows_evolution = record.knows_evolution() ? 1 : 0;
+        wr_byte(knows_evolution);
+        wr_byte(static_cast<uint8_t>(record.get_most_gold_dropped()));
+        wr_byte(static_cast<uint8_t>(record.get_most_items_dropped()));
+        wr_byte(0); /* unused now */
+        wr_byte(record.get_seen_spell_kinds_count());
+        wr_byte(record.get_seen_blows_count(0));
+        wr_byte(record.get_seen_blows_count(1));
+        wr_byte(record.get_seen_blows_count(2));
+        wr_byte(record.get_seen_blows_count(3));
     }
-
-    wr_byte(monrace.r_wake);
-    wr_byte(monrace.r_ignore);
-
-    uint8_t tmp8u = monrace.r_can_evolve ? 1 : 0;
-    wr_byte(tmp8u);
-
-    wr_byte(static_cast<uint8_t>(monrace.r_drop_gold));
-    wr_byte(static_cast<uint8_t>(monrace.r_drop_item));
-
-    wr_byte(0); /* unused now */
-    wr_byte(monrace.r_cast_spell);
-
-    wr_byte(monrace.r_blows[0]);
-    wr_byte(monrace.r_blows[1]);
-    wr_byte(monrace.r_blows[2]);
-    wr_byte(monrace.r_blows[3]);
 
     wr_FlagGroup(monrace.r_resistance_flags, wr_byte);
     wr_FlagGroup(monrace.r_ability_flags, wr_byte);

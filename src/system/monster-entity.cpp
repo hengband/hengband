@@ -565,12 +565,11 @@ std::string MonsterEntity::get_pronoun_of_summoned_kin() const
 
 void MonsterEntity::make_lore_treasure(int num_item, int num_gold) const
 {
-    auto &monrace = this->get_monrace();
     if (!this->is_original_ap()) {
         return;
     }
 
-    monrace.make_lore_treasure(num_item, num_gold);
+    MonraceRecords::get_instance().get_record(this->r_idx).make_lore_treasure(this->get_monrace(), num_item, num_gold);
 }
 
 tl::optional<bool> MonsterEntity::order_pet_named(const MonsterEntity &other) const

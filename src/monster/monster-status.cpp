@@ -1,21 +1,22 @@
+/*!
+ * @file monster-status.cpp
+ * @brief モンスターの状態と経験値の更新
+ */
+
 #include "monster/monster-status.h"
 #include "core/speed-table.h"
-#include "floor/geometry.h"
 #include "game-option/birth-options.h"
 #include "game-option/text-display-options.h"
 #include "grid/grid.h"
 #include "monster-race/monster-kind-mask.h"
-#include "monster-race/race-flags-resistance.h"
-#include "monster-race/race-special-flags.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
-#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-records.h"
 #include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
@@ -111,7 +112,7 @@ int mon_damage_mod(PlayerType *player_ptr, const MonsterEntity &monster, int dam
 static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_idx, MonsterTimedEffect mte)
 {
     auto &floor = *player_ptr->current_floor_ptr;
-    const auto &monster = floor.m_list[m_idx];
+    auto &monster = floor.m_list[m_idx];
     switch (mte) {
     case MonsterTimedEffect::SLEEP: {
         auto &monrace = monster.get_monrace();
@@ -160,10 +161,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
         if (!floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, monster.get_timed_effect(MonsterTimedEffect::SLEEP) - d)) {
             /* Notice the "not waking up" */
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                /* Hack -- Count the ignores */
-                if (monrace.r_ignore < MAX_UCHAR) {
-                    monrace.r_ignore++;
-                }
+                monster.get_record().increment_unnoticed_count();
             }
 
             break;
@@ -176,10 +174,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
         }
 
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            /* Hack -- Count the wakings */
-            if (monrace.r_wake < MAX_UCHAR) {
-                monrace.r_wake++;
-            }
+            monster.get_record().increment_woken_count();
         }
 
         break;
@@ -403,6 +398,7 @@ void monster_gain_exp(PlayerType *player_ptr, MONSTER_IDX m_idx, MonraceId monra
     monster.get_real_monrace().decrement_current_numbers();
 
     const auto m_name = monster_desc(player_ptr, monster, 0);
+    const auto old_monrace_id = monster.r_idx;
     monster.r_idx = old_monrace.next_r_idx;
 
     /* Count the monsters on the level */
@@ -457,7 +453,7 @@ void monster_gain_exp(PlayerType *player_ptr, MONSTER_IDX m_idx, MonraceId monra
         }
 
         if (!is_hallucinated) {
-            old_monrace.r_can_evolve = true;
+            MonraceRecords::get_instance().get_record(old_monrace_id).notice_evolution();
         }
 
         /* Now you feel very close to this pet. */

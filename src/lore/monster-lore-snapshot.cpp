@@ -1,10 +1,14 @@
+/*!
+ * @file monster-lore-snapshot.cpp
+ * @brief モンスターの思い出の表示を決める値の写し
+ */
+
 #include "lore/monster-lore-snapshot.h"
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
 #include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
 #include "world/world.h"
-#include <algorithm>
 
 /*!
  * @brief 思い出の表示を決める今の値を写す
@@ -24,16 +28,6 @@ MonsterLoreSnapshot::MonsterLoreSnapshot(const PlayerType &player, const Monrace
     , shows_depth_in_feet(depth_in_feet)
     , has_been_seen(MonraceRecords::get_instance().has_been_seen(monrace.idx))
     , max_num(monrace.max_num)
-    , killed_player_count(MonraceRecords::get_instance().get_record(monrace.idx).get_killed_player_count())
-    , witnessed_kills_this_game(MonraceRecords::get_instance().get_record(monrace.idx).get_witnessed_kills_this_game())
-    , kills_this_game(MonraceRecords::get_instance().get_record(monrace.idx).get_kills_this_game())
-    , kills_all_games(MonraceRecords::get_instance().get_record(monrace.idx).get_kills_all_games())
-    , r_wake(monrace.r_wake)
-    , r_ignore(monrace.r_ignore)
-    , r_can_evolve(monrace.r_can_evolve)
-    , r_drop_gold(monrace.r_drop_gold)
-    , r_drop_item(monrace.r_drop_item)
-    , r_cast_spell(monrace.r_cast_spell)
     , r_ability_flags(monrace.r_ability_flags)
     , r_aura_flags(monrace.r_aura_flags)
     , r_behavior_flags(monrace.r_behavior_flags)
@@ -43,5 +37,18 @@ MonsterLoreSnapshot::MonsterLoreSnapshot(const PlayerType &player, const Monrace
     , r_special_flags(monrace.r_special_flags)
     , r_misc_flags(monrace.r_misc_flags)
 {
-    std::ranges::copy(monrace.r_blows, this->r_blows.begin());
+    const auto &record = MonraceRecords::get_instance().get_record(monrace.idx);
+    this->killed_player_count = record.get_killed_player_count();
+    this->witnessed_kills_this_game = record.get_witnessed_kills_this_game();
+    this->kills_this_game = record.get_kills_this_game();
+    this->kills_all_games = record.get_kills_all_games();
+    this->woken_count = record.get_woken_count();
+    this->unnoticed_count = record.get_unnoticed_count();
+    this->knows_evolution = record.knows_evolution();
+    this->most_gold_dropped = record.get_most_gold_dropped();
+    this->most_items_dropped = record.get_most_items_dropped();
+    this->seen_spell_kinds_count = record.get_seen_spell_kinds_count();
+    for (auto blow_index = 0; blow_index < MAX_NUM_BLOWS; ++blow_index) {
+        this->seen_blows_count[blow_index] = record.get_seen_blows_count(blow_index);
+    }
 }

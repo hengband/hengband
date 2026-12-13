@@ -1,3 +1,8 @@
+/*!
+ * @file melee-spell.cpp
+ * @brief モンスターからモンスターへの魔法
+ */
+
 #include "melee/melee-spell.h"
 #include "core/disturbance.h"
 #include "melee/melee-spell-flags-checker.h"
@@ -15,7 +20,6 @@
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "timed-effect/timed-effects.h"
 #include "util/string-processor.h"
@@ -83,10 +87,7 @@ static void process_rememberance(melee_spell_type *ms_ptr)
     }
 
     ms_ptr->monrace->r_ability_flags.set(ms_ptr->thrown_spell);
-
-    if (ms_ptr->monrace->r_cast_spell < MAX_UCHAR) {
-        ms_ptr->monrace->r_cast_spell++;
-    }
+    ms_ptr->m_ptr->get_record().increment_seen_spell_kinds_count();
 }
 
 /*!

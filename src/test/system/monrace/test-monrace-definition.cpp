@@ -2,40 +2,58 @@
  * @file test-monrace-definition.cpp
  * @brief モンスター種族定義 (MonraceDefinition) のテスト
  *
- * 調査 (probe_lore()) で思い出にオーラが記録されること、
+ * 調査 (MonraceService::probe_lore()) で思い出にオーラが記録されること、
  * 闘技場の強さ (calc_power()) が大きな値でもあふれないこと、
  * テレポートが必ず効かないかの判定 (is_teleport_immune())、
  * 撃破レベルと撃破時刻を消すこと (clear_defeat()) を検証する。
  */
 
+#include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-service.h"
+#include "test/system/monrace-list-test-access.h"
+#include "test/system/monrace-records-test-access.h"
 
 #include <doctest/doctest.h>
 
-TEST_CASE("MonraceDefinition::probe_lore() records auras")
+namespace {
+constexpr auto probed_monrace_id = static_cast<MonraceId>(1);
+
+MonraceDefinition &emplace_probed_monrace()
 {
-    MonraceDefinition monrace;
+    return MonraceList::get_instance().emplace(probed_monrace_id);
+}
+}
+
+TEST_CASE("MonraceService::probe_lore() records auras")
+{
+    test::MonraceListTestAccess monraces;
+    test::MonraceRecordsTestAccess records;
+    auto &monrace = emplace_probed_monrace();
     monrace.aura_flags.set(MonsterAuraType::FIRE).set(MonsterAuraType::ELEC);
 
-    CHECK_UNARY(monrace.probe_lore().has_value());
+    CHECK_UNARY(MonraceService::probe_lore(probed_monrace_id).has_value());
     CHECK_EQ(monrace.r_aura_flags, monrace.aura_flags);
 }
 
-TEST_CASE("MonraceDefinition::probe_lore() reports unknown auras as new information")
+TEST_CASE("MonraceService::probe_lore() reports unknown auras as new information")
 {
-    MonraceDefinition monrace;
+    test::MonraceListTestAccess monraces;
+    test::MonraceRecordsTestAccess records;
+    auto &monrace = emplace_probed_monrace();
     monrace.aura_flags.set(MonsterAuraType::COLD);
-    (void)monrace.probe_lore();
+    (void)MonraceService::probe_lore(probed_monrace_id);
 
     SUBCASE("nothing is new after probing once")
     {
-        CHECK_UNARY_FALSE(monrace.probe_lore().has_value());
+        CHECK_UNARY_FALSE(MonraceService::probe_lore(probed_monrace_id).has_value());
     }
 
     SUBCASE("an aura unknown to the lore is new")
     {
         monrace.r_aura_flags.clear();
-        CHECK_UNARY(monrace.probe_lore().has_value());
+        CHECK_UNARY(MonraceService::probe_lore(probed_monrace_id).has_value());
         CHECK_UNARY(monrace.r_aura_flags.has(MonsterAuraType::COLD));
     }
 }

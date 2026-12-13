@@ -17,21 +17,9 @@
 #include "world/world.h"
 #include <algorithm>
 #include <fmt/format.h>
-#ifdef JP
-#else
-#include "locale/english.h"
-#endif
 
 namespace {
 constexpr auto MAX_MONSTER_NUM = 100; /*!< 1種類の非ユニークモンスターが1フロアに存在できる最大数 */
-
-template <class T>
-static int count_lore_mflag_group(const EnumClassFlagGroup<T> &flags, const EnumClassFlagGroup<T> &r_flags)
-{
-    auto result_flags = flags;
-    auto num = result_flags.reset(r_flags).count();
-    return num;
-}
 }
 
 DropArtifact::DropArtifact(FixedArtifactId fa_id, int chance)
@@ -747,115 +735,6 @@ void MonraceDefinition::init_sex(uint32_t value)
     this->sex = sex_tmp;
 }
 
-tl::optional<std::string> MonraceDefinition::probe_lore()
-{
-    auto n = false;
-    if (this->r_wake != MAX_UCHAR) {
-        n = true;
-    }
-
-    if (this->r_ignore != MAX_UCHAR) {
-        n = true;
-    }
-
-    this->r_wake = MAX_UCHAR;
-    this->r_ignore = MAX_UCHAR;
-    for (auto i = 0; i < std::ssize(this->blows); i++) {
-        const auto &blow = this->blows[i];
-        if ((blow.effect != RaceBlowEffectType::NONE) || (blow.method != RaceBlowMethodType::NONE)) {
-            if (this->r_blows[i] != MAX_UCHAR) {
-                n = true;
-            }
-
-            this->r_blows[i] = MAX_UCHAR;
-        }
-    }
-
-    using Mdt = MonsterDropType;
-    auto num_drops = (this->drop_flags.has(Mdt::DROP_4D2) ? 8 : 0);
-    num_drops += (this->drop_flags.has(Mdt::DROP_3D2) ? 6 : 0);
-    num_drops += (this->drop_flags.has(Mdt::DROP_2D2) ? 4 : 0);
-    num_drops += (this->drop_flags.has(Mdt::DROP_1D2) ? 2 : 0);
-    num_drops += (this->drop_flags.has(Mdt::DROP_90) ? 1 : 0);
-    num_drops += (this->drop_flags.has(Mdt::DROP_60) ? 1 : 0);
-    if (this->drop_flags.has_not(Mdt::ONLY_GOLD)) {
-        if (this->r_drop_item != num_drops) {
-            n = true;
-        }
-
-        this->r_drop_item = num_drops;
-    }
-
-    if (this->drop_flags.has_not(Mdt::ONLY_ITEM)) {
-        if (this->r_drop_gold != num_drops) {
-            n = true;
-        }
-
-        this->r_drop_gold = num_drops;
-    }
-
-    if (this->r_cast_spell != MAX_UCHAR) {
-        n = true;
-    }
-
-    this->r_cast_spell = MAX_UCHAR;
-    n |= count_lore_mflag_group(this->resistance_flags, this->r_resistance_flags) > 0;
-    n |= count_lore_mflag_group(this->ability_flags, this->r_ability_flags) > 0;
-    n |= count_lore_mflag_group(this->aura_flags, this->r_aura_flags) > 0;
-    n |= count_lore_mflag_group(this->behavior_flags, this->r_behavior_flags) > 0;
-    n |= count_lore_mflag_group(this->drop_flags, this->r_drop_flags) > 0;
-    n |= count_lore_mflag_group(this->feature_flags, this->r_feature_flags) > 0;
-    n |= count_lore_mflag_group(this->special_flags, this->r_special_flags) > 0;
-    n |= count_lore_mflag_group(this->misc_flags, this->r_misc_flags) > 0;
-
-    this->r_resistance_flags = this->resistance_flags;
-    this->r_ability_flags = this->ability_flags;
-    this->r_aura_flags = this->aura_flags;
-    this->r_behavior_flags = this->behavior_flags;
-    this->r_drop_flags = this->drop_flags;
-    this->r_feature_flags = this->feature_flags;
-    this->r_special_flags = this->special_flags;
-    this->r_misc_flags = this->misc_flags;
-    if (!this->r_can_evolve) {
-        n = true;
-    }
-
-    this->r_can_evolve = true;
-    if (n == 0) {
-        return tl::nullopt;
-    }
-
-#ifdef JP
-    return fmt::format("{}についてさらに詳しくなった気がする。", this->name);
-#else
-    const char *preamble = "You now know more about ";
-    if (this->kind_flags.has(MonsterKindType::UNIQUE)) {
-        return fmt::format("{}{}.", preamble, this->name);
-    }
-    const auto nm = pluralize(this->name);
-    return fmt::format("{}{}.", preamble, nm);
-#endif
-}
-
-void MonraceDefinition::make_lore_treasure(int num_item, int num_gold)
-{
-    if (this->r_drop_item < num_item) {
-        this->r_drop_item = num_item;
-    }
-
-    if (this->r_drop_gold < num_gold) {
-        this->r_drop_gold = num_gold;
-    }
-
-    if (this->drop_flags.has(MonsterDropType::DROP_GOOD)) {
-        this->r_drop_flags.set(MonsterDropType::DROP_GOOD);
-    }
-
-    if (this->drop_flags.has(MonsterDropType::DROP_GREAT)) {
-        this->r_drop_flags.set(MonsterDropType::DROP_GREAT);
-    }
-}
-
 void MonraceDefinition::emplace_drop_artifact(FixedArtifactId fa_id, int chance)
 {
     this->drop_artifacts.emplace_back(fa_id, chance);
@@ -897,50 +776,6 @@ bool MonraceDefinition::should_display(bool is_alive) const
     }
 
     return this->max_num == 0;
-}
-
-/*!
- * @brief 詳細情報(HP,AC,スキルダメージの量)を得ることができるかを返す
- * @param kills_all_games 全ゲームで倒した数
- * @return モンスターの詳細情報を得る条件が満たされているか否か
- * @details 高レベルモンスターほど撃破数は少なくても詳細を知ることができる
- */
-bool MonraceDefinition::is_details_known(int kills_all_games) const
-{
-    if ((this->r_cast_spell == MAX_UCHAR) || (kills_all_games > 304 / (4 + this->level))) {
-        return true;
-    }
-
-    if (this->kind_flags.has_not(MonsterKindType::UNIQUE)) {
-        return false;
-    }
-
-    return kills_all_games > 304 / (38 + (5 * this->level) / 4);
-}
-
-/*!
- * @brief モンスターの打撃威力を知ることができるかどうかを返す
- * @param num_blow 確認したい攻撃手番
- * @return 敵のダメージダイスを知る条件が満たされているか否か
- * @details レベルの高いモンスターほど被打撃数が少なくても打撃威力が分かる
- */
-bool MonraceDefinition::is_blow_damage_known(int num_blow) const
-{
-    const auto r_blow = this->r_blows[num_blow];
-    auto max_damage = this->blows[num_blow].damage_dice.maxroll();
-    if (max_damage >= ((4 + this->level) * MAX_UCHAR) / 80) {
-        max_damage = ((4 + this->level) * MAX_UCHAR - 1) / 80;
-    }
-
-    if ((4 + this->level) * r_blow > 80 * max_damage) {
-        return true;
-    }
-
-    if (this->kind_flags.has_not(MonsterKindType::UNIQUE)) {
-        return false;
-    }
-
-    return (4 + this->level) * (2 * r_blow) > 80 * max_damage;
 }
 
 /*!

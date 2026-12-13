@@ -1,15 +1,19 @@
+/*!
+ * @file building-monster.cpp
+ * @brief 施設でモンスターの情報を調べる
+ */
+
 #include "market/building-monster.h"
 #include "bot/bot-json-output.h"
 #include "core/asking-player.h"
 #include "core/window-redrawer.h"
 #include "game-option/game-play-options.h"
 #include "io/input-context.h"
-#include "lore/lore-util.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-service.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
-#include "term/term-color-types.h"
 #include "tracking/lore-tracker.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
@@ -137,7 +141,7 @@ bool research_mon(PlayerType *player_ptr)
         term_addstr(-1, TERM_WHITE, query_prompt);
         while (true) {
             if (recall) {
-                const auto mes = monraces.get_monrace(monrace_id).probe_lore();
+                const auto mes = MonraceService::probe_lore(monrace_id);
                 if (mes) {
                     msg_print(*mes);
                     msg_erase();

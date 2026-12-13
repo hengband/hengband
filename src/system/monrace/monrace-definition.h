@@ -21,6 +21,7 @@
 #include "monster-race/race-wilderness-flags.h"
 #include "system/angband.h"
 #include "system/monrace/monrace-message.h"
+#include "system/monrace/monrace-record.h"
 #include "util/dice.h"
 #include "util/flag-group.h"
 #include "view/display-symbol.h"
@@ -28,9 +29,6 @@
 #include <string_view>
 #include <tl/optional.hpp>
 #include <vector>
-
-/*! モンスターが1ターンに攻撃する最大回数 (射撃を含む) / The maximum number of times a monster can attack in a turn (including SHOOT) */
-constexpr int MAX_NUM_BLOWS = 4;
 
 enum class FixedArtifactId : short;
 enum class MonraceId : short;
@@ -81,9 +79,7 @@ private:
 
 /*!
  * @brief モンスター種族定義
- * @todo 定義ではないフィールドが大量に含まれるので、後ほど分離する.
- * MonraceMemory (r_hoge の思い出関係フラグ類)
- * MonraceInfo (max_num/cur_num/floor_id/defeat_level/defeat_time 他、思い出以外でゲームデータ依存の数値類)
+ * @todo 定義ではないフィールドが残っているので、後ほど分離する.
  */
 enum class DungeonId;
 enum class GridFlow : int;
@@ -130,13 +126,6 @@ public:
     MONSTER_NUMBER max_num{}; //!< 階に最大存在できる数 / Maximum population allowed per level
     MONSTER_NUMBER cur_num{}; //!< 階に現在いる数 / Monster population on current level
     FLOOR_IDX floor_id{}; //!< 存在している保存階ID /  Location of unique monster
-    byte r_wake{}; //!< @に気づいて起きた数 / Number of times woken up (?)
-    byte r_ignore{}; //!< @に気づいていない数 / Number of times ignored (?)
-    bool r_can_evolve{}; //!< 進化するか否か / Flag being able to evolve
-    ITEM_NUMBER r_drop_gold{}; //!< これまでに撃破時に落とした財宝の数 / Max number of gold dropped at once
-    ITEM_NUMBER r_drop_item{}; //!< これまでに撃破時に落としたアイテムの数 / Max number of item dropped at once
-    byte r_cast_spell{}; //!< 使った魔法/ブレスの種類数 /  Max unique number of spells seen
-    byte r_blows[MAX_NUM_BLOWS]{}; //!< 受けた打撃 /  Number of times each blow type was seen
     EnumClassFlagGroup<MonsterAbilityType> r_ability_flags; //!< 見た能力フラグ(魔法/ブレス) / Observed racial ability flags
     EnumClassFlagGroup<MonsterAuraType> r_aura_flags; //!< 見た能力フラグ(オーラ) / Observed aura flags
     EnumClassFlagGroup<MonsterBehaviorType> r_behavior_flags; //!< 見た能力フラグ（習性） / Observed racial attr flags
@@ -220,16 +209,12 @@ public:
     bool is_suitable_for_evil_nest(char symbol) const;
 
     void init_sex(uint32_t value);
-    tl::optional<std::string> probe_lore();
-    void make_lore_treasure(int num_item, int num_drop);
     void emplace_drop_artifact(FixedArtifactId fa_id, int percentage);
     void emplace_reinforce(MonraceId monrace_id, const Dice &dice);
 
     //!< @todo ここから先はミュータブルなフィールドなので分離すべき.
     bool has_entity() const;
     bool should_display(bool is_alive) const;
-    bool is_details_known(int kills_all_games) const;
-    bool is_blow_damage_known(int num_blow) const;
     void kill_unique();
     void clear_defeat();
     bool is_dead_unique() const;

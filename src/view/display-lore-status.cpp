@@ -1,3 +1,8 @@
+/*!
+ * @file display-lore-status.cpp
+ * @brief モンスターの思い出のうち、状態の表示
+ */
+
 #include "view/display-lore-status.h"
 #include "locale/japanese.h"
 #include "lore/lore-calculator.h"
@@ -350,7 +355,7 @@ void display_monster_resistances(lore_type *lore_ptr)
 
 void display_monster_evolution_summary(lore_type *lore_ptr)
 {
-    if (!lore_ptr->monrace->r_can_evolve && !lore_ptr->know_everything) {
+    if (!lore_ptr->record->knows_evolution() && !lore_ptr->know_everything) {
         return;
     }
 
@@ -364,7 +369,7 @@ void display_monster_evolution_summary(lore_type *lore_ptr)
 
 void display_monster_evolution(lore_type *lore_ptr)
 {
-    if (!lore_ptr->monrace->r_can_evolve && !lore_ptr->know_everything) {
+    if (!lore_ptr->record->knows_evolution() && !lore_ptr->know_everything) {
         return;
     }
 
@@ -435,8 +440,9 @@ void display_monster_immunities(lore_type *lore_ptr)
 
 void display_monster_alert_summary(lore_type *lore_ptr)
 {
-    auto alert = ((int)lore_ptr->monrace->r_wake * (int)lore_ptr->monrace->r_wake) > lore_ptr->monrace->sleep;
-    alert |= lore_ptr->monrace->r_ignore == MAX_UCHAR;
+    const auto woken_count = static_cast<int>(lore_ptr->record->get_woken_count());
+    auto alert = (woken_count * woken_count) > lore_ptr->monrace->sleep;
+    alert |= lore_ptr->record->get_unnoticed_count() == MAX_UCHAR;
     alert |= (lore_ptr->monrace->sleep == 0) && (lore_ptr->record->get_kills_all_games() >= 10);
     alert |= lore_ptr->know_everything;
     if (!alert) {
@@ -447,8 +453,9 @@ void display_monster_alert_summary(lore_type *lore_ptr)
 
 void display_monster_alert(lore_type *lore_ptr)
 {
-    auto alert = ((int)lore_ptr->monrace->r_wake * (int)lore_ptr->monrace->r_wake) > lore_ptr->monrace->sleep;
-    alert |= lore_ptr->monrace->r_ignore == MAX_UCHAR;
+    const auto woken_count = static_cast<int>(lore_ptr->record->get_woken_count());
+    auto alert = (woken_count * woken_count) > lore_ptr->monrace->sleep;
+    alert |= lore_ptr->record->get_unnoticed_count() == MAX_UCHAR;
     alert |= (lore_ptr->monrace->sleep == 0) && (lore_ptr->record->get_kills_all_games() >= 10);
     alert |= lore_ptr->know_everything;
     if (!alert) {
