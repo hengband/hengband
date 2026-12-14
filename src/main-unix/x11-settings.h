@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.h
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせ
  * @details X には依存しない。Windows では使わない
@@ -27,6 +27,7 @@ struct X11TermSettings {
     tl::optional<int> y{}; //!< ウィンドウの枠の上端 (画面の画素)
     tl::optional<int> inner_border_x{}; //!< 文字の左右の余白 (画素)
     tl::optional<int> inner_border_y{}; //!< 文字の上下の余白 (画素)
+    tl::optional<bool> visible{}; //!< ウィンドウを表示するか (メインのウィンドウは常に表示する)
 };
 
 /*!
@@ -53,7 +54,7 @@ inline const tl::optional<std::string> &font_slot(const X11TermSettings &term, b
 
 //! X11 版の設定。指定の無い項目は tl::nullopt
 struct X11Settings {
-    tl::optional<int> term_count{}; //!< 開くターミナルの数
+    tl::optional<int> term_count{}; //!< 表示するターミナルの数 (先頭から数える)。ターミナルごとの visible が無いときに使う
     std::array<X11TermSettings, MAX_TERM_DATA> terms{};
 };
 
@@ -107,4 +108,5 @@ public:
     static X11Settings read_environment(const X11EnvironmentLookup &lookup, bool use_truetype);
     static X11Settings overlay(const X11Settings &lower, const X11Settings &upper);
     static X11WindowLayout layout(const X11TermSettings &term, bool is_main);
+    static std::array<bool, MAX_TERM_DATA> visibility(const X11Settings &settings, int default_term_count);
 };

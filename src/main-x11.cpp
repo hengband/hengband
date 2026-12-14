@@ -1,6 +1,6 @@
 /*!
  * @file main-x11.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hengband Dev Team
  * @brief X11 版のフロントエンド
  */
@@ -31,7 +31,8 @@
  */
 
 /*
- * ウィンドウの数・フォント・大きさ・位置は、終了時にユーザーディレクトリの x11.json に保存し、次の起動で使う。
+ * サブウィンドウは 7 つとも作り、閉じるボタンで隠し、Ctrl+Alt+1〜7 で表示と非表示を切り替える。コマンドラインの -n は先頭から表示する数。
+ * 表示の有無・フォント・大きさ・位置は、終了時にユーザーディレクトリの x11.json に保存し、次の起動で使う。
  * 下の環境変数とコマンドラインの -n は x11.json より優先する。フォントの種類 (-ft・-fb) は保存せず、起動ごとに決める。
  */
 
@@ -450,6 +451,8 @@ static bool use_xft_runtime = false;
 
 static XErrorHandler default_x_error_handler = nullptr; //!< Xlib の既定のエラーハンドラ (プロセスを終了させる)
 static bool is_replying_selection = false; //!< ほかのアプリへ選択範囲の返事を送っている間か
+static bool is_moving_focus = false; //!< 隠したサブウィンドウの入力をメインのウィンドウへ移している間か
+static std::pair<unsigned int, Time> last_key_release{}; //!< 最後に離したキーのキーコードと時刻。サブウィンドウの切り替えで自動リピートを見分けるのに使う
 static std::string selection_reply_error; //!< 選択範囲の返事を送る間に最初に起きたエラーの説明。起きていなければ空
 
 /*!
@@ -460,10 +463,16 @@ static std::string selection_reply_error; //!< 選択範囲の返事を送る間
  * @details 選択範囲を求めた相手のウィンドウへの書き込みや通知は、相手が返事を待たずに
  * ウィンドウを閉じたり、相手の要求が不正だったりすると失敗する。ゲームの続行には差し支えないので、
  * 返事を送る間 (paste_x11_send()) のエラーは記録だけして続ける。
+ * 隠したサブウィンドウの入力をメインのウィンドウへ移す間 (hide_subwindow()) のエラーも、移せないだけなので無視する。
  * それ以外のエラーは、これまでどおり Xlib の既定のハンドラに任せる (終了する)。
  */
 static int handle_x_error(Display *dpy, XErrorEvent *error)
 {
+    // 入力を移す先のウィンドウは、最小化された直後などで表示されていないことがある (BadMatch)。移せなくてもゲームは続けられる
+    if (is_moving_focus) {
+        return 0;
+    }
+
     if (!is_replying_selection) {
         return default_x_error_handler(dpy, error);
     }
@@ -1280,7 +1289,10 @@ struct term_data {
     int tiles_height; //!< タイルの画像の高さ (画素)
     XImage *original32_canvas; //!< Original32 のタイルを拡大して X の画素値に変える作業用の画像
     std::map<Original32TileKey, Original32Tile> original32_tiles; //!< これまでに使った Original32 のタイル
-    bool keeps_saved_font; //!< 設定ファイルのフォントを開けずに既定のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
+    bool keeps_saved_font; //!< 設定ファイルのフォントや隠すウィンドウのフォントを開けずに、別のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
+    bool visible; //!< ウィンドウを表示しているか。隠したウィンドウもターミナルは残し、描画だけを止める
+    tl::optional<std::pair<int, int>> restore_position; //!< 出し直すときに置く枠の左上の位置。起動時の設定の位置から始め、一時的でない間の画面の中の位置を覚え直す
+    std::pair<int, int> normal_size; //!< 一時的でない最後の列数と行数。起動時の大きさから始め、ウィンドウの大きさが変わるたびに覚え直す。出し直すときにこの大きさにする
 };
 }
 
@@ -1288,6 +1300,35 @@ struct term_data {
  * The array of term data structures
  */
 static term_data data[MAX_TERM_DATA];
+
+namespace {
+void toggle_subwindow(int i);
+void hide_subwindow(int i);
+void remember_normal_geometry(term_data &td);
+
+/*!
+ * @brief サブウィンドウの表示を切り替えるショートカット (Ctrl+Alt+1〜7) かを調べる
+ * @param ev キーを押したイベント
+ * @return ショートカットなら切り替えるサブウィンドウの番号 (1〜7)。違うときは tl::nullopt
+ * @details 修飾キー付きのキーはマクロのトリガーとしてゲームに渡すが、同梱の設定で使っていないこの組み合わせはゲームに渡さずに扱う。
+ * キーは数字の記号を持つキーで見るので、数字が Shift の側にある配列 (AZERTY など) でも効く。テンキーの数字は含めない
+ */
+tl::optional<int> find_subwindow_shortcut(XKeyEvent &ev)
+{
+    constexpr auto modifiers = ControlMask | Mod1Mask | ShiftMask;
+    if ((ev.state & modifiers) != (ControlMask | Mod1Mask)) {
+        return tl::nullopt;
+    }
+
+    for (int i = 1; i < MAX_TERM_DATA; i++) {
+        if (ev.keycode == XKeysymToKeycode(ev.display, static_cast<KeySym>(XK_0 + i))) {
+            return i;
+        }
+    }
+
+    return tl::nullopt;
+}
+}
 
 /* Use short names for the most commonly used elements of various structures. */
 #define DPY (Metadpy->dpy)
@@ -2092,9 +2133,21 @@ static errr CheckEvent(bool wait)
         break;
     }
     case KeyRelease: {
+        last_key_release = std::make_pair(xev->xkey.keycode, xev->xkey.time);
         break;
     }
     case KeyPress: {
+        if (const auto subwindow = find_subwindow_shortcut(xev->xkey); subwindow) {
+            // 押したままにしたときの自動リピートは、同じキーの KeyRelease と KeyPress を同じ時刻で繰り返す。
+            // そのたびに切り替えると点滅するので、最初に押したときだけ切り替える
+            const auto is_repeat = last_key_release == std::make_pair(xev->xkey.keycode, xev->xkey.time);
+            if (!is_repeat) {
+                toggle_subwindow(*subwindow);
+            }
+
+            break;
+        }
+
         term_activate(&old_td->t);
         react_keypress(&(xev->xkey));
         break;
@@ -2126,9 +2179,12 @@ static errr CheckEvent(bool wait)
          */
         if (xev->xclient.message_type == xa_wm_protocols &&
             (Atom)xev->xclient.data.l[0] == xa_delete_window) {
-            if (td == &data[0]) { // Check if the request sent to main window
+            // メインのウィンドウは終了し、サブウィンドウは隠す (ショートカットで出し直せる)
+            if (td == &data[0]) {
                 term_activate(&old_td->t);
                 term_key_push(SPECIAL_KEY_QUIT);
+            } else {
+                hide_subwindow(static_cast<int>(td - data));
             }
         }
         break;
@@ -2190,6 +2246,11 @@ static errr CheckEvent(bool wait)
         if ((Infowin->w < wid) || (Infowin->h < hgt)) {
             Infowin_set(td->win.get());
             Infowin_resize(std::max<int>(Infowin->w, wid), std::max<int>(Infowin->h, hgt));
+        }
+
+        // サブウィンドウを最大化などのまま隠したときに戻せるよう、一時的な状態でない間の位置と大きさを覚える
+        if (td != &data[0]) {
+            remember_normal_geometry(*td);
         }
 
         break;
@@ -3169,6 +3230,29 @@ std::pair<int, int> get_screen_size()
 }
 
 /*!
+ * @brief ウィンドウの枠の左上の位置を、画面の中にあるときだけ求める
+ * @param td ターミナルのデータ
+ * @return 枠の左上の位置。画面の左や上へ一部がはみ出した位置は画面の端にする (設定ファイルでは扱わないため)。
+ * 位置を求められないとき、またはウィンドウ全体が画面の外 (ほかの仮想デスクトップのページなど) にあるときは tl::nullopt
+ */
+tl::optional<std::pair<int, int>> get_onscreen_frame_position(const term_data &td)
+{
+    const auto position = get_frame_position(td.win->win);
+    if (!position) {
+        return tl::nullopt;
+    }
+
+    const auto [x, y] = *position;
+    const auto [screen_width, screen_height] = get_screen_size();
+    const auto is_outside = (x >= screen_width) || (y >= screen_height) || (x + td.win->w <= 0) || (y + td.win->h <= 0);
+    if (is_outside) {
+        return tl::nullopt;
+    }
+
+    return std::make_pair(std::max(x, 0), std::max(y, 0));
+}
+
+/*!
  * @brief 開いているターミナルの今の状態を、そのターミナルの設定に書き戻す
  * @param td ターミナルのデータ
  * @param i ターミナルの番号
@@ -3199,28 +3283,17 @@ void write_back_term(const term_data &td, int i, X11TermSettings &term)
     term.rows = std::min<int>(td.t.hgt, max_length);
     term.inner_border_x = td.win->ox;
     term.inner_border_y = td.win->oy;
-    // 位置を求められないとき、またはウィンドウ全体が画面の外 (ほかの仮想デスクトップのページなど) にあるときは、読んだときの位置を残す
-    const auto position = get_frame_position(td.win->win);
-    if (!position) {
-        return;
+    // 位置を求められないとき、またはウィンドウ全体が画面の外にあるときは、読んだときの位置を残す
+    if (const auto position = get_onscreen_frame_position(td); position) {
+        term.x = position->first;
+        term.y = position->second;
     }
-
-    const auto [x, y] = *position;
-    const auto [screen_width, screen_height] = get_screen_size();
-    const auto is_outside = (x >= screen_width) || (y >= screen_height) || (x + td.win->w <= 0) || (y + td.win->h <= 0);
-    if (is_outside) {
-        return;
-    }
-
-    // 画面の左や上へ一部がはみ出した位置は、設定ファイルでは扱わないので画面の端にする
-    term.x = std::max(x, 0);
-    term.y = std::max(y, 0);
 }
 
 /*!
  * @brief 今のウィンドウの状態を設定ファイルに書き戻す
- * @details 起動時に読んだ設定に、開いているターミナルのフォント・大きさ・位置などを上書きして書く。
- * 開いていないターミナルの設定は、読んだときのまま残す
+ * @details 起動時に読んだ設定に、表示しているターミナルのフォント・大きさ・位置などを上書きし、ターミナルごとの表示の有無を書く。
+ * 隠しているターミナルは、隠したときに書き戻した値 (起動時から隠しているものは読んだときの値) を残す
  */
 void save_settings()
 {
@@ -3231,10 +3304,17 @@ void save_settings()
 
     auto settings = std::move(*settings_to_save);
     settings_to_save = tl::nullopt;
+    // ターミナルの数は、表示の有無を読まない以前の版でも、表示していた最後のサブウィンドウまで開くように書く
     int term_count = 0;
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         const auto &td = data[i];
         if (!td.win || !td.fnt) {
+            continue;
+        }
+
+        settings.terms[i].visible = td.visible;
+        if (!td.visible) {
+            // 隠しているウィンドウの大きさと位置は、隠したときに書き戻してある (起動時から隠しているものは読んだときのまま)
             continue;
         }
 
@@ -3247,6 +3327,122 @@ void save_settings()
     if (!X11SettingsFile::save(path, settings)) {
         fmt::println(stderr, "Cannot save the X11 settings file '{}'", path.string());
     }
+}
+
+/*!
+ * @brief サブウィンドウの、最大化などの一時的な状態でない位置と大きさを覚える
+ * @param td ターミナルのデータ
+ * @details 表示していて一時的な状態でないときだけ覚える。位置は、画面の中にあるときだけ覚える
+ */
+void remember_normal_geometry(term_data &td)
+{
+    if (!td.visible || has_temporary_geometry(td.win->win)) {
+        return;
+    }
+
+    td.normal_size = std::make_pair(td.t.wid, td.t.hgt);
+    if (const auto position = get_onscreen_frame_position(td); position) {
+        td.restore_position = position;
+    }
+}
+
+/*!
+ * @brief サブウィンドウを隠す
+ * @param i ターミナルの番号 (1 以上)
+ * @details ターミナルは残し、ウィンドウを取り下げる (XWithdrawWindow)。描画は UnmapNotify で止まる。
+ * 取り下げると枠の位置や大きさを問い合わせられなくなるので、隠す前に設定ファイルへ書き戻し、出し直すための位置と大きさを覚える
+ */
+void hide_subwindow(int i)
+{
+    auto &td = data[i];
+    if (!td.visible) {
+        return;
+    }
+
+    if (settings_to_save) {
+        write_back_term(td, i, settings_to_save->terms[i]);
+    }
+
+    // ウィンドウマネージャによっては、取り下げても最大化などの大きさのまま残すので、出し直すときは一時的でない最後の位置と大きさに戻す
+    remember_normal_geometry(td);
+
+    // 入力を受けていたウィンドウを取り下げると、ウィンドウマネージャによってはどのウィンドウも入力を受けなくなるので、メインのウィンドウに移す
+    Window focus;
+    int revert_to;
+    XGetInputFocus(Metadpy->dpy, &focus, &revert_to);
+    td.visible = false;
+    XWithdrawWindow(Metadpy->dpy, td.win->win, XScreenNumberOfScreen(Metadpy->screen));
+    if ((focus == td.win->win) && data[0].win->mapped) {
+        is_moving_focus = true;
+        XSetInputFocus(Metadpy->dpy, data[0].win->win, RevertToParent, CurrentTime);
+        XSync(Metadpy->dpy, False);
+        is_moving_focus = false;
+    }
+}
+
+/*!
+ * @brief サブウィンドウを出す
+ * @param i ターミナルの番号 (1 以上)
+ * @details 取り下げたウィンドウはウィンドウマネージャが新しく置き直すので、覚えておいた位置を利用者の指定 (USPosition) として渡してから出す。
+ * 大きさも、最大化などの一時的でない最後の大きさに戻してから出す。覚えておいた位置が今の画面の外なら、置き場所はウィンドウマネージャに任せる
+ */
+void show_subwindow(int i)
+{
+    auto &td = data[i];
+    if (td.visible) {
+        return;
+    }
+
+    const auto [cols, rows] = td.normal_size;
+    XResizeWindow(Metadpy->dpy, td.win->win, cols * td.fnt->wid + td.win->ox * 2, rows * td.fnt->hgt + td.win->oy * 2);
+
+    // 隠している間に画面が小さくなると、覚えておいた位置が画面の外になる。起動時の設定ファイルの位置と同じく、左上が画面の外なら位置を指定しない
+    if (td.restore_position) {
+        const auto [x, y] = *td.restore_position;
+        const auto [screen_width, screen_height] = get_screen_size();
+        if ((x >= screen_width) || (y >= screen_height)) {
+            td.restore_position = tl::nullopt;
+        }
+    }
+
+    // 前に出したときの USPosition が残っていると古い位置に置かれるので、位置を指定しないときは外す
+    auto *const hints = XAllocSizeHints();
+    if (hints != nullptr) {
+        long supplied;
+        XGetWMNormalHints(Metadpy->dpy, td.win->win, hints, &supplied);
+        if (td.restore_position) {
+            hints->flags |= USPosition;
+            std::tie(hints->x, hints->y) = *td.restore_position;
+        } else {
+            hints->flags &= ~USPosition;
+        }
+
+        XSetWMNormalHints(Metadpy->dpy, td.win->win, hints);
+        XFree(hints);
+    }
+
+    if (td.restore_position) {
+        const auto [x, y] = *td.restore_position;
+        XMoveWindow(Metadpy->dpy, td.win->win, x, y);
+    }
+
+    td.visible = true;
+    XMapRaised(Metadpy->dpy, td.win->win);
+}
+
+/*!
+ * @brief サブウィンドウの表示を切り替える
+ * @param i ターミナルの番号 (1 以上)
+ * @details MapNotify・UnmapNotify が届く前に続けて押されても交互に切り替わるよう、表示の有無だけで決める
+ */
+void toggle_subwindow(int i)
+{
+    if (data[i].visible) {
+        hide_subwindow(i);
+        return;
+    }
+
+    show_subwindow(i);
 }
 }
 
@@ -3328,7 +3524,7 @@ static void game_term_nuke_x11(term_type *)
  * @param ws ウィンドウの配置
  * @return 常に 0。フォントを読めないときなどは終了する
  */
-static errr term_data_init(term_data &td, int i, std::string_view font, const X11WindowLayout &ws)
+static errr term_data_init(term_data &td, int i, std::string_view font, const X11WindowLayout &ws, bool visible)
 {
     auto *const t = &td.t;
 
@@ -3362,9 +3558,9 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     Infowin_init_top(x_pos, y_pos, wid, hgt, 0, Metadpy->fg, Metadpy->bg);
 
 #if defined(USE_XIM)
-    Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | FocusChangeMask);
+    Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | FocusChangeMask);
 #else
-    Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask);
+    Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask);
 #endif
 
     Infowin_set_name(name);
@@ -3419,7 +3615,13 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     }
     XSetWMNormalHints(Metadpy->dpy, Infowin->win, sh);
     XFree(sh);
-    Infowin_map();
+    // 出し直すときの位置と大きさは、画面の外の位置を捨てて重ねた設定の値から始める
+    td.visible = visible;
+    td.restore_position = has_position ? tl::make_optional(std::make_pair(x_pos, y_pos)) : tl::nullopt;
+    td.normal_size = std::make_pair(ws.cols, ws.rows);
+    if (visible) {
+        Infowin_map();
+    }
 
 #ifdef USE_XIM
     wh = XAllocWMHints();
@@ -3444,6 +3646,12 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     t->nuke_hook = game_term_nuke_x11;
     t->data = &td;
     term_activate(t);
+
+    // term_activate() は表示しているものとみなすので、隠すウィンドウは描画を止める。出したときの MapNotify で描く
+    if (!visible) {
+        t->mapped_flag = false;
+    }
+
     return 0;
 }
 
@@ -3629,20 +3837,32 @@ bool can_open_font(std::string_view name)
  * @param term_index ターミナルの番号
  * @param file_term 設定ファイルのターミナルの設定
  * @param environment_term 環境変数のターミナルの設定
- * @return フォントの名前と、設定ファイルのフォントを開けずに既定のフォントにしたか
- * @details 環境変数のフォントは、開けなければ終了する。
- * 設定ファイルのフォントは、アンインストールなどで開けなくなっても起動できるよう、警告して既定のフォントにする
+ * @param visible ウィンドウを表示するか
+ * @param fallback_font 隠すウィンドウのフォントを開けないときに使うフォント (メインのウィンドウのフォント)
+ * @return フォントの名前と、設定ファイルのフォントを書き換えないか (開けずに別のフォントにしたとき true)
+ * @details 表示するウィンドウの環境変数のフォントは、開けなければ終了する。
+ * 設定ファイルのフォントは、アンインストールなどで開けなくなっても起動できるよう、警告して既定のフォントにする。
+ * 隠すウィンドウは、以前は作らなかったターミナルのフォントで起動できなくならないよう、開けないフォントを警告して fallback_font にする
  */
-std::pair<std::string, bool> choose_font(int term_index, const X11TermSettings &file_term, const X11TermSettings &environment_term)
+std::pair<std::string, bool> choose_font(int term_index, const X11TermSettings &file_term, const X11TermSettings &environment_term, bool visible, std::string_view fallback_font)
 {
+    const auto checked_for_hidden = [&](std::string font, bool keeps_saved_font) -> std::pair<std::string, bool> {
+        if (visible || can_open_font(font)) {
+            return { std::move(font), keeps_saved_font };
+        }
+
+        fmt::println(stderr, "Cannot open the font \"{}\" for the hidden window {}. Using the font of the main window.", font, term_index);
+        return { std::string(fallback_font), true };
+    };
+
     const auto &environment_font = font_slot(environment_term, use_xft_runtime);
     if (environment_font) {
-        return { *environment_font, false };
+        return checked_for_hidden(*environment_font, false);
     }
 
     const auto &file_font = font_slot(file_term, use_xft_runtime);
     if (!file_font) {
-        return { default_font(term_index), false };
+        return checked_for_hidden(default_font(term_index), false);
     }
 
     if (can_open_font(*file_font)) {
@@ -3650,7 +3870,7 @@ std::pair<std::string, bool> choose_font(int term_index, const X11TermSettings &
     }
 
     fmt::println(stderr, "Cannot open the font \"{}\" in the X11 settings file. Using the default font.", *file_font);
-    return { default_font(term_index), true };
+    return checked_for_hidden(default_font(term_index), true);
 }
 
 /*!
@@ -3792,7 +4012,7 @@ errr init_x11(int argc, char *argv[])
     forget_offscreen_positions(file_settings);
     const auto environment_settings = X11SettingsResolver::read_environment(lookup_environment, use_xft_runtime);
     const auto settings = X11SettingsResolver::overlay(X11SettingsResolver::overlay(file_settings, environment_settings), command_line_settings);
-    const auto num_term = settings.term_count.value_or(3);
+    const auto visible = X11SettingsResolver::visibility(settings, 3);
 
     xor_ = std::make_unique<infoclr>();
     Infoclr_set(xor_.get());
@@ -3821,10 +4041,14 @@ errr init_x11(int argc, char *argv[])
     }
 
     set_atoms();
-    for (i = 0; i < num_term; i++) {
+    // サブウィンドウは隠すものも作っておき、起動した後に出し直せるようにする
+    for (i = 0; i < MAX_TERM_DATA; i++) {
         auto &td = data[i];
-        const auto [font, keeps_saved_font] = choose_font(i, file_settings.terms[i], environment_settings.terms[i]);
-        term_data_init(td, i, font, X11SettingsResolver::layout(settings.terms[i], i == 0));
+        // メインのウィンドウは常に表示するので、代わりのフォントは使わない
+        const auto fallback_font = (i == 0) ? std::string_view{} : std::string_view(data[0].fnt->name);
+        const auto [font, keeps_saved_font] = choose_font(i, file_settings.terms[i], environment_settings.terms[i], visible[i], fallback_font);
+
+        term_data_init(td, i, font, X11SettingsResolver::layout(settings.terms[i], i == 0), visible[i]);
         td.keeps_saved_font = keeps_saved_font;
         set_wm_protocols(td.win->win);
         angband_terms[i] = game_term;
@@ -3889,7 +4113,7 @@ errr init_x11(int argc, char *argv[])
 
 #ifdef HAVE_LIBPNG
     if (use_graphics && (ANGBAND_GRAF == "original32")) {
-        for (i = 0; i < num_term; i++) {
+        for (i = 0; i < MAX_TERM_DATA; i++) {
             auto &td = data[i];
             // 拡大した地図のタイル (4 セル × 2 行) まで描ける大きさにする
             td.original32_canvas = create_original32_canvas(Metadpy->dpy, td.fnt->wid * 4, td.fnt->hgt * 2);
@@ -3900,7 +4124,7 @@ errr init_x11(int argc, char *argv[])
                 return 0;
             }
         }
-        for (i = 0; i < num_term; i++) {
+        for (i = 0; i < MAX_TERM_DATA; i++) {
             auto &t = data[i].t;
             t.pict_hook = game_term_pict_original32_x11;
             t.higher_pict = true;
@@ -3909,7 +4133,7 @@ errr init_x11(int argc, char *argv[])
         // 地図の拡大は 2 倍幅のタイルを前提とする。実際に Original32 へ切り替わったときだけ有効にする (Windows 版と同じ)
         if (original_tiles::double_map_size && !use_bigtile) {
             arg_bigtile = use_bigtile = true;
-            for (i = 0; i < num_term; i++) {
+            for (i = 0; i < MAX_TERM_DATA; i++) {
                 auto &fnt = *data[i].fnt;
                 fnt.twid = static_cast<int16_t>(fnt.wid * 2);
             }
@@ -3932,8 +4156,8 @@ errr init_x11(int argc, char *argv[])
         // X サーバに置く前にすべて作っておくので、途中で失敗しても X サーバ側の後始末は要らない
         // (その代わり、拡大・縮小した画像を端末の数だけ同時に持つ)
         std::vector<XImage *> resized_tiles;
-        resized_tiles.reserve(num_term);
-        for (i = 0; i < num_term; i++) {
+        resized_tiles.reserve(MAX_TERM_DATA);
+        for (i = 0; i < MAX_TERM_DATA; i++) {
             const auto &fnt = *data[i].fnt;
             auto *tiles = ResizeImage(dpy, tiles_raw, pict_wid, pict_hgt, fnt.twid, fnt.hgt);
             if (tiles == nullptr) {
@@ -3944,7 +4168,7 @@ errr init_x11(int argc, char *argv[])
 
         // 拡大・縮小した画像を作ったので、読み込んだ元の画像はもう使わない
         XDestroyImage(tiles_raw);
-        if (std::ssize(resized_tiles) < num_term) {
+        if (std::ssize(resized_tiles) < MAX_TERM_DATA) {
             for (auto *tiles : resized_tiles) {
                 XDestroyImage(tiles);
             }
@@ -3954,7 +4178,7 @@ errr init_x11(int argc, char *argv[])
             return 0;
         }
 
-        for (i = 0; i < num_term; i++) {
+        for (i = 0; i < MAX_TERM_DATA; i++) {
             term_data *td = &data[i];
             term_type *t = &td->t;
             t->pict_hook = game_term_pict_x11;

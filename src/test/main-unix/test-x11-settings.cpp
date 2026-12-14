@@ -1,6 +1,6 @@
 /*!
  * @file test-x11-settings.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせのテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
@@ -47,7 +47,7 @@ TEST_CASE("X11 settings file reads every field")
         "term_count": 4,
         "terms": [
             { "truetype_font": "monospace-20", "bitmap_font": "10x20", "cols": 100, "rows": 30, "x": 10, "y": 20, "inner_border_x": 2, "inner_border_y": 3 },
-            { "rows": 12 }
+            { "rows": 12, "visible": false }
         ]
     })");
     REQUIRE_UNARY(settings.has_value());
@@ -62,6 +62,8 @@ TEST_CASE("X11 settings file reads every field")
     CHECK_EQ(main.inner_border_x, tl::make_optional(2));
     CHECK_EQ(main.inner_border_y, tl::make_optional(3));
     CHECK_EQ(settings->terms[1].rows, tl::make_optional(12));
+    CHECK_EQ(settings->terms[1].visible, tl::make_optional(false));
+    CHECK_UNARY_FALSE(main.visible.has_value());
     CHECK_UNARY_FALSE(settings->terms[1].cols.has_value());
     CHECK_UNARY_FALSE(settings->terms[2].rows.has_value());
 }
@@ -120,7 +122,7 @@ TEST_CASE("X11 settings file rejects text that is not a settings object")
 {
     CHECK_UNARY_FALSE(X11SettingsFile::parse("{").has_value());
     CHECK_UNARY_FALSE(X11SettingsFile::parse("[]").has_value());
-    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": 2 })").has_value());
+    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": 3 })").has_value());
     CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": "1" })").has_value());
     CHECK_UNARY(X11SettingsFile::parse("{}").has_value());
 }
@@ -130,7 +132,8 @@ TEST_CASE("X11 settings file writes what it reads")
     X11Settings settings;
     settings.term_count = 2;
     settings.terms[0] = { .truetype_font = "monospace-24", .cols = 90, .rows = 30, .x = 0, .y = 5, .inner_border_x = 1, .inner_border_y = 1 };
-    settings.terms[1] = { .bitmap_font = "8x16", .rows = 10 };
+    settings.terms[1] = { .bitmap_font = "8x16", .rows = 10, .visible = false };
+    settings.terms[2] = { .visible = true };
     const auto text = X11SettingsFile::dump(settings);
     CHECK_UNARY(text.ends_with('\n'));
     CHECK_EQ(text.find("\"cols\": 80"), std::string::npos);
@@ -149,6 +152,7 @@ TEST_CASE("X11 settings file writes what it reads")
         CHECK_EQ(actual.y, expected.y);
         CHECK_EQ(actual.inner_border_x, expected.inner_border_x);
         CHECK_EQ(actual.inner_border_y, expected.inner_border_y);
+        CHECK_EQ(actual.visible, expected.visible);
     }
 }
 
@@ -310,6 +314,65 @@ TEST_CASE("X11 settings overlay takes the position as a pair")
     CHECK_EQ(settings.terms[0].y, tl::make_optional(2));
     CHECK_EQ(settings.terms[1].x, tl::make_optional(5));
     CHECK_EQ(settings.terms[1].y, tl::make_optional(6));
+}
+
+TEST_CASE("X11 settings file reads a file of the first version")
+{
+    const auto settings = X11SettingsFile::parse(R"({ "version": 1, "term_count": 2 })");
+    REQUIRE_UNARY(settings.has_value());
+    CHECK_EQ(settings->term_count, tl::make_optional(2));
+}
+
+TEST_CASE("X11 settings file ignores a visibility that is not a boolean")
+{
+    const auto settings = X11SettingsFile::parse(R"({ "terms": [ {}, { "visible": 1 }, { "visible": "false" } ] })");
+    REQUIRE_UNARY(settings.has_value());
+    CHECK_UNARY_FALSE(settings->terms[1].visible.has_value());
+    CHECK_UNARY_FALSE(settings->terms[2].visible.has_value());
+}
+
+TEST_CASE("X11 settings overlay takes the visibility from the lower layer unless the upper one gives the terminal count")
+{
+    X11Settings lower;
+    lower.terms[1].visible = false;
+    lower.terms[5].visible = true;
+    X11Settings upper;
+    upper.terms[2].visible = false;
+    const auto kept = X11SettingsResolver::overlay(lower, upper);
+    CHECK_EQ(kept.terms[1].visible, tl::make_optional(false));
+    CHECK_EQ(kept.terms[2].visible, tl::make_optional(false));
+    CHECK_EQ(kept.terms[5].visible, tl::make_optional(true));
+
+    X11Settings command_line;
+    command_line.term_count = 2;
+    const auto replaced = X11SettingsResolver::overlay(lower, command_line);
+    CHECK_EQ(replaced.term_count, tl::make_optional(2));
+    CHECK_UNARY_FALSE(replaced.terms[1].visible.has_value());
+    CHECK_UNARY_FALSE(replaced.terms[5].visible.has_value());
+}
+
+TEST_CASE("X11 settings visibility shows the first terminals when nothing is given")
+{
+    const auto visible = X11SettingsResolver::visibility(X11Settings{}, 3);
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        CAPTURE(i);
+        CHECK_EQ(visible[i], i < 3);
+    }
+}
+
+TEST_CASE("X11 settings visibility follows the terminal count and then each terminal")
+{
+    X11Settings settings;
+    settings.term_count = 2;
+    settings.terms[0].visible = false;
+    settings.terms[1].visible = false;
+    settings.terms[6].visible = true;
+    const auto visible = X11SettingsResolver::visibility(settings, 3);
+    CHECK_UNARY(visible[0]);
+    CHECK_UNARY_FALSE(visible[1]);
+    CHECK_UNARY_FALSE(visible[2]);
+    CHECK_UNARY(visible[6]);
+    CHECK_UNARY_FALSE(visible[7]);
 }
 
 TEST_CASE("X11 settings file does not replace a read-only file")
