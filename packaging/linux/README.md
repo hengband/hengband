@@ -66,7 +66,7 @@ AppImage では起動スクリプトが `fonts.conf` を `FONTCONFIG_FILE` で�
 ## フォントとウィンドウの大きさを変える
 
 X11 版の既定のフォントは、メインウィンドウが `monospace-24:lang=ja:spacing=90`、サブウィンドウが
-`sans-serif-16:lang=ja` (英語版は `lang=en`) である。1 行の高さはフォントが申告する行の高さで決まるので、
+`sans-serif:size=12:lang=ja` (英語版は `lang=en`) である。1 行の高さはフォントが申告する行の高さで決まるので、
 同じ 24pt でも、どのフォントに解決されるかでウィンドウの大きさが変わる。たとえば 96 DPI では、
 Noto Sans Mono CJK JP に解決されるとメインウィンドウの高さが約 1100px になり、1920x1080 の画面に収まらない
 (BIZ UDGothic なら約 770px)。どのフォントに解決されるかは次で確かめられる。
