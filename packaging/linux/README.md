@@ -65,18 +65,18 @@ AppImage では起動スクリプトが `fonts.conf` を `FONTCONFIG_FILE` で�
 
 ## フォントとウィンドウの大きさを変える
 
-X11 版の既定のフォントは、メインウィンドウが `monospace-24:lang=ja:spacing=90`、サブウィンドウが
-`sans-serif-16:lang=ja` (英語版は `lang=en`) である。1 行の高さはフォントが申告する行の高さで決まるので、
+X11 版の既定のフォントは、メインウィンドウが `monospace:size=24:lang=ja:spacing=90`、サブウィンドウが
+`sans-serif:size=12:lang=ja` (英語版は `lang=en`) である。1 行の高さはフォントが申告する行の高さで決まるので、
 同じ 24pt でも、どのフォントに解決されるかでウィンドウの大きさが変わる。たとえば 96 DPI では、
 Noto Sans Mono CJK JP に解決されるとメインウィンドウの高さが約 1100px になり、1920x1080 の画面に収まらない
 (BIZ UDGothic なら約 770px)。どのフォントに解決されるかは次で確かめられる。
 
 ```bash
-fc-match "monospace-24:lang=ja:spacing=90"
+fc-match "monospace:size=24:lang=ja:spacing=90"
 ```
 
 パッケージの日本語版では、これを避けるため、起動スクリプトがメインウィンドウの既定のフォントを同梱の
-`TakaoGothic-24:lang=ja:spacing=90` にする (96 DPI でメインウィンドウの高さは約 770px)。大きさは本体の既定の 24 のまま。
+`TakaoGothic:size=24:lang=ja:spacing=90` にする (96 DPI でメインウィンドウの高さは約 770px)。大きさは本体の既定の 24 のまま。
 既定のフォントとして `ANGBAND_X11_DEFAULT_FONT_0` で渡すので、`x11.json` に保存したフォントがあればそちらを使い、このフォントは保存しない。
 `ANGBAND_X11_FONT_0` か `ANGBAND_X11_FONT` を指定したときも、そちらを使う。
 ビットマップフォントで描くとき (`-- -fb` を付けて起動したとき) は、このフォントを設定しない。
@@ -100,16 +100,16 @@ fc-match "monospace-24:lang=ja:spacing=90"
 AppImage では、起動するときに環境変数を付ける。
 
 ```bash
-ANGBAND_X11_FONT_0="monospace-18:lang=ja:spacing=90" ./Hengband-<版>-x86_64.AppImage
+ANGBAND_X11_FONT_0="monospace:size=18:lang=ja:spacing=90" ./Hengband-<版>-x86_64.AppImage
 ```
 
 デスクトップのアイコンから起動するときにも効かせるには、`~/.config/environment.d/hengband.conf` などに
-`ANGBAND_X11_FONT_0=monospace-18:lang=ja:spacing=90` と書き、ログインし直す (systemd を使うデスクトップの場合)。
+`ANGBAND_X11_FONT_0=monospace:size=18:lang=ja:spacing=90` と書き、ログインし直す (systemd を使うデスクトップの場合)。
 
 Flatpak では、`flatpak override` で設定しておくと、アイコンから起動したときにも効く。
 
 ```bash
-flatpak override --user --env=ANGBAND_X11_FONT_0="monospace-18:lang=ja:spacing=90" io.github.hengband.Hengband
+flatpak override --user --env=ANGBAND_X11_FONT_0="monospace:size=18:lang=ja:spacing=90" io.github.hengband.Hengband
 # このフォントの環境変数の設定だけを消す (x11.json に保存したフォントは残る)
 flatpak override --user --unset-env=ANGBAND_X11_FONT_0 io.github.hengband.Hengband
 ```

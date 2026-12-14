@@ -67,7 +67,7 @@ for arg in "$@"; do
     esac
 done
 if [ "$use_xft" = yes ] && [ -z "${ANGBAND_X11_FONT_0:-}" ] && [ -z "${ANGBAND_X11_FONT:-}" ] && [ -f "$prefix/share/fonts/takao/TakaoGothic.ttf" ]; then
-    export ANGBAND_X11_DEFAULT_FONT_0="TakaoGothic-24:lang=ja:spacing=90"
+    export ANGBAND_X11_DEFAULT_FONT_0="TakaoGothic:size=24:lang=ja:spacing=90"
 fi
 
 export ANGBAND_PATH="$libdir/"

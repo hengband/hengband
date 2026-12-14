@@ -1,11 +1,10 @@
 /*!
  * @file h-config.h
+ * @date 2026/12/14
+ * @author Habu
  * @brief OSごとの差異を吸収してコンパイルするためのプリプロ群
- * The most basic "include" file.
+ * @details The most basic "include" file.
  * This file simply includes other low level header files.
- * @date 2021/08/26
- * @author Hourier
- * @details
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  */
 
@@ -58,11 +57,11 @@ constexpr auto MAINTAINER = "echizen@users.sourceforge.jp";
   
   #ifdef USE_XFT
     #ifdef JP
-      #define DEFAULT_X11_FONT_TRUETYPE "monospace-24:lang=ja:spacing=90"
-      #define DEFAULT_X11_FONT_TRUETYPE_SUB "sans-serif-16:lang=ja"
+      #define DEFAULT_X11_FONT_TRUETYPE "monospace:size=24:lang=ja:spacing=90"
+      #define DEFAULT_X11_FONT_TRUETYPE_SUB "sans-serif:size=12:lang=ja"
     #else
-      #define DEFAULT_X11_FONT_TRUETYPE "monospace-24:lang=en:spacing=90"
-      #define DEFAULT_X11_FONT_TRUETYPE_SUB "sans-serif-16:lang=en"
+      #define DEFAULT_X11_FONT_TRUETYPE "monospace:size=24:lang=en:spacing=90"
+      #define DEFAULT_X11_FONT_TRUETYPE_SUB "sans-serif:size=12:lang=en"
     #endif
   #endif
   
