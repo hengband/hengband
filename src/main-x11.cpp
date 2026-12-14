@@ -32,6 +32,7 @@
 
 /*
  * サブウィンドウは 7 つとも作り、閉じるボタンで隠し、Ctrl+Alt+1〜7 で表示と非表示を切り替える。コマンドラインの -n は先頭から表示する数。
+ * Ctrl+Alt+`+`・Ctrl+Alt+`-` と Ctrl+ホイールで、そのウィンドウのフォントを一段大きく・小さくする。
  * 表示の有無・フォント・大きさ・位置は、終了時にユーザーディレクトリの x11.json に保存し、次の起動で使う。
  * 下の環境変数とコマンドラインの -n は x11.json より優先する。フォントの種類 (-ft・-fb) は保存せず、起動ごとに決める。
  */
@@ -110,6 +111,7 @@
 #include "locale/japanese.h"
 #include "main-unix/unix-music.h"
 #include "main-unix/unix-sound.h"
+#include "main-unix/x11-font-size.h"
 #include "main-unix/x11-settings.h"
 #include "main-unix/x11-type-string.h"
 #include "main/sound-definitions-table.h"
@@ -137,13 +139,16 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fmt/format.h>
+#include <limits>
 #include <map>
 #include <memory>
 #include <ranges>
 #include <string>
 #include <string_view>
+#include <tl/expected.hpp>
 #include <tl/optional.hpp>
 #include <tuple>
 #include <utility>
@@ -1076,17 +1081,15 @@ static void Infofnt_prepare_tile_width()
     }
 }
 
-/*
- * Init an infofnt by its Name
- *
- * Inputs:
- *	name: The name of the requested Font
+/*!
+ * @brief フォントを名前で開いて Infofnt に用意する
+ * @param name フォントの名前
+ * @return 開けなかったときは、そのわけ
  */
-static void Infofnt_init_data(concptr name)
-
+static tl::expected<void, std::string> Infofnt_init_data(std::string_view name)
 {
-    if (!name || !*name) {
-        quit("Missing font!");
+    if (name.empty()) {
+        return tl::make_unexpected("Missing font!");
     }
 
     *Infofnt = {};
@@ -1095,14 +1098,14 @@ static void Infofnt_init_data(concptr name)
 
 #ifdef USE_XFT
     if (use_xft_runtime) {
-        XftFont *info = XftFontOpenName(Metadpy->dpy, XScreenNumberOfScreen(Metadpy->screen), name);
+        XftFont *info = XftFontOpenName(Metadpy->dpy, XScreenNumberOfScreen(Metadpy->screen), Infofnt->name.data());
         if (!info) {
-            quit(fmt::format("Failed to find font:\"{}\"", name));
+            return tl::make_unexpected(fmt::format("Failed to find font:\"{}\"", name));
         }
         Infofnt_prepare_xft(info);
         Infofnt_prepare_tile_width();
 
-        return;
+        return {};
     }
 #endif
 
@@ -1110,7 +1113,7 @@ static void Infofnt_init_data(concptr name)
     int missing_count;
     char *default_font;
 
-    XFontSet info = XCreateFontSet(Metadpy->dpy, name, &missing_list, &missing_count, &default_font);
+    XFontSet info = XCreateFontSet(Metadpy->dpy, Infofnt->name.data(), &missing_list, &missing_count, &default_font);
     if (missing_count > 0) {
         fmt::println("missing font(s): ");
         while (missing_count-- > 0) {
@@ -1119,13 +1122,33 @@ static void Infofnt_init_data(concptr name)
         XFreeStringList(missing_list);
     }
     if (!info) {
-        quit(fmt::format("Failed to find font:\"{}\"", name));
+        return tl::make_unexpected(fmt::format("Failed to find font:\"{}\"", name));
     }
     if (Infofnt_prepare_fontset(info) < 0) {
         XFreeFontSet(Metadpy->dpy, info);
-        quit(fmt::format("Failed to prepare font:\"{}\"", name));
+        Infofnt->fontset_info = nullptr;
+        return tl::make_unexpected(fmt::format("Failed to prepare font:\"{}\"", name));
     }
     Infofnt_prepare_tile_width();
+    return {};
+}
+
+/*!
+ * @brief 開いたフォントを閉じる
+ * @param ifnt フォント
+ */
+static void Infofnt_close(infofnt &ifnt)
+{
+#ifdef USE_XFT
+    if (ifnt.xft_info) {
+        XftFontClose(Metadpy->dpy, ifnt.xft_info);
+        ifnt.xft_info = nullptr;
+    }
+#endif
+    if (ifnt.fontset_info) {
+        XFreeFontSet(Metadpy->dpy, ifnt.fontset_info);
+        ifnt.fontset_info = nullptr;
+    }
 }
 
 #ifdef USE_XFT
@@ -1305,6 +1328,7 @@ namespace {
 void toggle_subwindow(int i);
 void hide_subwindow(int i);
 void remember_normal_geometry(term_data &td);
+void change_font_size(term_data &td, int step);
 
 /*!
  * @brief サブウィンドウの表示を切り替えるショートカット (Ctrl+Alt+1〜7) かを調べる
@@ -1324,6 +1348,56 @@ tl::optional<int> find_subwindow_shortcut(XKeyEvent &ev)
         if (ev.keycode == XKeysymToKeycode(ev.display, static_cast<KeySym>(XK_0 + i))) {
             return i;
         }
+    }
+
+    return tl::nullopt;
+}
+
+/*!
+ * @brief フォントの大きさを変えるショートカット (Ctrl+Alt+`+`・Ctrl+Alt+`-`) かを調べる
+ * @param ev キーを押したイベント
+ * @return 大きくするなら 1、小さくするなら -1。違うときは tl::nullopt
+ * @details 修飾キー付きのキーはマクロのトリガーとしてゲームに渡すが、同梱の設定で使っていないこの組み合わせはゲームに渡さずに扱う。
+ * `+` は Shift の側にある配列 (US の = のキー、JIS の ; のキー) が多いので、Shift の有無を問わず、キーの記号のどちらかが `+` なら大きくする。
+ * テンキーの `+`・`-` は、X サーバが Ctrl+Alt との組み合わせを画面の解像度の切り替え (XF86Next_VMode など) に使うことがあるので扱わない。
+ * 数字と `-` が同じキーにある配列 (AZERTY) では、サブウィンドウの切り替えが先に効く
+ */
+tl::optional<int> find_font_size_shortcut(XKeyEvent &ev)
+{
+    if ((ev.state & (ControlMask | Mod1Mask)) != (ControlMask | Mod1Mask)) {
+        return tl::nullopt;
+    }
+
+    const auto unshifted = XLookupKeysym(&ev, 0);
+    const auto shifted = XLookupKeysym(&ev, 1);
+    if (unshifted == XK_minus) {
+        return -1;
+    }
+
+    if ((unshifted == XK_plus) || (shifted == XK_plus)) {
+        return 1;
+    }
+
+    return tl::nullopt;
+}
+
+/*!
+ * @brief フォントの大きさを変えるホイールの操作 (Ctrl+ホイール) かを調べる
+ * @param ev ボタンのイベント
+ * @return 上へ回したなら 1、下へ回したなら -1。違うときは tl::nullopt
+ */
+tl::optional<int> find_font_size_wheel(const XButtonEvent &ev)
+{
+    if ((ev.state & (ControlMask | Mod1Mask | ShiftMask)) != ControlMask) {
+        return tl::nullopt;
+    }
+
+    if (ev.button == Button4) {
+        return 1;
+    }
+
+    if (ev.button == Button5) {
+        return -1;
     }
 
     return tl::nullopt;
@@ -2024,6 +2098,44 @@ static void handle_button(Time time, int x, int y, int button, bool press)
     }
 }
 
+/*!
+ * @brief ターミナルの列数と行数を、ウィンドウの今の大きさに合わせる
+ * @param td ターミナルのデータ。そのターミナルと Infowin を有効にしておく
+ * @details 列数か行数が変わったときは描き直す。最小の大きさより小さいときは、ウィンドウを最小の大きさに戻す
+ */
+static void fit_term_to_window(term_data &td)
+{
+    const int ox = Infowin->ox;
+    const int oy = Infowin->oy;
+    auto cols = std::max((Infowin->w - (ox + ox)) / td.fnt->wid, 1);
+    auto rows = std::max((Infowin->h - (oy + oy)) / td.fnt->hgt, 1);
+    if (&td == &data[0]) {
+        cols = std::max(cols, MAIN_TERM_MIN_COLS);
+        rows = std::max(rows, MAIN_TERM_MIN_ROWS);
+    }
+
+    const auto wid = cols * td.fnt->wid + (ox + ox);
+    const auto hgt = rows * td.fnt->hgt + (oy + oy);
+    const auto old_cols = game_term->wid;
+    const auto old_rows = game_term->hgt;
+    term_resize(cols, rows);
+
+    // 以前は続く Expose での描き直しが、大きさを変えた端末の描き直しを兼ねていた。
+    // Expose ではオフスクリーンを写すだけになったので、大きさが変わったときはここで描き直す
+    if ((game_term->wid != old_cols) || (game_term->hgt != old_rows)) {
+        term_fresh();
+    }
+
+    // 最小の大きさ (メインのウィンドウは MAIN_TERM_MIN_COLS×MAIN_TERM_MIN_ROWS、サブウィンドウは 1 セル) より
+    // 縮められたときだけ戻す。セルの境目に揃えて戻すと、大きさの変更の単位
+    // (WM_NORMAL_HINTS の PResizeInc) に従わないウィンドウマネージャ (WSLg など) では、
+    // 引き伸ばしている間に戻した大きさが遅れて届き、ウィンドウが引き戻され続ける。
+    // セルに満たない端は余白として残す
+    if ((Infowin->w < wid) || (Infowin->h < hgt)) {
+        Infowin_resize(std::max<int>(Infowin->w, wid), std::max<int>(Infowin->h, hgt));
+    }
+}
+
 /*
  * Process events
  */
@@ -2082,6 +2194,14 @@ static errr CheckEvent(bool wait)
     case ButtonPress:
     case ButtonRelease: {
         bool press = (xev->type == ButtonPress);
+        if (const auto step = find_font_size_wheel(xev->xbutton); step) {
+            if (press) {
+                change_font_size(*td, *step);
+            }
+
+            break;
+        }
+
         int x = xev->xbutton.x;
         int y = xev->xbutton.y;
         int z;
@@ -2148,6 +2268,12 @@ static errr CheckEvent(bool wait)
             break;
         }
 
+        // 押したままにしたときの自動リピートでは、続けて大きさを変える
+        if (const auto step = find_font_size_shortcut(xev->xkey); step) {
+            change_font_size(*td, *step);
+            break;
+        }
+
         term_activate(&old_td->t);
         react_keypress(&(xev->xkey));
         break;
@@ -2196,9 +2322,6 @@ static errr CheckEvent(bool wait)
             ;
         }
 
-        int cols, rows, wid, hgt;
-        int ox = Infowin->ox;
-        int oy = Infowin->oy;
         Infowin->x = xev->xconfigure.x;
         Infowin->y = xev->xconfigure.y;
         Infowin->w = xev->xconfigure.width;
@@ -2208,45 +2331,7 @@ static errr CheckEvent(bool wait)
         if ((Infowin->w > Infowin->buffer_w) || (Infowin->h > Infowin->buffer_h)) {
             Infowin_create_buffer(std::max(Infowin->w, Infowin->buffer_w), std::max(Infowin->h, Infowin->buffer_h));
         }
-        cols = ((Infowin->w - (ox + ox)) / td->fnt->wid);
-        rows = ((Infowin->h - (oy + oy)) / td->fnt->hgt);
-        if (cols < 1) {
-            cols = 1;
-        }
-        if (rows < 1) {
-            rows = 1;
-        }
-
-        if (td == &data[0]) {
-            if (cols < MAIN_TERM_MIN_COLS) {
-                cols = MAIN_TERM_MIN_COLS;
-            }
-            if (rows < MAIN_TERM_MIN_ROWS) {
-                rows = MAIN_TERM_MIN_ROWS;
-            }
-        }
-
-        wid = cols * td->fnt->wid + (ox + ox);
-        hgt = rows * td->fnt->hgt + (oy + oy);
-        const auto old_cols = game_term->wid;
-        const auto old_rows = game_term->hgt;
-        term_resize(cols, rows);
-
-        // 以前は続く Expose での描き直しが、大きさを変えた端末の描き直しを兼ねていた。
-        // Expose ではオフスクリーンを写すだけになったので、大きさが変わったときはここで描き直す
-        if ((game_term->wid != old_cols) || (game_term->hgt != old_rows)) {
-            term_fresh();
-        }
-
-        // 最小の大きさ (メインのウィンドウは MAIN_TERM_MIN_COLS×MAIN_TERM_MIN_ROWS、サブウィンドウは 1 セル) より
-        // 縮められたときだけ戻す。セルの境目に揃えて戻すと、大きさの変更の単位
-        // (WM_NORMAL_HINTS の PResizeInc) に従わないウィンドウマネージャ (WSLg など) では、
-        // 引き伸ばしている間に戻した大きさが遅れて届き、ウィンドウが引き戻され続ける。
-        // セルに満たない端は余白として残す
-        if ((Infowin->w < wid) || (Infowin->h < hgt)) {
-            Infowin_set(td->win.get());
-            Infowin_resize(std::max<int>(Infowin->w, wid), std::max<int>(Infowin->h, hgt));
-        }
+        fit_term_to_window(*td);
 
         // サブウィンドウを最大化などのまま隠したときに戻せるよう、一時的な状態でない間の位置と大きさを覚える
         if (td != &data[0]) {
@@ -3230,6 +3315,34 @@ std::pair<int, int> get_screen_size()
 }
 
 /*!
+ * @brief ウィンドウの中身に使える画面の大きさを求める
+ * @param win ウィンドウ
+ * @return 今のデスクトップの作業領域 (_NET_WORKAREA。無ければ画面全体) から、ウィンドウの枠 (_NET_FRAME_EXTENTS) の幅を除いた大きさ
+ * @details パネルやタイトルバーの分を除き、ウィンドウマネージャがウィンドウを収める大きさにする
+ */
+std::pair<int, int> get_usable_screen_size(Window win)
+{
+    auto [width, height] = get_screen_size();
+    const auto desktop = get_long_property(Metadpy->root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 1);
+    const auto index = (desktop && !desktop->empty()) ? static_cast<size_t>((*desktop)[0]) : size_t{ 0 };
+    // 並びはデスクトップごとに x・y・幅・高さ
+    const auto workarea = get_long_property(Metadpy->root, "_NET_WORKAREA", XA_CARDINAL, static_cast<long>((index + 1) * 4));
+    if (workarea && (workarea->size() >= (index + 1) * 4)) {
+        width = static_cast<int>((*workarea)[index * 4 + 2]);
+        height = static_cast<int>((*workarea)[index * 4 + 3]);
+    }
+
+    // 並びは左・右・上・下
+    const auto extents = get_long_property(win, "_NET_FRAME_EXTENTS", XA_CARDINAL, 4);
+    if (extents && (extents->size() == 4)) {
+        width -= static_cast<int>((*extents)[0] + (*extents)[1]);
+        height -= static_cast<int>((*extents)[2] + (*extents)[3]);
+    }
+
+    return std::make_pair(width, height);
+}
+
+/*!
  * @brief ウィンドウの枠の左上の位置を、画面の中にあるときだけ求める
  * @param td ターミナルのデータ
  * @return 枠の左上の位置。画面の左や上へ一部がはみ出した位置は画面の端にする (設定ファイルでは扱わないため)。
@@ -3330,6 +3443,70 @@ void save_settings()
 }
 
 /*!
+ * @brief ウィンドウの今のヒント (WM_NORMAL_HINTS) を読み、一部を書き換えて設定し直す
+ * @param win ウィンドウ
+ * @param modify ヒントを書き換える処理。書き換えない欄は今の値のまま残る
+ */
+template <typename Modify>
+void update_normal_hints(Window win, Modify &&modify)
+{
+    auto *const hints = XAllocSizeHints();
+    if (hints == nullptr) {
+        quit("XAllocSizeHints failed");
+    }
+
+    long supplied;
+    XGetWMNormalHints(Metadpy->dpy, win, hints, &supplied);
+    modify(*hints);
+    XSetWMNormalHints(Metadpy->dpy, win, hints);
+    XFree(hints);
+}
+
+/*!
+ * @brief ウィンドウの大きさのヒント (最小と最大の大きさ、大きさを変える単位) を、フォントの大きさに合わせる
+ * @param td ターミナルのデータ
+ * @details 位置などのほかのヒントは残す
+ */
+void set_size_hints(const term_data &td)
+{
+    const auto is_main = &td == &data[0];
+    const auto border_x = td.win->ox * 2;
+    const auto border_y = td.win->oy * 2;
+    const auto min_cols = is_main ? MAIN_TERM_MIN_COLS : 1;
+    const auto min_rows = is_main ? MAIN_TERM_MIN_ROWS : 1;
+    const auto max_length = X11SettingsFile::max_term_length(is_main);
+    update_normal_hints(td.win->win, [&](XSizeHints &hints) {
+        hints.flags |= PMinSize | PMaxSize | PResizeInc | PBaseSize;
+        hints.min_width = min_cols * td.fnt->wid + border_x;
+        hints.min_height = min_rows * td.fnt->hgt + border_y;
+        hints.max_width = max_length * td.fnt->wid + border_x;
+        hints.max_height = max_length * td.fnt->hgt + border_y;
+        hints.width_inc = td.fnt->wid;
+        hints.height_inc = td.fnt->hgt;
+        hints.base_width = border_x;
+        hints.base_height = border_y;
+    });
+}
+
+/*!
+ * @brief ウィンドウの位置を、利用者の指定 (USPosition) としてウィンドウマネージャに渡す
+ * @param td ターミナルのデータ
+ * @param position 枠の左上の位置。tl::nullopt なら位置の指定を外す
+ * @details 位置を利用者の指定として渡すと、ウィンドウマネージャが自動で配置せずに、その位置に置く。ほかのヒントは残す
+ */
+void set_position_hint(const term_data &td, const tl::optional<std::pair<int, int>> &position)
+{
+    update_normal_hints(td.win->win, [&position](XSizeHints &hints) {
+        if (position) {
+            hints.flags |= USPosition;
+            std::tie(hints.x, hints.y) = *position;
+        } else {
+            hints.flags &= ~USPosition;
+        }
+    });
+}
+
+/*!
  * @brief サブウィンドウの、最大化などの一時的な状態でない位置と大きさを覚える
  * @param td ターミナルのデータ
  * @details 表示していて一時的な状態でないときだけ覚える。位置は、画面の中にあるときだけ覚える
@@ -3406,20 +3583,7 @@ void show_subwindow(int i)
     }
 
     // 前に出したときの USPosition が残っていると古い位置に置かれるので、位置を指定しないときは外す
-    auto *const hints = XAllocSizeHints();
-    if (hints != nullptr) {
-        long supplied;
-        XGetWMNormalHints(Metadpy->dpy, td.win->win, hints, &supplied);
-        if (td.restore_position) {
-            hints->flags |= USPosition;
-            std::tie(hints->x, hints->y) = *td.restore_position;
-        } else {
-            hints->flags &= ~USPosition;
-        }
-
-        XSetWMNormalHints(Metadpy->dpy, td.win->win, hints);
-        XFree(hints);
-    }
+    set_position_hint(td, td.restore_position);
 
     if (td.restore_position) {
         const auto [x, y] = *td.restore_position;
@@ -3444,6 +3608,556 @@ void toggle_subwindow(int i)
 
     show_subwindow(i);
 }
+
+//! 文字の大きさに拡大して使うタイルの画像 (8x8・16x16) のファイル。フォントを替えたときに読み直す
+struct TileImageFile {
+    std::string path; //!< 画像のファイル
+    int tile_width = 0; //!< 画像の 1 つのタイルの幅 (画素)
+    int tile_height = 0; //!< 画像の 1 つのタイルの高さ (画素)
+};
+
+TileImageFile tile_image_file;
+
+//! フォントの大きさに合わせて作り直した、タイルの画像
+struct ResizedTiles {
+    XImage *tiles = nullptr; //!< 8x8・16x16 のタイルを、セルの大きさに拡大した画像
+    XImage *original32_canvas = nullptr; //!< Original32 のタイルの作業用の画像
+};
+
+/*!
+ * @brief ターミナルが X サーバに置いたタイルの画像を片付ける
+ * @param td ターミナルのデータ
+ */
+void free_tiles(term_data &td)
+{
+    if (td.tiles != None) {
+        XFreeGC(Metadpy->dpy, td.tiles_mask_gc);
+        XFreePixmap(Metadpy->dpy, td.tiles);
+        td.tiles = None;
+    }
+
+    for (const auto &[key, tile] : td.original32_tiles) {
+        if (tile.mask_gc != nullptr) {
+            XFreeGC(Metadpy->dpy, tile.mask_gc);
+        }
+        XFreePixmap(Metadpy->dpy, tile.pixmap);
+    }
+
+    td.original32_tiles.clear();
+}
+
+/*!
+ * @brief フォントの大きさに合わせたタイルの画像を作る
+ * @param fnt 新しいフォント
+ * @return 作った画像。タイルを使っていないときは空。作れないときは tl::nullopt
+ */
+tl::optional<ResizedTiles> create_tiles_for_font(const infofnt &fnt)
+{
+    if (!use_graphics) {
+        return ResizedTiles{};
+    }
+
+#ifdef HAVE_LIBPNG
+    if (ANGBAND_GRAF == "original32") {
+        // 拡大した地図のタイル (4 セル × 2 行) まで描ける大きさにする
+        auto *const canvas = create_original32_canvas(Metadpy->dpy, fnt.wid * 4, fnt.hgt * 2);
+        if (canvas == nullptr) {
+            return tl::nullopt;
+        }
+
+        return ResizedTiles{ .original32_canvas = canvas };
+    }
+#endif
+
+    auto *const tiles_raw = ReadBMP(Metadpy->dpy, tile_image_file.path.data());
+    if (tiles_raw == nullptr) {
+        return tl::nullopt;
+    }
+
+    auto *const tiles = ResizeImage(Metadpy->dpy, tiles_raw, tile_image_file.tile_width, tile_image_file.tile_height, fnt.twid, fnt.hgt);
+    XDestroyImage(tiles_raw);
+    if (tiles == nullptr) {
+        return tl::nullopt;
+    }
+
+    return ResizedTiles{ .tiles = tiles };
+}
+
+/*!
+ * @brief ターミナルのタイルの画像を、フォントの大きさに合わせて作り直したものに替える
+ * @param td ターミナルのデータ。新しいフォントにしておく
+ * @param resized 作り直した画像。この関数が片付ける
+ */
+void replace_tiles(term_data &td, const ResizedTiles &resized)
+{
+    if (resized.tiles != nullptr) {
+        free_tiles(td);
+        upload_tiles(td, resized.tiles);
+        XDestroyImage(resized.tiles);
+    }
+
+    if (resized.original32_canvas != nullptr) {
+        free_tiles(td);
+        XDestroyImage(td.original32_canvas);
+        td.original32_canvas = resized.original32_canvas;
+    }
+}
+
+/*!
+ * @brief フォントを替えたターミナルのウィンドウを、列数と行数を保つ大きさにして描き直す
+ * @param td ターミナルのデータ
+ * @details 最大化などで大きさを変えられないときは、今の大きさに収まる列数と行数にする
+ */
+void refit_window(term_data &td)
+{
+    term_activate(&td.t);
+    Infowin_set(td.win.get());
+    Infofnt_set(td.fnt.get());
+    const auto width = td.t.wid * td.fnt->wid + Infowin->ox * 2;
+    const auto height = td.t.hgt * td.fnt->hgt + Infowin->oy * 2;
+    if (has_temporary_geometry(td.win->win)) {
+        fit_term_to_window(td);
+    } else {
+        Infowin_resize(width, height);
+    }
+
+    // 古いフォントで描いた内容を残さないよう、オフスクリーンを作り直して全体を描き直す
+    XFreePixmap(Metadpy->dpy, Infowin->drawable);
+    Infowin->drawable = None;
+    Infowin_create_buffer(std::max<int>(width, Infowin->w), std::max<int>(height, Infowin->h));
+    Infowin_mark_dirty(0, 0, Infowin->buffer_w, Infowin->buffer_h);
+    term_redraw();
+}
+
+/*!
+ * @brief メインのウィンドウの最小の大きさが、そのフォントで収まるかを調べる
+ * @param td メインのウィンドウのターミナルのデータ
+ * @param fnt 新しいフォント
+ * @return 最小の列数と行数 (MAIN_TERM_MIN_COLS×MAIN_TERM_MIN_ROWS) のウィンドウが収まるなら true。
+ * 最大化などで大きさを変えられないときは今のウィンドウに、それ以外は画面の作業領域から枠を除いた大きさに収まるかを見る。
+ * 最小の大きさが今のフォントより大きくならないときも true
+ * @details ウィンドウを画面に収めるウィンドウマネージャは、最小の大きさより縮める。
+ * 縮められたウィンドウは fit_term_to_window() が最小の大きさへ戻すので、その大きさの変更が繰り返される。
+ * 最大化したウィンドウは大きさを変えられないので、収まらない行と列が見えなくなる。
+ * 設定ファイルのフォントや作業領域の縮小で、今のフォントがすでに収まらないこともある。
+ * そのときも小さくできるよう、最小の大きさが広がらない変更は収まるかを見ずに許す
+ */
+bool fits_main_minimum(const term_data &td, const infofnt &fnt)
+{
+    const auto [area_width, area_height] = has_temporary_geometry(td.win->win) ? std::pair<int, int>{ td.win->w, td.win->h } : get_usable_screen_size(td.win->win);
+    const auto width = MAIN_TERM_MIN_COLS * fnt.wid + td.win->ox * 2;
+    const auto height = MAIN_TERM_MIN_ROWS * fnt.hgt + td.win->oy * 2;
+    const auto current_width = MAIN_TERM_MIN_COLS * td.fnt->wid + td.win->ox * 2;
+    const auto current_height = MAIN_TERM_MIN_ROWS * td.fnt->hgt + td.win->oy * 2;
+    if ((width <= current_width) && (height <= current_height)) {
+        return true;
+    }
+
+    return (width <= area_width) && (height <= area_height);
+}
+
+/*!
+ * @brief ターミナルのフォントを替える
+ * @param td ターミナルのデータ
+ * @param name 新しいフォントの名前
+ * @return 替えたら true。フォントを開けないとき、メインのウィンドウの最小の大きさが収まらないとき、
+ * フォントの大きさのタイルを作れないときは、何も変えずに false
+ * @details 替えたフォントは終了時に設定ファイルへ書く
+ */
+bool apply_font(term_data &td, std::string_view name)
+{
+    auto fnt = std::make_unique<infofnt>();
+    // 替えずに戻るときは新しいフォントを閉じる。替えたあとは td へ移して空になるので閉じない
+    const auto close_unused_font = util::make_finalizer([&fnt] {
+        if (fnt) {
+            Infofnt_close(*fnt);
+        }
+    });
+    auto *const current_font = Infofnt;
+    Infofnt_set(fnt.get());
+    const auto opened = Infofnt_init_data(name);
+    Infofnt_set(current_font);
+    if (!opened) {
+        fmt::println(stderr, "{}", opened.error());
+        return false;
+    }
+
+    if ((&td == &data[0]) && !fits_main_minimum(td, *fnt)) {
+        return false;
+    }
+
+    const auto resized = create_tiles_for_font(*fnt);
+    if (!resized) {
+        fmt::println(stderr, "Cannot prepare the tiles for the font \"{}\".", name);
+        return false;
+    }
+
+    Infofnt_close(*td.fnt);
+    td.fnt = std::move(fnt);
+    td.keeps_saved_font = false;
+    replace_tiles(td, *resized);
+    set_size_hints(td);
+    refit_window(td);
+    return true;
+}
+
+#ifdef USE_XFT
+/*!
+ * @brief fontconfig のパターンを名前に直す
+ * @param pattern パターン
+ * @return フォントの名前。直せないときは tl::nullopt
+ */
+tl::optional<std::string> unparse_font_pattern(FcPattern *pattern)
+{
+    auto *const unparsed = FcNameUnparse(pattern);
+    if (unparsed == nullptr) {
+        return tl::nullopt;
+    }
+
+    std::string name(reinterpret_cast<const char *>(unparsed));
+    std::free(unparsed);
+    return name;
+}
+
+/*!
+ * @brief TrueType フォントの名前を、一段大きく・小さくした名前にする
+ * @param fnt 今のフォント
+ * @param step 大きくするなら正、小さくするなら負
+ * @return 新しい名前。それ以上大きく・小さくできないときは tl::nullopt
+ * @details 画素で大きさを指定した名前 (pixelsize) は画素の大きさを、それ以外はポイントの大きさを変える。
+ * 大きさを書いていない名前は、開いたフォントの大きさから数える。名前は fontconfig の書き方に直る (項目の順など)
+ */
+tl::optional<std::string> next_truetype_font_name(const infofnt &fnt, int step)
+{
+    auto *const pattern = FcNameParse(reinterpret_cast<const FcChar8 *>(fnt.name.data()));
+    if (pattern == nullptr) {
+        return tl::nullopt;
+    }
+
+    const auto destroy_pattern = util::make_finalizer([pattern] { FcPatternDestroy(pattern); });
+    const char *object = FC_SIZE;
+    double current = 0.0;
+    if (FcPatternGetDouble(pattern, FC_PIXEL_SIZE, 0, &current) == FcResultMatch) {
+        object = FC_PIXEL_SIZE;
+    } else if ((FcPatternGetDouble(pattern, FC_SIZE, 0, &current) != FcResultMatch) && (FcPatternGetDouble(fnt.xft_info->pattern, FC_SIZE, 0, &current) != FcResultMatch)) {
+        return tl::nullopt;
+    }
+
+    const auto next = X11FontSize::next_truetype_size(current, step);
+    if (!next) {
+        return tl::nullopt;
+    }
+
+    FcPatternDel(pattern, object);
+    FcPatternAddDouble(pattern, object, *next);
+    return unparse_font_pattern(pattern);
+}
+#endif
+
+/*!
+ * @brief ビットマップフォントの名前を、開いたフォントの XLFD に直す
+ * @param name フォントの名前 (別名や、ワイルドカードを含む XLFD)
+ * @return 開いたフォントの XLFD。開けないときは tl::nullopt
+ */
+tl::optional<std::string> resolve_xlfd(std::string_view name)
+{
+    std::string font_name(name);
+    auto *const info = XLoadQueryFont(Metadpy->dpy, font_name.data());
+    if (info == nullptr) {
+        return tl::nullopt;
+    }
+
+    tl::optional<std::string> resolved;
+    unsigned long atom;
+    if (XGetFontProperty(info, XA_FONT, &atom)) {
+        if (auto *const atom_name = XGetAtomName(Metadpy->dpy, static_cast<Atom>(atom)); atom_name != nullptr) {
+            resolved = atom_name;
+            XFree(atom_name);
+        }
+    }
+
+    XFreeFont(Metadpy->dpy, info);
+    if (!resolved || !X11FontSize::is_xlfd(*resolved)) {
+        return tl::nullopt;
+    }
+
+    return resolved;
+}
+
+/*!
+ * @brief XLFD と同じ書体で、フォントがある画素の大きさを調べる
+ * @param xlfd XLFD
+ * @return 画素の大きさの一覧。拡大縮小できるフォントしか無いとき (どの大きさでも作れる) は tl::nullopt
+ * @details 拡大縮小できるフォント (大きさが 0 のものと、それを既定の大きさで作ったもの) は、
+ * ビットマップを引き伸ばして粗くなるので、ほかの大きさがあれば数えない
+ */
+tl::optional<std::vector<int>> list_pixel_sizes(std::string_view xlfd)
+{
+    auto pattern = X11FontSize::xlfd_any_size(xlfd);
+    auto count = 0;
+    auto **const names = XListFonts(Metadpy->dpy, pattern.data(), std::numeric_limits<uint16_t>::max(), &count);
+    if (names == nullptr) {
+        return std::vector<int>{};
+    }
+
+    std::vector<int> sizes;
+    for (auto i = 0; i < count; i++) {
+        if (X11FontSize::is_scaled_xlfd(names[i])) {
+            continue;
+        }
+
+        if (const auto size = X11FontSize::xlfd_pixel_size(names[i]); size) {
+            sizes.push_back(*size);
+        }
+    }
+
+    XFreeFontNames(names);
+    if (sizes.empty() && (count > 0)) {
+        return tl::nullopt;
+    }
+
+    return sizes;
+}
+
+//! ビットマップフォント (フォントセット) を、大きさを変えられる形に直したもの
+struct BitmapFontSet {
+    std::vector<std::pair<std::string, bool>> elements; //!< 要素の名前と、大きさを書き換えるか
+    std::vector<std::vector<int>> element_sizes; //!< 開けた要素ごとの、同じ書体のフォントがある画素の大きさ
+    int current_size = 0; //!< 今の画素の大きさ
+};
+
+/*!
+ * @brief ビットマップフォント (フォントセット) の名前を、大きさを変えられる形に直す
+ * @param name フォントの名前
+ * @return 直したフォントセット。今の大きさが分からないときは tl::nullopt
+ * @details 要素は開いたフォントの XLFD に直す。ワイルドカードのままでは大きさごとに別の書体が選ばれ、
+ * 小さくしたのに幅が広がることがあるので、今の書体のほかの大きさにする。
+ * 文字集合は元の名前の指定のままにし、ロケールが使うほかの文字集合のフォントも選べるようにする。
+ * 今の大きさは最初の要素から数える。開けない要素は、そのまま残して大きさを書き換えない
+ */
+tl::optional<BitmapFontSet> read_bitmap_font_set(std::string_view name)
+{
+    BitmapFontSet font_set;
+    tl::optional<int> current;
+    for (auto &element : X11FontSize::split_fontset(name)) {
+        auto resolved = resolve_xlfd(element);
+        if (!resolved) {
+            font_set.elements.emplace_back(std::move(element), false);
+            continue;
+        }
+
+        if (!current) {
+            current = X11FontSize::xlfd_pixel_size(*resolved);
+        }
+
+        if (auto sizes = list_pixel_sizes(*resolved); sizes) {
+            font_set.element_sizes.push_back(std::move(*sizes));
+        }
+
+        font_set.elements.emplace_back(X11FontSize::xlfd_with_charset_of(*resolved, element), true);
+    }
+
+    if (!current) {
+        return tl::nullopt;
+    }
+
+    font_set.current_size = *current;
+    return font_set;
+}
+
+/*!
+ * @brief フォントセットの要素の画素の大きさを書き換えた名前を作る
+ * @param font_set フォントセット
+ * @param pixel_size 画素の大きさ
+ * @return カンマでつないだフォントセットの名前
+ */
+std::string bitmap_font_name_at(const BitmapFontSet &font_set, int pixel_size)
+{
+    std::string name;
+    for (const auto &[element, resizes] : font_set.elements) {
+        if (!name.empty()) {
+            name.append(",");
+        }
+
+        name.append(resizes ? X11FontSize::xlfd_with_pixel_size(element, pixel_size) : element);
+    }
+
+    return name;
+}
+
+/*!
+ * @brief フォントセットに入るフォントごとに、同じ書体のフォントがある画素の大きさを調べる
+ * @param name フォントセットの名前
+ * @return フォントごとの画素の大きさの一覧。拡大縮小できるフォントしか無いフォントは含めない
+ * @details 文字集合を省いた要素からは、ロケールが使う文字集合ごとに別のフォントが開かれる。
+ * 1 つの文字集合の大きさだけで選ぶと、ほかの文字集合のフォントが無い大きさになり、その文字集合の字が欠けるので、
+ * 開いたフォントすべての大きさを調べる。今の大きさで欠けている文字集合は数えない
+ */
+std::vector<std::vector<int>> list_fontset_pixel_sizes(std::string_view name)
+{
+    std::string font_name(name);
+    char **missing_list;
+    int missing_count;
+    char *default_string;
+    const auto info = XCreateFontSet(Metadpy->dpy, font_name.data(), &missing_list, &missing_count, &default_string);
+    if (missing_count > 0) {
+        XFreeStringList(missing_list);
+    }
+
+    if (info == nullptr) {
+        return {};
+    }
+
+    const auto free_info = util::make_finalizer([info] { XFreeFontSet(Metadpy->dpy, info); });
+    XFontStruct **fonts;
+    char **font_names;
+    const auto font_count = XFontsOfFontSet(info, &fonts, &font_names);
+    std::vector<std::vector<int>> available_sizes;
+    for (auto i = 0; i < font_count; ++i) {
+        if (!X11FontSize::is_xlfd(font_names[i])) {
+            continue;
+        }
+
+        if (auto sizes = list_pixel_sizes(font_names[i]); sizes) {
+            available_sizes.push_back(std::move(*sizes));
+        }
+    }
+
+    return available_sizes;
+}
+
+/*!
+ * @brief ビットマップフォント (フォントセット) の名前を、一段大きく・小さくした名前にする
+ * @param name 今のフォントの名前
+ * @param step 大きくするなら正、小さくするなら負
+ * @return 新しい名前。それ以上大きく・小さくできないときは tl::nullopt
+ * @details 開けた要素と、今の大きさで開けるすべての文字集合に、フォントがある次の大きさにする。
+ * 要素ごとに大きさが違うフォントセットでは、今の大きさ (最初の要素の大きさ) に書き換えると開けない要素があるので、
+ * 要素を開いたときの大きさからも調べる
+ */
+tl::optional<std::string> next_bitmap_font_name(std::string_view name, int step)
+{
+    const auto font_set = read_bitmap_font_set(name);
+    if (!font_set) {
+        return tl::nullopt;
+    }
+
+    auto available_sizes = list_fontset_pixel_sizes(bitmap_font_name_at(*font_set, font_set->current_size));
+    available_sizes.insert(available_sizes.end(), font_set->element_sizes.begin(), font_set->element_sizes.end());
+    const auto next = X11FontSize::next_bitmap_size(font_set->current_size, step, available_sizes);
+    if (!next) {
+        return tl::nullopt;
+    }
+
+    return bitmap_font_name_at(*font_set, *next);
+}
+
+/*!
+ * @brief フォントの名前を、一段大きく・小さくした名前にする
+ * @param fnt 今のフォント
+ * @param step 大きくするなら正、小さくするなら負
+ * @return 新しい名前。それ以上大きく・小さくできないときは tl::nullopt
+ */
+tl::optional<std::string> next_font_name(const infofnt &fnt, int step)
+{
+#ifdef USE_XFT
+    if (use_xft_runtime) {
+        return next_truetype_font_name(fnt, step);
+    }
+#endif
+    return next_bitmap_font_name(fnt.name, step);
+}
+
+#ifdef USE_XFT
+/*!
+ * @brief fontconfig のパターンに大きさ (ポイントか画素) が書いてあるかを調べる
+ * @param pattern パターン
+ * @return 書いてあれば true
+ */
+bool has_font_size(FcPattern *pattern)
+{
+    double size;
+    return (FcPatternGetDouble(pattern, FC_PIXEL_SIZE, 0, &size) == FcResultMatch) || (FcPatternGetDouble(pattern, FC_SIZE, 0, &size) == FcResultMatch);
+}
+
+/*!
+ * @brief 名前のフォントを開いて、その大きさ (ポイント) をパターンに足す
+ * @param pattern パターン
+ * @param name フォントの名前
+ * @return 足せたら true。フォントを開けないとき、大きさが分からないときは false
+ * @details 大きさを書いていない名前を、大きさを変えたあとの名前 (開いたフォントの大きさを書く) と比べるのに使う
+ */
+bool add_opened_font_size(FcPattern *pattern, const std::string &name)
+{
+    auto *const font = XftFontOpenName(Metadpy->dpy, XScreenNumberOfScreen(Metadpy->screen), name.data());
+    if (font == nullptr) {
+        return false;
+    }
+
+    double size;
+    const auto found = FcPatternGetDouble(font->pattern, FC_SIZE, 0, &size) == FcResultMatch;
+    XftFontClose(Metadpy->dpy, font);
+    return found && FcPatternAddDouble(pattern, FC_SIZE, size);
+}
+#endif
+
+/*!
+ * @brief フォントの名前を、大きさを変えたときと同じ書き方に直す
+ * @param name フォントの名前
+ * @return 直した名前。直せないときは tl::nullopt
+ * @details 大きさを変えて元の大きさに戻した名前と比べるのに使う
+ */
+tl::optional<std::string> normalized_font_name(std::string_view name)
+{
+#ifdef USE_XFT
+    if (use_xft_runtime) {
+        const std::string font_name(name);
+        auto *const pattern = FcNameParse(reinterpret_cast<const FcChar8 *>(font_name.data()));
+        if (pattern == nullptr) {
+            return tl::nullopt;
+        }
+
+        const auto destroy_pattern = util::make_finalizer([pattern] { FcPatternDestroy(pattern); });
+        if (!has_font_size(pattern) && !add_opened_font_size(pattern, font_name)) {
+            return tl::nullopt;
+        }
+
+        return unparse_font_pattern(pattern);
+    }
+#endif
+    const auto font_set = read_bitmap_font_set(name);
+    if (!font_set) {
+        return tl::nullopt;
+    }
+
+    return bitmap_font_name_at(*font_set, font_set->current_size);
+}
+
+/*!
+ * @brief ターミナルのフォントを一段大きく・小さくする
+ * @param td ターミナルのデータ
+ * @param step 大きくするなら正、小さくするなら負
+ * @details それ以上大きく・小さくできないときや、フォントを開けないときは、ベルを鳴らして何もしない
+ */
+void change_font_size(term_data &td, int step)
+{
+    auto name = next_font_name(*td.fnt, step);
+    if (!name) {
+        Metadpy_do_beep();
+        return;
+    }
+
+    // 既定のフォントの大きさに戻ったときは既定の名前で開き、終了時に設定ファイルへ書かないようにする。
+    // 書くと、同じユーザーディレクトリを使う日本語版と英語版の間で既定のフォントが入れ替わらなくなる
+    auto default_name = default_font(static_cast<int>(&td - data));
+    if (const auto normalized = normalized_font_name(default_name); normalized && (str_tolower(*normalized) == str_tolower(*name))) {
+        name = std::move(default_name);
+    }
+
+    if (!apply_font(td, *name)) {
+        Metadpy_do_beep();
+    }
+}
 }
 
 static char force_lower(char a)
@@ -3464,14 +4178,7 @@ static void game_term_nuke_x11(term_type *)
         infofnt *ifnt = data[i].fnt.get();
         infowin *iwin = data[i].win.get();
         if (ifnt) {
-#ifdef USE_XFT
-            if (ifnt->xft_info) {
-                XftFontClose(Metadpy->dpy, ifnt->xft_info);
-            }
-#endif
-            if (ifnt->fontset_info) {
-                XFreeFontSet(Metadpy->dpy, ifnt->fontset_info);
-            }
+            Infofnt_close(*ifnt);
         }
 #ifdef USE_XIM
         if (iwin && iwin->xic) {
@@ -3486,16 +4193,7 @@ static void game_term_nuke_x11(term_type *)
         if (iwin && (iwin->drawable != None)) {
             XFreePixmap(Metadpy->dpy, iwin->drawable);
         }
-        if (data[i].tiles != None) {
-            XFreeGC(Metadpy->dpy, data[i].tiles_mask_gc);
-            XFreePixmap(Metadpy->dpy, data[i].tiles);
-        }
-        for (const auto &[key, tile] : data[i].original32_tiles) {
-            if (tile.mask_gc != nullptr) {
-                XFreeGC(Metadpy->dpy, tile.mask_gc);
-            }
-            XFreePixmap(Metadpy->dpy, tile.pixmap);
-        }
+        free_tiles(data[i]);
         angband_terms[i] = nullptr;
     }
 
@@ -3535,7 +4233,6 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     char res_name[20];
     char res_class[20];
 
-    XSizeHints *sh;
 #ifdef USE_XIM
     XWMHints *wh;
 #endif
@@ -3547,8 +4244,9 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
 
     td.fnt = std::make_unique<infofnt>();
     Infofnt_set(td.fnt.get());
-    const std::string font_name(font);
-    Infofnt_init_data(font_name.data());
+    if (const auto opened = Infofnt_init_data(font); !opened) {
+        quit(opened.error());
+    }
 
     const auto num = ((i == 0) ? 1024 : 16);
     const auto wid = ws.cols * td.fnt->wid + ws.inner_border_x * 2;
@@ -3581,43 +4279,13 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
 
     XSetClassHint(Metadpy->dpy, Infowin->win, ch);
     XFree(ch);
-    sh = XAllocSizeHints();
-    if (sh == nullptr) {
-        quit("XAllocSizeHints failed");
-    }
+    set_size_hints(td);
 
-    if (i == 0) {
-        sh->flags = PMinSize | PMaxSize;
-        sh->min_width = MAIN_TERM_MIN_COLS * td.fnt->wid + ws.inner_border_x * 2;
-        sh->min_height = MAIN_TERM_MIN_ROWS * td.fnt->hgt + ws.inner_border_y * 2;
-        sh->max_width = X11SettingsFile::MAX_MAIN_TERM_LENGTH * td.fnt->wid + ws.inner_border_x * 2;
-        sh->max_height = X11SettingsFile::MAX_MAIN_TERM_LENGTH * td.fnt->hgt + ws.inner_border_y * 2;
-    } else {
-        sh->flags = PMinSize | PMaxSize;
-        sh->min_width = td.fnt->wid + ws.inner_border_x * 2;
-        sh->min_height = td.fnt->hgt + ws.inner_border_y * 2;
-        sh->max_width = X11SettingsFile::MAX_TERM_LENGTH * td.fnt->wid + ws.inner_border_x * 2;
-        sh->max_height = X11SettingsFile::MAX_TERM_LENGTH * td.fnt->hgt + ws.inner_border_y * 2;
-    }
-
-    sh->flags |= PResizeInc;
-    sh->width_inc = td.fnt->wid;
-    sh->height_inc = td.fnt->hgt;
-    sh->flags |= PBaseSize;
-    sh->base_width = ws.inner_border_x * 2;
-    sh->base_height = ws.inner_border_y * 2;
-
-    // 位置を利用者の指定 (USPosition) として渡すと、ウィンドウマネージャが自動で配置せずに、その位置に置く
-    if (has_position) {
-        sh->flags |= USPosition;
-        sh->x = x_pos;
-        sh->y = y_pos;
-    }
-    XSetWMNormalHints(Metadpy->dpy, Infowin->win, sh);
-    XFree(sh);
+    const auto position = has_position ? tl::make_optional(std::make_pair(x_pos, y_pos)) : tl::nullopt;
+    set_position_hint(td, position);
     // 出し直すときの位置と大きさは、画面の外の位置を捨てて重ねた設定の値から始める
     td.visible = visible;
-    td.restore_position = has_position ? tl::make_optional(std::make_pair(x_pos, y_pos)) : tl::nullopt;
+    td.restore_position = position;
     td.normal_size = std::make_pair(ws.cols, ws.rows);
     if (visible) {
         Infowin_map();
@@ -4178,6 +4846,7 @@ errr init_x11(int argc, char *argv[])
             return 0;
         }
 
+        tile_image_file = { .path = filename, .tile_width = pict_wid, .tile_height = pict_hgt };
         for (i = 0; i < MAX_TERM_DATA; i++) {
             term_data *td = &data[i];
             term_type *t = &td->t;
