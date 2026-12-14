@@ -3,22 +3,18 @@
 #include "core/asking-player.h"
 #include "core/stuff-handler.h"
 #include "dungeon/quest.h"
-#include "floor/geometry.h"
 #include "game-option/play-record-options.h"
 #include "game-option/special-options.h"
 #include "io/cursor.h"
 #include "io/write-diary.h"
 #include "monster-floor/monster-remover.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-flag-types.h"
-#include "monster/monster-timed-effects.h"
 #include "player/player-damage.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/string-processor.h"
@@ -47,7 +43,7 @@ bool genocide_aux(PlayerType *player_ptr, MONSTER_IDX m_idx, int power, bool pla
     if (monrace.kind_flags.has(MonsterKindType::UNIQUE) || monrace.misc_flags.has(MonsterMiscType::QUESTOR)) {
         resist = true;
     } else if (monrace.resistance_flags.has(MonsterResistanceType::NO_INSTANTLY_DEATH)) {
-        monrace.r_resistance_flags.set(MonsterResistanceType::NO_INSTANTLY_DEATH);
+        monster.get_record().learn_resistance(MonsterResistanceType::NO_INSTANTLY_DEATH);
         resist = true;
     } else if (monster.is_riding()) {
         resist = true;

@@ -179,7 +179,6 @@ static void bash_glass_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, 
  */
 static bool process_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster, const Pos2D &pos)
 {
-    auto &monrace = monster.get_monrace();
     const auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.has_closed_door_at(pos)) {
         return true;
@@ -199,7 +198,7 @@ static bool process_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, con
         cave_alter_feat(player_ptr, pos.y, pos.x, TerrainCharacteristics::BASH);
         if (!monster.is_valid()) {
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_behavior_flags.set(MonsterBehaviorType::BASH_DOOR);
+                monster.get_record().learn_habit(MonsterBehaviorType::BASH_DOOR);
             }
 
             return false;
@@ -290,7 +289,6 @@ static bool process_explosive_rune(PlayerType *player_ptr, turn_flags *turn_flag
  */
 static bool process_post_dig_wall(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster, const Pos2D &pos)
 {
-    auto &monrace = monster.get_monrace();
     const auto &grid = player_ptr->current_floor_ptr->get_grid(pos);
     const auto &terrain = grid.get_terrain();
     if (!turn_flags_ptr->did_kill_wall || !turn_flags_ptr->do_move) {
@@ -310,7 +308,7 @@ static bool process_post_dig_wall(PlayerType *player_ptr, turn_flags *turn_flags
 
     if (!monster.is_valid()) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_feature_flags.set(MonsterFeatureType::KILL_WALL);
+            monster.get_record().learn_movement(MonsterFeatureType::KILL_WALL);
         }
 
         return false;
@@ -417,7 +415,7 @@ bool process_monster_movement(PlayerType *player_ptr, turn_flags *turn_flags_ptr
 
         if (turn_flags_ptr->do_move && monrace.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE)) {
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_behavior_flags.set(MonsterBehaviorType::NEVER_MOVE);
+                monster.get_record().learn_habit(MonsterBehaviorType::NEVER_MOVE);
             }
 
             turn_flags_ptr->do_move = false;

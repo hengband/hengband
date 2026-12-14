@@ -38,9 +38,11 @@
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
+#include "system/gamevalue.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
@@ -257,7 +259,7 @@ bool MonsterAttackPlayer::effect_protecion_from_evil()
     }
 
     if (is_original_ap_and_seen(this->player_ptr, *this->m_ptr)) {
-        monrace.r_kind_flags.set(MonsterKindType::EVIL);
+        this->m_ptr->get_record().learn_creature_kind(MonsterKindType::EVIL);
     }
 
 #ifdef JP

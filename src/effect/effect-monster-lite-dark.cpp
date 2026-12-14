@@ -1,8 +1,9 @@
 #include "effect/effect-monster-lite-dark.h"
 #include "effect/effect-monster-util.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
+#include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 
 ProcessResult effect_monster_lite_weak(PlayerType *player_ptr, EffectMonster *em_ptr)
@@ -22,7 +23,7 @@ ProcessResult effect_monster_lite_weak(PlayerType *player_ptr, EffectMonster *em
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_LITE);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::HURT_LITE);
     }
 
     em_ptr->note = _("は光に身をすくめた！", " cringes from the light!");
@@ -36,16 +37,17 @@ ProcessResult effect_monster_lite(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_LITE)) {
         em_ptr->note = _("には耐性がある！", " resists!");
         em_ptr->dam *= 2;
         em_ptr->dam /= (randint1(6) + 6);
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_LITE);
+            record.learn_resistance(MonsterResistanceType::RESIST_LITE);
         }
     } else if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::HURT_LITE)) {
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_LITE);
+            record.learn_resistance(MonsterResistanceType::HURT_LITE);
         }
 
         em_ptr->note = _("は光に身をすくめた！", " cringes from the light!");
@@ -70,7 +72,7 @@ ProcessResult effect_monster_dark(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->dam *= 2;
     em_ptr->dam /= (randint1(6) + 6);
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_DARK);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_DARK);
     }
 
     return ProcessResult::PROCESS_CONTINUE;

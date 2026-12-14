@@ -1,10 +1,10 @@
 #include "spell/spells-diceroll.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-info.h"
 #include "player-base/player-class.h"
 #include "player/player-status-table.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 
 /*!
@@ -16,6 +16,7 @@
 bool common_saving_throw_charm(PlayerType *player_ptr, int pow, const MonsterEntity &monster)
 {
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
 
     if (player_ptr->current_floor_ptr->inside_arena) {
         return true;
@@ -24,14 +25,14 @@ bool common_saving_throw_charm(PlayerType *player_ptr, int pow, const MonsterEnt
     /* Memorize a flag */
     if (monrace.resistance_flags.has(MonsterResistanceType::RESIST_ALL)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_ALL);
+            record.learn_resistance(MonsterResistanceType::RESIST_ALL);
         }
         return true;
     }
 
     if (monrace.resistance_flags.has(MonsterResistanceType::NO_CONF)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+            record.learn_resistance(MonsterResistanceType::NO_CONF);
         }
         return true;
     }
@@ -64,7 +65,7 @@ bool common_saving_throw_control(PlayerType *player_ptr, int pow, const MonsterE
     /* Memorize a flag */
     if (monrace.resistance_flags.has(MonsterResistanceType::RESIST_ALL)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_ALL);
+            monster.get_record().learn_resistance(MonsterResistanceType::RESIST_ALL);
         }
         return true;
     }

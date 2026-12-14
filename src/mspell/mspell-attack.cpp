@@ -30,6 +30,7 @@
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "target/projection-path-calculator.h"
 #include "timed-effect/timed-effects.h"
@@ -291,8 +292,9 @@ static void remember_mspell(msa_type *msa_ptr)
         return;
     }
 
-    msa_ptr->monrace->r_ability_flags.set(msa_ptr->thrown_spell);
-    msa_ptr->m_ptr->get_record().increment_seen_spell_kinds_count();
+    auto &record = msa_ptr->m_ptr->get_record();
+    record.learn_ability(msa_ptr->thrown_spell);
+    record.increment_seen_spell_kinds_count();
 }
 
 /*!

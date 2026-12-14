@@ -1,7 +1,6 @@
-/*
- * @brief ゲーム内で広範に使われる定数群の定義
- * @author Hourier
- * @date 2022/11/02
+/*!
+ * @file gamevalue.h
+ * @brief ゲーム内で広範に使われる定数群
  */
 
 #pragma once
@@ -19,6 +18,7 @@ constexpr auto USE_DEVICE = 3; /*!< 魔道具の最低失敗基準値 */
 constexpr auto CHANCE_BASEITEM_LEVEL_BOOST = 10; /*!< ベースアイテム生成階層が加算される確率 */
 constexpr auto MAX_PLAYER_SIGHT = 20; /*!< プレイヤーの最大視界グリッド数 */
 constexpr auto MAX_MONSTER_SENSING = 100; /*!< モンスターの最大感知グリッド数 */
+constexpr auto MAX_NUM_BLOWS = 4; /*!< モンスターが1ターンに攻撃する最大回数 (射撃を含む) */
 constexpr auto CHANCE_ABILITY_SCORE_DECREASE = 16; /*!< 属性攻撃を受けた際に能力値低下を起こす確率(1/n) */
 constexpr auto CHANCE_STRENGTHENING = 12; /*!< ランダムアーティファクトにバイアス外の耐性がつき、4を超えるpvalを許可する確率 */
 constexpr auto MAX_GENERATED_DICE_NUM = 9; /*!< 生成時に増やしたダメージダイスの数 (総数) の上限 */

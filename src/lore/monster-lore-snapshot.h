@@ -10,6 +10,7 @@
 #pragma once
 
 #include "system/enums/monrace/monrace-id.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
 #include <array>
 
@@ -41,12 +42,12 @@ private:
     int most_items_dropped = 0;
     uint8_t seen_spell_kinds_count = 0;
     std::array<uint8_t, MAX_NUM_BLOWS> seen_blows_count{};
-    EnumClassFlagGroup<MonsterAbilityType> r_ability_flags;
-    EnumClassFlagGroup<MonsterAuraType> r_aura_flags;
-    EnumClassFlagGroup<MonsterBehaviorType> r_behavior_flags;
-    EnumClassFlagGroup<MonsterResistanceType> r_resistance_flags;
-    EnumClassFlagGroup<MonsterDropType> r_drop_flags;
-    EnumClassFlagGroup<MonsterFeatureType> r_feature_flags;
-    EnumClassFlagGroup<MonsterSpecialType> r_special_flags;
-    EnumClassFlagGroup<MonsterMiscType> r_misc_flags;
+    EnumClassFlagGroup<MonsterAbilityType> known_abilities;
+    EnumClassFlagGroup<MonsterAuraType> known_auras;
+    EnumClassFlagGroup<MonsterBehaviorType> known_habits;
+    EnumClassFlagGroup<MonsterResistanceType> known_resistances;
+    EnumClassFlagGroup<MonsterDropType> known_drops;
+    EnumClassFlagGroup<MonsterFeatureType> known_movements;
+    EnumClassFlagGroup<MonsterSpecialType> known_special_traits;
+    EnumClassFlagGroup<MonsterMiscType> known_other_traits;
 };

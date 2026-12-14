@@ -13,6 +13,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "term/term-color-types.h"
 #include "tracking/health-bar-tracker.h"
 #include "util/bit-flags-calculator.h"
@@ -288,7 +289,7 @@ MonraceDefinition &MonsterEntity::get_apparent_monrace() const
 /*!
  * @brief モンスターの外見上の種族の記録を返す
  */
-const MonraceRecord &MonsterEntity::get_apparent_record() const
+MonraceRecord &MonsterEntity::get_apparent_record() const
 {
     return MonraceRecords::get_instance().get_record(this->ap_r_idx);
 }
@@ -319,7 +320,7 @@ MonraceRecord &MonsterEntity::get_record()
 /*!
  * @brief モンスターの実種族の記録を返す
  */
-const MonraceRecord &MonsterEntity::get_record() const
+MonraceRecord &MonsterEntity::get_record() const
 {
     return MonraceRecords::get_instance().get_record(this->r_idx);
 }
@@ -569,7 +570,7 @@ void MonsterEntity::make_lore_treasure(int num_item, int num_gold) const
         return;
     }
 
-    MonraceRecords::get_instance().get_record(this->r_idx).make_lore_treasure(this->get_monrace(), num_item, num_gold);
+    MonraceService::make_lore_treasure(this->r_idx, num_item, num_gold);
 }
 
 tl::optional<bool> MonsterEntity::order_pet_named(const MonsterEntity &other) const

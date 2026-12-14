@@ -81,7 +81,7 @@ int mon_damage_mod(PlayerType *player_ptr, const MonsterEntity &monster, int dam
     auto &race_info = monster.get_monrace();
 
     if (race_info.special_flags.has(MonsterSpecialType::DIMINISH_MAX_DAMAGE)) {
-        race_info.r_special_flags.set(MonsterSpecialType::DIMINISH_MAX_DAMAGE);
+        monster.get_record().learn_special_trait(MonsterSpecialType::DIMINISH_MAX_DAMAGE);
         if (dam > monster.hp / 10) {
             dam = std::max(monster.hp / 10, monster.maxhp * 7 / 500);
             msg_print(_("{}は致命的なダメージを抑えた！", "{} resisted a critical damage!"), str_upcase_first(monster_desc(player_ptr, monster, 0)));

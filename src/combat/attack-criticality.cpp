@@ -1,16 +1,14 @@
 #include "combat/attack-criticality.h"
-#include "combat/combat-options-type.h"
 #include "inventory/inventory-slot-types.h"
 #include "main/sound-of-music.h"
-#include "object/tval-types.h"
 #include "player-attack/player-attack.h"
 #include "player-base/player-class.h"
 #include "player-info/equipment-info.h"
 #include "sv-definition/sv-weapon-types.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "view/display-messages.h"
 
 /*!
@@ -126,7 +124,7 @@ static void ninja_critical(PlayerType *player_ptr, player_attack_type *pa_ptr)
 
     if (is_unique || !is_weaken) {
         if (no_instantly_death) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::NO_INSTANTLY_DEATH);
+            pa_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_INSTANTLY_DEATH);
         }
         pa_ptr->attack_damage = std::max(pa_ptr->attack_damage * 5, pa_ptr->m_ptr->hp / 2);
         pa_ptr->drain_result *= 2;
@@ -156,7 +154,7 @@ void critical_attack(PlayerType *player_ptr, player_attack_type *pa_ptr)
             sound(SoundKind::FATAL_SPOT);
         } else {
             if (no_instantly_death) {
-                monrace.r_resistance_flags.set(MonsterResistanceType::NO_INSTANTLY_DEATH);
+                pa_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_INSTANTLY_DEATH);
             }
             pa_ptr->attack_damage = 1;
         }

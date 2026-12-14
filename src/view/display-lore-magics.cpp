@@ -7,6 +7,7 @@
 #include "lore/lore-util.h"
 #include "lore/magic-types-setter.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "util/string-processor.h"
 #include <array>
 #include <fmt/format.h>
@@ -125,13 +126,13 @@ static FlagState get_ability_state(lore_type *lore_ptr, MonsterAbilityType flag)
     if (fully_known) {
         return lore_ptr->monrace->ability_flags.has(flag) ? FlagState::HAVE : FlagState::ABSENT;
     }
-    return lore_ptr->monrace->r_ability_flags.has(flag) ? FlagState::HAVE : FlagState::UNKNOWN;
+    return lore_ptr->record->has_known_ability(flag) ? FlagState::HAVE : FlagState::UNKNOWN;
 }
 
 static std::string mind_tag(const lore_type *lore_ptr)
 {
     const bool fully_known = lore_ptr->know_everything || lore_ptr->is_details_known();
-    const auto &flags = fully_known ? lore_ptr->monrace->behavior_flags : lore_ptr->monrace->r_behavior_flags;
+    const auto &flags = fully_known ? lore_ptr->monrace->behavior_flags : lore_ptr->record->get_known_habits();
 
     const bool has_smart = flags.has(MonsterBehaviorType::SMART);
     const bool has_stupid = flags.has(MonsterBehaviorType::STUPID);
@@ -319,7 +320,7 @@ static std::span<const MonsterAbilityLabel> support_magic_defs()
 void display_monster_magic_rate(lore_type *lore_ptr)
 {
     const bool fully_known = lore_ptr->know_everything || lore_ptr->is_details_known();
-    if (!fully_known && lore_ptr->monrace->r_ability_flags.none()) {
+    if (!fully_known && !lore_ptr->record->has_any_known_abilities()) {
         return;
     }
 
@@ -331,7 +332,7 @@ void display_monster_magic_rate(lore_type *lore_ptr)
 void display_monster_magic_tables(PlayerType *player_ptr, lore_type *lore_ptr)
 {
     const bool fully_known = lore_ptr->know_everything || lore_ptr->is_details_known();
-    if (!fully_known && lore_ptr->monrace->r_ability_flags.none()) {
+    if (!fully_known && !lore_ptr->record->has_any_known_abilities()) {
         return;
     }
 

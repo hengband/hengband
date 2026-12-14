@@ -18,11 +18,11 @@
 #include "monster/monster-util.h"
 #include "player/player-status.h"
 #include "spell/range-calc.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
@@ -301,7 +301,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
                     }
 
                     if (is_original_ap_and_seen(player_ptr, monster)) {
-                        monrace.r_misc_flags.set(MonsterMiscType::REFLECTING);
+                        monster.get_record().learn_other_trait(MonsterMiscType::REFLECTING);
                     }
 
                     if (player_ptr->is_located_at(pos) || one_in_(2)) {

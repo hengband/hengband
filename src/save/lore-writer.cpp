@@ -56,15 +56,17 @@ void wr_lore(MonraceId monrace_id)
         wr_byte(record.get_seen_blows_count(3));
     }
 
-    wr_FlagGroup(monrace.r_resistance_flags, wr_byte);
-    wr_FlagGroup(monrace.r_ability_flags, wr_byte);
-    wr_FlagGroup(monrace.r_aura_flags, wr_byte);
-    wr_FlagGroup(monrace.r_behavior_flags, wr_byte);
-    wr_FlagGroup(monrace.r_kind_flags, wr_byte);
-    wr_FlagGroup(monrace.r_drop_flags, wr_byte);
-    wr_FlagGroup(monrace.r_feature_flags, wr_byte);
-    wr_FlagGroup(monrace.r_special_flags, wr_byte);
-    wr_FlagGroup(monrace.r_misc_flags, wr_byte);
+    MonraceRecord empty_record;
+    const auto &flag_record = monrace_id == MonraceId::PLAYER ? empty_record : monrace_records.get_record(monrace_id);
+    wr_FlagGroup(flag_record.get_known_resistances(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_abilities(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_auras(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_habits(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_creature_kinds(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_drops(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_movements(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_special_traits(), wr_byte);
+    wr_FlagGroup(flag_record.get_known_other_traits(), wr_byte);
 
     wr_byte(static_cast<uint8_t>(monrace.max_num));
     wr_s16b(monrace.floor_id);

@@ -44,6 +44,7 @@
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "target/projection-path-calculator.h"
 #include "util/string-processor.h"
@@ -460,7 +461,7 @@ void process_special(PlayerType *player_ptr, MONSTER_IDX m_idx)
     }
 
     if (count && is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_ability_flags.set(MonsterAbilityType::SPECIAL);
+        monster.get_record().learn_ability(MonsterAbilityType::SPECIAL);
     }
 }
 
@@ -510,7 +511,7 @@ bool decide_monster_multiplication(PlayerType *player_ptr, MONSTER_IDX m_idx, PO
     }
 
     if (floor.m_list[*multiplied_m_idx].ml && is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_misc_flags.set(MonsterMiscType::MULTIPLY);
+        monster.get_record().learn_other_trait(MonsterMiscType::MULTIPLY);
     }
 
     return true;

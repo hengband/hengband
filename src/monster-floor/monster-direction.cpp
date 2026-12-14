@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターの移動方向を決定する処理
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "monster-floor/monster-direction.h"
@@ -12,9 +10,9 @@
 #include "pet/pet-util.h"
 #include "player/player-status-flags.h"
 #include "spell/range-calc.h"
-#include "system/angband-system.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
@@ -153,9 +151,10 @@ static tl::optional<MonsterMovementDirectionList> get_enemy_dir(PlayerType *play
 static bool random_walk(PlayerType *player_ptr, const MonsterEntity &monster)
 {
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     if (monrace.behavior_flags.has_all_of({ MonsterBehaviorType::RAND_MOVE_50, MonsterBehaviorType::RAND_MOVE_25 }) && evaluate_percent(75)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_behavior_flags.set({ MonsterBehaviorType::RAND_MOVE_50, MonsterBehaviorType::RAND_MOVE_25 });
+            record.learn_habits({ MonsterBehaviorType::RAND_MOVE_50, MonsterBehaviorType::RAND_MOVE_25 });
         }
 
         return true;
@@ -163,7 +162,7 @@ static bool random_walk(PlayerType *player_ptr, const MonsterEntity &monster)
 
     if (monrace.behavior_flags.has(MonsterBehaviorType::RAND_MOVE_50) && one_in_(2)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_behavior_flags.set(MonsterBehaviorType::RAND_MOVE_50);
+            record.learn_habit(MonsterBehaviorType::RAND_MOVE_50);
         }
 
         return true;
@@ -171,7 +170,7 @@ static bool random_walk(PlayerType *player_ptr, const MonsterEntity &monster)
 
     if (monrace.behavior_flags.has(MonsterBehaviorType::RAND_MOVE_25) && one_in_(4)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_behavior_flags.set(MonsterBehaviorType::RAND_MOVE_25);
+            record.learn_habit(MonsterBehaviorType::RAND_MOVE_25);
         }
 
         return true;

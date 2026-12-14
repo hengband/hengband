@@ -18,6 +18,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "test/scoped-rng.h"
 #include "test/scoped-vector-wrapper.h"

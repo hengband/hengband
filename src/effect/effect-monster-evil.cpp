@@ -2,6 +2,7 @@
 #include "effect/effect-monster-util.h"
 #include "monster/monster-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 
 static bool effect_monster_away_resist(PlayerType *player_ptr, EffectMonster *em_ptr)
@@ -33,7 +34,7 @@ ProcessResult effect_monster_away_undead(PlayerType *player_ptr, EffectMonster *
             em_ptr->obvious = true;
         }
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::UNDEAD);
+            em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::UNDEAD);
         }
 
         em_ptr->do_dist = em_ptr->dam;
@@ -57,7 +58,7 @@ ProcessResult effect_monster_away_evil(PlayerType *player_ptr, EffectMonster *em
             em_ptr->obvious = true;
         }
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::EVIL);
+            em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::EVIL);
         }
 
         em_ptr->do_dist = em_ptr->dam;
@@ -95,7 +96,7 @@ ProcessResult effect_monster_turn_undead(PlayerType *player_ptr, EffectMonster *
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::UNDEAD);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::UNDEAD);
     }
 
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
@@ -122,7 +123,7 @@ ProcessResult effect_monster_turn_evil(PlayerType *player_ptr, EffectMonster *em
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::EVIL);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::EVIL);
     }
 
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
@@ -168,7 +169,7 @@ ProcessResult effect_monster_disp_undead(PlayerType *player_ptr, EffectMonster *
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::UNDEAD);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::UNDEAD);
     }
 
     em_ptr->note = _("は身震いした。", " shudders.");
@@ -189,7 +190,7 @@ ProcessResult effect_monster_disp_evil(PlayerType *player_ptr, EffectMonster *em
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::EVIL);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::EVIL);
     }
 
     em_ptr->note = _("は身震いした。", " shudders.");
@@ -210,7 +211,7 @@ ProcessResult effect_monster_disp_good(PlayerType *player_ptr, EffectMonster *em
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::GOOD);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::GOOD);
     }
 
     em_ptr->note = _("は身震いした。", " shudders.");
@@ -248,7 +249,7 @@ ProcessResult effect_monster_disp_demon(PlayerType *player_ptr, EffectMonster *e
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::DEMON);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::DEMON);
     }
 
     em_ptr->note = _("は身震いした。", " shudders.");

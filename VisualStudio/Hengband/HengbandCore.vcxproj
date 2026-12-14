@@ -879,6 +879,7 @@
     <ClCompile Include="..\..\src\system\monrace\monrace-definition.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-list.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-message.cpp" />
+    <ClCompile Include="..\..\src\system\monrace\monrace-record-knowledge.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-record.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-records.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-service.cpp" />

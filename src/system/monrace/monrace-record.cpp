@@ -21,6 +21,15 @@ void MonraceRecord::reset_all()
     this->most_items_dropped = 0;
     this->seen_spell_kinds_count = 0;
     this->seen_blows_count.fill(0);
+    this->clear_known_abilities();
+    this->clear_known_auras();
+    this->clear_known_habits();
+    this->clear_known_creature_kinds();
+    this->clear_known_resistances();
+    this->clear_known_drops();
+    this->clear_known_movements();
+    this->clear_known_special_traits();
+    this->clear_known_other_traits();
 }
 
 bool MonraceRecord::has_been_seen() const
@@ -407,41 +416,3 @@ void MonraceRecord::set_seen_blows_count(int blow_index, int count)
  * @param num_gold 今回落とした財宝の数
  * @details 上質な品と素晴らしい品の有無は、種族定義のドロップフラグに書く。
  */
-void MonraceRecord::make_lore_treasure(MonraceDefinition &monrace, int num_item, int num_gold)
-{
-    this->raise_most_items_dropped(num_item);
-    this->raise_most_gold_dropped(num_gold);
-    if (monrace.drop_flags.has(MonsterDropType::DROP_GOOD)) {
-        monrace.r_drop_flags.set(MonsterDropType::DROP_GOOD);
-    }
-
-    if (monrace.drop_flags.has(MonsterDropType::DROP_GREAT)) {
-        monrace.r_drop_flags.set(MonsterDropType::DROP_GREAT);
-    }
-}
-
-/*!
- * @brief モンスターの打撃威力を知ることができるかどうかを返す
- * @param monrace 打撃の定義を持つ種族
- * @param blow_index 確認したい攻撃手番
- * @return 敵のダメージダイスを知る条件が満たされているか否か
- * @details レベルの高いモンスターほど被打撃数が少なくても打撃威力が分かる
- */
-bool MonraceRecord::is_blow_damage_known(const MonraceDefinition &monrace, int blow_index) const
-{
-    const auto seen_blows = this->get_seen_blows_count(blow_index);
-    auto max_damage = monrace.blows[blow_index].damage_dice.maxroll();
-    if (max_damage >= ((4 + monrace.level) * MAX_UCHAR) / 80) {
-        max_damage = ((4 + monrace.level) * MAX_UCHAR - 1) / 80;
-    }
-
-    if ((4 + monrace.level) * seen_blows > 80 * max_damage) {
-        return true;
-    }
-
-    if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
-        return false;
-    }
-
-    return (4 + monrace.level) * (2 * seen_blows) > 80 * max_damage;
-}

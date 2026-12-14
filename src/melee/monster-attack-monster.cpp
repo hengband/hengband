@@ -22,7 +22,9 @@
 #include "spell-realm/spells-hex.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "tracking/health-bar-tracker.h"
@@ -85,7 +87,7 @@ static void aura_by_melee(PlayerType *player_ptr, mam_type *mam_ptr, MonsterAura
 
     if (monrace.resistance_flags.has_any_of(immune_mask)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(monrace.resistance_flags & immune_mask);
+            monster.get_record().learn_resistances(monrace.resistance_flags & immune_mask);
         }
 
         return;
@@ -96,7 +98,7 @@ static void aura_by_melee(PlayerType *player_ptr, mam_type *mam_ptr, MonsterAura
     }
 
     if (monster.ml && is_original_ap_and_seen(player_ptr, *mam_ptr->t_ptr)) {
-        monrace_target.r_aura_flags.set(aura);
+        mam_ptr->t_ptr->get_record().learn_aura(aura);
     }
 
     const auto dam = Dice::roll(1 + ((monrace_target.level) / 26), 1 + ((monrace_target.level) / 17));

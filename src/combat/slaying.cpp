@@ -1,15 +1,10 @@
 #include "combat/slaying.h"
 #include "artifact/fixed-art-types.h"
-#include "effect/attribute-types.h"
 #include "mind/mind-samurai.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-info.h"
-#include "object-enchant/tr-types.h"
-#include "object/tval-types.h"
 #include "player-base/player-class.h"
 #include "player/attack-defense-types.h"
-#include "realm/realm-hex-numbers.h"
 #include "specific-object/torch.h"
 #include "spell-realm/spells-crusade.h"
 #include "spell-realm/spells-hex.h"
@@ -17,8 +12,8 @@
 #include "system/enums/monrace/monrace-id.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include <algorithm>
 #include <array>
@@ -73,13 +68,14 @@ constexpr auto SLAY_MULTIPLIERS = std::to_array<SlayMultiplier>({
 MULTIPLY mult_slaying(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags, const MonsterEntity &monster, SlayingAttackType attack_type)
 {
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     for (const auto &slay : SLAY_MULTIPLIERS) {
         if (flags.has_not(slay.slay_flag) || monrace.kind_flags.has_not(slay.affect_race_flag)) {
             continue;
         }
 
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_kind_flags.set(slay.affect_race_flag);
+            record.learn_creature_kind(slay.affect_race_flag);
         }
 
         mult = std::max(mult, slay.get(attack_type));
@@ -114,6 +110,7 @@ MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags,
     };
 
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     for (size_t i = 0; i < sizeof(brand_table) / sizeof(brand_table[0]); ++i) {
         const struct brand_table_t *p = &brand_table[i];
 
@@ -124,7 +121,7 @@ MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags,
         /* Notice immunity */
         if (monrace.resistance_flags.has_any_of(p->resist_mask)) {
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_resistance_flags.set(monrace.resistance_flags & p->resist_mask);
+                record.learn_resistances(monrace.resistance_flags & p->resist_mask);
             }
 
             continue;
@@ -133,7 +130,7 @@ MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags,
         /* Otherwise, take the damage */
         if (monrace.resistance_flags.has(p->hurt_flag)) {
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_resistance_flags.set(p->hurt_flag);
+                record.learn_resistance(p->hurt_flag);
             }
 
             mult = std::max(mult, hurt_mult);

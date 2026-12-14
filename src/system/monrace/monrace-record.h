@@ -5,11 +5,19 @@
 
 #pragma once
 
+#include "monster-race/monster-aura-types.h"
+#include "monster-race/race-ability-flags.h"
+#include "monster-race/race-behavior-flags.h"
+#include "monster-race/race-drop-flags.h"
+#include "monster-race/race-feature-flags.h"
+#include "monster-race/race-flags-resistance.h"
+#include "monster-race/race-kind-flags.h"
+#include "monster-race/race-misc-flags.h"
+#include "monster-race/race-special-flags.h"
+#include "system/gamevalue.h"
+#include "util/flag-group.h"
 #include <array>
 #include <cstdint>
-
-/*! モンスターが1ターンに攻撃する最大回数 (射撃を含む) / The maximum number of times a monster can attack in a turn (including SHOOT) */
-inline constexpr int MAX_NUM_BLOWS = 4;
 
 class MonraceDefinition;
 
@@ -81,8 +89,86 @@ public:
     void increment_seen_blows_count(int blow_index);
     void set_seen_blows_count(int blow_index, int count);
 
-    void make_lore_treasure(MonraceDefinition &monrace, int num_item, int num_gold);
-    bool is_blow_damage_known(const MonraceDefinition &monrace, int blow_index) const;
+    void learn_ability(MonsterAbilityType flag);
+    void learn_abilities(const EnumClassFlagGroup<MonsterAbilityType> &flags);
+    bool has_known_ability(MonsterAbilityType flag) const;
+    bool has_any_known_abilities() const;
+    const EnumClassFlagGroup<MonsterAbilityType> &get_known_abilities() const;
+    void set_known_abilities(const EnumClassFlagGroup<MonsterAbilityType> &flags);
+    void clear_known_abilities();
+    void retain_known_abilities(const EnumClassFlagGroup<MonsterAbilityType> &mask);
+
+    void learn_aura(MonsterAuraType flag);
+    void learn_auras(const EnumClassFlagGroup<MonsterAuraType> &flags);
+    bool has_known_aura(MonsterAuraType flag) const;
+    bool has_any_known_auras() const;
+    const EnumClassFlagGroup<MonsterAuraType> &get_known_auras() const;
+    void set_known_auras(const EnumClassFlagGroup<MonsterAuraType> &flags);
+    void clear_known_auras();
+    void retain_known_auras(const EnumClassFlagGroup<MonsterAuraType> &mask);
+
+    void learn_habit(MonsterBehaviorType flag);
+    void learn_habits(const EnumClassFlagGroup<MonsterBehaviorType> &flags);
+    bool has_known_habit(MonsterBehaviorType flag) const;
+    bool has_any_known_habits() const;
+    const EnumClassFlagGroup<MonsterBehaviorType> &get_known_habits() const;
+    void set_known_habits(const EnumClassFlagGroup<MonsterBehaviorType> &flags);
+    void clear_known_habits();
+    void retain_known_habits(const EnumClassFlagGroup<MonsterBehaviorType> &mask);
+
+    void learn_creature_kind(MonsterKindType flag);
+    void learn_creature_kinds(const EnumClassFlagGroup<MonsterKindType> &flags);
+    bool has_known_creature_kind(MonsterKindType flag) const;
+    bool has_any_known_creature_kinds() const;
+    const EnumClassFlagGroup<MonsterKindType> &get_known_creature_kinds() const;
+    void set_known_creature_kinds(const EnumClassFlagGroup<MonsterKindType> &flags);
+    void clear_known_creature_kinds();
+    void retain_known_creature_kinds(const EnumClassFlagGroup<MonsterKindType> &mask);
+
+    void learn_resistance(MonsterResistanceType flag);
+    void learn_resistances(const EnumClassFlagGroup<MonsterResistanceType> &flags);
+    bool has_known_resistance(MonsterResistanceType flag) const;
+    bool has_any_known_resistances() const;
+    const EnumClassFlagGroup<MonsterResistanceType> &get_known_resistances() const;
+    void set_known_resistances(const EnumClassFlagGroup<MonsterResistanceType> &flags);
+    void clear_known_resistances();
+    void retain_known_resistances(const EnumClassFlagGroup<MonsterResistanceType> &mask);
+
+    void learn_drop(MonsterDropType flag);
+    void learn_drops(const EnumClassFlagGroup<MonsterDropType> &flags);
+    bool has_known_drop(MonsterDropType flag) const;
+    bool has_any_known_drops() const;
+    const EnumClassFlagGroup<MonsterDropType> &get_known_drops() const;
+    void set_known_drops(const EnumClassFlagGroup<MonsterDropType> &flags);
+    void clear_known_drops();
+    void retain_known_drops(const EnumClassFlagGroup<MonsterDropType> &mask);
+
+    void learn_movement(MonsterFeatureType flag);
+    void learn_movements(const EnumClassFlagGroup<MonsterFeatureType> &flags);
+    bool has_known_movement(MonsterFeatureType flag) const;
+    bool has_any_known_movements() const;
+    const EnumClassFlagGroup<MonsterFeatureType> &get_known_movements() const;
+    void set_known_movements(const EnumClassFlagGroup<MonsterFeatureType> &flags);
+    void clear_known_movements();
+    void retain_known_movements(const EnumClassFlagGroup<MonsterFeatureType> &mask);
+
+    void learn_special_trait(MonsterSpecialType flag);
+    void learn_special_traits(const EnumClassFlagGroup<MonsterSpecialType> &flags);
+    bool has_known_special_trait(MonsterSpecialType flag) const;
+    bool has_any_known_special_traits() const;
+    const EnumClassFlagGroup<MonsterSpecialType> &get_known_special_traits() const;
+    void set_known_special_traits(const EnumClassFlagGroup<MonsterSpecialType> &flags);
+    void clear_known_special_traits();
+    void retain_known_special_traits(const EnumClassFlagGroup<MonsterSpecialType> &mask);
+
+    void learn_other_trait(MonsterMiscType flag);
+    void learn_other_traits(const EnumClassFlagGroup<MonsterMiscType> &flags);
+    bool has_known_other_trait(MonsterMiscType flag) const;
+    bool has_any_known_other_traits() const;
+    const EnumClassFlagGroup<MonsterMiscType> &get_known_other_traits() const;
+    void set_known_other_traits(const EnumClassFlagGroup<MonsterMiscType> &flags);
+    void clear_known_other_traits();
+    void retain_known_other_traits(const EnumClassFlagGroup<MonsterMiscType> &mask);
 
 private:
     short seen_count = 0; //!< これまでにプレイヤーが目撃した数.
@@ -97,4 +183,13 @@ private:
     int most_items_dropped = 0; //!< 撃破時に一度に落としたアイテムの最大数.
     uint8_t seen_spell_kinds_count = 0; //!< 見た魔法とブレスの種類数.
     std::array<uint8_t, MAX_NUM_BLOWS> seen_blows_count{}; //!< 打撃ごとに見た回数.
+    EnumClassFlagGroup<MonsterAbilityType> known_abilities{}; //!< 知っている魔法とブレス.
+    EnumClassFlagGroup<MonsterAuraType> known_auras{}; //!< 知っているオーラ.
+    EnumClassFlagGroup<MonsterBehaviorType> known_habits{}; //!< 知っている習性.
+    EnumClassFlagGroup<MonsterKindType> known_creature_kinds{}; //!< 知っている種族や性質.
+    EnumClassFlagGroup<MonsterResistanceType> known_resistances{}; //!< 知っている耐性.
+    EnumClassFlagGroup<MonsterDropType> known_drops{}; //!< 知っているドロップの中身.
+    EnumClassFlagGroup<MonsterFeatureType> known_movements{}; //!< 知っている地形の通り方.
+    EnumClassFlagGroup<MonsterSpecialType> known_special_traits{}; //!< 知っている特殊な性質.
+    EnumClassFlagGroup<MonsterMiscType> known_other_traits{}; //!< 知っているその他の性質.
 };

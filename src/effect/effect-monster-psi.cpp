@@ -13,8 +13,8 @@
 #include "system/deferred-update-requests.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -35,7 +35,7 @@ static bool resisted_psi_because_empty_mind(PlayerType *player_ptr, EffectMonste
     em_ptr->dam = 0;
     em_ptr->note = _("には完全な耐性がある！", " is immune.");
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_misc_flags.set(MonsterMiscType::EMPTY_MIND);
+        em_ptr->m_ptr->get_record().learn_other_trait(MonsterMiscType::EMPTY_MIND);
     }
 
     return true;

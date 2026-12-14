@@ -18,7 +18,6 @@
 #include "game-option/play-record-options.h"
 #include "game-option/special-options.h"
 #include "inventory/inventory-damage.h"
-#include "inventory/inventory-slot-types.h"
 #include "io/files-util.h"
 #include "io/input-context.h"
 #include "io/report.h"
@@ -31,17 +30,12 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "monster/monster-info.h"
-#include "mutation/mutation-flag-types.h"
-#include "object-enchant/tr-types.h"
 #include "object-hook/hook-armor.h"
 #include "object/item-tester-hooker.h"
-#include "object/object-broken.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
-#include "player-info/race-types.h"
 #include "player-info/samurai-data-type.h"
-#include "player/player-personality-types.h"
 #include "player/player-status-flags.h"
 #include "player/player-status-resist.h"
 #include "player/player-status.h"
@@ -59,10 +53,9 @@
 #include "system/inner-game-data.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "term/screen-processor.h"
-#include "term/term-color-types.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -618,7 +611,7 @@ static void process_aura_damage(const MonsterEntity &monster, PlayerType *player
     msg_print(message);
     (*dam_func)(player_ptr, aura_damage, monster_desc(player_ptr, monster, MD_WRONGDOER_NAME).data(), true);
     if (is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_aura_flags.set(aura_flag);
+        monster.get_record().learn_aura(aura_flag);
     }
 
     handle_stuff(player_ptr);

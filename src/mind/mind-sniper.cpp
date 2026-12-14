@@ -1,7 +1,5 @@
 /*!
  * @brief スナイパー技能の実装 / Sniping
- * @date 2014/01/18
- * @author
  * 2014 Deskull rearranged comment for Doxygen.\n
  */
 
@@ -10,7 +8,6 @@
 #include "cmd-action/cmd-shoot.h"
 #include "core/asking-player.h"
 #include "core/window-redrawer.h"
-#include "floor/geometry.h"
 #include "game-option/text-display-options.h"
 #include "grid/grid.h"
 #include "inventory/inventory-slot-types.h"
@@ -20,16 +17,14 @@
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/snipe-types.h"
-#include "monster-race/race-flags-resistance.h"
-#include "object/tval-types.h"
 #include "player-base/player-class.h"
 #include "player-info/sniper-data-type.h"
 #include "player-status/player-energy.h"
 #include "system/deferred-update-requests.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "term/term-color-types.h"
 #include "util/int-char-converter.h"
@@ -399,6 +394,7 @@ static int get_snipe_power(PlayerType *player_ptr, COMMAND_CODE *sn, bool only_b
 MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, const MonsterEntity &monster, SPELL_IDX snipe_type)
 {
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     bool seen = is_seen(player_ptr, monster);
 
     auto sniper_data = PlayerClass(player_ptr).get_specific_data<SniperData>();
@@ -409,7 +405,7 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
         if (monrace.resistance_flags.has(MonsterResistanceType::HURT_LITE)) {
             MULTIPLY n = 20 + sniper_concent;
             if (seen) {
-                monrace.r_resistance_flags.set(MonsterResistanceType::HURT_LITE);
+                record.learn_resistance(MonsterResistanceType::HURT_LITE);
             }
             if (mult < n) {
                 mult = n;
@@ -419,13 +415,13 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
     case SP_FIRE:
         if (monrace.resistance_flags.has(MonsterResistanceType::IMMUNE_FIRE)) {
             if (seen) {
-                monrace.r_resistance_flags.set(MonsterResistanceType::IMMUNE_FIRE);
+                record.learn_resistance(MonsterResistanceType::IMMUNE_FIRE);
             }
         } else {
             MULTIPLY n;
             if (monrace.resistance_flags.has(MonsterResistanceType::HURT_FIRE)) {
                 n = 22 + (sniper_concent * 4);
-                monrace.r_resistance_flags.set(MonsterResistanceType::HURT_FIRE);
+                record.learn_resistance(MonsterResistanceType::HURT_FIRE);
             } else {
                 n = 15 + (sniper_concent * 3);
             }
@@ -438,13 +434,13 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
     case SP_COLD:
         if (monrace.resistance_flags.has(MonsterResistanceType::IMMUNE_COLD)) {
             if (seen) {
-                monrace.r_resistance_flags.set(MonsterResistanceType::IMMUNE_COLD);
+                record.learn_resistance(MonsterResistanceType::IMMUNE_COLD);
             }
         } else {
             MULTIPLY n;
             if (monrace.resistance_flags.has(MonsterResistanceType::HURT_COLD)) {
                 n = 22 + (sniper_concent * 4);
-                monrace.r_resistance_flags.set(MonsterResistanceType::HURT_COLD);
+                record.learn_resistance(MonsterResistanceType::HURT_COLD);
             } else {
                 n = 15 + (sniper_concent * 3);
             }
@@ -457,7 +453,7 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
     case SP_ELEC:
         if (monrace.resistance_flags.has(MonsterResistanceType::IMMUNE_ELEC)) {
             if (seen) {
-                monrace.r_resistance_flags.set(MonsterResistanceType::IMMUNE_ELEC);
+                record.learn_resistance(MonsterResistanceType::IMMUNE_ELEC);
             }
         } else {
             MULTIPLY n = 18 + (sniper_concent * 4);
@@ -470,7 +466,7 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
         if (monrace.resistance_flags.has(MonsterResistanceType::HURT_ROCK)) {
             MULTIPLY n = 15 + (sniper_concent * 2);
             if (seen) {
-                monrace.r_resistance_flags.set(MonsterResistanceType::HURT_ROCK);
+                record.learn_resistance(MonsterResistanceType::HURT_ROCK);
             }
             if (mult < n) {
                 mult = n;
@@ -478,7 +474,7 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
         } else if (monrace.kind_flags.has(MonsterKindType::NONLIVING)) {
             MULTIPLY n = 15 + (sniper_concent * 2);
             if (seen) {
-                monrace.r_kind_flags.set(MonsterKindType::NONLIVING);
+                record.learn_creature_kind(MonsterKindType::NONLIVING);
             }
             if (mult < n) {
                 mult = n;
@@ -489,7 +485,7 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
         if (monrace.kind_flags.has(MonsterKindType::GOOD)) {
             MULTIPLY n = 15 + (sniper_concent * 4);
             if (seen) {
-                monrace.r_kind_flags.set(MonsterKindType::GOOD);
+                record.learn_creature_kind(MonsterKindType::GOOD);
             }
             if (mult < n) {
                 mult = n;
@@ -500,12 +496,12 @@ MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, cons
         if (monrace.kind_flags.has(MonsterKindType::EVIL)) {
             MULTIPLY n = 12 + (sniper_concent * 3);
             if (seen) {
-                monrace.r_kind_flags.set(MonsterKindType::EVIL);
+                record.learn_creature_kind(MonsterKindType::EVIL);
             }
             if (monrace.resistance_flags.has(MonsterResistanceType::HURT_LITE)) {
                 n += (sniper_concent * 3);
                 if (seen) {
-                    monrace.r_resistance_flags.set(MonsterResistanceType::HURT_LITE);
+                    record.learn_resistance(MonsterResistanceType::HURT_LITE);
                 }
             }
             if (mult < n) {

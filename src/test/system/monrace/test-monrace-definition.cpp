@@ -8,9 +8,7 @@
  * 撃破レベルと撃破時刻を消すこと (clear_defeat()) を検証する。
  */
 
-#include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-service.h"
 #include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"
@@ -34,7 +32,7 @@ TEST_CASE("MonraceService::probe_lore() records auras")
     monrace.aura_flags.set(MonsterAuraType::FIRE).set(MonsterAuraType::ELEC);
 
     CHECK_UNARY(MonraceService::probe_lore(probed_monrace_id).has_value());
-    CHECK_EQ(monrace.r_aura_flags, monrace.aura_flags);
+    CHECK_EQ(MonraceRecords::get_instance().get_record(probed_monrace_id).get_known_auras(), monrace.aura_flags);
 }
 
 TEST_CASE("MonraceService::probe_lore() reports unknown auras as new information")
@@ -52,9 +50,9 @@ TEST_CASE("MonraceService::probe_lore() reports unknown auras as new information
 
     SUBCASE("an aura unknown to the lore is new")
     {
-        monrace.r_aura_flags.clear();
+        MonraceRecords::get_instance().get_record(probed_monrace_id).clear_known_auras();
         CHECK_UNARY(MonraceService::probe_lore(probed_monrace_id).has_value());
-        CHECK_UNARY(monrace.r_aura_flags.has(MonsterAuraType::COLD));
+        CHECK_UNARY(MonraceRecords::get_instance().get_record(probed_monrace_id).has_known_aura(MonsterAuraType::COLD));
     }
 }
 

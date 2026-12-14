@@ -1,27 +1,20 @@
 /*!
  * @brief モンスター同士が乱闘を起こした時の攻撃種別をスイッチングする
- * @date 2020/05/30
- * @author Hourier
  */
 
 #include "melee/melee-switcher.h"
 #include "combat/ac-damage-reduction.h"
 #include "core/disturbance.h"
-#include "effect/attribute-types.h"
 #include "melee/melee-util.h"
-#include "monster-attack/monster-attack-effect.h"
 #include "monster-attack/monster-attack-table.h"
-#include "monster-race/race-flags-resistance.h"
-#include "monster-race/race-kind-flags.h"
 #include "monster/monster-info.h"
-#include "monster/monster-timed-effects.h"
 #include "spell-kind/earthquake.h"
 #include "spell-kind/spells-polymorph.h"
 #include "spell-kind/spells-teleport.h"
-#include "spell/spells-util.h"
 #include "system/dungeon/quest-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/string-processor.h"
@@ -35,12 +28,12 @@ static bool monster_has_chaos_resist(PlayerType *player_ptr, const MonsterEntity
     auto &monrace = monster.get_monrace();
     if (monrace.resistance_flags.has(MonsterResistanceType::RESIST_CHAOS)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_CHAOS);
+            monster.get_record().learn_resistance(MonsterResistanceType::RESIST_CHAOS);
         }
         return true;
     } else if (monrace.kind_flags.has(MonsterKindType::DEMON) && one_in_(3)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_kind_flags.set(MonsterKindType::DEMON);
+            monster.get_record().learn_creature_kind(MonsterKindType::DEMON);
         }
         return true;
     }

@@ -3,6 +3,7 @@
 #include "locale/character-encoding.h"
 #include "monster-attack/monster-attack-table.h"
 #include "player-ability/player-ability-types.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
 #include "test/definitions-reader/parse-result-helpers.h"
 #include "test/scoped-rng.h"

@@ -1,7 +1,5 @@
 /*!
  * @brief 変愚蛮怒 v1.5.0以前の旧いセーブデータを読み込む処理
- * @date 2020/07/04
- * @author Hourier
  * @details 互換性を最大限に確保するため、基本的に関数分割は行わないものとする.
  */
 
@@ -20,34 +18,24 @@
 #include "load/old/monster-loader-savefile50.h"
 #include "mind/mind-weaponsmith.h"
 #include "monster-floor/monster-move.h"
-#include "monster-race/race-flags-resistance.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-list.h"
-#include "object-enchant/object-ego.h"
 #include "object-enchant/old-ego-extra-values.h"
-#include "object-enchant/tr-types.h"
-#include "object-enchant/trc-types.h"
-#include "object-enchant/trg-types.h"
 #include "sv-definition/sv-armor-types.h"
 #include "sv-definition/sv-lite-types.h"
-#include "system/angband-exceptions.h"
 #include "system/artifact/artifact-definition.h"
-#include "system/baseitem/baseitem-definition.h"
-#include "system/baseitem/baseitem-list.h"
 #include "system/enums/dungeon/dungeon-id.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/enums/terrain/terrain-tag.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "util/bit-flags-calculator.h"
-#include "util/enum-converter.h"
 #include "world/world.h"
 #include <fmt/format.h>
 
@@ -497,9 +485,9 @@ static void move_RF4_BR_to_RFR(MonraceDefinition &monrace, BIT_FLAGS f4, const B
  * @param r_idx モンスター種族ID
  * @details 本来はr_idxからr_ptrを決定可能だが、互換性を優先するため元コードのままとする
  */
-void set_old_lore(MonraceDefinition &monrace, BIT_FLAGS f3, BIT_FLAGS f4, const MonraceId r_idx)
+void set_old_lore(MonraceDefinition &monrace, MonraceRecord &record, BIT_FLAGS f3, BIT_FLAGS f4, const MonraceId r_idx)
 {
-    monrace.r_resistance_flags.clear();
+    record.clear_known_resistances();
     move_RF3_to_RFR(monrace, f3, RF3_IM_ACID, MonsterResistanceType::IMMUNE_ACID);
     move_RF3_to_RFR(monrace, f3, RF3_IM_ELEC, MonsterResistanceType::IMMUNE_ELEC);
     move_RF3_to_RFR(monrace, f3, RF3_IM_FIRE, MonsterResistanceType::IMMUNE_FIRE);
@@ -524,15 +512,15 @@ void set_old_lore(MonraceDefinition &monrace, BIT_FLAGS f3, BIT_FLAGS f4, const 
     move_RF4_BR_to_RFR(monrace, f4, RF4_BR_WALL, MonsterResistanceType::RESIST_FORCE);
 
     if (f4 & RF4_BR_CONF) {
-        monrace.r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+        record.learn_resistance(MonsterResistanceType::NO_CONF);
     }
 
     if (r_idx == MonraceId::STORMBRINGER) {
-        monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_CHAOS);
+        record.learn_resistance(MonsterResistanceType::RESIST_CHAOS);
     }
 
-    if (monrace.r_kind_flags.has(MonsterKindType::ORC)) {
-        monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_DARK);
+    if (record.has_known_creature_kind(MonsterKindType::ORC)) {
+        record.learn_resistance(MonsterResistanceType::RESIST_DARK);
     }
 }
 

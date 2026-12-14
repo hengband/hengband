@@ -1,30 +1,25 @@
 /*!
  * @brief モンスターから直接攻撃を受けた時に、プレイヤーのオーラダメージで反撃する処理
- * @date 2020/05/31
- * @author Hourier
  */
 
 #include "combat/aura-counterattack.h"
-#include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
 #include "grid/grid.h"
-#include "inventory/inventory-slot-types.h"
 #include "monster-attack/monster-attack-player.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-damage.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
 #include "object-hook/hook-armor.h"
 #include "player/player-status-flags.h"
-#include "realm/realm-hex-numbers.h"
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/string-processor.h"
@@ -49,7 +44,7 @@ static bool is_immune_to_aura(PlayerType *player_ptr, MonsterAttackPlayer *monap
     }
 
     if (is_original_ap_and_seen(player_ptr, *monap_ptr->m_ptr)) {
-        monrace.r_resistance_flags.set(monrace.resistance_flags & immune_mask);
+        monap_ptr->m_ptr->get_record().learn_resistances(monrace.resistance_flags & immune_mask);
     }
 
     return true;
@@ -119,6 +114,12 @@ static void aura_shards_by_monster_attack(PlayerType *player_ptr, MonsterAttackP
     }
 }
 
+/*!
+ * @brief 聖なるオーラで邪悪なモンスターに反撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monap_ptr モンスターからプレイヤーへの直接攻撃の情報
+ * @details 反撃でモンスターが消えても、反撃前に取った種族記録へ悪を覚える
+ */
 static void aura_holy_by_monster_attack(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (!player_ptr->tim_sh_holy || !monap_ptr->alive || player_ptr->is_dead) {
@@ -130,13 +131,15 @@ static void aura_holy_by_monster_attack(PlayerType *player_ptr, MonsterAttackPla
         return;
     }
 
+    const auto seen = is_original_ap_and_seen(player_ptr, *monap_ptr->m_ptr);
+    auto &record = monap_ptr->m_ptr->get_record();
     if (!aura_by_monster_attack(player_ptr, monap_ptr, { MonsterResistanceType::RESIST_ALL }, _("{}は聖なるオーラで傷ついた！", "{} is injured by holy power!"),
             AttributeType::HOLY_FIRE, _("は倒れた。", " is destroyed."))) {
         return;
     }
 
-    if (is_original_ap_and_seen(player_ptr, *monap_ptr->m_ptr)) {
-        monrace.r_kind_flags.set(MonsterKindType::EVIL);
+    if (seen) {
+        record.learn_creature_kind(MonsterKindType::EVIL);
     }
 }
 

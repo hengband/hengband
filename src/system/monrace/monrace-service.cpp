@@ -153,23 +153,23 @@ tl::optional<std::string> MonraceService::probe_lore(MonraceId monrace_id)
     }
 
     record.set_seen_spell_kinds_count(MAX_UCHAR);
-    learned |= count_lore_mflag_group(monrace.resistance_flags, monrace.r_resistance_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.ability_flags, monrace.r_ability_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.aura_flags, monrace.r_aura_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.behavior_flags, monrace.r_behavior_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.drop_flags, monrace.r_drop_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.feature_flags, monrace.r_feature_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.special_flags, monrace.r_special_flags) > 0;
-    learned |= count_lore_mflag_group(monrace.misc_flags, monrace.r_misc_flags) > 0;
+    learned |= count_lore_mflag_group(monrace.resistance_flags, record.get_known_resistances()) > 0;
+    learned |= count_lore_mflag_group(monrace.ability_flags, record.get_known_abilities()) > 0;
+    learned |= count_lore_mflag_group(monrace.aura_flags, record.get_known_auras()) > 0;
+    learned |= count_lore_mflag_group(monrace.behavior_flags, record.get_known_habits()) > 0;
+    learned |= count_lore_mflag_group(monrace.drop_flags, record.get_known_drops()) > 0;
+    learned |= count_lore_mflag_group(monrace.feature_flags, record.get_known_movements()) > 0;
+    learned |= count_lore_mflag_group(monrace.special_flags, record.get_known_special_traits()) > 0;
+    learned |= count_lore_mflag_group(monrace.misc_flags, record.get_known_other_traits()) > 0;
 
-    monrace.r_resistance_flags = monrace.resistance_flags;
-    monrace.r_ability_flags = monrace.ability_flags;
-    monrace.r_aura_flags = monrace.aura_flags;
-    monrace.r_behavior_flags = monrace.behavior_flags;
-    monrace.r_drop_flags = monrace.drop_flags;
-    monrace.r_feature_flags = monrace.feature_flags;
-    monrace.r_special_flags = monrace.special_flags;
-    monrace.r_misc_flags = monrace.misc_flags;
+    record.set_known_resistances(monrace.resistance_flags);
+    record.set_known_abilities(monrace.ability_flags);
+    record.set_known_auras(monrace.aura_flags);
+    record.set_known_habits(monrace.behavior_flags);
+    record.set_known_drops(monrace.drop_flags);
+    record.set_known_movements(monrace.feature_flags);
+    record.set_known_special_traits(monrace.special_flags);
+    record.set_known_other_traits(monrace.misc_flags);
     if (!record.knows_evolution()) {
         learned = true;
     }
@@ -189,6 +189,55 @@ tl::optional<std::string> MonraceService::probe_lore(MonraceId monrace_id)
     const auto nm = pluralize(monrace.name);
     return fmt::format("{}{}.", preamble, nm);
 #endif
+}
+
+/*!
+ * @brief モンスターの打撃威力を知ることができるかどうかを返す
+ * @param monrace_id 判定する種族ID
+ * @param blow_index 確認したい攻撃手番
+ * @return 敵のダメージダイスを知る条件が満たされているか否か
+ * @details レベルの高いモンスターほど被打撃数が少なくても打撃威力が分かる
+ */
+bool MonraceService::is_blow_damage_known(MonraceId monrace_id, int blow_index)
+{
+    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    const auto seen_blows = record.get_seen_blows_count(blow_index);
+    auto max_damage = monrace.blows[blow_index].damage_dice.maxroll();
+    if (max_damage >= ((4 + monrace.level) * MAX_UCHAR) / 80) {
+        max_damage = ((4 + monrace.level) * MAX_UCHAR - 1) / 80;
+    }
+
+    if ((4 + monrace.level) * seen_blows > 80 * max_damage) {
+        return true;
+    }
+
+    if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
+        return false;
+    }
+
+    return (4 + monrace.level) * (2 * seen_blows) > 80 * max_damage;
+}
+
+/*!
+ * @brief 撃破時に落ちた数の最大と、上質な品の有無を覚える
+ * @param monrace_id 覚える種族ID
+ * @param num_item 今回落としたアイテム数
+ * @param num_gold 今回落とした財宝の数
+ */
+void MonraceService::make_lore_treasure(MonraceId monrace_id, int num_item, int num_gold)
+{
+    auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    record.raise_most_items_dropped(num_item);
+    record.raise_most_gold_dropped(num_gold);
+    if (monrace.drop_flags.has(MonsterDropType::DROP_GOOD)) {
+        record.learn_drop(MonsterDropType::DROP_GOOD);
+    }
+
+    if (monrace.drop_flags.has(MonsterDropType::DROP_GREAT)) {
+        record.learn_drop(MonsterDropType::DROP_GREAT);
+    }
 }
 
 /*!

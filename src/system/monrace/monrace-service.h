@@ -22,4 +22,6 @@ public:
     static std::vector<MonraceId> search_by_symbol(char symbol, bool is_known_only);
     static tl::optional<std::string> probe_lore(MonraceId monrace_id);
     static bool is_details_known(MonraceId monrace_id);
+    static bool is_blow_damage_known(MonraceId monrace_id, int blow_index);
+    static void make_lore_treasure(MonraceId monrace_id, int num_item, int num_gold);
 };
