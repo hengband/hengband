@@ -4,8 +4,7 @@
  *
  * 調査 (MonraceService::probe_lore()) で思い出にオーラが記録されること、
  * 闘技場の強さ (calc_power()) が大きな値でもあふれないこと、
- * テレポートが必ず効かないかの判定 (is_teleport_immune())、
- * 撃破レベルと撃破時刻を消すこと (clear_defeat()) を検証する。
+ * テレポートが必ず効かないかの判定 (is_teleport_immune()) を検証する。
  */
 
 #include "system/monrace/monrace-definition.h"
@@ -129,16 +128,4 @@ TEST_CASE("MonraceDefinition::is_teleport_immune() uses the given flags instead 
     known_flags.set(MonsterResistanceType::RESIST_TELEPORT);
     CHECK_UNARY_FALSE(monrace.is_teleport_immune(known_flags));
     CHECK_UNARY(monrace.is_teleport_immune(monrace.resistance_flags));
-}
-
-TEST_CASE("MonraceDefinition::clear_defeat() clears the recorded level and time")
-{
-    MonraceDefinition monrace;
-    monrace.defeat_level = PLAYER_LEVEL{ 25 };
-    monrace.defeat_time = REAL_TIME{ 3661 };
-
-    monrace.clear_defeat();
-
-    CHECK_EQ(monrace.defeat_level, 0);
-    CHECK_EQ(monrace.defeat_time, 0);
 }

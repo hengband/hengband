@@ -356,16 +356,18 @@ static void dump_aux_monsters(std::ostream &fff)
     std::ranges::stable_sort(monrace_ids, [&monraces](auto x, auto y) { return monraces.order(x, y); });
     std::ranges::reverse(monrace_ids);
 
-    const auto id_to_monrace = [&monraces](auto id) -> const MonraceDefinition & { return monraces.get_monrace(id); };
     const auto top_display_num = std::min(uniq_total, 10);
-    const auto top_monraces = monrace_ids | std::views::take(top_display_num) | std::views::transform(id_to_monrace);
-    const auto max_defeat_time = std::ranges::max(top_monraces | std::views::transform(&MonraceDefinition::defeat_time));
+    const auto top_ids = monrace_ids | std::views::take(top_display_num);
+    const auto max_defeat_time = std::ranges::max(top_ids | std::views::transform([&records](const auto monrace_id) {
+        return records.get_record(monrace_id).get_defeat_time();
+    }));
     const auto max_hour_digits = count_digits(max_defeat_time / (60 * 60));
 
     fmt::println(fff, _("\n《上位{}体のユニーク・モンスター》", "\n< Unique monsters top {} >"), top_display_num);
     const UniqueMonraceLines unique_lines("  ", true, max_hour_digits);
-    for (const auto &monrace : top_monraces) {
-        for (const auto &line : unique_lines.format(monrace)) {
+    for (const auto monrace_id : top_ids) {
+        const auto &monrace = monraces.get_monrace(monrace_id);
+        for (const auto &line : unique_lines.format(monrace, records.get_record(monrace_id))) {
             fmt::println(fff, "{}", line);
         }
     }

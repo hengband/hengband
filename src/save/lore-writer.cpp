@@ -71,7 +71,7 @@ void wr_lore(MonraceId monrace_id)
     wr_byte(static_cast<uint8_t>(monrace.max_num));
     wr_s16b(monrace.floor_id);
 
-    wr_s16b(monrace.defeat_level);
-    wr_u32b(monrace.defeat_time);
+    wr_s16b(flag_record.get_defeat_level());
+    wr_u32b(flag_record.get_defeat_time());
     wr_byte(0);
 }

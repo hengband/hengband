@@ -203,6 +203,7 @@
     <ClCompile Include="..\..\src\test\system\item\test-item-entity.cpp" />
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-definition.cpp" />
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-record-knowledge.cpp" />
+    <ClCompile Include="..\..\src\test\system\monrace\test-monrace-record.cpp" />
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-service.cpp" />
     <ClCompile Include="..\..\src\test\system\test-building-type-definition.cpp" />
     <ClCompile Include="..\..\src\test\system\test-deferred-update-requests.cpp" />

@@ -161,11 +161,14 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
     const auto &records = MonraceRecords::get_instance();
     for (const auto monrace_id : monrace_ids) {
         const auto &monrace = monraces.get_monrace(monrace_id);
+        const auto &record = records.get_record(monrace_id);
         if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
             if (monrace.is_dead_unique()) {
                 std::string details;
-                if (monrace.defeat_level && monrace.defeat_time) {
-                    details = fmt::format(_(" - レベル{:2} - {}:{:02}:{:02}", " - level {:2} - {}:{:02}:{:02}"), monrace.defeat_level, monrace.defeat_time / (60 * 60), (monrace.defeat_time / 60) % 60, monrace.defeat_time % 60);
+                if (record.has_defeat()) {
+                    const auto defeat_level = record.get_defeat_level();
+                    const auto defeat_time = record.get_defeat_time();
+                    details = fmt::format(_(" - レベル{:2} - {}:{:02}:{:02}", " - level {:2} - {}:{:02}:{:02}"), defeat_level, defeat_time / (60 * 60), (defeat_time / 60) % 60, defeat_time % 60);
                 }
 
                 fmt::println(fff, "     {}{}", monrace.name, details);
@@ -174,7 +177,7 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
             continue;
         }
 
-        const auto this_monster = records.get_record(monrace_id).get_witnessed_kills_this_game();
+        const auto this_monster = record.get_witnessed_kills_this_game();
         if (this_monster <= 0) {
             continue;
         }

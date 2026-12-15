@@ -1408,6 +1408,7 @@ hengband_test_SOURCES = \
 	test/system/floor/test-town-records.cpp \
 	test/system/monrace/test-monrace-definition.cpp \
 	test/system/monrace/test-monrace-record-knowledge.cpp \
+	test/system/monrace/test-monrace-record.cpp \
 	test/system/monrace/test-monrace-service.cpp \
 	test/system/test-quest-list.cpp \
 	test/system/test-dungeon-record.cpp \

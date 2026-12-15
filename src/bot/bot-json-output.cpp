@@ -2248,9 +2248,10 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
             }
             auto row = nlohmann::json{ { "id", enum2i(id) }, { "name", to_json_utf8(monrace->name.string()) }, { "level", monrace->level } };
             // The dead list prints "- level NN - h:mm:ss" (the player's level and play time at the kill).
-            if (!alive && monrace->defeat_level && monrace->defeat_time) {
-                row["defeat_level"] = monrace->defeat_level;
-                row["defeat_time"] = monrace->defeat_time;
+            const auto &record = records.get_record(id);
+            if (!alive && record.has_defeat()) {
+                row["defeat_level"] = record.get_defeat_level();
+                row["defeat_time"] = record.get_defeat_time();
             }
             rows.push_back(std::move(row));
         }
@@ -2474,10 +2475,11 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
                 if (!monrace.is_dead_unique()) {
                     continue;
                 }
+                const auto &record = records.get_record(monrace_id);
                 auto row = nlohmann::json{ { "id", enum2i(monrace_id) }, { "name", to_json_utf8(monrace.name.string()) }, { "unique", true } };
-                if (monrace.defeat_level && monrace.defeat_time) {
-                    row["defeat_level"] = monrace.defeat_level;
-                    row["defeat_time"] = monrace.defeat_time;
+                if (record.has_defeat()) {
+                    row["defeat_level"] = record.get_defeat_level();
+                    row["defeat_time"] = record.get_defeat_time();
                 }
                 rows.push_back(std::move(row));
                 continue;

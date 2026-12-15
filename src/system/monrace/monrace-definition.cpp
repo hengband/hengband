@@ -787,15 +787,6 @@ void MonraceDefinition::kill_unique()
     this->max_num = 0;
 }
 
-/*!
- * @brief ユニークを倒したレベルと時刻を消す
- */
-void MonraceDefinition::clear_defeat()
-{
-    this->defeat_level = 0;
-    this->defeat_time = 0;
-}
-
 bool MonraceDefinition::is_dead_unique() const
 {
     return this->kind_flags.has(MonsterKindType::UNIQUE) && this->max_num == 0;

@@ -67,8 +67,9 @@ void player_wipe_without_name(PlayerType *player_ptr)
         }
         monrace->reset_current_numbers();
         monrace->reset_max_number();
-        monrace->clear_defeat();
-        records.get_record(monrace_id).clear_this_game_kills();
+        auto &record = records.get_record(monrace_id);
+        record.clear_defeat();
+        record.clear_this_game_kills();
     }
 
     player_ptr->food = PY_FOOD_FULL - 1;

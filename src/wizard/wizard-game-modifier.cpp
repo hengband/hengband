@@ -176,8 +176,9 @@ void wiz_restore_monster_max_num(MonraceId monrace_id)
     }
 
     monrace.max_num = *max_num;
-    monrace.clear_defeat();
-    MonraceRecords::get_instance().get_record(monrace_id).clear_this_game_kills();
+    auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    record.clear_defeat();
+    record.clear_this_game_kills();
 
     std::stringstream ss;
     ss << monrace.name << _("の出現数を復元しました。", " can appear again now.");

@@ -170,6 +170,13 @@ public:
     void clear_known_other_traits();
     void retain_known_other_traits(const EnumClassFlagGroup<MonsterMiscType> &mask);
 
+    short get_defeat_level() const;
+    void set_defeat_level(int level);
+    uint32_t get_defeat_time() const;
+    void set_defeat_time(uint32_t time);
+    bool has_defeat() const;
+    void clear_defeat();
+
 private:
     short seen_count = 0; //!< これまでにプレイヤーが目撃した数.
     int killed_player_count = 0; //!< このモンスターに殺されたプレイヤーの人数.
@@ -192,4 +199,6 @@ private:
     EnumClassFlagGroup<MonsterFeatureType> known_movements{}; //!< 知っている地形の通り方.
     EnumClassFlagGroup<MonsterSpecialType> known_special_traits{}; //!< 知っている特殊な性質.
     EnumClassFlagGroup<MonsterMiscType> known_other_traits{}; //!< 知っているその他の性質.
+    short defeat_level = 0; //!< 倒したときのプレイヤーレベル.
+    uint32_t defeat_time = 0; //!< 倒したときの実時刻.
 };

@@ -126,8 +126,6 @@ public:
     MONSTER_NUMBER max_num{}; //!< 階に最大存在できる数 / Maximum population allowed per level
     MONSTER_NUMBER cur_num{}; //!< 階に現在いる数 / Monster population on current level
     FLOOR_IDX floor_id{}; //!< 存在している保存階ID /  Location of unique monster
-    PLAYER_LEVEL defeat_level{}; //!< 倒したレベル(ユニーク用) / player level at which defeated this race
-    REAL_TIME defeat_time{}; //!< 倒した時間(ユニーク用) / time at which defeated this race
     PERCENTAGE cur_hp_per{}; //!< 生成時現在HP率(%)
 
     bool is_valid() const;
@@ -207,7 +205,6 @@ public:
     bool has_entity() const;
     bool should_display(bool is_alive) const;
     void kill_unique();
-    void clear_defeat();
     bool is_dead_unique() const;
 
     void reset_current_numbers();

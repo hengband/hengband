@@ -1,7 +1,5 @@
 /*!
  * @brief 既知/存命のユニークを表示する
- * @date 2020/04/23
- * @author Hourier
  */
 
 #include "knowledge/knowledge-uniques.h"
@@ -110,10 +108,11 @@ static void display_uniques(UniqueList *unique_list_ptr, std::ostream &fff)
     }
 
     const auto &monraces = MonraceList::get_instance();
+    const auto &records = MonraceRecords::get_instance();
     const UniqueMonraceLines unique_lines("     ", !unique_list_ptr->is_alive);
     for (auto monrace_id : unique_list_ptr->monrace_ids) {
         const auto &monrace = monraces.get_monrace(monrace_id);
-        for (const auto &line : unique_lines.format(monrace)) {
+        for (const auto &line : unique_lines.format(monrace, records.get_record(monrace_id))) {
             fmt::println(fff, "{}", line);
         }
     }

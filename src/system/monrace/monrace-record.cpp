@@ -30,6 +30,7 @@ void MonraceRecord::reset_all()
     this->clear_known_movements();
     this->clear_known_special_traits();
     this->clear_known_other_traits();
+    this->clear_defeat();
 }
 
 bool MonraceRecord::has_been_seen() const
@@ -410,9 +411,53 @@ void MonraceRecord::set_seen_blows_count(int blow_index, int count)
 }
 
 /*!
- * @brief 撃破時に落ちた数の最大と、上質な品の有無を覚える
- * @param monrace ドロップの定義を持つ種族
- * @param num_item 今回落としたアイテム数
- * @param num_gold 今回落とした財宝の数
- * @details 上質な品と素晴らしい品の有無は、種族定義のドロップフラグに書く。
+ * @brief 倒したときのプレイヤーレベルを返す
  */
+short MonraceRecord::get_defeat_level() const
+{
+    return this->defeat_level;
+}
+
+/*!
+ * @brief 倒したときのプレイヤーレベルを上書きする
+ * @param level 倒したレベル
+ */
+void MonraceRecord::set_defeat_level(int level)
+{
+    this->defeat_level = static_cast<short>(level);
+}
+
+/*!
+ * @brief 倒したときの実時刻を返す
+ */
+uint32_t MonraceRecord::get_defeat_time() const
+{
+    return this->defeat_time;
+}
+
+/*!
+ * @brief 倒したときの実時刻を上書きする
+ * @param time 倒した時刻
+ */
+void MonraceRecord::set_defeat_time(uint32_t time)
+{
+    this->defeat_time = time;
+}
+
+/*!
+ * @brief 撃破レベルと撃破時刻が記録されているか返す
+ * @details どちらかが 0 のときは、まだ倒した記録が無い。
+ */
+bool MonraceRecord::has_defeat() const
+{
+    return this->defeat_level > 0 && this->defeat_time != 0;
+}
+
+/*!
+ * @brief ユニークを倒したレベルと時刻を消す
+ */
+void MonraceRecord::clear_defeat()
+{
+    this->defeat_level = 0;
+    this->defeat_time = 0;
+}
