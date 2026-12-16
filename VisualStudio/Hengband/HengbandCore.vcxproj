@@ -360,6 +360,7 @@
     <ClCompile Include="..\..\src\load\old\item-loader-savefile50.cpp" />
     <ClCompile Include="..\..\src\load\old\load-v1-5-0.cpp" />
     <ClCompile Include="..\..\src\load\old\load-v1-7-0.cpp" />
+    <ClCompile Include="..\..\src\load\old\lore-flags-before-v21.cpp" />
     <ClCompile Include="..\..\src\load\old\monster-loader-savefile50.cpp" />
     <ClCompile Include="..\..\src\load\option-loader.cpp" />
     <ClCompile Include="..\..\src\load\player-attack-loader.cpp" />
@@ -1331,6 +1332,7 @@
     <ClInclude Include="..\..\src\load\old\item-loader-savefile50.h" />
     <ClInclude Include="..\..\src\load\old\load-v1-5-0.h" />
     <ClInclude Include="..\..\src\load\old\load-v1-7-0.h" />
+    <ClInclude Include="..\..\src\load\old\lore-flags-before-v21.h" />
     <ClInclude Include="..\..\src\load\old\monster-flag-types-savefile50.h" />
     <ClInclude Include="..\..\src\load\old\monster-loader-savefile50.h" />
     <ClInclude Include="..\..\src\load\option-loader.h" />

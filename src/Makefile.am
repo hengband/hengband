@@ -433,6 +433,7 @@ libhengband_a_SOURCES = \
 	load/old/item-loader-savefile50.cpp load/old/item-loader-savefile50.h \
 	load/old/load-v1-5-0.cpp load/old/load-v1-5-0.h \
 	load/old/load-v1-7-0.cpp load/old/load-v1-7-0.h \
+	load/old/lore-flags-before-v21.cpp load/old/lore-flags-before-v21.h \
 	load/old/monster-flag-types-savefile50.h \
 	load/old/monster-loader-savefile50.cpp load/old/monster-loader-savefile50.h \
 	\

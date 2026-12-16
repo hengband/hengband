@@ -1266,6 +1266,9 @@
     <ClCompile Include="..\..\src\load\old\load-v1-7-0.cpp">
       <Filter>load\old</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\load\old\lore-flags-before-v21.cpp">
+      <Filter>load\old</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\load\old\monster-loader-savefile50.cpp">
       <Filter>load\old</Filter>
     </ClCompile>
@@ -4165,6 +4168,9 @@
       <Filter>load\old</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\load\old\load-v1-7-0.h">
+      <Filter>load\old</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\load\old\lore-flags-before-v21.h">
       <Filter>load\old</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\load\old\monster-flag-types-savefile50.h">
