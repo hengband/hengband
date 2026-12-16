@@ -8,15 +8,147 @@
 #include "load/angband-version-comparer.h"
 #include "load/load-util.h"
 #include "load/old/load-v1-5-0.h"
-#include "load/savedata-old-flag-types.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "system/system-variables.h"
-#include "util/bit-flags-calculator.h"
 #include "util/enum-converter.h"
+#include "util/flag-group.h"
 
-static void migrate_old_misc_flags(MonraceRecord &record, BIT_FLAGS old_flags1, BIT_FLAGS old_flags2)
+namespace {
+
+// 列挙子の値は旧セーブのビットマスクではなく、その語の中のビット番号である。
+// EnumClassFlagGroup は列挙子をビットの位置として扱う。
+enum class OldLoreFlag1 : uint8_t {
+    UNIQUE = 0,
+    QUESTOR = 1,
+    FORCE_DEPTH = 8,
+    FORCE_MAXHP = 9,
+    FRIENDS = 13,
+    ESCORT = 14,
+    ESCORTS = 15,
+    NEVER_BLOW = 16,
+    NEVER_MOVE = 17,
+    RAND_25 = 18,
+    RAND_50 = 19,
+    ONLY_GOLD = 20,
+    ONLY_ITEM = 21,
+    DROP_60 = 22,
+    DROP_90 = 23,
+    DROP_1D2 = 24,
+    DROP_2D2 = 25,
+    DROP_3D2 = 26,
+    DROP_4D2 = 27,
+    DROP_GOOD = 28,
+    DROP_GREAT = 29,
+    MAX = 32,
+};
+
+enum class OldLoreFlag2 : uint8_t {
+    STUPID = 0,
+    SMART = 1,
+    REFLECTING = 3,
+    INVISIBLE = 4,
+    COLD_BLOOD = 5,
+    EMPTY_MIND = 6,
+    WEIRD_MIND = 7,
+    MULTIPLY = 8,
+    REGENERATE = 9,
+    POWERFUL = 12,
+    ELDRITCH_HORROR = 13,
+    AURA_FIRE = 14,
+    AURA_ELEC = 15,
+    OPEN_DOOR = 16,
+    BASH_DOOR = 17,
+    PASS_WALL = 18,
+    KILL_WALL = 19,
+    MOVE_BODY = 20,
+    KILL_BODY = 21,
+    TAKE_ITEM = 22,
+    KILL_ITEM = 23,
+    HUMAN = 30,
+    QUANTUM = 31,
+    MAX = 32,
+};
+
+enum class OldLoreFlag3 : uint8_t {
+    ORC = 0,
+    TROLL = 1,
+    GIANT = 2,
+    DRAGON = 3,
+    DEMON = 4,
+    UNDEAD = 5,
+    EVIL = 6,
+    ANIMAL = 7,
+    AMBERITE = 8,
+    GOOD = 9,
+    AURA_COLD = 10,
+    ANGEL = 16,
+    NO_FEAR = 28,
+    NO_STUN = 29,
+    NO_CONF = 30,
+    NO_SLEEP = 31,
+    MAX = 32,
+};
+
+enum class OldLoreResistanceFlag : uint8_t {
+    IM_ACID = 0,
+    IM_ELEC = 1,
+    IM_FIRE = 2,
+    IM_COLD = 3,
+    IM_POIS = 4,
+    RES_LITE = 5,
+    RES_DARK = 6,
+    RES_NETH = 7,
+    RES_WATE = 8,
+    RES_PLAS = 9,
+    RES_SHAR = 10,
+    RES_SOUN = 11,
+    RES_CHAO = 12,
+    RES_NEXU = 13,
+    RES_DISE = 14,
+    RES_WALL = 15,
+    RES_INER = 16,
+    RES_TIME = 17,
+    RES_GRAV = 18,
+    RES_ALL = 19,
+    RES_TELE = 20,
+    MAX = 32,
+};
+
+template <typename OldFlag, typename NewFlag>
+struct OldFlagMapping {
+    OldFlag old_flag;
+    NewFlag new_flag;
+};
+
+/*!
+ * @brief 旧セーブの 32 ビット語を、ビット番号のフラグ群にする
+ * @param word セーブから読んだ 1 語
+ * @return 立っていたビット番号だけを ON にしたフラグ群
+ */
+template <typename Flag>
+EnumClassFlagGroup<Flag> flag_group_from_word(uint32_t word)
+{
+    static_assert(static_cast<int>(Flag::MAX) == 32);
+    EnumClassFlagGroup<Flag> flags;
+    for (uint8_t bit = 0; bit < 32; ++bit) {
+        if ((word & (uint32_t{ 1 } << bit)) == 0) {
+            continue;
+        }
+
+        flags[static_cast<Flag>(bit)] = true;
+    }
+
+    return flags;
+}
+
+}
+
+/*!
+ * @brief バージョン 20 より前のその他の性質を、今のフラグへ移す
+ */
+static void migrate_old_misc_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag1> &flags1, const EnumClassFlagGroup<OldLoreFlag2> &flags2)
 {
     if (!loading_savefile_version_is_older_than(20)) {
         {
@@ -27,48 +159,47 @@ static void migrate_old_misc_flags(MonraceRecord &record, BIT_FLAGS old_flags1, 
         return;
     }
 
-    constexpr auto SIZE_OF_RF1 = 6;
-    struct flag_list_ver20 {
-        SavedataLoreOlderThan20FlagType old_flag;
-        MonsterMiscType flag;
+    const std::vector<OldFlagMapping<OldLoreFlag1, MonsterMiscType>> flag1 = {
+        { OldLoreFlag1::QUESTOR, MonsterMiscType::QUESTOR },
+        { OldLoreFlag1::FORCE_DEPTH, MonsterMiscType::FORCE_DEPTH },
+        { OldLoreFlag1::FORCE_MAXHP, MonsterMiscType::FORCE_MAXHP },
+        { OldLoreFlag1::FRIENDS, MonsterMiscType::HAS_FRIENDS },
+        { OldLoreFlag1::ESCORT, MonsterMiscType::ESCORT },
+        { OldLoreFlag1::ESCORTS, MonsterMiscType::MORE_ESCORT },
     };
-    const std::vector<flag_list_ver20> flag_list = {
-        { SavedataLoreOlderThan20FlagType::RF1_QUESTOR, MonsterMiscType::QUESTOR },
-        { SavedataLoreOlderThan20FlagType::RF1_FORCE_DEPTH, MonsterMiscType::FORCE_DEPTH },
-        { SavedataLoreOlderThan20FlagType::RF1_FORCE_MAXHP, MonsterMiscType::FORCE_MAXHP },
-        { SavedataLoreOlderThan20FlagType::RF1_FRIENDS, MonsterMiscType::HAS_FRIENDS },
-        { SavedataLoreOlderThan20FlagType::RF1_ESCORT, MonsterMiscType::ESCORT },
-        { SavedataLoreOlderThan20FlagType::RF1_ESCORTS, MonsterMiscType::MORE_ESCORT },
-        { SavedataLoreOlderThan20FlagType::RF2_REFLECTING, MonsterMiscType::REFLECTING },
-        { SavedataLoreOlderThan20FlagType::RF2_INVISIBLE, MonsterMiscType::INVISIBLE },
-        { SavedataLoreOlderThan20FlagType::RF2_COLD_BLOOD, MonsterMiscType::COLD_BLOOD },
-        { SavedataLoreOlderThan20FlagType::RF2_EMPTY_MIND, MonsterMiscType::EMPTY_MIND },
-        { SavedataLoreOlderThan20FlagType::RF2_WEIRD_MIND, MonsterMiscType::WEIRD_MIND },
-        { SavedataLoreOlderThan20FlagType::RF2_MULTIPLY, MonsterMiscType::MULTIPLY },
-        { SavedataLoreOlderThan20FlagType::RF2_REGENERATE, MonsterMiscType::REGENERATE },
-        { SavedataLoreOlderThan20FlagType::RF2_POWERFUL, MonsterMiscType::POWERFUL },
-        { SavedataLoreOlderThan20FlagType::RF2_ELDRITCH_HORROR, MonsterMiscType::ELDRITCH_HORROR },
+    const std::vector<OldFlagMapping<OldLoreFlag2, MonsterMiscType>> flag2 = {
+        { OldLoreFlag2::REFLECTING, MonsterMiscType::REFLECTING },
+        { OldLoreFlag2::INVISIBLE, MonsterMiscType::INVISIBLE },
+        { OldLoreFlag2::COLD_BLOOD, MonsterMiscType::COLD_BLOOD },
+        { OldLoreFlag2::EMPTY_MIND, MonsterMiscType::EMPTY_MIND },
+        { OldLoreFlag2::WEIRD_MIND, MonsterMiscType::WEIRD_MIND },
+        { OldLoreFlag2::MULTIPLY, MonsterMiscType::MULTIPLY },
+        { OldLoreFlag2::REGENERATE, MonsterMiscType::REGENERATE },
+        { OldLoreFlag2::POWERFUL, MonsterMiscType::POWERFUL },
+        { OldLoreFlag2::ELDRITCH_HORROR, MonsterMiscType::ELDRITCH_HORROR },
     };
 
-    if (old_flags1 == 0 && old_flags2 == 0) {
+    if (flags1.none() && flags2.none()) {
         return;
     }
 
-    for (uint16_t i = 0; i < flag_list.size(); i++) {
-        const auto &f = flag_list[i];
-        if (i < SIZE_OF_RF1) {
-            if (any_bits(old_flags1, f.old_flag)) {
-                record.learn_other_trait(f.flag);
-            }
-        } else {
-            if (any_bits(old_flags2, f.old_flag)) {
-                record.learn_other_trait(f.flag);
-            }
+    for (const auto &mapping : flag1) {
+        if (flags1.has(mapping.old_flag)) {
+            record.learn_other_trait(mapping.new_flag);
+        }
+    }
+
+    for (const auto &mapping : flag2) {
+        if (flags2.has(mapping.old_flag)) {
+            record.learn_other_trait(mapping.new_flag);
         }
     }
 }
 
-static void migrate_old_feature_flags(MonraceRecord &record, BIT_FLAGS old_flags)
+/*!
+ * @brief バージョン 19 より前の地形の通り方を、今のフラグへ移す
+ */
+static void migrate_old_feature_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag2> &flags2)
 {
     if (!loading_savefile_version_is_older_than(19)) {
         {
@@ -79,15 +210,18 @@ static void migrate_old_feature_flags(MonraceRecord &record, BIT_FLAGS old_flags
         return;
     }
 
-    if (any_bits(old_flags, enum2i(SavedataLoreOlderThan19FlagType::RF2_PASS_WALL))) {
+    if (flags2.has(OldLoreFlag2::PASS_WALL)) {
         record.learn_movement(MonsterFeatureType::PASS_WALL);
     }
-    if (any_bits(old_flags, enum2i(SavedataLoreOlderThan19FlagType::RF2_KILL_WALL))) {
+    if (flags2.has(OldLoreFlag2::KILL_WALL)) {
         record.learn_movement(MonsterFeatureType::KILL_WALL);
     }
 }
 
-static void migrate_old_aura_flags(MonraceRecord &record, BIT_FLAGS old_flags2, BIT_FLAGS old_flags3)
+/*!
+ * @brief バージョン 10 より前のオーラを、今のフラグへ移す
+ */
+static void migrate_old_aura_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag2> &flags2, const EnumClassFlagGroup<OldLoreFlag3> &flags3)
 {
     if (!loading_savefile_version_is_older_than(10)) {
         {
@@ -98,65 +232,67 @@ static void migrate_old_aura_flags(MonraceRecord &record, BIT_FLAGS old_flags2, 
         return;
     }
 
-    if (any_bits(old_flags2, SavedataLoreOlderThan10FlagType::AURA_FIRE_OLD)) {
+    if (flags2.has(OldLoreFlag2::AURA_FIRE)) {
         record.learn_aura(MonsterAuraType::FIRE);
     }
 
-    if (any_bits(old_flags3, SavedataLoreOlderThan10FlagType::AURA_COLD_OLD)) {
+    if (flags3.has(OldLoreFlag3::AURA_COLD)) {
         record.learn_aura(MonsterAuraType::COLD);
     }
 
-    if (any_bits(old_flags2, SavedataLoreOlderThan10FlagType::AURA_ELEC_OLD)) {
+    if (flags2.has(OldLoreFlag2::AURA_ELEC)) {
         record.learn_aura(MonsterAuraType::ELEC);
     }
 }
 
-static void migrate_old_resistance_flags(MonraceRecord &record, BIT_FLAGS old_flags)
+/*!
+ * @brief バージョン 14 より前の耐性を、今のフラグへ移す
+ */
+static void migrate_old_resistance_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreResistanceFlag> &resistances)
 {
     if (!loading_savefile_version_is_older_than(14)) {
         return;
     }
 
-    struct flag_list_ver14 {
-        SavedataLoreOlderThan14FlagType old_flag;
-        MonsterResistanceType flag;
-    };
-    const std::vector<flag_list_ver14> flag_list = {
-        { SavedataLoreOlderThan14FlagType::RFR_IM_ACID, MonsterResistanceType::IMMUNE_ACID },
-        { SavedataLoreOlderThan14FlagType::RFR_IM_ELEC, MonsterResistanceType::IMMUNE_ELEC },
-        { SavedataLoreOlderThan14FlagType::RFR_IM_FIRE, MonsterResistanceType::IMMUNE_FIRE },
-        { SavedataLoreOlderThan14FlagType::RFR_IM_COLD, MonsterResistanceType::IMMUNE_COLD },
-        { SavedataLoreOlderThan14FlagType::RFR_IM_POIS, MonsterResistanceType::IMMUNE_POISON },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_LITE, MonsterResistanceType::RESIST_LITE },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_DARK, MonsterResistanceType::RESIST_DARK },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_NETH, MonsterResistanceType::RESIST_NETHER },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_WATE, MonsterResistanceType::RESIST_WATER },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_PLAS, MonsterResistanceType::RESIST_PLASMA },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_SHAR, MonsterResistanceType::RESIST_SHARDS },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_SOUN, MonsterResistanceType::RESIST_SOUND },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_CHAO, MonsterResistanceType::RESIST_CHAOS },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_NEXU, MonsterResistanceType::RESIST_NEXUS },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_DISE, MonsterResistanceType::RESIST_DISENCHANT },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_WALL, MonsterResistanceType::RESIST_FORCE },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_INER, MonsterResistanceType::RESIST_INERTIA },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_TIME, MonsterResistanceType::RESIST_TIME },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_GRAV, MonsterResistanceType::RESIST_GRAVITY },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_ALL, MonsterResistanceType::RESIST_ALL },
-        { SavedataLoreOlderThan14FlagType::RFR_RES_TELE, MonsterResistanceType::RESIST_TELEPORT }
+    const std::vector<OldFlagMapping<OldLoreResistanceFlag, MonsterResistanceType>> flag_list = {
+        { OldLoreResistanceFlag::IM_ACID, MonsterResistanceType::IMMUNE_ACID },
+        { OldLoreResistanceFlag::IM_ELEC, MonsterResistanceType::IMMUNE_ELEC },
+        { OldLoreResistanceFlag::IM_FIRE, MonsterResistanceType::IMMUNE_FIRE },
+        { OldLoreResistanceFlag::IM_COLD, MonsterResistanceType::IMMUNE_COLD },
+        { OldLoreResistanceFlag::IM_POIS, MonsterResistanceType::IMMUNE_POISON },
+        { OldLoreResistanceFlag::RES_LITE, MonsterResistanceType::RESIST_LITE },
+        { OldLoreResistanceFlag::RES_DARK, MonsterResistanceType::RESIST_DARK },
+        { OldLoreResistanceFlag::RES_NETH, MonsterResistanceType::RESIST_NETHER },
+        { OldLoreResistanceFlag::RES_WATE, MonsterResistanceType::RESIST_WATER },
+        { OldLoreResistanceFlag::RES_PLAS, MonsterResistanceType::RESIST_PLASMA },
+        { OldLoreResistanceFlag::RES_SHAR, MonsterResistanceType::RESIST_SHARDS },
+        { OldLoreResistanceFlag::RES_SOUN, MonsterResistanceType::RESIST_SOUND },
+        { OldLoreResistanceFlag::RES_CHAO, MonsterResistanceType::RESIST_CHAOS },
+        { OldLoreResistanceFlag::RES_NEXU, MonsterResistanceType::RESIST_NEXUS },
+        { OldLoreResistanceFlag::RES_DISE, MonsterResistanceType::RESIST_DISENCHANT },
+        { OldLoreResistanceFlag::RES_WALL, MonsterResistanceType::RESIST_FORCE },
+        { OldLoreResistanceFlag::RES_INER, MonsterResistanceType::RESIST_INERTIA },
+        { OldLoreResistanceFlag::RES_TIME, MonsterResistanceType::RESIST_TIME },
+        { OldLoreResistanceFlag::RES_GRAV, MonsterResistanceType::RESIST_GRAVITY },
+        { OldLoreResistanceFlag::RES_ALL, MonsterResistanceType::RESIST_ALL },
+        { OldLoreResistanceFlag::RES_TELE, MonsterResistanceType::RESIST_TELEPORT },
     };
 
-    if (old_flags == 0) {
+    if (resistances.none()) {
         return;
     }
 
-    for (const auto &f : flag_list) {
-        if (any_bits(old_flags, f.old_flag)) {
-            record.learn_resistance(f.flag);
+    for (const auto &mapping : flag_list) {
+        if (resistances.has(mapping.old_flag)) {
+            record.learn_resistance(mapping.new_flag);
         }
     }
 }
 
-static void migrate_old_drop_flags(MonraceRecord &record, BIT_FLAGS old_flags1)
+/*!
+ * @brief バージョン 18 より前のドロップを、今のフラグへ移す
+ */
+static void migrate_old_drop_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag1> &flags1)
 {
     if (!loading_savefile_version_is_older_than(18)) {
         {
@@ -167,67 +303,64 @@ static void migrate_old_drop_flags(MonraceRecord &record, BIT_FLAGS old_flags1)
         return;
     }
 
-    struct flag_list_ver18 {
-        SavedataLoreOlderThan18FlagType old_flag;
-        MonsterDropType flag;
+    const std::vector<OldFlagMapping<OldLoreFlag1, MonsterDropType>> flag_list = {
+        { OldLoreFlag1::ONLY_GOLD, MonsterDropType::ONLY_GOLD },
+        { OldLoreFlag1::ONLY_ITEM, MonsterDropType::ONLY_ITEM },
+        { OldLoreFlag1::DROP_GOOD, MonsterDropType::DROP_GOOD },
+        { OldLoreFlag1::DROP_GREAT, MonsterDropType::DROP_GREAT },
+        { OldLoreFlag1::DROP_60, MonsterDropType::DROP_60 },
+        { OldLoreFlag1::DROP_90, MonsterDropType::DROP_90 },
+        { OldLoreFlag1::DROP_1D2, MonsterDropType::DROP_1D2 },
+        { OldLoreFlag1::DROP_2D2, MonsterDropType::DROP_2D2 },
+        { OldLoreFlag1::DROP_3D2, MonsterDropType::DROP_3D2 },
+        { OldLoreFlag1::DROP_4D2, MonsterDropType::DROP_4D2 },
     };
 
-    std::vector<flag_list_ver18> flag_list = {
-        { SavedataLoreOlderThan18FlagType::RF1_ONLY_GOLD, MonsterDropType::ONLY_GOLD },
-        { SavedataLoreOlderThan18FlagType::RF1_ONLY_ITEM, MonsterDropType::ONLY_ITEM },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_GOOD, MonsterDropType::DROP_GOOD },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_GREAT, MonsterDropType::DROP_GREAT },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_60, MonsterDropType::DROP_60 },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_90, MonsterDropType::DROP_90 },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_1D2, MonsterDropType::DROP_1D2 },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_2D2, MonsterDropType::DROP_2D2 },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_3D2, MonsterDropType::DROP_3D2 },
-        { SavedataLoreOlderThan18FlagType::RF1_DROP_4D2, MonsterDropType::DROP_4D2 },
-    };
-
-    for (const auto &l : flag_list) {
-        if (any_bits(old_flags1, enum2i(l.old_flag))) {
-            record.learn_drop(l.flag);
+    for (const auto &mapping : flag_list) {
+        if (flags1.has(mapping.old_flag)) {
+            record.learn_drop(mapping.new_flag);
         }
     }
 }
 
-static void migrate_old_no_debuff_flags(MonraceRecord &record, BIT_FLAGS old_flags3)
+/*!
+ * @brief バージョン 19 より前の状態異常への耐性を、今のフラグへ移す
+ */
+static void migrate_old_no_debuff_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag3> &flags3)
 {
     if (!loading_savefile_version_is_older_than(19)) {
         return;
     }
 
-    struct flag_list_ver19 {
-        SavedataLoreOlderThan19FlagType_No_Debuff old_flag;
-        MonsterResistanceType flag;
+    const std::vector<OldFlagMapping<OldLoreFlag3, MonsterResistanceType>> flag_list = {
+        { OldLoreFlag3::NO_FEAR, MonsterResistanceType::NO_FEAR },
+        { OldLoreFlag3::NO_STUN, MonsterResistanceType::NO_STUN },
+        { OldLoreFlag3::NO_CONF, MonsterResistanceType::NO_CONF },
+        { OldLoreFlag3::NO_SLEEP, MonsterResistanceType::NO_SLEEP },
     };
 
-    const std::vector<flag_list_ver19> flag_list = {
-        { SavedataLoreOlderThan19FlagType_No_Debuff::RF3_NO_FEAR, MonsterResistanceType::NO_FEAR },
-        { SavedataLoreOlderThan19FlagType_No_Debuff::RF3_NO_STUN, MonsterResistanceType::NO_STUN },
-        { SavedataLoreOlderThan19FlagType_No_Debuff::RF3_NO_CONF, MonsterResistanceType::NO_CONF },
-        { SavedataLoreOlderThan19FlagType_No_Debuff::RF3_NO_SLEEP, MonsterResistanceType::NO_SLEEP },
-    };
-
-    for (const auto &l : flag_list) {
-        if (any_bits(old_flags3, l.old_flag)) {
-            record.learn_resistance(l.flag);
+    for (const auto &mapping : flag_list) {
+        if (flags3.has(mapping.old_flag)) {
+            record.learn_resistance(mapping.new_flag);
         }
     }
 }
 
-static void migrate_old_resistance_and_ability_flags(MonraceDefinition &monrace, MonraceRecord &record, BIT_FLAGS f3, const MonraceId r_idx)
+/*!
+ * @brief 旧セーブの耐性と魔法を、今のフラグへ移す
+ * @param flags3_word 第3語。バージョン 1.5.0.3 より前では耐性の移し元になる
+ */
+static void migrate_old_resistance_and_ability_flags(MonraceDefinition &monrace, MonraceRecord &record, uint32_t flags3_word, const MonraceId r_idx)
 {
     if (loading_savefile_version_is_older_than(3)) {
-        BIT_FLAGS r_flagsr = 0;
+        auto resistance_flags = EnumClassFlagGroup<OldLoreResistanceFlag>{};
         uint32_t f4 = rd_u32b();
         uint32_t f5 = rd_u32b();
         uint32_t f6 = rd_u32b();
         if (h_older_than(1, 5, 0, 3)) {
-            set_old_lore(monrace, record, f3, f4, r_idx);
+            set_old_lore(monrace, record, flags3_word, f4, r_idx);
         } else {
-            r_flagsr = rd_u32b();
+            resistance_flags = flag_group_from_word<OldLoreResistanceFlag>(rd_u32b());
         }
 
         auto abilities = record.get_known_abilities();
@@ -236,16 +369,16 @@ static void migrate_old_resistance_and_ability_flags(MonraceDefinition &monrace,
         migrate_bitflag_to_flaggroup(abilities, f6, sizeof(uint32_t) * 8 * 2);
         record.set_known_abilities(abilities);
 
-        migrate_old_resistance_flags(record, r_flagsr);
+        migrate_old_resistance_flags(record, resistance_flags);
     } else if (loading_savefile_version_is_older_than(14)) {
-        BIT_FLAGS r_flagsr = rd_u32b();
+        const auto resistance_flags = flag_group_from_word<OldLoreResistanceFlag>(rd_u32b());
         {
             auto flags = record.get_known_abilities();
             rd_FlagGroup(flags, rd_byte);
             record.set_known_abilities(flags);
         }
 
-        migrate_old_resistance_flags(record, r_flagsr);
+        migrate_old_resistance_flags(record, resistance_flags);
     } else {
         {
             auto flags = record.get_known_resistances();
@@ -260,7 +393,10 @@ static void migrate_old_resistance_and_ability_flags(MonraceDefinition &monrace,
     }
 }
 
-static void migrate_old_kind_flags(MonraceRecord &record, BIT_FLAGS old_flags1, BIT_FLAGS old_flags2, BIT_FLAGS old_flags3)
+/*!
+ * @brief バージョン 12 より前の種族や性質を、今のフラグへ移す
+ */
+static void migrate_old_kind_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag1> &flags1, const EnumClassFlagGroup<OldLoreFlag2> &flags2, const EnumClassFlagGroup<OldLoreFlag3> &flags3)
 {
     if (!loading_savefile_version_is_older_than(12)) {
         {
@@ -271,56 +407,53 @@ static void migrate_old_kind_flags(MonraceRecord &record, BIT_FLAGS old_flags1, 
         return;
     }
 
-    struct flag_list_ver12 {
-        SavedataLoreOlderThan12FlagType check_flag;
-        MonsterKindType flag;
+    const std::vector<OldFlagMapping<OldLoreFlag1, MonsterKindType>> flag1 = {
+        { OldLoreFlag1::UNIQUE, MonsterKindType::UNIQUE },
     };
 
-    const std::vector<flag_list_ver12> flag1 = {
-        { SavedataLoreOlderThan12FlagType::RF1_UNIQUE, MonsterKindType::UNIQUE },
+    const std::vector<OldFlagMapping<OldLoreFlag2, MonsterKindType>> flag2 = {
+        { OldLoreFlag2::HUMAN, MonsterKindType::HUMAN },
+        { OldLoreFlag2::QUANTUM, MonsterKindType::QUANTUM },
     };
 
-    const std::vector<flag_list_ver12> flag2 = {
-        { SavedataLoreOlderThan12FlagType::RF2_HUMAN, MonsterKindType::HUMAN },
-        { SavedataLoreOlderThan12FlagType::RF2_QUANTUM, MonsterKindType::QUANTUM },
+    const std::vector<OldFlagMapping<OldLoreFlag3, MonsterKindType>> flag3 = {
+        { OldLoreFlag3::ORC, MonsterKindType::ORC },
+        { OldLoreFlag3::TROLL, MonsterKindType::TROLL },
+        { OldLoreFlag3::GIANT, MonsterKindType::GIANT },
+        { OldLoreFlag3::DRAGON, MonsterKindType::DRAGON },
+        { OldLoreFlag3::DEMON, MonsterKindType::DEMON },
+        { OldLoreFlag3::AMBERITE, MonsterKindType::AMBERITE },
+        { OldLoreFlag3::ANGEL, MonsterKindType::ANGEL },
+        { OldLoreFlag3::DRAGON, MonsterKindType::DRAGON },
+        { OldLoreFlag3::EVIL, MonsterKindType::EVIL },
+        { OldLoreFlag3::GOOD, MonsterKindType::GOOD },
+        { OldLoreFlag3::ANIMAL, MonsterKindType::ANIMAL },
+        { OldLoreFlag3::UNDEAD, MonsterKindType::UNDEAD },
     };
 
-    const std::vector<flag_list_ver12> flag3 = {
-        { SavedataLoreOlderThan12FlagType::RF3_ORC, MonsterKindType::ORC },
-        { SavedataLoreOlderThan12FlagType::RF3_TROLL, MonsterKindType::TROLL },
-        { SavedataLoreOlderThan12FlagType::RF3_GIANT, MonsterKindType::GIANT },
-        { SavedataLoreOlderThan12FlagType::RF3_DRAGON, MonsterKindType::DRAGON },
-        { SavedataLoreOlderThan12FlagType::RF3_DEMON, MonsterKindType::DEMON },
-        { SavedataLoreOlderThan12FlagType::RF3_AMBERITE, MonsterKindType::AMBERITE },
-        { SavedataLoreOlderThan12FlagType::RF3_ANGEL, MonsterKindType::ANGEL },
-        { SavedataLoreOlderThan12FlagType::RF3_DRAGON, MonsterKindType::DRAGON },
-        { SavedataLoreOlderThan12FlagType::RF3_EVIL, MonsterKindType::EVIL },
-        { SavedataLoreOlderThan12FlagType::RF3_GOOD, MonsterKindType::GOOD },
-        { SavedataLoreOlderThan12FlagType::RF3_ANIMAL, MonsterKindType::ANIMAL },
-        { SavedataLoreOlderThan12FlagType::RF3_UNDEAD, MonsterKindType::UNDEAD },
-
-    };
-
-    for (const auto &f : flag1) {
-        if (any_bits(old_flags1, f.check_flag)) {
-            record.learn_creature_kind(f.flag);
+    for (const auto &mapping : flag1) {
+        if (flags1.has(mapping.old_flag)) {
+            record.learn_creature_kind(mapping.new_flag);
         }
     }
 
-    for (const auto &f : flag2) {
-        if (any_bits(old_flags2, f.check_flag)) {
-            record.learn_creature_kind(f.flag);
+    for (const auto &mapping : flag2) {
+        if (flags2.has(mapping.old_flag)) {
+            record.learn_creature_kind(mapping.new_flag);
         }
     }
 
-    for (const auto &f : flag3) {
-        if (any_bits(old_flags3, f.check_flag)) {
-            record.learn_creature_kind(f.flag);
+    for (const auto &mapping : flag3) {
+        if (flags3.has(mapping.old_flag)) {
+            record.learn_creature_kind(mapping.new_flag);
         }
     }
 }
 
-static void migrate_old_behavior_flags(MonraceRecord &record, BIT_FLAGS old_flags1, BIT_FLAGS old_flags2)
+/*!
+ * @brief バージョン 11 より前の習性を、今のフラグへ移す
+ */
+static void migrate_old_behavior_flags(MonraceRecord &record, const EnumClassFlagGroup<OldLoreFlag1> &flags1, const EnumClassFlagGroup<OldLoreFlag2> &flags2)
 {
     if (!loading_savefile_version_is_older_than(11)) {
         {
@@ -331,38 +464,33 @@ static void migrate_old_behavior_flags(MonraceRecord &record, BIT_FLAGS old_flag
         return;
     }
 
-    struct flag_list_ver11 {
-        SavedataLoreOlderThan11FlagType check_flag;
-        MonsterBehaviorType flag;
+    const std::vector<OldFlagMapping<OldLoreFlag1, MonsterBehaviorType>> flag1 = {
+        { OldLoreFlag1::NEVER_BLOW, MonsterBehaviorType::NEVER_BLOW },
+        { OldLoreFlag1::NEVER_MOVE, MonsterBehaviorType::NEVER_MOVE },
+        { OldLoreFlag1::RAND_25, MonsterBehaviorType::RAND_MOVE_25 },
+        { OldLoreFlag1::RAND_50, MonsterBehaviorType::RAND_MOVE_50 },
     };
 
-    const std::vector<flag_list_ver11> flag1 = {
-        { SavedataLoreOlderThan11FlagType::RF1_NEVER_BLOW, MonsterBehaviorType::NEVER_BLOW },
-        { SavedataLoreOlderThan11FlagType::RF1_NEVER_MOVE, MonsterBehaviorType::NEVER_MOVE },
-        { SavedataLoreOlderThan11FlagType::RF1_RAND_25, MonsterBehaviorType::RAND_MOVE_25 },
-        { SavedataLoreOlderThan11FlagType::RF1_RAND_50, MonsterBehaviorType::RAND_MOVE_50 },
+    const std::vector<OldFlagMapping<OldLoreFlag2, MonsterBehaviorType>> flag2 = {
+        { OldLoreFlag2::OPEN_DOOR, MonsterBehaviorType::OPEN_DOOR },
+        { OldLoreFlag2::BASH_DOOR, MonsterBehaviorType::BASH_DOOR },
+        { OldLoreFlag2::MOVE_BODY, MonsterBehaviorType::MOVE_BODY },
+        { OldLoreFlag2::KILL_BODY, MonsterBehaviorType::KILL_BODY },
+        { OldLoreFlag2::TAKE_ITEM, MonsterBehaviorType::TAKE_ITEM },
+        { OldLoreFlag2::KILL_ITEM, MonsterBehaviorType::KILL_ITEM },
+        { OldLoreFlag2::STUPID, MonsterBehaviorType::STUPID },
+        { OldLoreFlag2::SMART, MonsterBehaviorType::SMART },
     };
 
-    const std::vector<flag_list_ver11> flag2 = {
-        { SavedataLoreOlderThan11FlagType::RF2_OPEN_DOOR, MonsterBehaviorType::OPEN_DOOR },
-        { SavedataLoreOlderThan11FlagType::RF2_BASH_DOOR, MonsterBehaviorType::BASH_DOOR },
-        { SavedataLoreOlderThan11FlagType::RF2_MOVE_BODY, MonsterBehaviorType::MOVE_BODY },
-        { SavedataLoreOlderThan11FlagType::RF2_KILL_BODY, MonsterBehaviorType::KILL_BODY },
-        { SavedataLoreOlderThan11FlagType::RF2_TAKE_ITEM, MonsterBehaviorType::TAKE_ITEM },
-        { SavedataLoreOlderThan11FlagType::RF2_KILL_ITEM, MonsterBehaviorType::KILL_ITEM },
-        { SavedataLoreOlderThan11FlagType::RF2_STUPID, MonsterBehaviorType::STUPID },
-        { SavedataLoreOlderThan11FlagType::RF2_SMART, MonsterBehaviorType::SMART },
-    };
-
-    for (const auto &f : flag1) {
-        if (any_bits(old_flags1, f.check_flag)) {
-            record.learn_habit(f.flag);
+    for (const auto &mapping : flag1) {
+        if (flags1.has(mapping.old_flag)) {
+            record.learn_habit(mapping.new_flag);
         }
     }
 
-    for (const auto &f : flag2) {
-        if (any_bits(old_flags2, f.check_flag)) {
-            record.learn_habit(f.flag);
+    for (const auto &mapping : flag2) {
+        if (flags2.has(mapping.old_flag)) {
+            record.learn_habit(mapping.new_flag);
         }
     }
 }
@@ -424,17 +552,18 @@ static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
     auto &record = r_idx == MonraceId::PLAYER ? unused_record : records.get_record(r_idx);
 
     if (loading_savefile_version_is_older_than(21)) {
-        auto r_flags1 = rd_u32b();
-        auto r_flags2 = rd_u32b();
-        auto r_flags3 = rd_u32b();
+        const auto flags1 = flag_group_from_word<OldLoreFlag1>(rd_u32b());
+        const auto flags2 = flag_group_from_word<OldLoreFlag2>(rd_u32b());
+        const auto flags3_word = rd_u32b();
+        const auto flags3 = flag_group_from_word<OldLoreFlag3>(flags3_word);
 
-        migrate_old_no_debuff_flags(record, r_flags3);
-        migrate_old_resistance_and_ability_flags(monrace, record, r_flags3, r_idx);
-        migrate_old_aura_flags(record, r_flags2, r_flags3);
-        migrate_old_behavior_flags(record, r_flags1, r_flags2);
-        migrate_old_kind_flags(record, r_flags1, r_flags2, r_flags3);
-        migrate_old_drop_flags(record, r_flags1);
-        migrate_old_feature_flags(record, r_flags2);
+        migrate_old_no_debuff_flags(record, flags3);
+        migrate_old_resistance_and_ability_flags(monrace, record, flags3_word, r_idx);
+        migrate_old_aura_flags(record, flags2, flags3);
+        migrate_old_behavior_flags(record, flags1, flags2);
+        migrate_old_kind_flags(record, flags1, flags2, flags3);
+        migrate_old_drop_flags(record, flags1);
+        migrate_old_feature_flags(record, flags2);
         if (!loading_savefile_version_is_older_than(20)) {
             {
                 auto flags = record.get_known_special_traits();
@@ -442,7 +571,7 @@ static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
                 record.set_known_special_traits(flags);
             }
         }
-        migrate_old_misc_flags(record, r_flags1, r_flags2);
+        migrate_old_misc_flags(record, flags1, flags2);
     } else {
         {
             auto flags = record.get_known_resistances();
