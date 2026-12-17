@@ -86,33 +86,33 @@ TEST_CASE("MapInfoCache recomputes only the grids invalidated")
         return cache.get(player_ptr.get(), MapVisibilityContext(*player_ptr), pos).symbol_foreground.character;
     };
     cache.prepare(*player_ptr);
-    REQUIRE(character_at({ 1, 2 }) == '.');
+    REQUIRE_EQ(character_at({ 1, 2 }), '.');
 
     SUBCASE("Grids keep the previous result until invalidated")
     {
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '.');
+        CHECK_EQ(character_at({ 1, 2 }), '.');
 
         cache.invalidate({ 1, 2 });
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '#');
+        CHECK_EQ(character_at({ 1, 2 }), '#');
     }
 
     SUBCASE("A stored result is returned without recomputing")
     {
-        CHECK(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
+        CHECK_UNARY(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == 'X');
+        CHECK_EQ(character_at({ 1, 2 }), 'X');
     }
 
     SUBCASE("store() reports whether the stored result differs from a valid one")
     {
         const auto symbol_pair = cache.get(player_ptr.get(), MapVisibilityContext(*player_ptr), { 1, 2 });
-        CHECK_FALSE(cache.store({ 1, 2 }, symbol_pair));
-        CHECK(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
+        CHECK_UNARY_FALSE(cache.store({ 1, 2 }, symbol_pair));
+        CHECK_UNARY(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
         cache.invalidate({ 1, 2 });
-        CHECK(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
+        CHECK_UNARY(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
     }
 
     SUBCASE("All grids are recomputed after invalidate_all()")
@@ -120,7 +120,7 @@ TEST_CASE("MapInfoCache recomputes only the grids invalidated")
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.invalidate_all();
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '#');
+        CHECK_EQ(character_at({ 1, 2 }), '#');
     }
 
     SUBCASE("A pending map redraw request recomputes all grids")
@@ -128,7 +128,7 @@ TEST_CASE("MapInfoCache recomputes only the grids invalidated")
         floor.get_grid({ 1, 2 }).feat = wall_id;
         dur.set_flag(MainWindowRedrawingFlag::MAP);
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '#');
+        CHECK_EQ(character_at({ 1, 2 }), '#');
     }
 
     SUBCASE("Results are neither used nor stored while displaying autopick targets")
@@ -136,13 +136,13 @@ TEST_CASE("MapInfoCache recomputes only the grids invalidated")
         display_autopick.set(AutopickMethod::ITEM_DISPLAY);
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '#');
-        CHECK_FALSE(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
+        CHECK_EQ(character_at({ 1, 2 }), '#');
+        CHECK_UNARY_FALSE(cache.store({ 1, 2 }, { { TERM_WHITE, 'X' }, {} }));
 
         // 表示中に覚えようとしたグリッドは、覚えていた結果も使わずに求め直す
         display_autopick.clear();
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '#');
+        CHECK_EQ(character_at({ 1, 2 }), '#');
     }
 
     SUBCASE("A floor size change rebuilds the cache")
@@ -151,17 +151,17 @@ TEST_CASE("MapInfoCache recomputes only the grids invalidated")
         floor.height = 6;
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 2 }) == '#');
+        CHECK_EQ(character_at({ 1, 2 }), '#');
     }
 
     SUBCASE("Grids outside the floor are ignored")
     {
         // 範囲を確かめずに添字を求めると、(0, 5) は (1, 0) と同じ添字になる
-        REQUIRE(character_at({ 1, 0 }) == '.');
+        REQUIRE_EQ(character_at({ 1, 0 }), '.');
         floor.get_grid({ 1, 0 }).feat = wall_id;
         cache.store({ 0, 5 }, { { TERM_WHITE, 'X' }, {} });
         cache.invalidate({ 0, 5 });
         cache.prepare(*player_ptr);
-        CHECK(character_at({ 1, 0 }) == '.');
+        CHECK_EQ(character_at({ 1, 0 }), '.');
     }
 }

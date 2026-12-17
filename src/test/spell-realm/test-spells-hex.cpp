@@ -1,4 +1,7 @@
 /*!
+ * @file test-spells-hex.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief SpellHex のテスト
  */
 
@@ -35,7 +38,7 @@ void check_only_flags_set(const EnumClassFlagGroup<Flag> &expected)
     const auto &dur = DeferredUpdateRequests::get_instance();
     for (const auto flag : EnumRange(static_cast<Flag>(0), Flag::MAX)) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag) == expected.has(flag));
+        CHECK_EQ(dur.has(flag), expected.has(flag));
     }
 }
 }
@@ -82,7 +85,7 @@ TEST_CASE("SpellHex revenge setters request redrawing the status bar only when t
     {
         clear_all_flags<MainWindowRedrawingFlag>();
         spell_hex.set_revenge_type(SpellHexRevengeType::PATIENCE);
-        CHECK_FALSE(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
     }
 
     SUBCASE("starting, counting down and ending the revenge")
@@ -90,14 +93,14 @@ TEST_CASE("SpellHex revenge setters request redrawing the status bar only when t
         spell_hex.set_revenge_type(SpellHexRevengeType::PATIENCE);
         clear_all_flags<MainWindowRedrawingFlag>();
         spell_hex.set_revenge_turn(2, true);
-        CHECK(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_UNARY(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
 
         clear_all_flags<MainWindowRedrawingFlag>();
         spell_hex.set_revenge_turn(1, false);
-        CHECK_FALSE(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
 
         spell_hex.set_revenge_turn(1, false);
-        CHECK(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_UNARY(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
     }
 
     SUBCASE("changing the type while it is shown")
@@ -106,21 +109,21 @@ TEST_CASE("SpellHex revenge setters request redrawing the status bar only when t
         spell_hex.set_revenge_turn(2, true);
         clear_all_flags<MainWindowRedrawingFlag>();
         spell_hex.set_revenge_type(SpellHexRevengeType::REVENGE);
-        CHECK(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_UNARY(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
     }
 
     SUBCASE("clearing the revenge")
     {
         clear_all_flags<MainWindowRedrawingFlag>();
         spell_hex.clear_revenge();
-        CHECK_FALSE(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
 
         spell_hex.set_revenge_type(SpellHexRevengeType::REVENGE);
         spell_hex.set_revenge_turn(2, true);
         clear_all_flags<MainWindowRedrawingFlag>();
         spell_hex.clear_revenge();
-        CHECK(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
-        CHECK(spell_hex.get_revenge_turn() == 0);
-        CHECK(spell_hex.get_revenge_type() == SpellHexRevengeType::NONE);
+        CHECK_UNARY(dur.has(MainWindowRedrawingFlag::TIMED_EFFECT));
+        CHECK_EQ(spell_hex.get_revenge_turn(), 0);
+        CHECK_EQ(spell_hex.get_revenge_type(), SpellHexRevengeType::NONE);
     }
 }

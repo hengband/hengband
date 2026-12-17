@@ -1,4 +1,5 @@
 /*!
+ * @file test-player-status-base.cpp
  * @brief ステータス補正の合計と上下限の回帰テスト
  */
 
@@ -67,18 +68,18 @@ TEST_CASE("PlayerStatusBase clamps the complete sum without int16 overflow")
         status.equipment = 20;
         status.weight = -5;
         status.timed = 10;
-        CHECK(status.get_value() == 135);
+        CHECK_EQ(status.get_value(), 135);
     }
     SUBCASE("positive overflow reaches the upper bound")
     {
         status.equipment = std::numeric_limits<int16_t>::max();
-        CHECK(status.get_value() == 209);
+        CHECK_EQ(status.get_value(), 209);
     }
     SUBCASE("negative overflow reaches the lower bound")
     {
         status.equipment = -120;
         status.weight = std::numeric_limits<int16_t>::min();
-        CHECK(status.get_value() == 11);
+        CHECK_EQ(status.get_value(), 11);
     }
     // 次の 2 つは、途中の合計が int16_t の範囲を外れても最終的な合計が範囲内に戻る場合の仕様を確かめる。
     // int16_t の足し算でも 2^16 を法として同じ値に戻るので、修正前のコードでも通る (回帰テストではない)。
@@ -86,14 +87,14 @@ TEST_CASE("PlayerStatusBase clamps the complete sum without int16 overflow")
     {
         status.equipment = std::numeric_limits<int16_t>::max();
         status.weight = std::numeric_limits<int16_t>::min();
-        CHECK(status.get_value() == 109);
+        CHECK_EQ(status.get_value(), 109);
     }
     SUBCASE("negative intermediate overflow can be cancelled")
     {
         status.equipment = -120;
         status.weight = std::numeric_limits<int16_t>::min();
         status.timed = std::numeric_limits<int16_t>::max();
-        CHECK(status.get_value() == 11);
+        CHECK_EQ(status.get_value(), 11);
     }
 }
 
@@ -103,14 +104,14 @@ TEST_CASE("PlayerStatusBase applies exceptions before clamping or narrowing")
     SUBCASE("exception receives a positive sum beyond int16")
     {
         status.equipment = std::numeric_limits<int16_t>::max();
-        CHECK(status.get_value() == 32);
-        CHECK(status.received == 32877);
+        CHECK_EQ(status.get_value(), 32);
+        CHECK_EQ(status.received, 32877);
     }
     SUBCASE("exception receives a negative sum beyond int16")
     {
         status.equipment = -120;
         status.weight = std::numeric_limits<int16_t>::min();
-        CHECK(status.get_value() == -32);
-        CHECK(status.received == -32778);
+        CHECK_EQ(status.get_value(), -32);
+        CHECK_EQ(status.received, -32778);
     }
 }

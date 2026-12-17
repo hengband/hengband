@@ -1,7 +1,5 @@
 /*!
  * @file test-dungeon-record.cpp
- * @date 2026/12/18
- * @author dis-
  * @brief ダンジョンの記録とその読み書きのテスト
  */
 
@@ -70,18 +68,18 @@ auto preserve_save_versions()
 TEST_CASE("DungeonRecord distinguishes unlocked recall from a visit")
 {
     DungeonRecord record;
-    CHECK_FALSE(record.has_entered());
-    CHECK_FALSE(record.has_visited());
+    CHECK_UNARY_FALSE(record.has_entered());
+    CHECK_UNARY_FALSE(record.has_visited());
 
     record.set_max_level(20);
-    CHECK(record.has_entered());
-    CHECK_FALSE(record.has_visited());
-    CHECK(record.get_max_level() == 20);
+    CHECK_UNARY(record.has_entered());
+    CHECK_UNARY_FALSE(record.has_visited());
+    CHECK_EQ(record.get_max_level(), 20);
 
     // Visiting the unlocked depth must not require a new maximum depth.
     record.mark_visited();
-    CHECK(record.has_visited());
-    CHECK(record.get_max_level() == 20);
+    CHECK_UNARY(record.has_visited());
+    CHECK_EQ(record.get_max_level(), 20);
 }
 
 TEST_CASE("DungeonRecord preserves visits when recall depth changes")
@@ -90,9 +88,9 @@ TEST_CASE("DungeonRecord preserves visits when recall depth changes")
     record.set_max_level(30);
     record.mark_visited();
     record.set_max_level(10);
-    CHECK(record.has_visited());
-    CHECK(record.get_max_level() == 10);
-    CHECK(record.get_max_max_level() == 30);
+    CHECK_UNARY(record.has_visited());
+    CHECK_EQ(record.get_max_level(), 10);
+    CHECK_EQ(record.get_max_max_level(), 30);
 }
 
 TEST_CASE("DungeonRecord reset clears both recall availability and visits")
@@ -101,12 +99,12 @@ TEST_CASE("DungeonRecord reset clears both recall availability and visits")
     record.set_max_level(20);
     record.mark_visited();
     record.reset();
-    CHECK_FALSE(record.has_entered());
-    CHECK_FALSE(record.has_visited());
-    CHECK(record.get_max_level() == 0);
-    CHECK(record.get_max_max_level() == 0);
+    CHECK_UNARY_FALSE(record.has_entered());
+    CHECK_UNARY_FALSE(record.has_visited());
+    CHECK_EQ(record.get_max_level(), 0);
+    CHECK_EQ(record.get_max_max_level(), 0);
     record.set_max_level(20);
-    CHECK_FALSE(record.has_visited());
+    CHECK_UNARY_FALSE(record.has_visited());
 }
 
 TEST_CASE("Dungeon recall save round trip preserves unlocked-only and visited records")
@@ -141,15 +139,15 @@ TEST_CASE("Dungeon recall save round trip preserves unlocked-only and visited re
     }
     PlayerType player;
     rd_dungeons(&player);
-    CHECK(records.get_record(DungeonId::ANGBAND).has_visited());
-    CHECK(records.get_record(DungeonId::ANGBAND).get_max_level() == 20);
-    CHECK_FALSE(records.get_record(DungeonId::GALGALS).has_visited());
-    CHECK(records.get_record(DungeonId::GALGALS).get_max_level() == 30);
-    CHECK_FALSE(records.get_record(DungeonId::ORC).has_entered());
-    CHECK_FALSE(records.get_record(DungeonId::ORC).has_visited());
-    CHECK(rd_u32b() == 0x12345678);
-    CHECK(v_check == expected_v);
-    CHECK(x_check == expected_x);
+    CHECK_UNARY(records.get_record(DungeonId::ANGBAND).has_visited());
+    CHECK_EQ(records.get_record(DungeonId::ANGBAND).get_max_level(), 20);
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::GALGALS).has_visited());
+    CHECK_EQ(records.get_record(DungeonId::GALGALS).get_max_level(), 30);
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::ORC).has_entered());
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::ORC).has_visited());
+    CHECK_EQ(rd_u32b(), 0x12345678);
+    CHECK_EQ(v_check, expected_v);
+    CHECK_EQ(x_check, expected_x);
 }
 
 TEST_CASE("Dungeon recall loader accepts legacy depths without consuming visit flags")
@@ -175,10 +173,10 @@ TEST_CASE("Dungeon recall loader accepts legacy depths without consuming visit f
     PlayerType player;
     rd_dungeons(&player);
     const auto &record = DungeonRecords::get_instance().get_record(DungeonId::ANGBAND);
-    CHECK(record.get_max_level() == 20);
-    CHECK(record.has_visited());
-    CHECK_FALSE(DungeonRecords::get_instance().get_record(DungeonId::GALGALS).has_entered());
-    CHECK(rd_u32b() == 0x12345678);
+    CHECK_EQ(record.get_max_level(), 20);
+    CHECK_UNARY(record.has_visited());
+    CHECK_UNARY_FALSE(DungeonRecords::get_instance().get_record(DungeonId::GALGALS).has_entered());
+    CHECK_EQ(rd_u32b(), 0x12345678);
 }
 
 TEST_CASE("Dungeon recall loader clamps depths and consumes unsupported records completely")
@@ -212,11 +210,11 @@ TEST_CASE("Dungeon recall loader clamps depths and consumes unsupported records 
     records.reset_all();
     PlayerType player;
     rd_dungeons(&player);
-    CHECK(records.get_record(DungeonId::ANGBAND).get_max_level() == 99);
-    CHECK(records.get_record(DungeonId::ANGBAND).has_visited());
-    CHECK_FALSE(records.get_record(DungeonId::GALGALS).has_entered());
-    CHECK_FALSE(records.get_record(DungeonId::GALGALS).has_visited());
-    CHECK(rd_u32b() == 0x12345678);
+    CHECK_EQ(records.get_record(DungeonId::ANGBAND).get_max_level(), 99);
+    CHECK_UNARY(records.get_record(DungeonId::ANGBAND).has_visited());
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::GALGALS).has_entered());
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::GALGALS).has_visited());
+    CHECK_EQ(rd_u32b(), 0x12345678);
 }
 
 TEST_CASE("Recall dump partitions known dungeons without changing recall selection")
@@ -234,24 +232,24 @@ TEST_CASE("Recall dump partitions known dungeons without changing recall selecti
     const auto all = DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP);
     const auto visited = DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true);
     const auto unlocked = DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, false);
-    REQUIRE(all.size() == 2);
-    REQUIRE(visited.size() == 1);
-    REQUIRE(unlocked.size() == 1);
-    CHECK(visited.front() == all[0]);
-    CHECK(unlocked.front() == all[1]);
-    CHECK(visited.front().find(DungeonList::get_instance().get_dungeon(DungeonId::ANGBAND).name) != std::string::npos);
-    CHECK(unlocked.front().find(unvisited_dungeon.name) != std::string::npos);
-    CHECK(unlocked.front().find('!') == std::string::npos);
+    REQUIRE_EQ(all.size(), 2);
+    REQUIRE_EQ(visited.size(), 1);
+    REQUIRE_EQ(unlocked.size(), 1);
+    CHECK_EQ(visited.front(), all[0]);
+    CHECK_EQ(unlocked.front(), all[1]);
+    CHECK_NE(visited.front().find(DungeonList::get_instance().get_dungeon(DungeonId::ANGBAND).name), std::string::npos);
+    CHECK_NE(unlocked.front().find(unvisited_dungeon.name), std::string::npos);
+    CHECK_EQ(unlocked.front().find('!'), std::string::npos);
     const auto recall = DungeonService::build_known_dungeons(DungeonMessageFormat::RECALL);
-    REQUIRE(recall.size() == 2);
-    CHECK(recall[0].find("a)") != std::string::npos);
-    CHECK(recall[1].find("b)") != std::string::npos);
+    REQUIRE_EQ(recall.size(), 2);
+    CHECK_NE(recall[0].find("a)"), std::string::npos);
+    CHECK_NE(recall[1].find("b)"), std::string::npos);
     records.get_record(DungeonId::GALGALS).mark_visited();
-    CHECK(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true).size() == 2);
-    CHECK(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, false).empty());
+    CHECK_EQ(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true).size(), 2);
+    CHECK_UNARY(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, false).empty());
     records.reset_all();
-    CHECK(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true).empty());
-    CHECK(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, false).empty());
+    CHECK_UNARY(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true).empty());
+    CHECK_UNARY(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, false).empty());
 }
 
 TEST_CASE("Dungeon recall loader resets records of dungeons that cannot be entered")

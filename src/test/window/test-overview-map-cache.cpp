@@ -81,8 +81,8 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
 
     cache.mark_all_dirty();
     cache.update(player_ptr.get());
-    REQUIRE(cache.get_grid({ 1, 2 }).symbol.character == '.');
-    REQUIRE(cache.has_changed());
+    REQUIRE_EQ(cache.get_grid({ 1, 2 }).symbol.character, '.');
+    REQUIRE_UNARY(cache.has_changed());
     cache.reset_changed();
 
     SUBCASE("Unmarked grids keep the previous result until marked")
@@ -90,35 +90,35 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         floor.get_grid({ 1, 2 }).feat = wall_id;
         floor.get_grid({ 2, 3 }).feat = wall_id;
         cache.update(player_ptr.get());
-        CHECK(cache.get_grid({ 1, 2 }).symbol.character == '.');
-        CHECK_FALSE(cache.has_changed());
+        CHECK_EQ(cache.get_grid({ 1, 2 }).symbol.character, '.');
+        CHECK_UNARY_FALSE(cache.has_changed());
 
         cache.mark_dirty({ 1, 2 });
-        CHECK(cache.has_dirty_grids());
+        CHECK_UNARY(cache.has_dirty_grids());
         cache.update(player_ptr.get());
-        CHECK_FALSE(cache.has_dirty_grids());
-        CHECK(cache.get_grid({ 1, 2 }).symbol.character == '#');
-        CHECK(cache.get_grid({ 2, 3 }).symbol.character == '.');
+        CHECK_UNARY_FALSE(cache.has_dirty_grids());
+        CHECK_EQ(cache.get_grid({ 1, 2 }).symbol.character, '#');
+        CHECK_EQ(cache.get_grid({ 2, 3 }).symbol.character, '.');
     }
 
     SUBCASE("A change is remembered until reset_changed()")
     {
         cache.mark_dirty({ 1, 2 });
         cache.update(player_ptr.get());
-        CHECK_FALSE(cache.has_changed());
+        CHECK_UNARY_FALSE(cache.has_changed());
 
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.mark_dirty({ 1, 2 });
         cache.update(player_ptr.get());
-        CHECK(cache.has_changed());
+        CHECK_UNARY(cache.has_changed());
 
         // 変わらなかったグリッドを求め直しても、前の変化は忘れない
         cache.mark_dirty({ 2, 3 });
         cache.update(player_ptr.get());
-        CHECK(cache.has_changed());
+        CHECK_UNARY(cache.has_changed());
 
         cache.reset_changed();
-        CHECK_FALSE(cache.has_changed());
+        CHECK_UNARY_FALSE(cache.has_changed());
     }
 
     SUBCASE("A priority change alone is a change")
@@ -129,8 +129,8 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.mark_dirty({ 1, 2 });
         cache.update(player_ptr.get());
-        CHECK(cache.has_changed());
-        CHECK(cache.get_grid({ 1, 2 }).symbol.character == '.');
+        CHECK_UNARY(cache.has_changed());
+        CHECK_EQ(cache.get_grid({ 1, 2 }).symbol.character, '.');
     }
 
     SUBCASE("The lighting options are ignored and restored")
@@ -145,16 +145,16 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         view_special_lite = true;
         view_granite_lite = true;
         view_bright_lite = true;
-        REQUIRE(map_info(player_ptr.get(), { 1, 2 }).symbol_foreground.color == TERM_L_DARK);
-        REQUIRE(map_info(player_ptr.get(), { 2, 3 }).symbol_foreground.color == TERM_L_DARK);
+        REQUIRE_EQ(map_info(player_ptr.get(), { 1, 2 }).symbol_foreground.color, TERM_L_DARK);
+        REQUIRE_EQ(map_info(player_ptr.get(), { 2, 3 }).symbol_foreground.color, TERM_L_DARK);
 
         cache.mark_dirty({ 1, 2 });
         cache.mark_dirty({ 2, 3 });
         cache.update(player_ptr.get());
-        CHECK(cache.get_grid({ 1, 2 }).symbol.color == TERM_WHITE);
-        CHECK(cache.get_grid({ 2, 3 }).symbol.color == TERM_WHITE);
-        CHECK(view_special_lite);
-        CHECK(view_granite_lite);
+        CHECK_EQ(cache.get_grid({ 1, 2 }).symbol.color, TERM_WHITE);
+        CHECK_EQ(cache.get_grid({ 2, 3 }).symbol.color, TERM_WHITE);
+        CHECK_UNARY(view_special_lite);
+        CHECK_UNARY(view_granite_lite);
     }
 
     SUBCASE("All grids are recomputed after mark_all_dirty()")
@@ -163,8 +163,8 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         floor.get_grid({ 3, 4 }).feat = wall_id;
         cache.mark_all_dirty();
         cache.update(player_ptr.get());
-        CHECK(cache.get_grid({ 0, 0 }).symbol.character == '#');
-        CHECK(cache.get_grid({ 3, 4 }).symbol.character == '#');
+        CHECK_EQ(cache.get_grid({ 0, 0 }).symbol.character, '#');
+        CHECK_EQ(cache.get_grid({ 3, 4 }).symbol.character, '#');
     }
 
     SUBCASE("A pending map redraw request recomputes all grids")
@@ -172,7 +172,7 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         floor.get_grid({ 0, 4 }).feat = wall_id;
         dur.set_flag(MainWindowRedrawingFlag::MAP);
         cache.update(player_ptr.get());
-        CHECK(cache.get_grid({ 0, 4 }).symbol.character == '#');
+        CHECK_EQ(cache.get_grid({ 0, 4 }).symbol.character, '#');
     }
 
     SUBCASE("A floor size change rebuilds the cache")
@@ -181,34 +181,34 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         floor.height = 6;
         floor.get_grid({ 5, 6 }).feat = wall_id;
         cache.update(player_ptr.get());
-        CHECK(cache.get_grid({ 5, 6 }).symbol.character == '#');
-        CHECK(cache.get_grid({ 1, 2 }).symbol.character == '.');
+        CHECK_EQ(cache.get_grid({ 5, 6 }).symbol.character, '#');
+        CHECK_EQ(cache.get_grid({ 1, 2 }).symbol.character, '.');
     }
 
     SUBCASE("Changed grids are recorded in the current generation")
     {
         const auto generation = cache.get_generation();
-        CHECK(cache.get_changed_positions().empty());
+        CHECK_UNARY(cache.get_changed_positions().empty());
 
         // 求め直しても表示が変わらなければ記録しない
         cache.mark_dirty({ 1, 2 });
         cache.update(player_ptr.get());
-        CHECK(cache.get_changed_positions().empty());
+        CHECK_UNARY(cache.get_changed_positions().empty());
 
         floor.get_grid({ 1, 2 }).feat = wall_id;
         floor.get_grid({ 2, 3 }).feat = wall_id;
         cache.mark_dirty({ 2, 3 });
         cache.mark_dirty({ 1, 2 });
         cache.update(player_ptr.get());
-        CHECK(cache.get_generation() == generation);
+        CHECK_EQ(cache.get_generation(), generation);
         const std::vector<Pos2D> expected{ { 2, 3 }, { 1, 2 } };
-        CHECK(cache.get_changed_positions() == expected);
+        CHECK_EQ(cache.get_changed_positions(), expected);
 
         // 全グリッドを求め直すと、記録に無いグリッドも変わったかもしれないので世代を変える
         cache.mark_all_dirty();
         cache.update(player_ptr.get());
-        CHECK(cache.get_generation() != generation);
-        CHECK(cache.get_changed_positions().empty());
+        CHECK_NE(cache.get_generation(), generation);
+        CHECK_UNARY(cache.get_changed_positions().empty());
     }
 
     SUBCASE("A long record of changes starts a new generation")
@@ -221,14 +221,14 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
             cache.update(player_ptr.get());
         }
 
-        CHECK(cache.get_generation() == generation);
-        CHECK(cache.get_changed_positions().size() == static_cast<size_t>(grid_count));
+        CHECK_EQ(cache.get_generation(), generation);
+        CHECK_EQ(cache.get_changed_positions().size(), static_cast<size_t>(grid_count));
 
         floor.get_grid({ 1, 2 }).feat = wall_id;
         cache.mark_dirty({ 1, 2 });
         cache.update(player_ptr.get());
-        CHECK(cache.get_generation() != generation);
-        CHECK(cache.get_changed_positions().empty());
+        CHECK_NE(cache.get_generation(), generation);
+        CHECK_UNARY(cache.get_changed_positions().empty());
     }
 
     SUBCASE("Marking a grid outside the floor is ignored")
@@ -240,6 +240,6 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         // 範囲を確かめずに添字を求めると、(0, 5) は (1, 0) と同じ添字になる
         floor.get_grid({ 1, 0 }).feat = wall_id;
         cache.update(player_ptr.get());
-        CHECK(cache.get_grid({ 1, 0 }).symbol.character == '.');
+        CHECK_EQ(cache.get_grid({ 1, 0 }).symbol.character, '.');
     }
 }

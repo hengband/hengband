@@ -1,4 +1,5 @@
 /*!
+ * @file test-deferred-update-requests.cpp
  * @brief DeferredUpdateRequests のテスト
  */
 
@@ -73,17 +74,17 @@ TEST_CASE("DeferredUpdateRequests operates only on the flag group of the given f
             set(flag);
             std::vector<bool> expected(4, false);
             expected[index] = true;
-            CHECK(states() == expected);
-            CHECK(dur.has_any_of({ flag }));
-            CHECK(dur.has_any_of(EnumClassFlagGroup<decltype(flag)>{ flag }));
+            CHECK_EQ(states(), expected);
+            CHECK_UNARY(dur.has_any_of({ flag }));
+            CHECK_UNARY(dur.has_any_of(EnumClassFlagGroup<decltype(flag)>{ flag }));
 
             for_each_flag([&](auto f) { dur.set_flag(f); });
             reset(flag);
             expected.assign(4, true);
             expected[index] = false;
-            CHECK(states() == expected);
-            CHECK_FALSE(dur.has_any_of({ flag }));
-            CHECK_FALSE(dur.has_any_of(EnumClassFlagGroup<decltype(flag)>{ flag }));
+            CHECK_EQ(states(), expected);
+            CHECK_UNARY_FALSE(dur.has_any_of({ flag }));
+            CHECK_UNARY_FALSE(dur.has_any_of(EnumClassFlagGroup<decltype(flag)>{ flag }));
             ++index;
         });
     };
@@ -119,10 +120,10 @@ TEST_CASE("DeferredUpdateRequests::request_inventory_arrangement requests combin
 
     dur.request_inventory_arrangement();
 
-    CHECK(dur.has(InventoryArrangementFlag::COMBINATION));
-    CHECK(dur.has(InventoryArrangementFlag::REORDER));
-    CHECK(dur.has(SubWindowRedrawingFlag::INVENTORY));
-    CHECK_FALSE(dur.has(InventoryArrangementFlag::AUTO_DESTRUCTION));
+    CHECK_UNARY(dur.has(InventoryArrangementFlag::COMBINATION));
+    CHECK_UNARY(dur.has(InventoryArrangementFlag::REORDER));
+    CHECK_UNARY(dur.has(SubWindowRedrawingFlag::INVENTORY));
+    CHECK_UNARY_FALSE(dur.has(InventoryArrangementFlag::AUTO_DESTRUCTION));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_whole_main_window_redrawing requests wiping and redrawing the whole main window")
@@ -142,7 +143,7 @@ TEST_CASE("DeferredUpdateRequests::request_whole_main_window_redrawing requests 
 
     for (const auto flag : flags_mwrf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 }
 
@@ -172,12 +173,12 @@ TEST_CASE("DeferredUpdateRequests::request_whole_status_recalculation requests r
 
     for (const auto flag : flags_srf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // モンスターの経路と距離は、フロアに入ったときなどに別に計算する
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::FLOW));
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::DISTANCE));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::FLOW));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::DISTANCE));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_map_redrawing requests redrawing the map of the main window")
@@ -194,10 +195,10 @@ TEST_CASE("DeferredUpdateRequests::request_map_redrawing requests redrawing the 
 
     dur.request_map_redrawing();
 
-    CHECK(dur.has(MainWindowRedrawingFlag::MAP));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::MAP));
     // 地図のサブウィンドウは、マップを描き直すとき (print_map()) に要求される
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_monster_update_and_map_redrawing requests updating the monsters and redrawing the map of the main window")
@@ -216,10 +217,10 @@ TEST_CASE("DeferredUpdateRequests::request_monster_update_and_map_redrawing requ
 
     dur.request_monster_update_and_map_redrawing();
 
-    CHECK(dur.has(StatusRecalculatingFlag::MONSTER_STATUSES));
-    CHECK(dur.has(MainWindowRedrawingFlag::MAP));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::MONSTER_STATUSES));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::MAP));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_sight_recalculation requests forgetting and recalculating the view and the lights")
@@ -241,11 +242,11 @@ TEST_CASE("DeferredUpdateRequests::request_sight_recalculation requests forgetti
 
     for (const auto flag : flags_srf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // モンスターの経路は、地形が変わるときだけ呼び出し側で要求する
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::FLOW));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::FLOW));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_item_lists_redrawing requests redrawing the windows showing items")
@@ -265,7 +266,7 @@ TEST_CASE("DeferredUpdateRequests::request_item_lists_redrawing requests redrawi
 
     for (const auto flag : flags_swrf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 }
 
@@ -290,13 +291,13 @@ TEST_CASE("DeferredUpdateRequests::request_carried_item_lists_redrawing requests
 
     for (const auto flag : flags_swrf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // 床のアイテムの一覧とプレイヤーの情報は request_item_lists_redrawing() が要求する
     for (const auto flag : flags_swrf_others) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 }
 
@@ -314,7 +315,7 @@ TEST_CASE("DeferredUpdateRequests::request_floor_item_lists_redrawing requests r
 
     for (const auto flag : flags_swrf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 }
 
@@ -332,7 +333,7 @@ TEST_CASE("DeferredUpdateRequests::request_spell_info_redrawing requests redrawi
 
     for (const auto flag : flags_swrf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 }
 
@@ -357,13 +358,13 @@ TEST_CASE("DeferredUpdateRequests::request_inscription_change_updates requests r
 
     dur.request_inscription_change_updates();
 
-    CHECK(dur.has(StatusRecalculatingFlag::BONUS));
-    CHECK(dur.has(InventoryArrangementFlag::COMBINATION));
-    CHECK_FALSE(dur.has(InventoryArrangementFlag::REORDER));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY(dur.has(InventoryArrangementFlag::COMBINATION));
+    CHECK_UNARY_FALSE(dur.has(InventoryArrangementFlag::REORDER));
     // 一覧の描き直しは能力の再計算が要求し、床の一覧は呼び出し側が要求するので、ここでは要求しない
     for (const auto flag : flags_swrf) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 }
 
@@ -385,13 +386,13 @@ TEST_CASE("DeferredUpdateRequests::request_equipment_change_updates requests rec
 
     dur.request_equipment_change_updates();
 
-    CHECK(dur.has(StatusRecalculatingFlag::BONUS));
-    CHECK(dur.has(StatusRecalculatingFlag::TORCH));
-    CHECK(dur.has(StatusRecalculatingFlag::MP));
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::HP));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::TORCH));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::MP));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::HP));
     // 装備の記号やプレイヤー情報の描き直しは、装備する・外すコマンドの側で要求する
-    CHECK_FALSE(dur.has(MainWindowRedrawingFlag::EQUIPPY));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::PLAYER));
+    CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::EQUIPPY));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::PLAYER));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_riding_status_redrawing requests redrawing the riding status and the mount's health")
@@ -416,17 +417,17 @@ TEST_CASE("DeferredUpdateRequests::request_riding_status_redrawing requests redr
 
     dur.request_riding_status_redrawing();
 
-    CHECK(dur.has(MainWindowRedrawingFlag::EXTRA));
-    CHECK(dur.has(MainWindowRedrawingFlag::UHEALTH));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::EXTRA));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::UHEALTH));
     // 追跡しているモンスターの体力はそれぞれの箇所で、乗っているモンスターで変わる能力の再計算は
     // request_riding_change_updates() で要求する
-    CHECK_FALSE(dur.has(MainWindowRedrawingFlag::HEALTH));
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::HEALTH));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
     // 乗り降りのコマンドで一緒に要求するメイン画面の地図 (MAP) と、落馬で一緒に要求するサブウィンドウの地図
     // (OVERHEAD・DUNGEON) の描き直しも、それぞれの箇所で要求する
-    CHECK_FALSE(dur.has(MainWindowRedrawingFlag::MAP));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
+    CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::MAP));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_riding_change_updates requests recalculating the bonuses and redrawing the riding status")
@@ -456,17 +457,17 @@ TEST_CASE("DeferredUpdateRequests::request_riding_change_updates requests recalc
 
     dur.request_riding_change_updates();
 
-    CHECK(dur.has(StatusRecalculatingFlag::BONUS));
-    CHECK(dur.has(MainWindowRedrawingFlag::EXTRA));
-    CHECK(dur.has(MainWindowRedrawingFlag::UHEALTH));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::EXTRA));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::UHEALTH));
     // 追跡しているモンスターの体力と、乗り降りで位置が変わることによる地図・視界・モンスターの状態の更新は、
     // それぞれの箇所で要求する
-    CHECK_FALSE(dur.has(MainWindowRedrawingFlag::HEALTH));
-    CHECK_FALSE(dur.has(MainWindowRedrawingFlag::MAP));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::VIEW));
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::MONSTER_STATUSES));
+    CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::HEALTH));
+    CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::MAP));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::OVERHEAD));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::DUNGEON));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::VIEW));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::MONSTER_STATUSES));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_hp_mp_redrawing requests redrawing the HP and the MP")
@@ -496,19 +497,19 @@ TEST_CASE("DeferredUpdateRequests::request_hp_mp_redrawing requests redrawing th
 
     for (const auto flag : flags_mwrf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // 基本ステータスの全体や拡張ステータスは描き直さない
     for (const auto flag : flags_mwrf_others) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 
     // 呪文の情報は HP・MP を描き直すときに、プレイヤーの情報は前に描いた HP・MP と比べて要求される
     for (const auto flag : flags_swrf) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 }
 
@@ -523,10 +524,10 @@ TEST_CASE("DeferredUpdateRequests::request_gold_redrawing requests redrawing the
 
     dur.request_gold_redrawing();
 
-    CHECK(dur.has(MainWindowRedrawingFlag::GOLD));
-    CHECK(dur.has(SubWindowRedrawingFlag::PLAYER));
+    CHECK_UNARY(dur.has(MainWindowRedrawingFlag::GOLD));
+    CHECK_UNARY(dur.has(SubWindowRedrawingFlag::PLAYER));
     // 所持金のほかの基本ステータスは描き直さない
-    CHECK_FALSE(dur.has(MainWindowRedrawingFlag::BASIC));
+    CHECK_UNARY_FALSE(dur.has(MainWindowRedrawingFlag::BASIC));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_light_fuel_change_updates requests recalculating the light and redrawing the equipment")
@@ -541,11 +542,11 @@ TEST_CASE("DeferredUpdateRequests::request_light_fuel_change_updates requests re
 
     dur.request_light_fuel_change_updates();
 
-    CHECK(dur.has(StatusRecalculatingFlag::TORCH));
-    CHECK(dur.has(SubWindowRedrawingFlag::EQUIPMENT));
+    CHECK_UNARY(dur.has(StatusRecalculatingFlag::TORCH));
+    CHECK_UNARY(dur.has(SubWindowRedrawingFlag::EQUIPMENT));
     // 能力 (燃料には依らない) の再計算や、所持品の一覧の描き直しは要求しない
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
-    CHECK_FALSE(dur.has(SubWindowRedrawingFlag::INVENTORY));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::INVENTORY));
 }
 
 TEST_CASE("DeferredUpdateRequests::request_bonus_and_max_hp_recalculation requests recalculating the bonuses and the max HP")
@@ -570,13 +571,13 @@ TEST_CASE("DeferredUpdateRequests::request_bonus_and_max_hp_recalculation reques
 
     for (const auto flag : flags_srf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // 最大 MP・覚えられる呪文の数・光源の明るさ・モンスターのステータスは計算し直さない
     for (const auto flag : flags_srf_others) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 }
 
@@ -602,13 +603,13 @@ TEST_CASE("DeferredUpdateRequests::request_max_mp_and_spells_recalculation reque
 
     for (const auto flag : flags_srf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // 能力・最大 HP・光源の明るさ・モンスターのステータスは計算し直さない
     for (const auto flag : flags_srf_others) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 }
 
@@ -634,12 +635,12 @@ TEST_CASE("DeferredUpdateRequests::request_player_status_recalculation requests 
 
     for (const auto flag : flags_srf) {
         CAPTURE(enum2i(flag));
-        CHECK(dur.has(flag));
+        CHECK_UNARY(dur.has(flag));
     }
 
     // 光源の明るさとモンスターのステータスは、必要な箇所で別に要求する
     for (const auto flag : flags_srf_others) {
         CAPTURE(enum2i(flag));
-        CHECK_FALSE(dur.has(flag));
+        CHECK_UNARY_FALSE(dur.has(flag));
     }
 }

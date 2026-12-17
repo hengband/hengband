@@ -1,4 +1,7 @@
 /*!
+ * @file test-hook-weapon.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief 職業ごとの適正武器の判定 (object-hook/hook-weapon.cpp) のテスト
  *
  * プリーストの適正武器が、第一領域の善悪に合う祝福で決まることを確かめる。
@@ -60,37 +63,37 @@ TEST_CASE("object_is_favorite for a priest follows the blessing of the first rea
     SUBCASE("a priest of a good realm favors a sword blessed by the gods of good")
     {
         pr.set(RealmType::LIFE);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
 
         sword.art_flags.set(TR_BLESSED_EVIL);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
 
         // 自らの神の祝福だけを持つ剣
         sword.art_flags.clear();
         sword.art_flags.set(TR_BLESSED);
-        CHECK(object_is_favorite(&player, &sword));
+        CHECK_UNARY(object_is_favorite(&player, &sword));
 
         // もう一方の神の祝福も持つ剣は、自らの神の祝福があってもふさわしくない
         sword.art_flags.set(TR_BLESSED_EVIL);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
     }
 
     SUBCASE("a priest of an evil realm favors a sword blessed by the gods of evil")
     {
         pr.set(RealmType::DEATH);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
 
         sword.art_flags.set(TR_BLESSED);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
 
         // 自らの神の祝福だけを持つ剣
         sword.art_flags.clear();
         sword.art_flags.set(TR_BLESSED_EVIL);
-        CHECK(object_is_favorite(&player, &sword));
+        CHECK_UNARY(object_is_favorite(&player, &sword));
 
         // もう一方の神の祝福も持つ剣は、自らの神の祝福があってもふさわしくない
         sword.art_flags.set(TR_BLESSED);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
     }
 
     SUBCASE("a blessing the player does not know yet does not count")
@@ -99,7 +102,7 @@ TEST_CASE("object_is_favorite for a priest follows the blessing of the first rea
         pr.set(RealmType::DEATH);
         sword.art_flags.set(TR_BLESSED_EVIL);
         sword.reset_identification_flag(IdentificationFlag::FULL_KNOWN);
-        CHECK_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
     }
 }
 
@@ -115,27 +118,27 @@ TEST_CASE("object_is_favorite for a priest favors a hafted weapon unless the oth
     SUBCASE("a hafted weapon without a blessing is always favored")
     {
         pr.set(RealmType::LIFE);
-        CHECK(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(&player, &mace));
         pr.set(RealmType::DEATH);
-        CHECK(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(&player, &mace));
     }
 
     SUBCASE("a hafted weapon blessed by the gods of good is not favored by a priest of an evil realm")
     {
         mace.art_flags.set(TR_BLESSED);
         pr.set(RealmType::LIFE);
-        CHECK(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(&player, &mace));
         pr.set(RealmType::DEATH);
-        CHECK_FALSE(object_is_favorite(&player, &mace));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &mace));
     }
 
     SUBCASE("a hafted weapon blessed by the gods of evil is not favored by a priest of a good realm")
     {
         mace.art_flags.set(TR_BLESSED_EVIL);
         pr.set(RealmType::LIFE);
-        CHECK_FALSE(object_is_favorite(&player, &mace));
+        CHECK_UNARY_FALSE(object_is_favorite(&player, &mace));
         pr.set(RealmType::DEATH);
-        CHECK(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(&player, &mace));
     }
 
     SUBCASE("a blessing of the other gods the player does not know yet does not count")
@@ -144,6 +147,6 @@ TEST_CASE("object_is_favorite for a priest favors a hafted weapon unless the oth
         mace.art_flags.set(TR_BLESSED);
         mace.reset_identification_flag(IdentificationFlag::FULL_KNOWN);
         pr.set(RealmType::DEATH);
-        CHECK(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(&player, &mace));
     }
 }

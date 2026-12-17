@@ -1,4 +1,7 @@
 /*!
+ * @file test-player-status-flags.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief プレイヤーの能力のフラグの判定のテスト
  *
  * player/player-status-flags.h の発光 (has_lite()) が、忍者ではマンチキンの性格と吸血鬼 (種族・変身) の分だけを除くことを確かめる。
@@ -30,50 +33,50 @@ TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
     {
         player.ppersonality = PERSONALITY_MUNCHKIN;
         player.pclass = PlayerClassType::WARRIOR;
-        CHECK(has_lite(&player) == FLAG_CAUSE_PERSONALITY);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_PERSONALITY);
         player.pclass = PlayerClassType::NINJA;
-        CHECK(has_lite(&player) == 0);
+        CHECK_EQ(has_lite(&player), 0);
         // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
         player.ult_res = 1;
-        CHECK(has_lite(&player) == FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("vampire race")
     {
         player.prace = PlayerRaceType::VAMPIRE;
         player.pclass = PlayerClassType::WARRIOR;
-        CHECK(has_lite(&player) == FLAG_CAUSE_RACE);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_RACE);
         player.pclass = PlayerClassType::NINJA;
-        CHECK(has_lite(&player) == 0);
+        CHECK_EQ(has_lite(&player), 0);
         // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
         player.ult_res = 1;
-        CHECK(has_lite(&player) == FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("vampire form")
     {
         player.mimic_form = MimicKindType::VAMPIRE;
         player.pclass = PlayerClassType::WARRIOR;
-        CHECK(has_lite(&player) == FLAG_CAUSE_RACE);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_RACE);
         player.pclass = PlayerClassType::NINJA;
-        CHECK(has_lite(&player) == 0);
+        CHECK_EQ(has_lite(&player), 0);
         // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
         player.ult_res = 1;
-        CHECK(has_lite(&player) == FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("fire body mutation")
     {
         player.pclass = PlayerClassType::NINJA;
         player.muta.set(PlayerMutationType::FIRE_BODY);
-        CHECK(has_lite(&player) == FLAG_CAUSE_MUTATION);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MUTATION);
     }
 
     SUBCASE("temporary fire aura")
     {
         player.pclass = PlayerClassType::NINJA;
         player.tim_sh_fire = 1;
-        CHECK(has_lite(&player) == FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("fire aura of equipment")
@@ -82,6 +85,6 @@ TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
         auto &helm = *player.inventory[INVEN_HEAD];
         helm.bi_id = 1;
         helm.art_flags.set(TR_SH_FIRE);
-        CHECK(has_lite(&player) == FLAG_CAUSE_INVEN_HEAD);
+        CHECK_EQ(has_lite(&player), FLAG_CAUSE_INVEN_HEAD);
     }
 }

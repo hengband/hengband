@@ -1,4 +1,7 @@
 /*!
+ * @file test-player-class.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief プレイヤーの職業 (PlayerClass) のテスト
  */
 
@@ -16,8 +19,8 @@ TEST_CASE("PlayerClass tells the classes that use every magic realm")
     for (const auto pclass : EnumRange(PlayerClassType::WARRIOR, PlayerClassType::MAX)) {
         CAPTURE(enum2i(pclass));
         const auto expected = (pclass == PlayerClassType::SORCERER) || (pclass == PlayerClassType::RED_MAGE);
-        CHECK(PlayerClass::is_every_magic(pclass) == expected);
+        CHECK_EQ(PlayerClass::is_every_magic(pclass), expected);
         player.pclass = pclass;
-        CHECK(PlayerClass(&player).is_every_magic() == expected);
+        CHECK_EQ(PlayerClass(&player).is_every_magic(), expected);
     }
 }

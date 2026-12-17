@@ -33,10 +33,10 @@ TEST_CASE("object_value_real composes base and ego prices before save saturation
     item.bi_id = 1;
     item.bi_key = base.bi_key;
     item.ego_idx = EgoType::A_MORGUL;
-    CHECK(object_value_real(&item) == 167108862);
+    CHECK_EQ(object_value_real(&item), 167108862);
     base.cost = 50;
     ego.cost = 100;
-    CHECK(object_value_real(&item) == 150);
+    CHECK_EQ(object_value_real(&item), 150);
 }
 
 /*!
@@ -44,7 +44,7 @@ TEST_CASE("object_value_real composes base and ego prices before save saturation
  */
 TEST_CASE("clamp_price bounds computed money to PRICE storage")
 {
-    CHECK(clamp_price(-1) == 0);
-    CHECK(clamp_price(150) == 150);
-    CHECK(clamp_price(int64_t{ std::numeric_limits<PRICE>::max() } + 1) == std::numeric_limits<PRICE>::max());
+    CHECK_EQ(clamp_price(-1), 0);
+    CHECK_EQ(clamp_price(150), 150);
+    CHECK_EQ(clamp_price(int64_t{ std::numeric_limits<PRICE>::max() } + 1), std::numeric_limits<PRICE>::max());
 }

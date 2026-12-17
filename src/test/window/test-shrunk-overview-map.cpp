@@ -107,9 +107,9 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
     cache.update(player_ptr.get());
     ShrunkOverviewMap shrunk_map(floor.height, floor.width, hgt, wid);
     shrunk_map.update(cache);
-    REQUIRE(shrunk_map.get_yrat() == 3);
-    REQUIRE(shrunk_map.get_xrat() == 3);
-    REQUIRE(shrunk_map.get_cell(1, 1).symbol.character == '.');
+    REQUIRE_EQ(shrunk_map.get_yrat(), 3);
+    REQUIRE_EQ(shrunk_map.get_xrat(), 3);
+    REQUIRE_EQ(shrunk_map.get_cell(1, 1).symbol.character, '.');
 
     const auto change_grid = [&](const Pos2D &pos, short feat) {
         floor.get_grid(pos).feat = feat;
@@ -121,27 +121,27 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
     SUBCASE("The grid with the highest priority in the block is shown")
     {
         change_grid({ 4, 5 }, wall_id);
-        CHECK(shrunk_map.get_cell(1, 1).symbol.character == '#');
-        CHECK(shrunk_map.get_cell(0, 1).symbol.character == '.');
+        CHECK_EQ(shrunk_map.get_cell(1, 1).symbol.character, '#');
+        CHECK_EQ(shrunk_map.get_cell(0, 1).symbol.character, '.');
 
         change_grid({ 4, 5 }, floor_id);
-        CHECK(shrunk_map.get_cell(1, 1).symbol.character == '.');
+        CHECK_EQ(shrunk_map.get_cell(1, 1).symbol.character, '.');
     }
 
     SUBCASE("A change in a neighboring block can change the cell")
     {
         // 同じ優先度なら、周り 8 マスに同じ記号が 4 つ以下のグリッドの優先度を 1 上げて選ぶ。
         // 区画の右上の角 (3, 5) の周りのうち、区画の外の 5 マスを瓦礫にすると、床が 3 つになって優先度が上がる
-        REQUIRE(shrunk_map.get_cell(1, 1).priority == 1);
+        REQUIRE_EQ(shrunk_map.get_cell(1, 1).priority, 1);
         for (const auto &pos : std::array<Pos2D, 5>{ { { 2, 4 }, { 2, 5 }, { 2, 6 }, { 3, 6 }, { 4, 6 } } }) {
             change_grid(pos, rubble_id);
         }
 
-        CHECK(shrunk_map.get_cell(1, 1).symbol.character == '.');
-        CHECK(shrunk_map.get_cell(1, 1).priority == 2);
+        CHECK_EQ(shrunk_map.get_cell(1, 1).symbol.character, '.');
+        CHECK_EQ(shrunk_map.get_cell(1, 1).priority, 2);
         ShrunkOverviewMap rebuilt(floor.height, floor.width, hgt, wid);
         rebuilt.update(cache);
-        CHECK(is_same_shrunk_map(shrunk_map, rebuilt, hgt, wid));
+        CHECK_UNARY(is_same_shrunk_map(shrunk_map, rebuilt, hgt, wid));
     }
 
     SUBCASE("The result matches a full rebuild after many changes")
@@ -152,7 +152,7 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
         constexpr auto uneven_wid = 2;
         ShrunkOverviewMap uneven_map(floor.height, floor.width, uneven_hgt, uneven_wid);
         uneven_map.update(cache);
-        REQUIRE(uneven_map.get_xrat() == 5);
+        REQUIRE_EQ(uneven_map.get_xrat(), 5);
         const std::array<short, 3> feats{ floor_id, wall_id, rubble_id };
         for (auto i = 0; i < 200; i++) {
             const Pos2D pos((i * 5) % floor.height, (i * 7) % floor.width);
@@ -161,10 +161,10 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
 
             ShrunkOverviewMap rebuilt(floor.height, floor.width, hgt, wid);
             rebuilt.update(cache);
-            REQUIRE(is_same_shrunk_map(shrunk_map, rebuilt, hgt, wid));
+            REQUIRE_UNARY(is_same_shrunk_map(shrunk_map, rebuilt, hgt, wid));
             ShrunkOverviewMap uneven_rebuilt(floor.height, floor.width, uneven_hgt, uneven_wid);
             uneven_rebuilt.update(cache);
-            REQUIRE(is_same_shrunk_map(uneven_map, uneven_rebuilt, uneven_hgt, uneven_wid));
+            REQUIRE_UNARY(is_same_shrunk_map(uneven_map, uneven_rebuilt, uneven_hgt, uneven_wid));
         }
     }
 
@@ -175,13 +175,13 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
         floor.get_grid({ 7, 8 }).feat = wall_id;
         cache.update(player_ptr.get());
         shrunk_map.update(cache);
-        CHECK(shrunk_map.get_cell(0, 0).symbol.character == '.');
+        CHECK_EQ(shrunk_map.get_cell(0, 0).symbol.character, '.');
 
         cache.mark_all_dirty();
         cache.update(player_ptr.get());
         shrunk_map.update(cache);
-        CHECK(shrunk_map.get_cell(0, 0).symbol.character == '#');
-        CHECK(shrunk_map.get_cell(2, 2).symbol.character == '#');
+        CHECK_EQ(shrunk_map.get_cell(0, 0).symbol.character, '#');
+        CHECK_EQ(shrunk_map.get_cell(2, 2).symbol.character, '#');
     }
 
     SUBCASE("The cells outside the floor are blank")
@@ -189,8 +189,8 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
         // 縮小しない大きさにすると、フロアより右と下のマスはどのグリッドにも当たらない
         ShrunkOverviewMap larger(floor.height, floor.width, 10, 12);
         larger.update(cache);
-        CHECK(larger.get_cell(7, 8).symbol.character == '.');
-        CHECK(larger.get_cell(8, 0).symbol.character == ' ');
-        CHECK(larger.get_cell(0, 9).symbol.character == ' ');
+        CHECK_EQ(larger.get_cell(7, 8).symbol.character, '.');
+        CHECK_EQ(larger.get_cell(8, 0).symbol.character, ' ');
+        CHECK_EQ(larger.get_cell(0, 9).symbol.character, ' ');
     }
 }

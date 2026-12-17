@@ -42,25 +42,25 @@ TEST_CASE("get_direction publishes the direction context")
     SUBCASE("accept a direction")
     {
         term.expect(context, "6");
-        CHECK(get_direction(&term.player()) == Direction(6));
+        CHECK_EQ(get_direction(&term.player()), Direction(6));
     }
 
     SUBCASE("wait again after a key that is not a direction")
     {
         term.expect(context, "x2");
-        CHECK(get_direction(&term.player()) == Direction(2));
+        CHECK_EQ(get_direction(&term.player()), Direction(2));
     }
 
     SUBCASE("wait again after 5")
     {
         term.expect(context, "52");
-        CHECK(get_direction(&term.player()) == Direction(2));
+        CHECK_EQ(get_direction(&term.player()), Direction(2));
     }
 
     SUBCASE("cancel")
     {
         term.expect(context, "\033");
-        CHECK_FALSE(get_direction(&term.player()));
+        CHECK_UNARY_FALSE(get_direction(&term.player()));
     }
 }
 
@@ -74,31 +74,31 @@ TEST_CASE("get_rep_dir publishes whether the player's own grid can be chosen")
     SUBCASE("at feet by .")
     {
         term.expect(at_feet_context, ".");
-        CHECK(get_rep_dir(&term.player(), true) == Direction::self());
+        CHECK_EQ(get_rep_dir(&term.player(), true), Direction::self());
     }
 
     SUBCASE("at feet by 5")
     {
         term.expect(at_feet_context, "5");
-        CHECK(get_rep_dir(&term.player(), true) == Direction::self());
+        CHECK_EQ(get_rep_dir(&term.player(), true), Direction::self());
     }
 
     SUBCASE("at feet by -")
     {
         term.expect(at_feet_context, "-");
-        CHECK(get_rep_dir(&term.player(), true) == Direction::self());
+        CHECK_EQ(get_rep_dir(&term.player(), true), Direction::self());
     }
 
     SUBCASE("not at feet")
     {
         term.expect(not_at_feet_context, "8");
-        CHECK(get_rep_dir(&term.player(), false) == Direction(8));
+        CHECK_EQ(get_rep_dir(&term.player(), false), Direction(8));
     }
 
     SUBCASE("wait again after 5 when the player's own grid cannot be chosen")
     {
         term.expect(not_at_feet_context, "58");
-        CHECK(get_rep_dir(&term.player(), false) == Direction(8));
+        CHECK_EQ(get_rep_dir(&term.player(), false), Direction(8));
     }
 }
 
@@ -111,19 +111,19 @@ TEST_CASE("get_aim_dir publishes that a target can be chosen")
     SUBCASE("accept a direction")
     {
         term.expect(context, "4");
-        CHECK(get_aim_dir(&term.player()) == Direction(4));
+        CHECK_EQ(get_aim_dir(&term.player()), Direction(4));
     }
 
     SUBCASE("wait again after the target key without a target")
     {
         term.expect(context, "54");
-        CHECK(get_aim_dir(&term.player()) == Direction(4));
+        CHECK_EQ(get_aim_dir(&term.player()), Direction(4));
     }
 
     SUBCASE("cancel")
     {
         term.expect(context, "\033");
-        CHECK_FALSE(get_aim_dir(&term.player()));
+        CHECK_UNARY_FALSE(get_aim_dir(&term.player()));
     }
 }
 
@@ -137,13 +137,13 @@ TEST_CASE("get_aim_dir publishes that the current target can be used")
     SUBCASE("accept a direction")
     {
         term.expect(context, "4");
-        CHECK(get_aim_dir(&term.player()) == Direction(4));
+        CHECK_EQ(get_aim_dir(&term.player()), Direction(4));
     }
 
     SUBCASE("aim at the current target")
     {
         term.expect(context, "5");
-        CHECK(get_aim_dir(&term.player()).is_targetting());
+        CHECK_UNARY(get_aim_dir(&term.player()).is_targetting());
     }
 }
 
@@ -152,5 +152,5 @@ TEST_CASE("get_direction does not wait when the direction is given")
     // 持ち物の一覧などから続くコマンドで、方向が決まっていれば入力を待たない
     test::ScopedInputTerm term;
     command_dir = Direction(3);
-    CHECK(get_direction(&term.player()) == Direction(3));
+    CHECK_EQ(get_direction(&term.player()), Direction(3));
 }

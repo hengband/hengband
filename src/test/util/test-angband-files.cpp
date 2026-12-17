@@ -1,4 +1,5 @@
 /*!
+ * @file test-angband-files.cpp
  * @brief path_build() のテスト
  *
  * Windows 日本語版では、std::filesystem::path へ渡す前にファイル名を UTF-8 から UTF-16 へ変換する。
@@ -48,26 +49,26 @@ constexpr std::string_view NIHON_UTF8 = "\xe6\x97\xa5\xe6\x9c\xac"; //!< 日本 
 TEST_CASE("path_build appends a UTF-8 file name as UTF-16 on Windows")
 {
     const auto built = path_build(std::filesystem::path(L"pref"), NIHON_UTF8);
-    CHECK(built.filename().wstring() == L"\u65e5\u672c");
+    CHECK_EQ(built.filename().wstring(), L"\u65e5\u672c");
 }
 
 TEST_CASE("path_build converts a root-relative UTF-8 path on the early-return path")
 {
     const auto built = path_build(std::filesystem::path(L"ignored"), test::cat("\\", NIHON_UTF8, "\\file.prf"));
-    CHECK(built.wstring() == L"\\\u65e5\u672c\\file.prf");
+    CHECK_EQ(built.wstring(), L"\\\u65e5\u672c\\file.prf");
 }
 
 TEST_CASE("path_build converts a UTF-8 path when the directory argument is empty")
 {
     const auto built = path_build({}, test::cat(NIHON_UTF8, ".prf"));
-    CHECK(built.wstring() == L"\u65e5\u672c.prf");
+    CHECK_EQ(built.wstring(), L"\u65e5\u672c.prf");
 }
 
 TEST_CASE("std::filesystem::path converts std::string as UTF-8 when the active code page is UTF-8")
 {
     // 日本語版は、マニフェストで ANSI のコードページを UTF-8 にするので、std::string とパスの変換も UTF-8 で行われる
-    CHECK(std::filesystem::path(std::string(NIHON_UTF8)).wstring() == L"\u65e5\u672c");
-    CHECK(std::filesystem::path(L"\u65e5\u672c").string() == NIHON_UTF8);
+    CHECK_EQ(std::filesystem::path(std::string(NIHON_UTF8)).wstring(), L"\u65e5\u672c");
+    CHECK_EQ(std::filesystem::path(L"\u65e5\u672c").string(), NIHON_UTF8);
 }
 #endif
 
@@ -79,28 +80,28 @@ constexpr auto PATH_OF_NO_SUCH_USER = "~hengband-test-no-such-user/file.txt";
 
 TEST_CASE("path_parse returns an empty path for a user that does not exist")
 {
-    CHECK(path_parse(PATH_OF_NO_SUCH_USER).empty());
+    CHECK_UNARY(path_parse(PATH_OF_NO_SUCH_USER).empty());
 }
 
 TEST_CASE("path_parse returns an empty path for a user name that is too long")
 {
     const auto path = "~" + std::string(200, 'a') + "/file.txt";
-    CHECK(path_parse(path).empty());
+    CHECK_UNARY(path_parse(path).empty());
 }
 
 TEST_CASE("path_parse returns a path without a leading tilde as is")
 {
-    CHECK(path_parse("lib/help/help.hlp") == std::filesystem::path("lib/help/help.hlp"));
+    CHECK_EQ(path_parse("lib/help/help.hlp"), std::filesystem::path("lib/help/help.hlp"));
 }
 
 TEST_CASE("open_ofstream fails without throwing for a user that does not exist")
 {
-    CHECK_FALSE(open_ofstream(PATH_OF_NO_SUCH_USER).is_open());
+    CHECK_UNARY_FALSE(open_ofstream(PATH_OF_NO_SUCH_USER).is_open());
 }
 
 TEST_CASE("open_ifstream fails without throwing for a user that does not exist")
 {
-    CHECK_FALSE(open_ifstream(PATH_OF_NO_SUCH_USER).is_open());
+    CHECK_UNARY_FALSE(open_ifstream(PATH_OF_NO_SUCH_USER).is_open());
 }
 #endif
 
@@ -126,10 +127,10 @@ std::vector<std::string> read_all_lines(std::string_view content)
 
 TEST_CASE("angband_fgets returns an empty line for a line starting with NUL")
 {
-    CHECK(read_all_lines("\0abc\nxyz\n"sv) == std::vector<std::string>{ "", "xyz" });
+    CHECK_EQ(read_all_lines("\0abc\nxyz\n"sv), (std::vector<std::string>{ "", "xyz" }));
 
     // 改行の無い最後の行でも、読み取った行として空の行を返す
-    CHECK(read_all_lines("\0abc"sv) == std::vector<std::string>{ "" });
+    CHECK_EQ(read_all_lines("\0abc"sv), std::vector<std::string>{ "" });
 }
 
 TEST_CASE("angband_fgets returns an empty line for a long line starting with NUL")
@@ -137,30 +138,30 @@ TEST_CASE("angband_fgets returns an empty line for a long line starting with NUL
     // 読み取りのバッファの大きさに関わらず、行全体を1行として扱う
     std::string content(1, '\0');
     content.append(1023, 'f').append("\nxyz\n");
-    CHECK(read_all_lines(content) == std::vector<std::string>{ "", "xyz" });
+    CHECK_EQ(read_all_lines(content), (std::vector<std::string>{ "", "xyz" }));
 }
 
 TEST_CASE("angband_fgets cuts a line at NUL without joining it with the next line")
 {
-    CHECK(read_all_lines("ab\0cd\nxyz\n"sv) == std::vector<std::string>{ "ab", "xyz" });
+    CHECK_EQ(read_all_lines("ab\0cd\nxyz\n"sv), (std::vector<std::string>{ "ab", "xyz" }));
 }
 
 TEST_CASE("angband_fgets keeps empty lines and the last line without a newline")
 {
-    CHECK(read_all_lines("abc\n\nxyz") == std::vector<std::string>{ "abc", "", "xyz" });
-    CHECK(read_all_lines("").empty());
+    CHECK_EQ(read_all_lines("abc\n\nxyz"), (std::vector<std::string>{ "abc", "", "xyz" }));
+    CHECK_UNARY(read_all_lines("").empty());
 }
 
 TEST_CASE("angband_fgets expands tabs and replaces characters that cannot be displayed")
 {
-    CHECK(read_all_lines("a\tb\r\n\x01\n") == std::vector<std::string>{ "a       b?", "?" });
+    CHECK_EQ(read_all_lines("a\tb\r\n\x01\n"), (std::vector<std::string>{ "a       b?", "?" }));
 }
 
 #ifdef JP
 TEST_CASE("angband_fgets replaces a wave dash and a minus sign with the fullwidth forms used in the game data")
 {
     // 波ダッシュ (〜 U+301C)・マイナス記号 (− U+2212) を、全角チルダ (～ U+FF5E)・全角ハイフンマイナス (－ U+FF0D) にする
-    CHECK(read_all_lines("a\xe3\x80\x9c\xe2\x88\x92\n"sv) == std::vector<std::string>{ "a\xef\xbd\x9e\xef\xbc\x8d" });
+    CHECK_EQ(read_all_lines("a\xe3\x80\x9c\xe2\x88\x92\n"sv), std::vector<std::string>{ "a\xef\xbd\x9e\xef\xbc\x8d" });
 }
 #endif
 
@@ -206,9 +207,9 @@ TEST_CASE("rename_legacy_named_file renames a file named in EUC-JP")
     }
 
     // 付け替えたら、今の名前のパスを返す
-    CHECK(rename_legacy_named_file(path) == path);
-    CHECK(read_file(path) == "legacy");
-    CHECK_FALSE(std::filesystem::exists(legacy_path));
+    CHECK_EQ(rename_legacy_named_file(path), path);
+    CHECK_EQ(read_file(path), "legacy");
+    CHECK_UNARY_FALSE(std::filesystem::exists(legacy_path));
 }
 
 TEST_CASE("rename_legacy_named_file keeps both files when the file already exists")
@@ -221,23 +222,23 @@ TEST_CASE("rename_legacy_named_file keeps both files when the file already exist
         return;
     }
 
-    CHECK_FALSE(rename_legacy_named_file(path).has_value());
-    CHECK(read_file(path) == "current");
-    CHECK(read_file(legacy_path) == "legacy");
+    CHECK_UNARY_FALSE(rename_legacy_named_file(path).has_value());
+    CHECK_EQ(read_file(path), "current");
+    CHECK_EQ(read_file(legacy_path), "legacy");
 }
 
 TEST_CASE("rename_legacy_named_file does nothing without a file named in EUC-JP")
 {
     const TemporaryJsonFiles dir;
     const auto path = dir.directory / cat("1000.", NIHON_UTF8);
-    CHECK_FALSE(rename_legacy_named_file(path).has_value());
-    CHECK_FALSE(std::filesystem::exists(path));
+    CHECK_UNARY_FALSE(rename_legacy_named_file(path).has_value());
+    CHECK_UNARY_FALSE(std::filesystem::exists(path));
 
     // ASCII だけの名前は旧名も同じなので、引き継がない
     const auto ascii_path = dir.directory / "1000.Frodo";
     dir.write_raw(ascii_path.filename(), "ascii");
-    CHECK_FALSE(rename_legacy_named_file(ascii_path).has_value());
-    CHECK(read_file(ascii_path) == "ascii");
+    CHECK_UNARY_FALSE(rename_legacy_named_file(ascii_path).has_value());
+    CHECK_EQ(read_file(ascii_path), "ascii");
 }
 
 TEST_CASE("path_build_inheriting_legacy_name returns the renamed path of a file named in EUC-JP")
@@ -250,12 +251,12 @@ TEST_CASE("path_build_inheriting_legacy_name returns the renamed path of a file 
     }
 
     const auto path = path_build_inheriting_legacy_name(dir.directory, file);
-    CHECK(path == path_build(dir.directory, file));
-    CHECK(read_file(path) == "legacy");
-    CHECK_FALSE(std::filesystem::exists(legacy_path));
+    CHECK_EQ(path, path_build(dir.directory, file));
+    CHECK_EQ(read_file(path), "legacy");
+    CHECK_UNARY_FALSE(std::filesystem::exists(legacy_path));
 
     // 旧名のファイルが無ければ、path_build() と同じパスを返す
-    CHECK(path_build_inheriting_legacy_name(dir.directory, "picktype.prf") == path_build(dir.directory, "picktype.prf"));
+    CHECK_EQ(path_build_inheriting_legacy_name(dir.directory, "picktype.prf"), path_build(dir.directory, "picktype.prf"));
 }
 #endif
 
@@ -287,17 +288,17 @@ TEST_CASE("open_ofstream truncates the file by default and appends with std::ios
 
     {
         auto ofs = open_ofstream(path);
-        REQUIRE(ofs.is_open());
+        REQUIRE_UNARY(ofs.is_open());
         ofs << "first";
     }
-    CHECK(read_text_file(path) == "first");
+    CHECK_EQ(read_text_file(path), "first");
 
     {
         auto ofs = open_ofstream(path, std::ios::app);
-        REQUIRE(ofs.is_open());
+        REQUIRE_UNARY(ofs.is_open());
         ofs << "second";
     }
-    CHECK(read_text_file(path) == "firstsecond");
+    CHECK_EQ(read_text_file(path), "firstsecond");
 }
 
 TEST_CASE("open_ifstream reads lines of a text file with angband_fgets")
@@ -307,7 +308,7 @@ TEST_CASE("open_ifstream reads lines of a text file with angband_fgets")
     dir.write_raw(path.filename(), "abc\n\txyz\n");
 
     auto ifs = open_ifstream(path);
-    REQUIRE(ifs.is_open());
+    REQUIRE_UNARY(ifs.is_open());
     const auto first = angband_fgets(ifs);
     REQUIRE_UNARY(first.has_value());
     CHECK_EQ(*first, "abc");

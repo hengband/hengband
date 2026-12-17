@@ -1,4 +1,5 @@
 /*!
+ * @file test-spoiler-util.cpp
  * @brief スポイラーの出力の共通処理のテスト
  *
  * 文字列を折り返しながら出力先のストリームへ書き出す spoil_out() を検証する。
@@ -44,35 +45,35 @@ std::string capture_spoil_out(std::initializer_list<std::string_view> texts)
 
 TEST_CASE("spoil_out writes the buffered line followed by a blank line on flush")
 {
-    CHECK(capture_spoil_out({ "abc ", "def" }) == "abc def\n\n");
+    CHECK_EQ(capture_spoil_out({ "abc ", "def" }), "abc def\n\n");
 }
 
 TEST_CASE("spoil_out writes only a newline when nothing is buffered")
 {
-    CHECK(capture_spoil_out({}) == "\n");
+    CHECK_EQ(capture_spoil_out({}), "\n");
 }
 
 TEST_CASE("spoil_out removes trailing spaces on flush")
 {
-    CHECK(capture_spoil_out({ "abc   " }) == "abc\n\n");
+    CHECK_EQ(capture_spoil_out({ "abc   " }), "abc\n\n");
 }
 
 TEST_CASE("spoil_out keeps a line of a single half-width character on flush")
 {
-    CHECK(capture_spoil_out({ "X" }) == "X\n\n");
-    CHECK(capture_spoil_out({ "X  " }) == "X\n\n");
+    CHECK_EQ(capture_spoil_out({ "X" }), "X\n\n");
+    CHECK_EQ(capture_spoil_out({ "X  " }), "X\n\n");
 }
 
 TEST_CASE("spoil_out writes a line break in the text as is")
 {
-    CHECK(capture_spoil_out({ "abc\ndef" }) == "abc\ndef\n\n");
+    CHECK_EQ(capture_spoil_out({ "abc\ndef" }), "abc\ndef\n\n");
 }
 
 TEST_CASE("spoil_out wraps a long text at a space")
 {
     // 1行は75桁まで。折り返す位置の空白は書き出さない
     const auto expected = cat(repeat("abcd ", 14), "abcd\n", repeat("abcd ", 4), "abcd\n\n");
-    CHECK(capture_spoil_out({ repeat("abcd ", 20) }) == expected);
+    CHECK_EQ(capture_spoil_out({ repeat("abcd ", 20) }), expected);
 }
 
 #ifdef JP
@@ -80,7 +81,7 @@ TEST_CASE("spoil_out wraps a long Japanese text without splitting a 2-byte chara
 {
     // 全角文字は1行に36文字 (72桁) まで
     const auto expected = cat(repeat(KANJI_KAN, 36), "\n", repeat(KANJI_KAN, 14), "\n\n");
-    CHECK(capture_spoil_out({ repeat(KANJI_KAN, 50) }) == expected);
+    CHECK_EQ(capture_spoil_out({ repeat(KANJI_KAN, 50) }), expected);
 }
 
 TEST_CASE("spoil_out does not put a kinsoku character at the head of a line")
@@ -88,7 +89,7 @@ TEST_CASE("spoil_out does not put a kinsoku character at the head of a line")
     // 行頭禁則文字の前では折り返さず、その1文字前で折り返す
     const auto text = cat(repeat(KANJI_KAN, 36), SOKUON, repeat(KANJI_KAN, 13));
     const auto expected = cat(repeat(KANJI_KAN, 35), "\n", KANJI_KAN, SOKUON, repeat(KANJI_KAN, 13), "\n\n");
-    CHECK(capture_spoil_out({ text }) == expected);
+    CHECK_EQ(capture_spoil_out({ text }), expected);
 }
 
 TEST_CASE("spoil_out does not leave an opening bracket at the end of a line")
@@ -96,7 +97,7 @@ TEST_CASE("spoil_out does not leave an opening bracket at the end of a line")
     // 始め括弧の直後では折り返さず、始め括弧の前で折り返す
     const auto text = cat(repeat(KANJI_KAN, 35), KAKKO_OPEN, repeat(KANJI_KAN, 14));
     const auto expected = cat(repeat(KANJI_KAN, 35), "\n", KAKKO_OPEN, repeat(KANJI_KAN, 14), "\n\n");
-    CHECK(capture_spoil_out({ text }) == expected);
+    CHECK_EQ(capture_spoil_out({ text }), expected);
 }
 
 TEST_CASE("spoil_out does not break before a half-width opening bracket right after an opening bracket")
@@ -104,7 +105,7 @@ TEST_CASE("spoil_out does not break before a half-width opening bracket right af
     // 始め括弧の直後の「(」の前では折り返さず、始め括弧の前で折り返す
     const auto text = cat(repeat(KANJI_KAN, 35), KAKKO_OPEN, "(abcdefgh)");
     const auto expected = cat(repeat(KANJI_KAN, 35), "\n", KAKKO_OPEN, "(abcdefgh)\n\n");
-    CHECK(capture_spoil_out({ text }) == expected);
+    CHECK_EQ(capture_spoil_out({ text }), expected);
 }
 
 TEST_CASE("spoil_out does not split a multibyte character when the moved part of a line fills the width")
@@ -112,12 +113,12 @@ TEST_CASE("spoil_out does not split a multibyte character when the moved part of
     // 次の行へ送った部分 (始め括弧が続き、折り返す位置が無い) と全角文字が幅に収まらなければ、送った部分をそのまま書き出す
     const auto text = cat("a", std::string(74, '('), KANJI_KAN, KANJI_JI);
     const auto expected = cat("a\n", std::string(74, '('), "\n", KANJI_KAN, KANJI_JI, "\n\n");
-    CHECK(capture_spoil_out({ text }) == expected);
+    CHECK_EQ(capture_spoil_out({ text }), expected);
 }
 
 TEST_CASE("spoil_out replaces a lead byte without its trail byte at the end of the text with a space")
 {
-    CHECK(capture_spoil_out({ cat("ab", KANJI_KAN.substr(0, 1)), "c" }) == "ab c\n\n");
+    CHECK_EQ(capture_spoil_out({ cat("ab", KANJI_KAN.substr(0, 1)), "c" }), "ab c\n\n");
 }
 
 TEST_CASE("spoil_out does not defer the wrapped line when the text ends with a wide character")
@@ -125,7 +126,7 @@ TEST_CASE("spoil_out does not defer the wrapped line when the text ends with a w
     // 行頭禁則文字「。」の前では折り返さないので、前の文字と「。」が次の行へ移る。「。」で文字列が終わっても、折り返した行は保留せずに書き出す
     const auto first = cat(std::string(69, 'x'), KANJI_KAN, KANJI_KAN);
     const auto expected = cat(first, "\n", KANJI_KAN, KUTEN, "\n\n");
-    CHECK(capture_spoil_out({ cat(first, KANJI_KAN, KUTEN) }) == expected);
-    CHECK(capture_spoil_out({ cat(first, KANJI_KAN), KUTEN }) == expected);
+    CHECK_EQ(capture_spoil_out({ cat(first, KANJI_KAN, KUTEN) }), expected);
+    CHECK_EQ(capture_spoil_out({ cat(first, KANJI_KAN), KUTEN }), expected);
 }
 #endif

@@ -1,3 +1,9 @@
+/*!
+ * @file test-spell-info.cpp
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief 呪文情報のテスト
+ */
 #include "player-base/player-class.h"
 #include "realm/realm-types.h"
 #include "spell/spell-info.h"
@@ -35,13 +41,13 @@ TEST_CASE("mod_need_mana handles configured maximum and signed saved proficiency
             player.spell_exp[0] = static_cast<int16_t>(test_case.proficiency);
             player.dec_mana = dec_mana;
             const auto expected = dec_mana ? test_case.reduced_cost : test_case.normal_cost;
-            CHECK(mod_need_mana(&player, 2047, 0, RealmType::LIFE) == expected);
+            CHECK_EQ(mod_need_mana(&player, 2047, 0, RealmType::LIFE), expected);
         }
     }
     player.spell_exp[0] = 0;
     player.dec_mana = false;
-    CHECK(mod_need_mana(&player, 0, 0, RealmType::LIFE) == 1);
-    CHECK(mod_need_mana(&player, 150, 0, RealmType::LIFE) == 238);
+    CHECK_EQ(mod_need_mana(&player, 0, 0, RealmType::LIFE), 1);
+    CHECK_EQ(mod_need_mana(&player, 150, 0, RealmType::LIFE), 238);
 }
 
 /*!
@@ -57,12 +63,12 @@ TEST_CASE("spell over exertion clamps after rolling without short wraparound")
         for (int i = 0; i < 64; ++i) {
             const auto rolled = randint1(expected_rng, 5 * mana + 1);
             const auto actual = roll_spell_over_exertion_duration(mana);
-            CHECK(actual == std::min(rolled, 10000));
-            CHECK(actual >= 1);
+            CHECK_EQ(actual, std::min(rolled, 10000));
+            CHECK_GE(actual, 1);
             saw_capped |= actual == 10000;
         }
         if (mana >= 3242) {
-            CHECK(saw_capped);
+            CHECK_UNARY(saw_capped);
         }
     }
 }
@@ -75,8 +81,8 @@ TEST_CASE("spell over exertion protects the full input type and preserves RNG dr
         xso::rng32 expected_rng = get_game_rng();
         const auto maximum = mana < 0 ? 1 : std::numeric_limits<int>::max();
         const auto expected = std::min(randint1(expected_rng, maximum), 10000);
-        CHECK(roll_spell_over_exertion_duration(mana) == expected);
+        CHECK_EQ(roll_spell_over_exertion_duration(mana), expected);
         const auto next = randint1(1000);
-        CHECK(next == randint1(expected_rng, 1000));
+        CHECK_EQ(next, randint1(expected_rng, 1000));
     }
 }

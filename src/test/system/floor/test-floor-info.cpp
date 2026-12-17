@@ -1,6 +1,6 @@
 /*!
  * @file test-floor-info.cpp
- * @date 2026/12/11
+ * @date 2026/12/12
  * @author Hourier
  * @brief FloorType のテスト
  */
@@ -59,11 +59,11 @@ TEST_CASE("Walls between the old and new player rows and columns are redrawn")
 
         floor.set_note_and_redraw_walls_lit_from_player_side(p_pos_old, p_pos_new);
         const auto points = floor.collect_redraw_points();
-        CHECK(points.size() == expected.size());
+        CHECK_EQ(points.size(), expected.size());
         for (const auto &pos : walls_in_view) {
             const auto is_expected = std::find(expected.begin(), expected.end(), pos) != expected.end();
-            CHECK(((floor.get_grid(pos).info & CAVE_NOTE) != 0) == is_expected);
-            CHECK((std::find(points.begin(), points.end(), pos) != points.end()) == is_expected);
+            CHECK_EQ(((floor.get_grid(pos).info & CAVE_NOTE) != 0), is_expected);
+            CHECK_EQ((std::find(points.begin(), points.end(), pos) != points.end()), is_expected);
         }
     };
 
@@ -90,8 +90,8 @@ TEST_CASE("Walls between the old and new player rows and columns are redrawn")
         floor.set_view_at(floor_on_row);
         floor.get_grid({ 7, 3 }).feat = wall_id;
         check_marked({ 4, 3 }, { 4, 4 }, {}, {});
-        CHECK((floor.get_grid(floor_on_row).info & CAVE_NOTE) == 0);
-        CHECK((floor.get_grid({ 7, 3 }).info & CAVE_NOTE) == 0);
+        CHECK_EQ((floor.get_grid(floor_on_row).info & CAVE_NOTE), 0);
+        CHECK_EQ((floor.get_grid({ 7, 3 }).info & CAVE_NOTE), 0);
     }
 }
 

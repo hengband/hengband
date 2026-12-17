@@ -1,4 +1,5 @@
 /*!
+ * @file test-magic-aptitude.cpp
  * @brief 得意さの段階から職業別の魔法の値を求める式 (spell/magic-aptitude.cpp) のテスト
  */
 
@@ -28,8 +29,8 @@ magic_type make_base(int level, int mana, int difficulty, int exp)
 int derive_level(int base_level, int aptitude, const AptitudeSteps &steps = DEFAULT_STEPS)
 {
     const auto derived = derive_magic_by_aptitude(make_base(base_level, 10, 50, 1), steps, aptitude);
-    REQUIRE(derived.has_value());
-    REQUIRE(derived->is_learnable());
+    REQUIRE_UNARY(derived.has_value());
+    REQUIRE_UNARY(derived->is_learnable());
     return derived->get_learn_level();
 }
 }
@@ -38,11 +39,11 @@ TEST_CASE("derive_magic_by_aptitude keeps the base values at aptitude 0")
 {
     const auto base = make_base(23, 17, 45, 8);
     const auto derived = derive_magic_by_aptitude(base, DEFAULT_STEPS, 0);
-    REQUIRE(derived.has_value());
-    CHECK(derived->get_learn_level() == 23);
-    CHECK(derived->smana == 17);
-    CHECK(derived->sfail == 45);
-    CHECK(derived->sexp == 8);
+    REQUIRE_UNARY(derived.has_value());
+    CHECK_EQ(derived->get_learn_level(), 23);
+    CHECK_EQ(derived->smana, 17);
+    CHECK_EQ(derived->sfail, 45);
+    CHECK_EQ(derived->sexp, 8);
 }
 
 TEST_CASE("derive_magic_by_aptitude moves the learn level most around level 25")
@@ -74,23 +75,23 @@ TEST_CASE("derive_magic_by_aptitude rounds the learn level move half away from z
 {
     // 25 × 25 × 20 / 5000 = 2.5 は 0 から遠い側の 3 に丸める (切り捨てなら 2)
     constexpr AptitudeSteps steps{ 20, 15, 3 };
-    CHECK(derive_level(25, 1, steps) == 22);
-    CHECK(derive_level(25, -1, steps) == 28);
+    CHECK_EQ(derive_level(25, 1, steps), 22);
+    CHECK_EQ(derive_level(25, -1, steps), 28);
 }
 
 TEST_CASE("derive_magic_by_aptitude clamps the learn level and the difficulty")
 {
     // 基準 1: 1 × 49 × 30 × 9 / 5000 = 2.646 なので 3 動く
-    CHECK(derive_level(1, -9, LEVEL_ONLY_STEPS) == 4);
-    CHECK(derive_level(1, 9, LEVEL_ONLY_STEPS) == 1);
-    CHECK(derive_level(49, -9, LEVEL_ONLY_STEPS) == 50);
+    CHECK_EQ(derive_level(1, -9, LEVEL_ONLY_STEPS), 4);
+    CHECK_EQ(derive_level(1, 9, LEVEL_ONLY_STEPS), 1);
+    CHECK_EQ(derive_level(49, -9, LEVEL_ONLY_STEPS), 50);
 
     const auto easy = derive_magic_by_aptitude(make_base(10, 10, 5, 1), DEFAULT_STEPS, 3);
-    REQUIRE(easy.has_value());
-    CHECK(easy->sfail == 0);
+    REQUIRE_UNARY(easy.has_value());
+    CHECK_EQ(easy->sfail, 0);
     const auto hard = derive_magic_by_aptitude(make_base(10, 10, 98, 1), DEFAULT_STEPS, -3);
-    REQUIRE(hard.has_value());
-    CHECK(hard->sfail == 100);
+    REQUIRE_UNARY(hard.has_value());
+    CHECK_EQ(hard->sfail, 100);
 }
 
 TEST_CASE("derive_magic_by_aptitude rounds the mana cost and keeps it at least 1")
@@ -99,8 +100,8 @@ TEST_CASE("derive_magic_by_aptitude rounds the mana cost and keeps it at least 1
         CAPTURE(base_mana);
         CAPTURE(aptitude);
         const auto derived = derive_magic_by_aptitude(make_base(10, base_mana, 50, 1), DEFAULT_STEPS, aptitude);
-        REQUIRE(derived.has_value());
-        CHECK(derived->smana == expected);
+        REQUIRE_UNARY(derived.has_value());
+        CHECK_EQ(derived->smana, expected);
     };
     check_mana(10, 2, 7); // 10 × 70% = 7
     check_mana(10, -3, 15); // 10 × 145% = 14.5 は 15 に丸める
@@ -112,15 +113,15 @@ TEST_CASE("derive_magic_by_aptitude rounds the mana cost and keeps it at least 1
 TEST_CASE("derive_magic_by_aptitude rejects values out of range")
 {
     // 消費MP の倍率が 1% 未満になる段階 (15 × 7 = 105%)
-    CHECK_FALSE(derive_magic_by_aptitude(make_base(10, 10, 50, 1), DEFAULT_STEPS, 7).has_value());
+    CHECK_UNARY_FALSE(derive_magic_by_aptitude(make_base(10, 10, 50, 1), DEFAULT_STEPS, 7).has_value());
     // 消費MP が上限 2047 を超える
-    CHECK_FALSE(derive_magic_by_aptitude(make_base(10, 2000, 50, 1), DEFAULT_STEPS, -1).has_value());
-    CHECK(derive_magic_by_aptitude(make_base(10, 1780, 50, 1), DEFAULT_STEPS, -1).has_value());
+    CHECK_UNARY_FALSE(derive_magic_by_aptitude(make_base(10, 2000, 50, 1), DEFAULT_STEPS, -1).has_value());
+    CHECK_UNARY(derive_magic_by_aptitude(make_base(10, 1780, 50, 1), DEFAULT_STEPS, -1).has_value());
 }
 
 TEST_CASE("derive_magic_by_aptitude leaves an unlearnable spell unlearnable")
 {
     const auto derived = derive_magic_by_aptitude(magic_type{}, DEFAULT_STEPS, 2);
-    REQUIRE(derived.has_value());
-    CHECK_FALSE(derived->is_learnable());
+    REQUIRE_UNARY(derived.has_value());
+    CHECK_UNARY_FALSE(derived->is_learnable());
 }

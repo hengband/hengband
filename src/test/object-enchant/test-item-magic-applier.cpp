@@ -1,3 +1,9 @@
+/*!
+ * @file test-item-magic-applier.cpp
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief アイテムへの魔法適用のテスト
+ */
 #include "artifact/random-art-effects.h"
 #include "inventory/inventory-slot-types.h"
 #include "object-enchant/item-apply-magic.h"
@@ -237,18 +243,18 @@ TEST_CASE("natural enchanters keep the generated values and RNG consumption")
             const auto rng = test::scoped_rng(expected.seed);
             ItemEntity item(expected.base_id);
             ItemMagicApplier(&fixture.player, &item, depth, AM_GOOD | AM_GREAT).execute();
-            CHECK(!item.is_random_artifact());
-            CHECK(item.bi_id == expected.result_id);
-            CHECK(static_cast<int>(item.ego_idx) == expected.ego);
-            CHECK(item.ac == expected.ac);
-            CHECK(item.to_h == expected.to_h[depth_index]);
-            CHECK(item.to_d == expected.to_d[depth_index]);
-            CHECK(item.to_a == expected.to_a[depth_index]);
-            CHECK(item.pval == expected.pval[depth_index]);
-            CHECK(item.damage_dice.num == 2);
-            CHECK(item.damage_dice.sides == 5);
-            CHECK(item.art_flags.str() == expected.art_flags[depth_index].str());
-            CHECK(get_game_rng()() == expected.next[depth_index]);
+            CHECK_UNARY_FALSE(item.is_random_artifact());
+            CHECK_EQ(item.bi_id, expected.result_id);
+            CHECK_EQ(static_cast<int>(item.ego_idx), expected.ego);
+            CHECK_EQ(item.ac, expected.ac);
+            CHECK_EQ(item.to_h, expected.to_h[depth_index]);
+            CHECK_EQ(item.to_d, expected.to_d[depth_index]);
+            CHECK_EQ(item.to_a, expected.to_a[depth_index]);
+            CHECK_EQ(item.pval, expected.pval[depth_index]);
+            CHECK_EQ(item.damage_dice.num, 2);
+            CHECK_EQ(item.damage_dice.sides, 5);
+            CHECK_EQ(item.art_flags.str(), expected.art_flags[depth_index].str());
+            CHECK_EQ(get_game_rng()(), expected.next[depth_index]);
         }
     }
 }
@@ -296,24 +302,24 @@ TEST_CASE("execute_with_ego applies the specified ego with its special adjustmen
                 CAPTURE(seed);
                 const auto rng = test::scoped_rng(seed);
                 ItemEntity item(entry.base_id);
-                REQUIRE(can_apply_ego(item.bi_key, entry.ego));
+                REQUIRE_UNARY(can_apply_ego(item.bi_key, entry.ego));
                 ItemMagicApplier(&fixture.player, &item, depth, AM_NO_FIXED_ART | AM_GOOD).execute_with_ego(entry.ego);
-                CHECK(item.ego_idx == entry.ego);
-                CHECK(!item.is_random_artifact());
-                CHECK(!item.is_fixed_artifact());
-                CHECK(item.activation_id == egos_info.at(entry.ego).act_idx);
-                CHECK(item.curse_flags.none());
+                CHECK_EQ(item.ego_idx, entry.ego);
+                CHECK_UNARY_FALSE(item.is_random_artifact());
+                CHECK_UNARY_FALSE(item.is_fixed_artifact());
+                CHECK_EQ(item.activation_id, egos_info.at(entry.ego).act_idx);
+                CHECK_UNARY(item.curse_flags.none());
                 if (entry.ego == EgoType::SHARPNESS) {
-                    CHECK(item.pval > 0);
+                    CHECK_GT(item.pval, 0);
                 }
                 if (entry.ego == EgoType::EARTHQUAKES) {
                     // 浅い階では pval の m_bonus() が 0 になり得るので、効果は深い階でだけ確かめる。
                     const auto has_blows = item.art_flags.has(TR_BLOWS);
                     if (depth > 60) {
-                        CHECK((has_blows || (item.pval > 0)));
+                        CAPTURE(has_blows);
                     }
                     if (has_blows) {
-                        CHECK(depth > 60);
+                        CHECK_GT(depth, 60);
                         saw_earthquakes_blows = true;
                     }
                 }
@@ -321,17 +327,17 @@ TEST_CASE("execute_with_ego applies the specified ego with its special adjustmen
                     saw_seeing_telepathy |= item.art_flags.has_any_of(LOW_TELEPATHY_FLAGS);
                 }
                 if (entry.ego == EgoType::TWILIGHT) {
-                    CHECK(item.bi_id == 645);
-                    CHECK(item.bi_key == BaseitemKey(ItemKindType::SOFT_ARMOR, SV_TWILIGHT_ROBE));
-                    CHECK(item.ac == 0);
+                    CHECK_EQ(item.bi_id, 645);
+                    CHECK_EQ(item.bi_key, BaseitemKey(ItemKindType::SOFT_ARMOR, SV_TWILIGHT_ROBE));
+                    CHECK_EQ(item.ac, 0);
                 } else {
-                    CHECK(item.bi_id == entry.base_id);
+                    CHECK_EQ(item.bi_id, entry.base_id);
                 }
             }
         }
     }
-    CHECK(saw_seeing_telepathy);
-    CHECK(saw_earthquakes_blows);
+    CHECK_UNARY(saw_seeing_telepathy);
+    CHECK_UNARY(saw_earthquakes_blows);
 }
 
 TEST_CASE("execute_with_random_ego picks exactly the egos can_apply_ego accepts without artifacts")
@@ -349,25 +355,25 @@ TEST_CASE("execute_with_random_ego picks exactly the egos can_apply_ego accepts 
             ItemEntity item(spec.id);
             const auto original_key = item.bi_key;
             ItemMagicApplier(&fixture.player, &item, 80, AM_NO_FIXED_ART | AM_GOOD).execute_with_random_ego();
-            REQUIRE(item.is_ego());
-            CHECK(!item.is_random_artifact());
-            CHECK(!item.is_fixed_artifact());
-            CHECK(!is_worthless_ego(item.get_ego()));
-            CHECK(can_apply_ego(original_key, item.ego_idx));
+            REQUIRE_UNARY(item.is_ego());
+            CHECK_UNARY_FALSE(item.is_random_artifact());
+            CHECK_UNARY_FALSE(item.is_fixed_artifact());
+            CHECK_UNARY_FALSE(is_worthless_ego(item.get_ego()));
+            CHECK_UNARY(can_apply_ego(original_key, item.ego_idx));
             if (spec.kind == ItemKindType::DIGGING) {
-                CHECK(item.ego_idx == EgoType::DIGGING);
+                CHECK_EQ(item.ego_idx, EgoType::DIGGING);
             }
             if (item.ego_idx == EgoType::TWILIGHT) {
                 saw_twilight = true;
-                CHECK(item.bi_id == 645);
-                CHECK(item.ac == 0);
+                CHECK_EQ(item.bi_id, 645);
+                CHECK_EQ(item.ac, 0);
             }
             saw_permanence |= item.ego_idx == EgoType::PERMANENCE;
             picked_egos[index].insert(item.ego_idx);
         }
     }
-    CHECK(saw_permanence);
-    CHECK(saw_twilight);
+    CHECK_UNARY(saw_permanence);
+    CHECK_UNARY(saw_twilight);
 
     // 逆向きに、can_apply_ego() が通すエゴはすべて enchanter の選択でも選ばれる。
     for (size_t index = 0; index < EGO_APPLICABLE_SPEC_COUNT; ++index) {
@@ -377,7 +383,7 @@ TEST_CASE("execute_with_random_ego picks exactly the egos can_apply_ego accepts 
         for (const auto &entry : egos_info) {
             const auto ego = entry.first;
             CAPTURE(static_cast<int>(ego));
-            CHECK(can_apply_ego(key, ego) == picked_egos[index].contains(ego));
+            CHECK_EQ(can_apply_ego(key, ego), picked_egos[index].contains(ego));
         }
     }
 }

@@ -1,4 +1,5 @@
 /*!
+ * @file test-screen-processor.cpp
  * @brief 画面への文字列の書き出しのテスト
  *
  * c_roff() が端末の右端で折り返すときの、折り返す位置と行頭禁則を検証する。
@@ -49,8 +50,8 @@ TEST_CASE("c_roff wraps a word longer than the line at the right edge without co
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, std::string(85, 'a'));
-    CHECK(read_screen_line(0) == std::string(79, 'a'));
-    CHECK(read_screen_line(1) == std::string(6, 'a'));
+    CHECK_EQ(read_screen_line(0), std::string(79, 'a'));
+    CHECK_EQ(read_screen_line(1), std::string(6, 'a'));
 }
 
 #ifdef JP
@@ -61,8 +62,8 @@ TEST_CASE("c_roff moves only a half-width character before a kinsoku character t
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 39), "A", TOUTEN, KANJI_KAN));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 39));
-    CHECK(read_screen_line(1) == cat("A", TOUTEN, KANJI_KAN));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 39));
+    CHECK_EQ(read_screen_line(1), cat("A", TOUTEN, KANJI_KAN));
 }
 
 TEST_CASE("c_roff moves a full-width character before a kinsoku character to the next line")
@@ -71,8 +72,8 @@ TEST_CASE("c_roff moves a full-width character before a kinsoku character to the
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 38), KANJI_JI, TOUTEN, KANJI_KAN));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 38));
-    CHECK(read_screen_line(1) == cat(KANJI_JI, TOUTEN, KANJI_KAN));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 38));
+    CHECK_EQ(read_screen_line(1), cat(KANJI_JI, TOUTEN, KANJI_KAN));
 }
 
 TEST_CASE("c_roff moves the characters before consecutive kinsoku characters to the next line")
@@ -81,8 +82,8 @@ TEST_CASE("c_roff moves the characters before consecutive kinsoku characters to 
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 37), KANJI_JI, TOUTEN, TOUTEN, KANJI_KAN));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 37));
-    CHECK(read_screen_line(1) == cat(KANJI_JI, TOUTEN, TOUTEN, KANJI_KAN));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 37));
+    CHECK_EQ(read_screen_line(1), cat(KANJI_JI, TOUTEN, TOUTEN, KANJI_KAN));
 }
 
 TEST_CASE("c_roff moves a half-width word before a kinsoku character to the next line")
@@ -91,8 +92,8 @@ TEST_CASE("c_roff moves a half-width word before a kinsoku character to the next
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 37), "1500", TOUTEN, KANJI_KAN));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 37));
-    CHECK(read_screen_line(1) == cat("1500", TOUTEN, KANJI_KAN));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 37));
+    CHECK_EQ(read_screen_line(1), cat("1500", TOUTEN, KANJI_KAN));
 }
 
 TEST_CASE("c_roff does not start a line with a space before a kinsoku character")
@@ -101,8 +102,8 @@ TEST_CASE("c_roff does not start a line with a space before a kinsoku character"
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 38), KANJI_JI, " ", TOUTEN, KANJI_KAN));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 38));
-    CHECK(read_screen_line(1) == cat(KANJI_JI, " ", TOUTEN, KANJI_KAN));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 38));
+    CHECK_EQ(read_screen_line(1), cat(KANJI_JI, " ", TOUTEN, KANJI_KAN));
 }
 
 TEST_CASE("c_roff splits a half-width word before a kinsoku character when there is no word break")
@@ -111,8 +112,8 @@ TEST_CASE("c_roff splits a half-width word before a kinsoku character when there
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(std::string(78, 'a'), TOUTEN));
-    CHECK(read_screen_line(0) == std::string(77, 'a'));
-    CHECK(read_screen_line(1) == cat("a", TOUTEN));
+    CHECK_EQ(read_screen_line(0), std::string(77, 'a'));
+    CHECK_EQ(read_screen_line(1), cat("a", TOUTEN));
 }
 
 TEST_CASE("c_roff splits a half-width word before a kinsoku character if the word break is in the first half")
@@ -121,8 +122,8 @@ TEST_CASE("c_roff splits a half-width word before a kinsoku character if the wor
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(" ", std::string(78, 'a'), TOUTEN));
-    CHECK(read_screen_line(0) == cat(" ", std::string(77, 'a')));
-    CHECK(read_screen_line(1) == cat("a", TOUTEN));
+    CHECK_EQ(read_screen_line(0), cat(" ", std::string(77, 'a')));
+    CHECK_EQ(read_screen_line(1), cat("a", TOUTEN));
 }
 
 TEST_CASE("c_roff does not start a line with a kinsoku character after a space in the last column")
@@ -131,8 +132,8 @@ TEST_CASE("c_roff does not start a line with a kinsoku character after a space i
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 39), "A ", TOUTEN, KANJI_KAN));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 39));
-    CHECK(read_screen_line(1) == cat("A ", TOUTEN, KANJI_KAN));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 39));
+    CHECK_EQ(read_screen_line(1), cat("A ", TOUTEN, KANJI_KAN));
 }
 
 TEST_CASE("c_roff does not move so many cells that the kinsoku character reaches the last column")
@@ -141,8 +142,8 @@ TEST_CASE("c_roff does not move so many cells that the kinsoku character reaches
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat("a", KANJI_KAN, repeat(TOUTEN, 38), " ", TOUTEN));
-    CHECK(read_screen_line(0) == cat("a", KANJI_KAN, repeat(TOUTEN, 38)));
-    CHECK(read_screen_line(1) == std::string(TOUTEN));
+    CHECK_EQ(read_screen_line(0), cat("a", KANJI_KAN, repeat(TOUTEN, 38)));
+    CHECK_EQ(read_screen_line(1), std::string(TOUTEN));
 }
 
 TEST_CASE("c_roff does not split a half-width word before a closing punctuation")
@@ -151,8 +152,8 @@ TEST_CASE("c_roff does not split a half-width word before a closing punctuation"
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(KANJI_KAN, std::string(71, 'a'), "(150)", TOUTEN));
-    CHECK(read_screen_line(0) == cat(KANJI_KAN, std::string(71, 'a'), "(15"));
-    CHECK(read_screen_line(1) == cat("0)", TOUTEN));
+    CHECK_EQ(read_screen_line(0), cat(KANJI_KAN, std::string(71, 'a'), "(15"));
+    CHECK_EQ(read_screen_line(1), cat("0)", TOUTEN));
 }
 
 TEST_CASE("c_roff does not leave a line of only spaces when the line starts with spaces")
@@ -161,8 +162,8 @@ TEST_CASE("c_roff does not leave a line of only spaces when the line starts with
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat("  ", KANJI_KAN, repeat(TOUTEN, 38)));
-    CHECK(read_screen_line(0) == cat("  ", KANJI_KAN, repeat(TOUTEN, 37)));
-    CHECK(read_screen_line(1) == std::string(TOUTEN));
+    CHECK_EQ(read_screen_line(0), cat("  ", KANJI_KAN, repeat(TOUTEN, 37)));
+    CHECK_EQ(read_screen_line(1), std::string(TOUTEN));
 }
 
 TEST_CASE("c_roff does not leave an opening bracket at the end of a line")
@@ -171,8 +172,8 @@ TEST_CASE("c_roff does not leave an opening bracket at the end of a line")
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(repeat(KANJI_KAN, 38), KAKKO_OPEN, repeat(KANJI_KAN, 2)));
-    CHECK(read_screen_line(0) == repeat(KANJI_KAN, 38));
-    CHECK(read_screen_line(1) == cat(KAKKO_OPEN, repeat(KANJI_KAN, 2)));
+    CHECK_EQ(read_screen_line(0), repeat(KANJI_KAN, 38));
+    CHECK_EQ(read_screen_line(1), cat(KAKKO_OPEN, repeat(KANJI_KAN, 2)));
 }
 
 TEST_CASE("c_roff splits before a half-width opening bracket at the right edge in a word")
@@ -181,8 +182,8 @@ TEST_CASE("c_roff splits before a half-width opening bracket at the right edge i
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(std::string(78, 'a'), "(b"));
-    CHECK(read_screen_line(0) == std::string(78, 'a'));
-    CHECK(read_screen_line(1) == "(b");
+    CHECK_EQ(read_screen_line(0), std::string(78, 'a'));
+    CHECK_EQ(read_screen_line(1), "(b");
 }
 
 TEST_CASE("c_roff splits in a word after a half-width opening bracket if the word break is in the first half")
@@ -191,7 +192,7 @@ TEST_CASE("c_roff splits in a word after a half-width opening bracket if the wor
     ScopedInputTerm term;
     term_clear();
     c_roff(TERM_WHITE, cat(KANJI_KAN, " ", std::string(75, 'a'), "(b"));
-    CHECK(read_screen_line(0) == cat(KANJI_KAN, " ", std::string(75, 'a')));
-    CHECK(read_screen_line(1) == "(b");
+    CHECK_EQ(read_screen_line(0), cat(KANJI_KAN, " ", std::string(75, 'a')));
+    CHECK_EQ(read_screen_line(1), "(b");
 }
 #endif

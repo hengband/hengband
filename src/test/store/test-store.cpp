@@ -1,4 +1,5 @@
 /*!
+ * @file test-store.cpp
  * @brief 店舗の処理 (store.cpp) のテスト
  *
  * 店舗の種類とオプション powerup_home、確保した容量から決まる、品を置ける数の上限を検証する。
@@ -24,16 +25,16 @@ TEST_CASE("store_get_stock_limit returns the stock limit of each sale type, and 
     }
 
     powerup_home = false;
-    CHECK(store_get_stock_limit(home) == STORE_INVEN_MAX);
-    CHECK(store_get_stock_limit(museum) == STORE_INVEN_MAX * 50);
-    CHECK(store_get_stock_limit(black) == STORE_INVEN_MAX * 50);
-    CHECK(store_get_stock_limit(general) == STORE_INVEN_MAX * 3 / 2);
+    CHECK_EQ(store_get_stock_limit(home), STORE_INVEN_MAX);
+    CHECK_EQ(store_get_stock_limit(museum), STORE_INVEN_MAX * 50);
+    CHECK_EQ(store_get_stock_limit(black), STORE_INVEN_MAX * 50);
+    CHECK_EQ(store_get_stock_limit(general), STORE_INVEN_MAX * 3 / 2);
 
     powerup_home = true;
-    CHECK(store_get_stock_limit(home) == STORE_INVEN_MAX * 10);
-    CHECK(store_get_stock_limit(museum) == STORE_INVEN_MAX * 50);
-    CHECK(store_get_stock_limit(black) == STORE_INVEN_MAX * 50);
-    CHECK(store_get_stock_limit(general) == STORE_INVEN_MAX * 3 / 2);
+    CHECK_EQ(store_get_stock_limit(home), STORE_INVEN_MAX * 10);
+    CHECK_EQ(store_get_stock_limit(museum), STORE_INVEN_MAX * 50);
+    CHECK_EQ(store_get_stock_limit(black), STORE_INVEN_MAX * 50);
+    CHECK_EQ(store_get_stock_limit(general), STORE_INVEN_MAX * 3 / 2);
 }
 
 TEST_CASE("store_get_stock_limit returns 0 for a store without allocated stock")
@@ -43,10 +44,10 @@ TEST_CASE("store_get_stock_limit returns 0 for a store without allocated stock")
     const Store museum(StoreSaleType::MUSEUM);
 
     powerup_home = false;
-    CHECK(store_get_stock_limit(home) == 0);
-    CHECK(store_get_stock_limit(museum) == 0);
+    CHECK_EQ(store_get_stock_limit(home), 0);
+    CHECK_EQ(store_get_stock_limit(museum), 0);
 
     powerup_home = true;
-    CHECK(store_get_stock_limit(home) == 0);
-    CHECK(store_get_stock_limit(museum) == 0);
+    CHECK_EQ(store_get_stock_limit(home), 0);
+    CHECK_EQ(store_get_stock_limit(museum), 0);
 }

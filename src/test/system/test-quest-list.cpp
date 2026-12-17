@@ -98,8 +98,8 @@ nlohmann::json make_quest(int id)
 
 void check_unpublished(QuestId id)
 {
-    CHECK(QuestList::get_instance().empty());
-    CHECK_FALSE(QuestFixedMapList::get_instance().find(id));
+    CHECK_UNARY(QuestList::get_instance().empty());
+    CHECK_UNARY_FALSE(QuestFixedMapList::get_instance().find(id));
 }
 }
 
@@ -117,15 +117,15 @@ TEST_CASE("QuestList base legend rejects unsafe symbol bytes without publication
         CAPTURE(escaped_byte);
         files.write_raw("QuestPreferences.jsonc", "{\"legend\":{\"!\":{},\"" + std::string(escaped_byte) + "\":{}}}");
         CHECK_THROWS_AS(quests.load_base_legend(), std::runtime_error);
-        REQUIRE(maps.get_base_legend().size() == 1);
-        CHECK(maps.get_base_legend().at('?').grid.special == 73);
+        REQUIRE_EQ(maps.get_base_legend().size(), 1);
+        CHECK_EQ(maps.get_base_legend().at('?').grid.special, 73);
     }
     for (const auto *symbol : { "", "AB" }) {
         CAPTURE(symbol);
         files.write("QuestPreferences.jsonc", { { "legend", { { symbol, nlohmann::json::object() } } } });
         CHECK_THROWS_AS(quests.load_base_legend(), std::runtime_error);
-        REQUIRE(maps.get_base_legend().size() == 1);
-        CHECK(maps.get_base_legend().at('?').grid.special == 73);
+        REQUIRE_EQ(maps.get_base_legend().size(), 1);
+        CHECK_EQ(maps.get_base_legend().at('?').grid.special, 73);
     }
 }
 
@@ -138,9 +138,9 @@ TEST_CASE("QuestList base legend accepts printable ASCII boundaries")
     ANGBAND_DIR_EDIT = files.directory;
     files.write("QuestPreferences.jsonc", { { "legend", { { " ", { { "special", 17 } } }, { "~", { { "special", 29 } } } } } });
     REQUIRE_NOTHROW(quests.load_base_legend());
-    REQUIRE(maps.get_base_legend().size() == 2);
-    CHECK(maps.get_base_legend().at(' ').grid.special == 17);
-    CHECK(maps.get_base_legend().at('~').grid.special == 29);
+    REQUIRE_EQ(maps.get_base_legend().size(), 2);
+    CHECK_EQ(maps.get_base_legend().at(' ').grid.special, 17);
+    CHECK_EQ(maps.get_base_legend().at('~').grid.special, 29);
 }
 
 TEST_CASE("QuestList validates raw IDs before conversion or publication")
@@ -206,16 +206,16 @@ TEST_CASE("QuestList publishes valid boundary and unnamed IDs")
         files.write(std::to_string(id) + ".jsonc", make_quest(id));
     }
     REQUIRE_NOTHROW(quests.load(files.directory));
-    CHECK(QuestList::get_instance().size() == 7);
+    CHECK_EQ(QuestList::get_instance().size(), 7);
     for (const auto id : { 1, 35, 36, 37, 38, 39, 49 }) {
         const auto quest_id = static_cast<QuestId>(id);
         const auto &quest = QuestList::get_instance().get_quest(quest_id);
-        CHECK(quest.name == "Test");
-        CHECK(quest.level == 5);
-        CHECK(quest.type == QuestKindType::KILL_ALL);
+        CHECK_EQ(quest.name, "Test");
+        CHECK_EQ(quest.level, 5);
+        CHECK_EQ(quest.type, QuestKindType::KILL_ALL);
         const auto map = QuestFixedMapList::get_instance().find(quest_id);
-        REQUIRE(map);
-        CHECK(map->maps == std::vector<std::vector<std::string>>{ { "..." } });
+        REQUIRE_UNARY(map);
+        CHECK_EQ(map->maps, std::vector<std::vector<std::string>>{ { "..." } });
     }
 }
 
@@ -232,7 +232,7 @@ TEST_CASE("QuestList leaves failed late reader output unpublished")
     files.write("quest.jsonc", data);
     CHECK_THROWS_AS(quests.load(files.directory), std::runtime_error);
     check_unpublished(QuestId::THIEF);
-    CHECK_FALSE(monrace.misc_flags.has(MonsterMiscType::QUESTOR));
+    CHECK_UNARY_FALSE(monrace.misc_flags.has(MonsterMiscType::QUESTOR));
 }
 
 TEST_CASE("QuestList reports missing target monsters without publication")
@@ -248,11 +248,11 @@ TEST_CASE("QuestList reports missing target monsters without publication")
         FAIL("Expected a runtime_error for the missing monster");
     } catch (const std::runtime_error &error) {
         const std::string diagnostic(error.what());
-        CHECK(diagnostic.find("quest.jsonc") != std::string::npos);
-        CHECK(diagnostic.find("monster 123") != std::string::npos);
+        CHECK_NE(diagnostic.find("quest.jsonc"), std::string::npos);
+        CHECK_NE(diagnostic.find("monster 123"), std::string::npos);
     }
     check_unpublished(QuestId::THIEF);
-    CHECK(MonraceList::get_instance().empty());
+    CHECK_UNARY(MonraceList::get_instance().empty());
 }
 
 TEST_CASE("QuestList applies UNIQUE metadata before publishing both records")
@@ -267,10 +267,10 @@ TEST_CASE("QuestList applies UNIQUE metadata before publishing both records")
     files.write("quest.jsonc", data);
     REQUIRE_NOTHROW(quests.load(files.directory));
     const auto &quest = QuestList::get_instance().get_quest(QuestId::THIEF);
-    CHECK(quest.r_idx == static_cast<MonraceId>(1));
-    CHECK(quest.level == 5);
-    CHECK(monrace.misc_flags.has(MonsterMiscType::QUESTOR));
-    REQUIRE(QuestFixedMapList::get_instance().find(QuestId::THIEF));
+    CHECK_EQ(quest.r_idx, static_cast<MonraceId>(1));
+    CHECK_EQ(quest.level, 5);
+    CHECK_UNARY(monrace.misc_flags.has(MonsterMiscType::QUESTOR));
+    REQUIRE_UNARY(QuestFixedMapList::get_instance().find(QuestId::THIEF));
 }
 
 TEST_CASE("QuestList leaves all records unpublished when a duplicate follows")
@@ -292,7 +292,7 @@ TEST_CASE("QuestList leaves all records unpublished when a duplicate follows")
         quests.load(files.directory);
         FAIL("Expected a runtime_error for the duplicated ID");
     } catch (const std::runtime_error &error) {
-        CHECK(std::string(error.what()).find("id 1") != std::string::npos);
+        CHECK_NE(std::string(error.what()).find("id 1"), std::string::npos);
     }
     check_unpublished(QuestId::THIEF);
 }
@@ -309,7 +309,7 @@ TEST_CASE("QuestList leaves all records unpublished when a later file fails")
     files.write("02.jsonc", bad);
     CHECK_THROWS_AS(quests.load(files.directory), std::runtime_error);
     check_unpublished(QuestId::THIEF);
-    CHECK_FALSE(QuestFixedMapList::get_instance().find(QuestId::SEWER));
+    CHECK_UNARY_FALSE(QuestFixedMapList::get_instance().find(QuestId::SEWER));
 }
 
 TEST_CASE("QuestList initialization preserves every store on late input errors")
@@ -412,58 +412,58 @@ TEST_CASE("QuestList initialization preserves every store on late input errors")
             } catch (const std::runtime_error &error) {
                 if (kind == "monster") {
                     const std::string diagnostic(error.what());
-                    CHECK(diagnostic.find("02.jsonc") != std::string::npos);
-                    CHECK(diagnostic.find("monster 123") != std::string::npos);
+                    CHECK_NE(diagnostic.find("02.jsonc"), std::string::npos);
+                    CHECK_NE(diagnostic.find("monster 123"), std::string::npos);
                 } else if (kind == "dungeon" || kind == "reward" || kind == "reward candidate" || kind.starts_with("leaving ")) {
                     const std::string diagnostic(error.what());
-                    CHECK(diagnostic.find("02.jsonc") != std::string::npos);
+                    CHECK_NE(diagnostic.find("02.jsonc"), std::string::npos);
                     const auto field = kind == "dungeon" ? "definition.dungeon" : kind == "reward"         ? "definition.reward.artifact"
                                                                               : kind == "reward candidate" ? "definition.reward.artifacts[1]"
                                                                                                            : "startVariants[0].leavingQuest";
                     const auto id = kind == "leaving max" ? "32766" : kind == "leaving quest" ? "48"
                                                                   : kind == "dungeon"         ? "20"
                                                                                               : "123";
-                    CHECK(diagnostic.find(std::string(field) + " " + id) != std::string::npos);
+                    CHECK_NE(diagnostic.find(std::string(field) + " " + id), std::string::npos);
                 } else if (kind.starts_with("start ")) {
                     const std::string diagnostic(error.what());
-                    CHECK(diagnostic.find("02.jsonc") != std::string::npos);
-                    CHECK(diagnostic.find(std::to_string(enum2i(ParseErrorType::OUT_OF_BOUNDS))) != std::string::npos);
+                    CHECK_NE(diagnostic.find("02.jsonc"), std::string::npos);
+                    CHECK_NE(diagnostic.find(std::to_string(enum2i(ParseErrorType::OUT_OF_BOUNDS))), std::string::npos);
                 }
             }
-            CHECK(list.size() == (seeded ? 2 : 0));
-            CHECK_FALSE(list.contains(QuestId::THIEF));
-            CHECK_FALSE(list.contains(QuestId::SEWER));
-            CHECK_FALSE(maps.find(QuestId::THIEF));
-            CHECK_FALSE(maps.find(QuestId::SEWER));
-            CHECK(target.misc_flags == target_flags);
-            CHECK(already_questor.misc_flags == questor_flags);
-            CHECK(maps.get_base_legend().size() == (seeded ? 1 : 0));
+            CHECK_EQ(list.size(), (seeded ? 2 : 0));
+            CHECK_UNARY_FALSE(list.contains(QuestId::THIEF));
+            CHECK_UNARY_FALSE(list.contains(QuestId::SEWER));
+            CHECK_UNARY_FALSE(maps.find(QuestId::THIEF));
+            CHECK_UNARY_FALSE(maps.find(QuestId::SEWER));
+            CHECK_EQ(target.misc_flags, target_flags);
+            CHECK_EQ(already_questor.misc_flags, questor_flags);
+            CHECK_EQ(maps.get_base_legend().size(), (seeded ? 1 : 0));
             if (seeded) {
-                CHECK(&list.get_quest(QuestId::NONE) == old_none);
-                CHECK(&list.get_quest(QuestId::RANDOM_QUEST10) == old_last);
+                CHECK_EQ(&list.get_quest(QuestId::NONE), old_none);
+                CHECK_EQ(&list.get_quest(QuestId::RANDOM_QUEST10), old_last);
                 for (const auto id : { QuestId::NONE, QuestId::RANDOM_QUEST10 }) {
                     const auto &quest = list.get_quest(id);
-                    CHECK(quest.name == old_quest.name);
-                    CHECK(quest.status == old_quest.status);
-                    CHECK(quest.type == old_quest.type);
-                    CHECK(quest.level == old_quest.level);
-                    CHECK(quest.cur_num == old_quest.cur_num);
-                    CHECK(quest.max_num == old_quest.max_num);
-                    CHECK(quest.flags == old_quest.flags);
+                    CHECK_EQ(quest.name, old_quest.name);
+                    CHECK_EQ(quest.status, old_quest.status);
+                    CHECK_EQ(quest.type, old_quest.type);
+                    CHECK_EQ(quest.level, old_quest.level);
+                    CHECK_EQ(quest.cur_num, old_quest.cur_num);
+                    CHECK_EQ(quest.max_num, old_quest.max_num);
+                    CHECK_EQ(quest.flags, old_quest.flags);
                     const auto map = maps.find(id);
-                    REQUIRE(map);
-                    CHECK(map->maps == old_map.maps);
-                    REQUIRE(map->legend.size() == 1);
-                    CHECK(map->legend.at('?').grid.special == 73);
-                    CHECK(map->metadata.present);
-                    CHECK(map->metadata.level == 41);
-                    CHECK(map->reward_artifact_candidates == old_map.reward_artifact_candidates);
+                    REQUIRE_UNARY(map);
+                    CHECK_EQ(map->maps, old_map.maps);
+                    REQUIRE_EQ(map->legend.size(), 1);
+                    CHECK_EQ(map->legend.at('?').grid.special, 73);
+                    CHECK_UNARY(map->metadata.present);
+                    CHECK_EQ(map->metadata.level, 41);
+                    CHECK_EQ(map->reward_artifact_candidates, old_map.reward_artifact_candidates);
                 }
-                CHECK(maps.get_base_legend().at('?').grid.special == 73);
+                CHECK_EQ(maps.get_base_legend().at('?').grid.special, 73);
             } else {
-                CHECK_FALSE(list.contains(QuestId::NONE));
-                CHECK_FALSE(maps.find(QuestId::NONE));
-                CHECK_FALSE(maps.find(QuestId::RANDOM_QUEST10));
+                CHECK_UNARY_FALSE(list.contains(QuestId::NONE));
+                CHECK_UNARY_FALSE(maps.find(QuestId::NONE));
+                CHECK_UNARY_FALSE(maps.find(QuestId::RANDOM_QUEST10));
             }
         }
     }
@@ -529,17 +529,17 @@ TEST_CASE("QuestList preserves valid rectangular starts and optional start seman
         }
         REQUIRE_NOTHROW(quests.load(files.directory));
         const auto map = QuestFixedMapList::get_instance().find(QuestId::THIEF);
-        REQUIRE(map);
+        REQUIRE_UNARY(map);
         if (input.contains("start")) {
-            REQUIRE(map->starts.size() == 1);
-            CHECK(map->starts[0].y == input["start"]["y"].get<int>());
-            CHECK(map->starts[0].x == input["start"]["x"].get<int>());
+            REQUIRE_EQ(map->starts.size(), 1);
+            CHECK_EQ(map->starts[0].y, input["start"]["y"].get<int>());
+            CHECK_EQ(map->starts[0].x, input["start"]["x"].get<int>());
         } else if (input.contains("startVariants")) {
-            REQUIRE(map->starts.size() == 1);
-            CHECK(map->starts[0].leaving_quest == 49);
-            CHECK(map->starts[0].x == 2);
+            REQUIRE_EQ(map->starts.size(), 1);
+            CHECK_EQ(map->starts[0].leaving_quest, 49);
+            CHECK_EQ(map->starts[0].x, 2);
         } else {
-            CHECK(map->starts.empty());
+            CHECK_UNARY(map->starts.empty());
         }
     }
 }
@@ -587,7 +587,7 @@ TEST_CASE("QuestList rejects map symbols defined in neither legend before publis
         files.write("02.jsonc", data);
         if (input.valid) {
             REQUIRE_NOTHROW(quests.load(files.directory));
-            CHECK(QuestFixedMapList::get_instance().find(QuestId::SEWER));
+            CHECK_UNARY(QuestFixedMapList::get_instance().find(QuestId::SEWER));
             continue;
         }
         try {
@@ -595,11 +595,11 @@ TEST_CASE("QuestList rejects map symbols defined in neither legend before publis
             FAIL("Expected a runtime_error for the undefined symbol");
         } catch (const std::runtime_error &error) {
             const std::string diagnostic(error.what());
-            CHECK(diagnostic.find("02.jsonc") != std::string::npos);
-            CHECK(diagnostic.find("'?'") != std::string::npos);
+            CHECK_NE(diagnostic.find("02.jsonc"), std::string::npos);
+            CHECK_NE(diagnostic.find("'?'"), std::string::npos);
         }
         check_unpublished(QuestId::THIEF);
-        CHECK(target.misc_flags == target_flags);
+        CHECK_EQ(target.misc_flags, target_flags);
     }
 }
 
@@ -624,7 +624,7 @@ TEST_CASE("QuestList initialization leaves NONE and base legend unpublished on e
         }
         CHECK_THROWS_AS(QuestList::get_instance().initialize(), std::runtime_error);
         check_unpublished(QuestId::NONE);
-        CHECK(QuestFixedMapList::get_instance().get_base_legend().empty());
+        CHECK_UNARY(QuestFixedMapList::get_instance().get_base_legend().empty());
     }
 }
 
@@ -667,37 +667,37 @@ TEST_CASE("QuestList initialization publishes complete metadata and flags after 
     files.write("quests/02.jsonc", second);
 
     REQUIRE_NOTHROW(list.initialize());
-    CHECK(list.size() == 3);
-    CHECK(list.get_quest(QuestId::NONE).status == QuestStatusType::UNTAKEN);
+    CHECK_EQ(list.size(), 3);
+    CHECK_EQ(list.get_quest(QuestId::NONE).status, QuestStatusType::UNTAKEN);
     const auto &quest = list.get_quest(QuestId::THIEF);
-    CHECK(quest.name == "Test");
-    CHECK(quest.status == QuestStatusType::UNTAKEN);
-    CHECK(quest.type == QuestKindType::KILL_ALL);
-    CHECK(quest.level == 5);
-    CHECK(quest.max_num == 8);
-    CHECK(quest.flags == QUEST_FLAG_SILENT);
-    CHECK(quest.r_idx == static_cast<MonraceId>(1));
-    CHECK_FALSE(quest.has_reward());
-    CHECK(unique.misc_flags.has(MonsterMiscType::QUESTOR));
-    CHECK(unique.misc_flags.has(MonsterMiscType::GUARDIAN));
-    CHECK(ordinary.misc_flags == ordinary_flags);
-    CHECK(maps.get_base_legend().at('.').grid.special == 91);
+    CHECK_EQ(quest.name, "Test");
+    CHECK_EQ(quest.status, QuestStatusType::UNTAKEN);
+    CHECK_EQ(quest.type, QuestKindType::KILL_ALL);
+    CHECK_EQ(quest.level, 5);
+    CHECK_EQ(quest.max_num, 8);
+    CHECK_EQ(quest.flags, QUEST_FLAG_SILENT);
+    CHECK_EQ(quest.r_idx, static_cast<MonraceId>(1));
+    CHECK_UNARY_FALSE(quest.has_reward());
+    CHECK_UNARY(unique.misc_flags.has(MonsterMiscType::QUESTOR));
+    CHECK_UNARY(unique.misc_flags.has(MonsterMiscType::GUARDIAN));
+    CHECK_EQ(ordinary.misc_flags, ordinary_flags);
+    CHECK_EQ(maps.get_base_legend().at('.').grid.special, 91);
     const auto map = maps.find(QuestId::THIEF);
-    REQUIRE(map);
-    CHECK(map->maps == std::vector<std::vector<std::string>>{ { "..." } });
-    CHECK(map->legend.at('?').grid.special == 17);
-    REQUIRE(map->starts.size() == 1);
-    CHECK(map->starts[0].y == 0);
-    CHECK(map->starts[0].x == 1);
-    REQUIRE(map->descriptions.size() == 1);
-    CHECK(map->descriptions[0].lines_ja == std::vector<std::string>{ "Description" });
-    CHECK(map->descriptions[0].lines_en == std::vector<std::string>{ "Description" });
-    CHECK(map->metadata.reward_artifact == 7);
-    CHECK(map->reward_artifact_candidates == std::vector<int>{ 8, 9 });
-    CHECK(list.get_quest(QuestId::SEWER).name == "Second");
+    REQUIRE_UNARY(map);
+    CHECK_EQ(map->maps, std::vector<std::vector<std::string>>{ { "..." } });
+    CHECK_EQ(map->legend.at('?').grid.special, 17);
+    REQUIRE_EQ(map->starts.size(), 1);
+    CHECK_EQ(map->starts[0].y, 0);
+    CHECK_EQ(map->starts[0].x, 1);
+    REQUIRE_EQ(map->descriptions.size(), 1);
+    CHECK_EQ(map->descriptions[0].lines_ja, std::vector<std::string>{ "Description" });
+    CHECK_EQ(map->descriptions[0].lines_en, std::vector<std::string>{ "Description" });
+    CHECK_EQ(map->metadata.reward_artifact, 7);
+    CHECK_EQ(map->reward_artifact_candidates, (std::vector<int>{ 8, 9 }));
+    CHECK_EQ(list.get_quest(QuestId::SEWER).name, "Second");
     const auto second_map = maps.find(QuestId::SEWER);
-    REQUIRE(second_map);
-    CHECK(second_map->maps == std::vector<std::vector<std::string>>{ { "..." }, { "???", "..." } });
+    REQUIRE_UNARY(second_map);
+    CHECK_EQ(second_map->maps, (std::vector<std::vector<std::string>>{ { "..." }, { "???", "..." } }));
 }
 
 TEST_CASE("QuestList test access restores quest and monrace identity after exceptions")
@@ -713,15 +713,15 @@ TEST_CASE("QuestList test access restores quest and monrace identity after excep
     const auto throw_with_fixtures = [] {
         test::QuestListTestAccess quests;
         test::MonraceListTestAccess monraces;
-        CHECK(QuestList::get_instance().empty());
-        CHECK(MonraceList::get_instance().empty());
+        CHECK_UNARY(QuestList::get_instance().empty());
+        CHECK_UNARY(MonraceList::get_instance().empty());
         throw std::runtime_error("test exception");
     };
     CHECK_THROWS_AS(throw_with_fixtures(), std::runtime_error);
-    CHECK(&QuestList::get_instance().get_quest(QuestId::THIEF) == quest);
-    CHECK(MonraceList::get_instance().get_monrace_shared(static_cast<MonraceId>(0)) == saved_monrace);
-    CHECK(&MonraceList::get_instance().get_monrace(static_cast<MonraceId>(0)) == &monrace);
-    CHECK(QuestFixedMapList::get_instance().find(QuestId::THIEF));
+    CHECK_EQ(&QuestList::get_instance().get_quest(QuestId::THIEF), quest);
+    CHECK_EQ(MonraceList::get_instance().get_monrace_shared(static_cast<MonraceId>(0)), saved_monrace);
+    CHECK_EQ(&MonraceList::get_instance().get_monrace(static_cast<MonraceId>(0)), &monrace);
+    CHECK_UNARY(QuestFixedMapList::get_instance().find(QuestId::THIEF));
 }
 
 TEST_CASE("QuestList resolves metadata and leaving quests after loading every file")
@@ -747,21 +747,21 @@ TEST_CASE("QuestList resolves metadata and leaving quests after loading every fi
     files.write("02.jsonc", second);
     REQUIRE_NOTHROW(quests.load(files.directory));
     const auto &list = QuestList::get_instance();
-    CHECK(list.size() == 2);
-    CHECK_FALSE(list.contains(QuestId::NONE));
-    CHECK(list.get_quest(QuestId::THIEF).dungeon == static_cast<DungeonId>(1));
-    CHECK_FALSE(list.get_quest(QuestId::THIEF).has_reward());
+    CHECK_EQ(list.size(), 2);
+    CHECK_UNARY_FALSE(list.contains(QuestId::NONE));
+    CHECK_EQ(list.get_quest(QuestId::THIEF).dungeon, static_cast<DungeonId>(1));
+    CHECK_UNARY_FALSE(list.get_quest(QuestId::THIEF).has_reward());
     const auto map = QuestFixedMapList::get_instance().find(QuestId::THIEF);
-    REQUIRE(map);
-    CHECK(map->metadata.reward_artifact == 1);
-    CHECK(map->reward_artifact_candidates == std::vector<int>{ 0, 2 });
-    REQUIRE(map->starts.size() == 1);
-    CHECK(map->starts[0].leaving_quest == 2);
+    REQUIRE_UNARY(map);
+    CHECK_EQ(map->metadata.reward_artifact, 1);
+    CHECK_EQ(map->reward_artifact_candidates, (std::vector<int>{ 0, 2 }));
+    REQUIRE_EQ(map->starts.size(), 1);
+    CHECK_EQ(map->starts[0].leaving_quest, 2);
     const auto second_map = QuestFixedMapList::get_instance().find(QuestId::SEWER);
-    REQUIRE(second_map);
-    REQUIRE(second_map->starts.size() == 2);
-    CHECK(second_map->starts[0].leaving_quest == 1);
-    CHECK(second_map->starts[1].leaving_quest == 0);
+    REQUIRE_UNARY(second_map);
+    REQUIRE_EQ(second_map->starts.size(), 2);
+    CHECK_EQ(second_map->starts[0].leaving_quest, 1);
+    CHECK_EQ(second_map->starts[1].leaving_quest, 0);
 }
 
 TEST_CASE("QuestList rejects negative metadata references and wide leaving quest IDs")
@@ -872,33 +872,33 @@ TEST_CASE("QuestList rejects missing local and base legend references before pub
                     FAIL("Expected an undefined legend reference");
                 } catch (const std::runtime_error &error) {
                     const std::string diagnostic(error.what());
-                    CHECK(diagnostic.find(base ? "QuestPreferences.jsonc" : "02.jsonc") != std::string::npos);
+                    CHECK_NE(diagnostic.find(base ? "QuestPreferences.jsonc" : "02.jsonc"), std::string::npos);
                     if (input.field == "ego") {
                         const auto random = input.data["ego"].is_object();
-                        CHECK(diagnostic.find("legend['!'].ego " + (random ? std::string("random") : std::to_string(input.id))) != std::string::npos);
+                        CHECK_NE(diagnostic.find("legend['!'].ego " + (random ? std::string("random") : std::to_string(input.id))), std::string::npos);
                         const auto reason = !random                                   ? _("未定義のエゴID", "undefined ego ID")
                                             : input.data["object"].contains("random") ? _("ランダムな品には指定できない", "cannot apply to a random object")
                                                                                       : _("クエスト報酬には指定できない", "cannot apply to a quest reward");
-                        CHECK(diagnostic.find(reason) != std::string::npos);
-                        CHECK(diagnostic.find("object ") != std::string::npos);
+                        CHECK_NE(diagnostic.find(reason), std::string::npos);
+                        CHECK_NE(diagnostic.find("object "), std::string::npos);
                     } else {
-                        CHECK(diagnostic.find("legend['!']." + input.field + " " + std::to_string(input.id)) != std::string::npos);
+                        CHECK_NE(diagnostic.find("legend['!']." + input.field + " " + std::to_string(input.id)), std::string::npos);
                     }
                 }
-                CHECK(list.size() == (seeded ? 2 : 0));
-                CHECK_FALSE(list.contains(QuestId::THIEF));
-                CHECK_FALSE(list.contains(QuestId::SEWER));
-                CHECK_FALSE(maps.find(QuestId::THIEF));
-                CHECK_FALSE(maps.find(QuestId::SEWER));
-                CHECK(target.misc_flags == old_flags);
-                CHECK(maps.get_base_legend().size() == (seeded ? 1 : 0));
+                CHECK_EQ(list.size(), (seeded ? 2 : 0));
+                CHECK_UNARY_FALSE(list.contains(QuestId::THIEF));
+                CHECK_UNARY_FALSE(list.contains(QuestId::SEWER));
+                CHECK_UNARY_FALSE(maps.find(QuestId::THIEF));
+                CHECK_UNARY_FALSE(maps.find(QuestId::SEWER));
+                CHECK_EQ(target.misc_flags, old_flags);
+                CHECK_EQ(maps.get_base_legend().size(), (seeded ? 1 : 0));
                 if (seeded) {
-                    CHECK(&list.get_quest(QuestId::NONE) == old_none);
-                    CHECK(list.get_quest(QuestId::RANDOM_QUEST10).name == "Existing");
-                    CHECK(list.get_quest(QuestId::RANDOM_QUEST10).status == QuestStatusType::TAKEN);
-                    REQUIRE(maps.find(QuestId::RANDOM_QUEST10));
-                    CHECK(maps.find(QuestId::RANDOM_QUEST10)->maps == old_map.maps);
-                    CHECK(maps.get_base_legend().at('?').grid.special == 73);
+                    CHECK_EQ(&list.get_quest(QuestId::NONE), old_none);
+                    CHECK_EQ(list.get_quest(QuestId::RANDOM_QUEST10).name, "Existing");
+                    CHECK_EQ(list.get_quest(QuestId::RANDOM_QUEST10).status, QuestStatusType::TAKEN);
+                    REQUIRE_UNARY(maps.find(QuestId::RANDOM_QUEST10));
+                    CHECK_EQ(maps.find(QuestId::RANDOM_QUEST10)->maps, old_map.maps);
+                    CHECK_EQ(maps.get_base_legend().at('?').grid.special, 73);
                 }
             }
         }
@@ -949,27 +949,27 @@ TEST_CASE("QuestList preserves legend fixed references and generation parameters
             second["legend"]["<"] = { { "terrain", "QUEST_UP" }, { "special", 1 } };
             files.write("quests/02.jsonc", second);
             REQUIRE_NOTHROW(QuestList::get_instance().initialize());
-            CHECK(QuestList::get_instance().size() == 3);
-            CHECK(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags.has(MonsterMiscType::QUESTOR));
+            CHECK_EQ(QuestList::get_instance().size(), 3);
+            CHECK_UNARY(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags.has(MonsterMiscType::QUESTOR));
             const auto map = QuestFixedMapList::get_instance().find(QuestId::THIEF);
-            REQUIRE(map);
+            REQUIRE_UNARY(map);
             const auto &parsed = base ? QuestFixedMapList::get_instance().get_base_legend().at('!') : map->legend.at('!');
             if (cell.contains("object") && cell["object"].is_object() && cell["object"].contains("oodLevel")) {
-                CHECK(parsed.grid.object == cell["object"]["oodLevel"].get<int>());
+                CHECK_EQ(parsed.grid.object, cell["object"]["oodLevel"].get<int>());
             }
             if (cell.contains("monster") && cell["monster"].is_object() && cell["monster"].contains("oodLevel")) {
-                CHECK(parsed.grid.monster == cell["monster"]["oodLevel"].get<int>());
+                CHECK_EQ(parsed.grid.monster, cell["monster"]["oodLevel"].get<int>());
             }
             if (cell.contains("ego") && cell["ego"].is_number_integer()) {
-                CHECK(enum2i(parsed.grid.ego) == cell["ego"].get<int>());
+                CHECK_EQ(enum2i(parsed.grid.ego), cell["ego"].get<int>());
             }
             if (cell.contains("object") && cell["object"].is_object() && cell["object"].contains("questReward")) {
-                CHECK(parsed.object_is_quest_reward);
-                CHECK(parsed.artifact_is_quest_reward);
-                CHECK_FALSE(QuestList::get_instance().get_quest(QuestId::THIEF).has_reward());
+                CHECK_UNARY(parsed.object_is_quest_reward);
+                CHECK_UNARY(parsed.artifact_is_quest_reward);
+                CHECK_UNARY_FALSE(QuestList::get_instance().get_quest(QuestId::THIEF).has_reward());
             }
             if (cell.contains("special")) {
-                CHECK(parsed.grid.special == cell["special"].get<int>());
+                CHECK_EQ(parsed.grid.special, cell["special"].get<int>());
             }
         }
     }
@@ -985,8 +985,8 @@ TEST_CASE("QuestList treats ordinary upstairs special as floor metadata in rando
     files.write("quest.jsonc", data);
     REQUIRE_NOTHROW(state.quests.load(files.directory));
     const auto map = QuestFixedMapList::get_instance().find(QuestId::THIEF);
-    REQUIRE(map);
-    CHECK(map->legend.at('<').grid.special == 48);
+    REQUIRE_UNARY(map);
+    CHECK_EQ(map->legend.at('<').grid.special, 48);
 }
 
 TEST_CASE("QuestList reward diagnostics report the JSON array position of an undefined candidate")
@@ -1006,7 +1006,7 @@ TEST_CASE("QuestList reward diagnostics report the JSON array position of an und
             FAIL("Expected an undefined reward reference");
         } catch (const std::runtime_error &error) {
             const auto location = "definition.reward.artifacts[" + std::to_string(candidates.size() - 1) + "] 123";
-            CHECK(std::string(error.what()).find(location) != std::string::npos);
+            CHECK_NE(std::string(error.what()).find(location), std::string::npos);
         }
         check_unpublished(QuestId::THIEF);
     }
@@ -1037,12 +1037,12 @@ TEST_CASE("QuestList validates common legends separately for fixed and surface c
             const auto flags = MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags;
             if (valid) {
                 REQUIRE_NOTHROW(list.initialize());
-                CHECK(list.size() == 3);
+                CHECK_EQ(list.size(), 3);
             } else {
                 CHECK_THROWS_AS(list.initialize(), std::runtime_error);
-                CHECK(list.empty());
-                CHECK(QuestFixedMapList::get_instance().get_base_legend().empty());
-                CHECK(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags == flags);
+                CHECK_UNARY(list.empty());
+                CHECK_UNARY(QuestFixedMapList::get_instance().get_base_legend().empty());
+                CHECK_EQ(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags, flags);
             }
         }
     }
@@ -1097,16 +1097,16 @@ TEST_CASE("QuestList validates every converted terrain candidate without consumi
                     const auto old_flags = MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags;
                     if (valid) {
                         REQUIRE_NOTHROW(list.initialize());
-                        CHECK(list.size() == 3);
+                        CHECK_EQ(list.size(), 3);
                     } else {
                         CHECK_THROWS_AS(list.initialize(), std::runtime_error);
-                        CHECK(list.empty());
-                        CHECK(QuestFixedMapList::get_instance().get_base_legend().empty());
-                        CHECK(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags == old_flags);
+                        CHECK_UNARY(list.empty());
+                        CHECK_UNARY(QuestFixedMapList::get_instance().get_base_legend().empty());
+                        CHECK_EQ(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags, old_flags);
                     }
                     std::array<xso::rng32::word_type, xso::rng32::word_count()> rng_after{};
                     get_game_rng().get_state(rng_after.begin());
-                    CHECK(rng_after == rng_before);
+                    CHECK_EQ(rng_after, rng_before);
                 }
             }
         }
@@ -1157,7 +1157,7 @@ TEST_CASE("QuestList validates both reference roles of compound stairs")
                 state.quests.load(files.directory);
                 FAIL("Expected the missing Dungeon reference despite a valid Quest reference");
             } catch (const std::runtime_error &error) {
-                CHECK(std::string(error.what()).find("special (DungeonId) 2") != std::string::npos);
+                CHECK_NE(std::string(error.what()).find("special (DungeonId) 2"), std::string::npos);
             }
             check_unpublished(QuestId::THIEF);
         }
@@ -1233,7 +1233,7 @@ TEST_CASE("QuestList validates generation change outcomes and remaining probabil
                 }
                 std::array<xso::rng32::word_type, xso::rng32::word_count()> after{};
                 get_game_rng().get_state(after.begin());
-                CHECK(after == before);
+                CHECK_EQ(after, before);
             }
         }
     }
@@ -1434,14 +1434,14 @@ TEST_CASE("QuestList validates plain up references when reward fallback can chan
                 REQUIRE_NOTHROW(state.quests.load(files.directory));
                 if (candidates == nlohmann::json::array({ 0 })) {
                     auto &quest = QuestList::get_instance().get_quest(QuestId::THIEF);
-                    REQUIRE(quest.type == QuestKindType::RANDOM);
+                    REQUIRE_EQ(quest.type, QuestKindType::RANDOM);
                     quest.status = QuestStatusType::TAKEN;
                     const auto map = QuestFixedMapList::get_instance().find(QuestId::THIEF);
-                    REQUIRE(map);
+                    REQUIRE_UNARY(map);
                     resolve_quest_reward(*map, quest);
-                    CHECK(quest.type == QuestKindType::KILL_ALL);
+                    CHECK_EQ(quest.type, QuestKindType::KILL_ALL);
                     apply_quest_metadata(*map, quest);
-                    CHECK(quest.type == QuestKindType::KILL_ALL);
+                    CHECK_EQ(quest.type, QuestKindType::KILL_ALL);
                 }
             } else {
                 CHECK_THROWS_AS(state.quests.load(files.directory), std::runtime_error);
@@ -1468,7 +1468,7 @@ TEST_CASE("QuestList keeps incompatible ego diagnostic text")
                                               "Invalid quest ego ({}): legend['!'].ego {} (object 54): {}"),
             (files.directory / "quest.jsonc").string(), static_cast<int>(EgoType::DF), _("品の種類と相性が合わない", "incompatible object kind"));
         const std::string diagnostic(error.what());
-        CHECK(diagnostic.find(": " + expected + "\nStack trace:\n") != std::string::npos);
+        CHECK_NE(diagnostic.find(": " + expected + "\nStack trace:\n"), std::string::npos);
     }
 }
 
@@ -1500,7 +1500,7 @@ TEST_CASE("QuestList names random and quest reward objects in ego diagnostics")
                                                   "Invalid quest ego ({}): legend['!'].ego {} (object {}): {}"),
                 (files.directory / "quest.jsonc").string(), static_cast<int>(EgoType::DF), entry.shown, entry.reason);
             const std::string diagnostic(error.what());
-            CHECK(diagnostic.find(": " + expected + "\nStack trace:\n") != std::string::npos);
+            CHECK_NE(diagnostic.find(": " + expected + "\nStack trace:\n"), std::string::npos);
         }
     }
 }
@@ -1551,9 +1551,9 @@ TEST_CASE("QuestList checks object trap conflicts in quest and shared legends")
                     FAIL("invalid legends must be rejected");
                 } catch (const std::runtime_error &error) {
                     const std::string diagnostic(error.what());
-                    CHECK(diagnostic.find(base ? "QuestPreferences.jsonc" : "01.jsonc") != std::string::npos);
+                    CHECK_NE(diagnostic.find(base ? "QuestPreferences.jsonc" : "01.jsonc"), std::string::npos);
                     const auto conflict = entry.size() < 3 || entry[2].get<bool>();
-                    CHECK((diagnostic.find(_("品と罠の指定の片方が配置時に無視される組み合わせです", "This object/trap combination silently ignores one placement")) != std::string::npos) == conflict);
+                    CHECK_EQ((diagnostic.find(_("品と罠の指定の片方が配置時に無視される組み合わせです", "This object/trap combination silently ignores one placement")) != std::string::npos), conflict);
                 }
                 check_unpublished(QuestId::THIEF);
             }

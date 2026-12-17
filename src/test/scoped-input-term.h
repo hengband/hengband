@@ -1,5 +1,7 @@
 /*!
  * @file scoped-input-term.h
+ * @date 2026/12/12
+ * @author Hourier
  * @brief 入力を待つ処理のテストのために、メモリ上の端末とプレイヤーを用意する
  */
 
@@ -87,8 +89,8 @@ public:
      */
     ScopedInputTerm()
     {
-        REQUIRE(current == nullptr);
-        REQUIRE_FALSE(get_input_context());
+        REQUIRE_EQ(current, nullptr);
+        REQUIRE_UNARY_FALSE(get_input_context());
         p_ptr = &this->player_;
         term_init(&this->term, 80, 24, 64);
         this->term.xtra_hook = event_hook;
@@ -154,8 +156,8 @@ public:
 
         // テストが失敗して例外で抜けるときは、残ったキーや文脈で失敗を重ねて報告しない
         if (std::uncaught_exceptions() == 0) {
-            CHECK(this->consumed_all_keys());
-            CHECK_FALSE(get_input_context());
+            CHECK_UNARY(this->consumed_all_keys());
+            CHECK_UNARY_FALSE(get_input_context());
         }
     }
 
@@ -180,7 +182,7 @@ public:
      */
     void expect(const InputContext &context, std::string_view keys)
     {
-        CHECK(this->consumed_all_keys());
+        CHECK_UNARY(this->consumed_all_keys());
         this->steps.clear();
         this->step_index = 0;
         this->then_expect(context, keys);
@@ -195,7 +197,7 @@ public:
     void then_expect(const InputContext &context, std::string_view keys)
     {
         // キーが空だと、文脈を確かめる機会が無いまま通ってしまう
-        REQUIRE_FALSE(keys.empty());
+        REQUIRE_UNARY_FALSE(keys.empty());
         for (const auto key : keys) {
             this->steps.emplace_back(context, key);
         }
@@ -251,7 +253,7 @@ private:
 
         const auto &[context, key] = current->steps[current->step_index++];
         check_context(context);
-        REQUIRE(term_key_push(key) == 0);
+        REQUIRE_EQ(term_key_push(key), 0);
         return 0;
     }
 
@@ -262,10 +264,10 @@ private:
     static void check_context(const InputContext &expected)
     {
         const auto &context = get_input_context();
-        REQUIRE(context.has_value());
-        CHECK(context->kind == expected.kind);
-        CHECK(context->prompt == expected.prompt);
-        CHECK(context->details == expected.details);
+        REQUIRE_UNARY(context.has_value());
+        CHECK_EQ(context->kind, expected.kind);
+        CHECK_EQ(context->prompt, expected.prompt);
+        CHECK_EQ(context->details, expected.details);
     }
 };
 

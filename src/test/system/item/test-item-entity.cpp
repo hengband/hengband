@@ -49,13 +49,13 @@ TEST_CASE("ItemEntity calc_price discounts large prices without multiplication o
     item.ego_idx = EgoType::A_MORGUL;
     item.mark_as_known();
     item.discount = 50;
-    CHECK(item.calc_price() == 83554431);
+    CHECK_EQ(item.calc_price(), 83554431);
     item.discount = 90;
-    CHECK(item.calc_price() == 16710887);
+    CHECK_EQ(item.calc_price(), 16710887);
     base.cost = 50;
     ego.cost = 100;
     item.discount = 50;
-    CHECK(item.calc_price() == 75);
+    CHECK_EQ(item.calc_price(), 75);
 }
 
 TEST_CASE("ItemEntity can_be_sensed accepts only the kinds that pseudo-identification handles")
@@ -68,14 +68,14 @@ TEST_CASE("ItemEntity can_be_sensed accepts only the kinds that pseudo-identific
         ItemEntity item;
         item.bi_key = BaseitemKey(tval, 0);
         CAPTURE(static_cast<int>(tval));
-        CHECK(item.can_be_sensed());
+        CHECK_UNARY(item.can_be_sensed());
     }
 
     for (const auto tval : { ItemKindType::POTION, ItemKindType::SCROLL, ItemKindType::FOOD, ItemKindType::WAND, ItemKindType::STAFF, ItemKindType::ROD, ItemKindType::FLASK }) {
         ItemEntity item;
         item.bi_key = BaseitemKey(tval, 0);
         CAPTURE(static_cast<int>(tval));
-        CHECK_FALSE(item.can_be_sensed());
+        CHECK_UNARY_FALSE(item.can_be_sensed());
     }
 }
 
@@ -84,8 +84,8 @@ TEST_CASE("ItemEntity sense sets the feeling and the sensed flag")
     ItemEntity item;
     item.sense(FEEL_EXCELLENT);
 
-    CHECK(item.feeling == FEEL_EXCELLENT);
-    CHECK(item.has_identification_flag(IdentificationFlag::SENSE));
+    CHECK_EQ(item.feeling, FEEL_EXCELLENT);
+    CHECK_UNARY(item.has_identification_flag(IdentificationFlag::SENSE));
 }
 
 TEST_CASE("ItemEntity remove_curses clears the curses, the feeling and the sensed flag")
@@ -95,9 +95,9 @@ TEST_CASE("ItemEntity remove_curses clears the curses, the feeling and the sense
     item.sense(FEEL_CURSED);
     item.remove_curses();
 
-    CHECK_FALSE(item.is_cursed());
-    CHECK(item.feeling == FEEL_NONE);
-    CHECK_FALSE(item.has_identification_flag(IdentificationFlag::SENSE));
+    CHECK_UNARY_FALSE(item.is_cursed());
+    CHECK_EQ(item.feeling, FEEL_NONE);
+    CHECK_UNARY_FALSE(item.has_identification_flag(IdentificationFlag::SENSE));
 }
 
 TEST_CASE("ItemEntity remove_curses keeps an identified item identified")
@@ -107,8 +107,8 @@ TEST_CASE("ItemEntity remove_curses keeps an identified item identified")
     item.mark_as_known();
     item.remove_curses();
 
-    CHECK_FALSE(item.is_cursed());
-    CHECK(item.has_identification_flag(IdentificationFlag::KNOWN));
+    CHECK_UNARY_FALSE(item.is_cursed());
+    CHECK_UNARY(item.has_identification_flag(IdentificationFlag::KNOWN));
 }
 
 TEST_CASE("ItemEntity add_curses turns the feeling of a sensed item into a cursed one")
@@ -116,19 +116,19 @@ TEST_CASE("ItemEntity add_curses turns the feeling of a sensed item into a curse
     ItemEntity item;
     item.sense(FEEL_EXCELLENT);
 
-    CHECK(item.add_curses({ CurseTraitType::CURSED, CurseTraitType::HEAVY_CURSE }));
-    CHECK(item.curse_flags.has_all_of({ CurseTraitType::CURSED, CurseTraitType::HEAVY_CURSE }));
-    CHECK(item.feeling == FEEL_WORTHLESS);
-    CHECK(item.has_identification_flag(IdentificationFlag::SENSE));
+    CHECK_UNARY(item.add_curses({ CurseTraitType::CURSED, CurseTraitType::HEAVY_CURSE }));
+    CHECK_UNARY(item.curse_flags.has_all_of({ CurseTraitType::CURSED, CurseTraitType::HEAVY_CURSE }));
+    CHECK_EQ(item.feeling, FEEL_WORTHLESS);
+    CHECK_UNARY(item.has_identification_flag(IdentificationFlag::SENSE));
 }
 
 TEST_CASE("ItemEntity add_curses leaves an unsensed item without a feeling")
 {
     ItemEntity item;
 
-    CHECK(item.add_curses({ CurseTraitType::CURSED }));
-    CHECK(item.feeling == FEEL_NONE);
-    CHECK_FALSE(item.has_identification_flag(IdentificationFlag::SENSE));
+    CHECK_UNARY(item.add_curses({ CurseTraitType::CURSED }));
+    CHECK_EQ(item.feeling, FEEL_NONE);
+    CHECK_UNARY_FALSE(item.has_identification_flag(IdentificationFlag::SENSE));
 }
 
 TEST_CASE("ItemEntity add_curses keeps the feeling when no curse is added")
@@ -137,8 +137,8 @@ TEST_CASE("ItemEntity add_curses keeps the feeling when no curse is added")
     item.curse_flags.set(CurseTraitType::CURSED);
     item.sense(FEEL_CURSED);
 
-    CHECK_FALSE(item.add_curses({ CurseTraitType::CURSED }));
-    CHECK(item.feeling == FEEL_CURSED);
+    CHECK_UNARY_FALSE(item.add_curses({ CurseTraitType::CURSED }));
+    CHECK_EQ(item.feeling, FEEL_CURSED);
 }
 
 TEST_CASE("ItemEntity add_curses adds the curses when only some of them are new")
@@ -147,9 +147,9 @@ TEST_CASE("ItemEntity add_curses adds the curses when only some of them are new"
     item.curse_flags.set(CurseTraitType::CURSED);
     item.sense(FEEL_AVERAGE);
 
-    CHECK(item.add_curses({ CurseTraitType::CURSED, CurseTraitType::HEAVY_CURSE }));
-    CHECK(item.curse_flags.has(CurseTraitType::HEAVY_CURSE));
-    CHECK(item.feeling == FEEL_CURSED);
+    CHECK_UNARY(item.add_curses({ CurseTraitType::CURSED, CurseTraitType::HEAVY_CURSE }));
+    CHECK_UNARY(item.curse_flags.has(CurseTraitType::HEAVY_CURSE));
+    CHECK_EQ(item.feeling, FEEL_CURSED);
 }
 
 TEST_CASE("ItemEntity add_curses keeps a sensed feeling that already shows the curse")
@@ -160,8 +160,8 @@ TEST_CASE("ItemEntity add_curses keeps a sensed feeling that already shows the c
         item.sense(feel);
         CAPTURE(static_cast<int>(feel));
 
-        CHECK(item.add_curses({ CurseTraitType::HEAVY_CURSE }));
-        CHECK(item.feeling == feel);
+        CHECK_UNARY(item.add_curses({ CurseTraitType::HEAVY_CURSE }));
+        CHECK_EQ(item.feeling, feel);
     }
 }
 
@@ -170,12 +170,12 @@ TEST_CASE("ItemEntity match_feeling_to_curses keeps only a curse feeling on an u
     ItemEntity cursed_feeling_item;
     cursed_feeling_item.feeling = FEEL_CURSED;
     cursed_feeling_item.match_feeling_to_curses();
-    CHECK(cursed_feeling_item.feeling == FEEL_CURSED);
+    CHECK_EQ(cursed_feeling_item.feeling, FEEL_CURSED);
 
     ItemEntity average_feeling_item;
     average_feeling_item.feeling = FEEL_AVERAGE;
     average_feeling_item.match_feeling_to_curses();
-    CHECK(average_feeling_item.feeling == FEEL_NONE);
+    CHECK_EQ(average_feeling_item.feeling, FEEL_NONE);
 }
 
 TEST_CASE("ItemEntity match_feeling_to_curses leaves an identified item without a feeling")
@@ -185,29 +185,29 @@ TEST_CASE("ItemEntity match_feeling_to_curses leaves an identified item without 
     item.set_identification_flag(IdentificationFlag::SENSE); // 古いセーブに残りうる状態 (以前は呪われた品を装備すると鑑定済みでも付いた)
     item.match_feeling_to_curses();
 
-    CHECK(item.feeling == FEEL_NONE);
+    CHECK_EQ(item.feeling, FEEL_NONE);
 }
 
 TEST_CASE("ItemEntity find_curse_feeling gives a cursed feeling to a cursed item that can be sensed")
 {
     ItemEntity item;
     item.bi_key = BaseitemKey(ItemKindType::SWORD, 0);
-    CHECK_FALSE(item.find_curse_feeling().has_value());
+    CHECK_UNARY_FALSE(item.find_curse_feeling().has_value());
 
     item.curse_flags.set(CurseTraitType::CURSED);
-    CHECK(item.find_curse_feeling() == FEEL_CURSED);
+    CHECK_EQ(item.find_curse_feeling(), FEEL_CURSED);
 
     item.sense(FEEL_SPECIAL);
-    CHECK(item.find_curse_feeling() == FEEL_TERRIBLE);
+    CHECK_EQ(item.find_curse_feeling(), FEEL_TERRIBLE);
 
     item.sense(FEEL_EXCELLENT);
-    CHECK(item.find_curse_feeling() == FEEL_WORTHLESS);
+    CHECK_EQ(item.find_curse_feeling(), FEEL_WORTHLESS);
 
     item.sense(FEEL_NONE); // 古いセーブに残りうる状態 (以前は呪われた品を装備すると感触の無いまま付いた)
-    CHECK(item.find_curse_feeling() == FEEL_CURSED);
+    CHECK_EQ(item.find_curse_feeling(), FEEL_CURSED);
 
     item.sense(FEEL_BROKEN); // 壊れているは呪いを表さない
-    CHECK(item.find_curse_feeling() == FEEL_CURSED);
+    CHECK_EQ(item.find_curse_feeling(), FEEL_CURSED);
 }
 
 TEST_CASE("ItemEntity find_curse_feeling uses only a curse feeling of an unsensed item")
@@ -219,14 +219,14 @@ TEST_CASE("ItemEntity find_curse_feeling uses only a curse feeling of an unsense
         item.curse_flags.set(CurseTraitType::CURSED);
         item.feeling = feel;
         CAPTURE(static_cast<int>(feel));
-        CHECK(item.find_curse_feeling() == feel);
+        CHECK_EQ(item.find_curse_feeling(), feel);
     }
 
     ItemEntity item;
     item.bi_key = BaseitemKey(ItemKindType::SWORD, 0);
     item.curse_flags.set(CurseTraitType::CURSED);
     item.feeling = FEEL_EXCELLENT;
-    CHECK(item.find_curse_feeling() == FEEL_CURSED);
+    CHECK_EQ(item.find_curse_feeling(), FEEL_CURSED);
 }
 
 TEST_CASE("ItemEntity find_curse_feeling skips items whose feeling cannot change")
@@ -237,24 +237,24 @@ TEST_CASE("ItemEntity find_curse_feeling skips items whose feeling cannot change
         sensed_item.curse_flags.set(CurseTraitType::CURSED);
         sensed_item.sense(feel);
         CAPTURE(static_cast<int>(feel));
-        CHECK_FALSE(sensed_item.find_curse_feeling().has_value());
+        CHECK_UNARY_FALSE(sensed_item.find_curse_feeling().has_value());
     }
 
     ItemEntity uncursed_item;
     uncursed_item.bi_key = BaseitemKey(ItemKindType::SWORD, 0);
     uncursed_item.sense(FEEL_AVERAGE);
-    CHECK_FALSE(uncursed_item.find_curse_feeling().has_value());
+    CHECK_UNARY_FALSE(uncursed_item.find_curse_feeling().has_value());
 
     ItemEntity known_item;
     known_item.bi_key = BaseitemKey(ItemKindType::SWORD, 0);
     known_item.curse_flags.set(CurseTraitType::CURSED);
     known_item.mark_as_known();
-    CHECK_FALSE(known_item.find_curse_feeling().has_value());
+    CHECK_UNARY_FALSE(known_item.find_curse_feeling().has_value());
 
     ItemEntity potion;
     potion.bi_key = BaseitemKey(ItemKindType::POTION, 0);
     potion.curse_flags.set(CurseTraitType::CURSED);
-    CHECK_FALSE(potion.find_curse_feeling().has_value());
+    CHECK_UNARY_FALSE(potion.find_curse_feeling().has_value());
 }
 
 TEST_CASE("ItemEntity is_blessed finds the blessing on the base item, the ego and the item itself")
@@ -276,22 +276,22 @@ TEST_CASE("ItemEntity is_blessed finds the blessing on the base item, the ego an
         // 祝福と関係のない特性は祝福として数えない
         base.flags.set(TR_VORPAL);
         item.art_flags.set(TR_SLAY_EVIL);
-        CHECK_FALSE(item.is_blessed());
+        CHECK_UNARY_FALSE(item.is_blessed());
     }
 
     SUBCASE("the blessing of the base item counts")
     {
         base.flags.set(TR_BLESSED);
-        CHECK(item.is_blessed());
+        CHECK_UNARY(item.is_blessed());
     }
 
     SUBCASE("the blessing of the ego counts only for an item of that ego")
     {
         ego.flags.set(TR_BLESSED);
-        CHECK_FALSE(item.is_blessed());
+        CHECK_UNARY_FALSE(item.is_blessed());
 
         item.ego_idx = EgoType::A_MORGUL;
-        CHECK(item.is_blessed());
+        CHECK_UNARY(item.is_blessed());
     }
 
     SUBCASE("the blessing of the fixed artifact counts")
@@ -304,26 +304,26 @@ TEST_CASE("ItemEntity is_blessed finds the blessing on the base item, the ego an
         ArtifactList::get_instance().emplace(FixedArtifactId::POWER, ArtifactDefinition{});
 
         item.fa_id = FixedArtifactId::JUDGE;
-        CHECK(item.is_blessed());
+        CHECK_UNARY(item.is_blessed());
 
         base.flags.set(TR_BLESSED);
         item.fa_id = FixedArtifactId::POWER;
-        CHECK_FALSE(item.is_blessed());
+        CHECK_UNARY_FALSE(item.is_blessed());
     }
 
     SUBCASE("the blessing given to the item itself counts")
     {
         item.art_flags.set(TR_BLESSED);
-        CHECK(item.is_blessed());
+        CHECK_UNARY(item.is_blessed());
     }
 
     SUBCASE("the blessing counts even on an unidentified item")
     {
         // 鑑定の状態は見ない (get_flags_known() ではなく get_flags() で判定する)
         item.art_flags.set(TR_BLESSED);
-        CHECK(item.has_not_identification_flag(IdentificationFlag::KNOWN));
-        CHECK(item.has_not_identification_flag(IdentificationFlag::FULL_KNOWN));
-        CHECK(item.is_blessed());
+        CHECK_UNARY(item.has_not_identification_flag(IdentificationFlag::KNOWN));
+        CHECK_UNARY(item.has_not_identification_flag(IdentificationFlag::FULL_KNOWN));
+        CHECK_UNARY(item.is_blessed());
     }
 }
 
@@ -344,10 +344,10 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
             base.bi_key = BaseitemKey(tval, 1);
             item.bi_key = base.bi_key;
             item.art_flags.clear();
-            CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
 
             item.art_flags.set(TR_BLESSED);
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
         }
     }
 
@@ -356,28 +356,28 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
         base.bi_key = BaseitemKey(ItemKindType::SWORD, 1);
         base.flags.set(TR_BLESSED);
         item.bi_key = base.bi_key;
-        CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+        CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
     }
 
     SUBCASE("only the blessing of the gods of the priest makes an edged weapon suitable")
     {
         base.bi_key = BaseitemKey(ItemKindType::SWORD, 1);
         item.bi_key = base.bi_key;
-        CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+        CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
         item.art_flags.set(TR_BLESSED);
-        CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-        CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+        CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+        CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
         item.art_flags.clear();
         item.art_flags.set(TR_BLESSED_EVIL);
-        CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-        CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+        CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+        CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
         // もう一方の神の祝福を持つ武器は、自らの神の祝福を併せ持っていてもふさわしくない
         item.art_flags.set(TR_BLESSED);
-        CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-        CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+        CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+        CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
     }
 
     SUBCASE("a melee weapon that is not edged is unsuitable only with the blessing of the other gods")
@@ -388,21 +388,21 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
             base.bi_key = BaseitemKey(tval, 1);
             item.bi_key = base.bi_key;
             item.art_flags.clear();
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
             item.art_flags.set(TR_BLESSED);
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-            CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
             item.art_flags.clear();
             item.art_flags.set(TR_BLESSED_EVIL);
-            CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+            CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
             item.art_flags.set(TR_BLESSED);
-            CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-            CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+            CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
         }
     }
 
@@ -411,8 +411,8 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
         base.bi_key = BaseitemKey(ItemKindType::HAFTED, 1);
         base.flags.set(TR_BLESSED);
         item.bi_key = base.bi_key;
-        CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-        CHECK(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+        CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+        CHECK_UNARY(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
     }
 
     SUBCASE("an item that is not a melee weapon is never unsuitable")
@@ -423,12 +423,12 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
             base.bi_key = BaseitemKey(tval, 1);
             item.bi_key = base.bi_key;
             item.art_flags.clear();
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
 
             item.art_flags.set(TR_BLESSED);
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-            CHECK_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+            CHECK_UNARY_FALSE(item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
         }
     }
 
@@ -436,9 +436,9 @@ TEST_CASE("ItemEntity is_unsuitable_weapon_for_priest follows the kind of the we
     {
         // 何も持っていない手のアイテムは、ベースアイテムを引かずに偽を返す
         const ItemEntity empty_item;
-        CHECK_FALSE(empty_item.is_valid());
-        CHECK_FALSE(empty_item.is_unsuitable_weapon_for_priest(TR_BLESSED));
-        CHECK_FALSE(empty_item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
+        CHECK_UNARY_FALSE(empty_item.is_valid());
+        CHECK_UNARY_FALSE(empty_item.is_unsuitable_weapon_for_priest(TR_BLESSED));
+        CHECK_UNARY_FALSE(empty_item.is_unsuitable_weapon_for_priest(TR_BLESSED_EVIL));
     }
 }
 
@@ -630,7 +630,7 @@ TEST_CASE("ItemEntity add_random_artifact_immunity adds the immunity only when t
                     random_resistance(&expected);
                 });
 
-                CHECK_UNARY(item.art_flags == expected.art_flags);
+                CHECK_EQ(item.art_flags.str(), expected.art_flags.str());
                 CHECK_EQ(item.artifact_bias, expected.artifact_bias);
             }
         }
@@ -685,7 +685,7 @@ TEST_CASE("ItemEntity add_random_artifact_aura adds another resistance to an ite
 
             // オーラは付けずに耐性の付加をやり直し、その後もバイアスが無ければオーラのバイアスを付ける
             CHECK_UNARY_FALSE(item.art_flags.has(TR_SH_ELEC));
-            CHECK_UNARY(item.art_flags == expected.art_flags);
+            CHECK_EQ(item.art_flags.str(), expected.art_flags.str());
             CHECK_EQ(item.artifact_bias, bias_if_none(expected.artifact_bias, RandomArtifactBias::ELEC));
             aura_bias_added += expected.has_bias() ? 0 : 1;
         }

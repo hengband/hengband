@@ -26,8 +26,8 @@ void set_definition(short id, ItemKindType type, int subtype)
 void check_lookup(const BaseitemList &items, short id, ItemKindType type, int subtype)
 {
     const auto restore_rng = test::scoped_rng();
-    CHECK(items.lookup_baseitem_id({ type, subtype }) == id);
-    CHECK(items.lookup_baseitem_id({ type }) == id);
+    CHECK_EQ(items.lookup_baseitem_id({ type, subtype }), id);
+    CHECK_EQ(items.lookup_baseitem_id({ type }), id);
 }
 }
 
@@ -38,18 +38,18 @@ TEST_CASE("Baseitem lookup caches follow isolated definitions and their restorat
     items.resize(2);
     set_definition(1, ItemKindType::SWORD, 10);
     check_lookup(items, 1, ItemKindType::SWORD, 10);
-    CHECK(items.collect_valid_bi_ids() == std::vector<short>{ 1 });
+    CHECK_EQ(items.collect_valid_bi_ids(), std::vector<short>{ 1 });
     {
         test::ScopedVectorWrapper temporary_guard(items);
         items.resize(32768);
         set_definition(32767, ItemKindType::POTION, 20);
         check_lookup(items, 32767, ItemKindType::POTION, 20);
-        CHECK(items.collect_valid_bi_ids() == std::vector<short>{ 32767 });
+        CHECK_EQ(items.collect_valid_bi_ids(), std::vector<short>{ 32767 });
         CHECK_THROWS_AS(items.lookup_baseitem_id({ ItemKindType::SWORD, 10 }), std::runtime_error);
     }
-    CHECK(items.size() == 2);
+    CHECK_EQ(items.size(), 2);
     check_lookup(items, 1, ItemKindType::SWORD, 10);
-    CHECK(items.collect_valid_bi_ids() == std::vector<short>{ 1 });
+    CHECK_EQ(items.collect_valid_bi_ids(), std::vector<short>{ 1 });
     CHECK_THROWS_AS(items.lookup_baseitem_id({ ItemKindType::POTION, 20 }), std::runtime_error);
 }
 
@@ -57,20 +57,20 @@ TEST_CASE("Baseitem caches rebuild after resizing and definition replacement")
 {
     auto &items = BaseitemList::get_instance();
     test::ScopedVectorWrapper guard(items);
-    CHECK(items.collect_valid_bi_ids().empty());
+    CHECK_UNARY(items.collect_valid_bi_ids().empty());
     items.resize(2);
     set_definition(1, ItemKindType::SWORD, 10);
     check_lookup(items, 1, ItemKindType::SWORD, 10);
     items.resize(3);
     set_definition(2, ItemKindType::POTION, 20);
-    CHECK((items.collect_valid_bi_ids() == std::vector<short>{ 1, 2 }));
+    CHECK_EQ(items.collect_valid_bi_ids(), (std::vector<short>{ 1, 2 }));
     check_lookup(items, 2, ItemKindType::POTION, 20);
     set_definition(1, ItemKindType::RING, 30);
     check_lookup(items, 1, ItemKindType::RING, 30);
     CHECK_THROWS_AS(items.lookup_baseitem_id({ ItemKindType::SWORD, 10 }), std::runtime_error);
     CHECK_THROWS_AS(items.lookup_baseitem_id({ ItemKindType::SWORD }), std::logic_error);
     items.resize(1);
-    CHECK(items.collect_valid_bi_ids().empty());
+    CHECK_UNARY(items.collect_valid_bi_ids().empty());
     CHECK_THROWS_AS(items.lookup_baseitem_id({ ItemKindType::RING, 30 }), std::runtime_error);
 }
 
@@ -91,8 +91,8 @@ TEST_CASE("BaseitemReader publication refreshes cached keys without changing the
         { "weight", 3 },
         { "cost", 4 },
     };
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
-    CHECK(items.size() == 2);
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
+    CHECK_EQ(items.size(), 2);
     check_lookup(items, 1, ItemKindType::RING, 30);
     CHECK_THROWS_AS(items.lookup_baseitem_id({ ItemKindType::SWORD, 10 }), std::runtime_error);
 }
@@ -108,11 +108,11 @@ TEST_CASE("Baseitem valid ID snapshots survive cache rebuilding during iteration
     auto count = 0;
     for (const auto id : items.collect_valid_bi_ids()) {
         set_definition(id, ItemKindType::SWORD, id);
-        CHECK(items.lookup_baseitem_id({ ItemKindType::SWORD, id }) == id);
-        CHECK(items.collect_valid_bi_ids().size() == 3);
-        CHECK(items.lookup_baseitem_id(items.get_baseitem(id).bi_key) == id);
+        CHECK_EQ(items.lookup_baseitem_id({ ItemKindType::SWORD, id }), id);
+        CHECK_EQ(items.collect_valid_bi_ids().size(), 3);
+        CHECK_EQ(items.lookup_baseitem_id(items.get_baseitem(id).bi_key), id);
         ++count;
     }
-    CHECK(count == 3);
-    CHECK((items.collect_valid_bi_ids() == std::vector<short>{ 1, 2, 3 }));
+    CHECK_EQ(count, 3);
+    CHECK_EQ(items.collect_valid_bi_ids(), (std::vector<short>{ 1, 2, 3 }));
 }

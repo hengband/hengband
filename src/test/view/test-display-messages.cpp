@@ -30,13 +30,13 @@ TEST_CASE("ScopedMessageCapture collects long repeated diagnostics without input
         msg_print(long_message);
         msg_print("Failed to load record");
         msg_print("Failed to load record");
-        REQUIRE(diagnostics.messages().size() == 3);
-        CHECK(diagnostics.messages()[0] == long_message);
-        CHECK(diagnostics.messages()[1] == "Failed to load record");
-        CHECK(diagnostics.messages()[2] == "Failed to load record");
+        REQUIRE_EQ(diagnostics.messages().size(), 3);
+        CHECK_EQ(diagnostics.messages()[0], long_message);
+        CHECK_EQ(diagnostics.messages()[1], "Failed to load record");
+        CHECK_EQ(diagnostics.messages()[2], "Failed to load record");
     }
     world.character_generated = false;
-    CHECK(message_num() == history_size);
+    CHECK_EQ(message_num(), history_size);
     // スコープを抜けると通常の -続く- の動作に戻る。
     term.expect({ InputKind::MORE, EXPECTED_MORE_PROMPT, {} }, " ");
     msg_print("Normal message");
@@ -50,15 +50,15 @@ TEST_CASE("ScopedMessageCapture restores an outer capture after an exception")
     try {
         ScopedMessageCapture inner;
         msg_print("Second record");
-        REQUIRE(inner.messages().size() == 1);
-        CHECK(inner.messages()[0] == "Second record");
+        REQUIRE_EQ(inner.messages().size(), 1);
+        CHECK_EQ(inner.messages()[0], "Second record");
         throw std::runtime_error("test");
     } catch (const std::runtime_error &) {
     }
     msg_print("Third record");
-    REQUIRE(outer.messages().size() == 2);
-    CHECK(outer.messages()[0] == "First record");
-    CHECK(outer.messages()[1] == "Third record");
+    REQUIRE_EQ(outer.messages().size(), 2);
+    CHECK_EQ(outer.messages()[0], "First record");
+    CHECK_EQ(outer.messages()[1], "Third record");
 }
 
 TEST_CASE("the -more- prompt publishes its context while not playing")
@@ -82,8 +82,8 @@ TEST_CASE("the -more- prompt publishes its context inside an outer context and r
     msg_print("Nested message");
     msg_erase();
     const auto &restored = get_input_context();
-    REQUIRE(restored);
-    CHECK(restored->kind == InputKind::CONFIRM);
-    CHECK(restored->prompt == "Outer");
-    CHECK(restored->details == InputDetails{});
+    REQUIRE_UNARY(restored);
+    CHECK_EQ(restored->kind, InputKind::CONFIRM);
+    CHECK_EQ(restored->prompt, "Outer");
+    CHECK_EQ(restored->details, InputDetails{});
 }

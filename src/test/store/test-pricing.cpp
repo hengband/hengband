@@ -1,4 +1,5 @@
 /*!
+ * @file test-pricing.cpp
  * @brief 店舗の価格計算のテスト
  *
  * 店主の強欲さと補正の和 (markup) から店舗価格を計算する calc_store_price() について、
@@ -19,47 +20,47 @@ constexpr auto PLAYER_SELLS = StoreTradeType::PLAYER_SELLS;
 
 TEST_CASE("calc_store_price returns 0 for items without value")
 {
-    CHECK(calc_store_price(0, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS) == 0);
-    CHECK(calc_store_price(-1, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS) == 0);
-    CHECK(calc_store_price(0, NEUTRAL_MARKUP, 1, PLAYER_BUYS) == 0);
+    CHECK_EQ(calc_store_price(0, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS), 0);
+    CHECK_EQ(calc_store_price(-1, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS), 0);
+    CHECK_EQ(calc_store_price(0, NEUTRAL_MARKUP, 1, PLAYER_BUYS), 0);
 }
 
 TEST_CASE("calc_store_price never lets the shopkeeper lose money")
 {
     // 買うときの補正は 100% 未満にならず、売るときの補正は 100% を超えない
-    CHECK(calc_store_price(1000, 250, tl::nullopt, PLAYER_BUYS) == 1100);
-    CHECK(calc_store_price(1000, 250, tl::nullopt, PLAYER_SELLS) == 900);
+    CHECK_EQ(calc_store_price(1000, 250, tl::nullopt, PLAYER_BUYS), 1100);
+    CHECK_EQ(calc_store_price(1000, 250, tl::nullopt, PLAYER_SELLS), 900);
 
-    CHECK(calc_store_price(1000, 320, tl::nullopt, PLAYER_BUYS) == 1320);
-    CHECK(calc_store_price(1000, 320, tl::nullopt, PLAYER_SELLS) == 720);
+    CHECK_EQ(calc_store_price(1000, 320, tl::nullopt, PLAYER_BUYS), 1320);
+    CHECK_EQ(calc_store_price(1000, 320, tl::nullopt, PLAYER_SELLS), 720);
 }
 
 TEST_CASE("calc_store_price rounds the adjusted price")
 {
-    CHECK(calc_store_price(50, 301, tl::nullopt, PLAYER_BUYS) == 56);
-    CHECK(calc_store_price(49, 301, tl::nullopt, PLAYER_BUYS) == 53);
+    CHECK_EQ(calc_store_price(50, 301, tl::nullopt, PLAYER_BUYS), 56);
+    CHECK_EQ(calc_store_price(49, 301, tl::nullopt, PLAYER_BUYS), 53);
 }
 
 TEST_CASE("calc_store_price adds no margin to cheap items")
 {
-    CHECK(calc_store_price(9, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS) == 9);
-    CHECK(calc_store_price(9, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS) == 9);
-    CHECK(calc_store_price(10, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS) == 11);
-    CHECK(calc_store_price(10, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS) == 9);
+    CHECK_EQ(calc_store_price(9, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS), 9);
+    CHECK_EQ(calc_store_price(9, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS), 9);
+    CHECK_EQ(calc_store_price(10, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS), 11);
+    CHECK_EQ(calc_store_price(10, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS), 9);
 }
 
 TEST_CASE("calc_store_price in the black market")
 {
     SUBCASE("halves the price when the player sells")
     {
-        CHECK(calc_store_price(1000, NEUTRAL_MARKUP, 50, PLAYER_SELLS) == 450);
-        CHECK(calc_store_price(1, NEUTRAL_MARKUP, 50, PLAYER_SELLS) == 1);
+        CHECK_EQ(calc_store_price(1000, NEUTRAL_MARKUP, 50, PLAYER_SELLS), 450);
+        CHECK_EQ(calc_store_price(1, NEUTRAL_MARKUP, 50, PLAYER_SELLS), 1);
     }
 
     SUBCASE("multiplies the price by the level when the player buys")
     {
-        CHECK(calc_store_price(1000, NEUTRAL_MARKUP, 1, PLAYER_BUYS) == 2200);
-        CHECK(calc_store_price(1000, NEUTRAL_MARKUP, 2, PLAYER_BUYS) == 2222);
+        CHECK_EQ(calc_store_price(1000, NEUTRAL_MARKUP, 1, PLAYER_BUYS), 2200);
+        CHECK_EQ(calc_store_price(1000, NEUTRAL_MARKUP, 2, PLAYER_BUYS), 2222);
     }
 }
 
@@ -73,19 +74,19 @@ TEST_CASE("get_black_market_multiplier grows by 1 percent per level up to the li
             expected = expected * 101 / 100;
         }
 
-        CHECK(get_black_market_multiplier(level) == expected);
+        CHECK_EQ(get_black_market_multiplier(level), expected);
     }
 }
 
 TEST_CASE("calc_store_price keeps large ego values representable")
 {
     constexpr auto maximum = std::numeric_limits<int>::max();
-    CHECK(calc_store_price(maximum, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS) == 1932735283);
-    CHECK(calc_store_price(maximum, NEUTRAL_MARKUP, 1, PLAYER_SELLS) == 966367641);
-    CHECK(calc_store_price(1000000000, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS) == 1100000000);
-    CHECK(calc_store_price(maximum, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS) == maximum);
-    CHECK(calc_store_price(maximum, NEUTRAL_MARKUP, 500, PLAYER_BUYS) == maximum);
-    CHECK(calc_store_price(maximum, maximum, 500, PLAYER_BUYS) == maximum);
-    CHECK(calc_store_price(maximum, std::numeric_limits<int>::min(), tl::nullopt, PLAYER_SELLS) == 1932735283);
-    CHECK(calc_store_price(maximum, maximum, tl::nullopt, PLAYER_SELLS) == 1);
+    CHECK_EQ(calc_store_price(maximum, NEUTRAL_MARKUP, tl::nullopt, PLAYER_SELLS), 1932735283);
+    CHECK_EQ(calc_store_price(maximum, NEUTRAL_MARKUP, 1, PLAYER_SELLS), 966367641);
+    CHECK_EQ(calc_store_price(1000000000, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS), 1100000000);
+    CHECK_EQ(calc_store_price(maximum, NEUTRAL_MARKUP, tl::nullopt, PLAYER_BUYS), maximum);
+    CHECK_EQ(calc_store_price(maximum, NEUTRAL_MARKUP, 500, PLAYER_BUYS), maximum);
+    CHECK_EQ(calc_store_price(maximum, maximum, 500, PLAYER_BUYS), maximum);
+    CHECK_EQ(calc_store_price(maximum, std::numeric_limits<int>::min(), tl::nullopt, PLAYER_SELLS), 1932735283);
+    CHECK_EQ(calc_store_price(maximum, maximum, tl::nullopt, PLAYER_SELLS), 1);
 }
