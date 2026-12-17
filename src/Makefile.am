@@ -472,9 +472,11 @@ libhengband_a_SOURCES = \
 	main-unix/unix-sound.cpp main-unix/unix-sound.h \
 	main-unix/unix-spawn-player.cpp main-unix/unix-spawn-player.h \
 	main-unix/unix-cfg-reader.cpp \
+	main-unix/x11-font-choice.cpp main-unix/x11-font-choice.h \
 	main-unix/x11-font-size.cpp main-unix/x11-font-size.h \
 	main-unix/x11-gamma-builder.cpp main-unix/x11-gamma-builder.h \
 	main-unix/x11-helper.cpp main-unix/x11-helper.h \
+	main-unix/x11-settings-menu.cpp main-unix/x11-settings-menu.h \
 	main-unix/x11-settings.cpp main-unix/x11-settings.h \
 	main-unix/x11-type-string.cpp main-unix/x11-type-string.h \
 	\
@@ -1339,7 +1341,9 @@ hengband_test_SOURCES = \
 	test/locale/test-multibyte-char.cpp \
 	test/lore/test-lore-output-factory.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
+	test/main-unix/test-x11-font-choice.cpp \
 	test/main-unix/test-x11-font-size.cpp \
+	test/main-unix/test-x11-settings-menu.cpp \
 	test/main-unix/test-x11-settings.cpp \
 	test/main-win/ini-file-fixture.h \
 	test/main-win/test-commandline-win.cpp \

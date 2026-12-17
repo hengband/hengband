@@ -1,6 +1,6 @@
 /*!
  * @file test-x11-font-size.cpp
- * @date 2026/12/17
+ * @date 2026/12/18
  * @author Habu
  * @brief X11 版のフォントの大きさを変えるときの、大きさとフォント名の計算のテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
@@ -86,6 +86,19 @@ TEST_CASE("X11FontSize tells a scaled font from a bitmap font")
     CHECK_UNARY(X11FontSize::is_scaled_xlfd("-misc-fixed-medium-r-normal--17-123-100-100-c-0-jisx0208.1983-0"));
     CHECK_UNARY(X11FontSize::is_scaled_xlfd("-misc-fixed-medium-r-normal--0-0-75-75-c-0-jisx0208.1983-0"));
     CHECK_UNARY_FALSE(X11FontSize::is_scaled_xlfd("12x24"));
+}
+
+TEST_CASE("X11FontSize reads the family and the spacing of an XLFD")
+{
+    CHECK_EQ(X11FontSize::xlfd_family("-misc-fixed-medium-r-normal--13-120-75-75-c-70-iso8859-1"), "-misc-fixed-medium-r-normal");
+    CHECK_UNARY_FALSE(X11FontSize::xlfd_family("12x24").has_value());
+    CHECK_UNARY(X11FontSize::is_fixed_width_xlfd("-misc-fixed-medium-r-normal--13-120-75-75-c-70-iso8859-1"));
+    CHECK_UNARY(X11FontSize::is_fixed_width_xlfd("-misc-fixed-medium-r-normal--13-120-75-75-M-70-iso8859-1"));
+    CHECK_UNARY_FALSE(X11FontSize::is_fixed_width_xlfd("-adobe-helvetica-medium-r-normal--12-120-75-75-p-67-iso8859-1"));
+    CHECK_UNARY_FALSE(X11FontSize::is_fixed_width_xlfd("12x24"));
+    CHECK_EQ(X11FontSize::xlfd_spacing("-misc-fixed-medium-r-normal--13-120-75-75-C-70-iso8859-1"), "c");
+    CHECK_EQ(X11FontSize::xlfd_spacing("-adobe-helvetica-medium-r-normal--12-120-75-75-p-67-iso8859-1"), "p");
+    CHECK_UNARY_FALSE(X11FontSize::xlfd_spacing("12x24").has_value());
 }
 
 TEST_CASE("X11FontSize replaces the size fields of an XLFD")

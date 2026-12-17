@@ -379,7 +379,13 @@
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp">
       <Filter>lore</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main-unix\test-x11-font-choice.cpp">
+      <Filter>main-unix</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main-unix\test-x11-font-size.cpp">
+      <Filter>main-unix</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main-unix\test-x11-settings-menu.cpp">
       <Filter>main-unix</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\main-unix\test-x11-settings.cpp">

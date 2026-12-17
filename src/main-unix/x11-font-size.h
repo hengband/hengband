@@ -1,8 +1,8 @@
 /*!
  * @file x11-font-size.h
- * @date 2026/12/17
+ * @date 2026/12/18
  * @author Habu
- * @brief X11 版のフォントの大きさを変えるときの、大きさとフォント名の計算
+ * @brief X11 版のフォントの大きさや書体を変えるときの、大きさとフォント名の計算
  * @details X には依存しない。Windows では使わない
  */
 
@@ -32,4 +32,7 @@ public:
     static std::string xlfd_with_pixel_size(std::string_view xlfd, int pixel_size);
     static std::string xlfd_any_size(std::string_view xlfd);
     static std::string xlfd_with_charset_of(std::string_view resolved, std::string_view pattern);
+    static tl::optional<std::string> xlfd_family(std::string_view xlfd);
+    static bool is_fixed_width_xlfd(std::string_view xlfd);
+    static tl::optional<std::string> xlfd_spacing(std::string_view xlfd);
 };

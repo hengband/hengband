@@ -1,8 +1,8 @@
 /*!
  * @file x11-font-size.cpp
- * @date 2026/12/17
+ * @date 2026/12/18
  * @author Habu
- * @brief X11 版のフォントの大きさを変えるときの、大きさとフォント名の計算の実装
+ * @brief X11 版のフォントの大きさや書体を変えるときの、大きさとフォント名の計算の実装
  * @details X には依存しない。Windows では使わない
  */
 
@@ -236,4 +236,46 @@ std::string X11FontSize::xlfd_with_charset_of(std::string_view resolved, std::st
 std::string X11FontSize::xlfd_any_size(std::string_view xlfd)
 {
     return replace_size_fields(xlfd, "*");
+}
+
+/*!
+ * @brief XLFD の書体の部分を取り出す
+ * @param xlfd XLFD
+ * @return 先頭から幅の種類 (setwidth) までの "-foundry-family-weight-slant-setwidth"。XLFD でなければ tl::nullopt
+ */
+tl::optional<std::string> X11FontSize::xlfd_family(std::string_view xlfd)
+{
+    const auto fields = split_xlfd(xlfd);
+    if (!fields) {
+        return tl::nullopt;
+    }
+
+    const std::vector<std::string_view> family_fields(fields->begin(), fields->begin() + enum2i(XlfdField::ADD_STYLE));
+    return join_xlfd(family_fields);
+}
+
+/*!
+ * @brief 文字の幅がそろった XLFD かを調べる
+ * @param xlfd XLFD
+ * @return 文字の間隔 (spacing) が c (文字のセル) か m (等幅) なら true
+ */
+bool X11FontSize::is_fixed_width_xlfd(std::string_view xlfd)
+{
+    const auto spacing = xlfd_spacing(xlfd);
+    return spacing && ((*spacing == "c") || (*spacing == "m"));
+}
+
+/*!
+ * @brief XLFD の文字の間隔 (spacing) を読む
+ * @param xlfd XLFD
+ * @return 文字の間隔を小文字にしたもの (p・m・c)。XLFD でないときは tl::nullopt
+ */
+tl::optional<std::string> X11FontSize::xlfd_spacing(std::string_view xlfd)
+{
+    const auto fields = split_xlfd(xlfd);
+    if (!fields) {
+        return tl::nullopt;
+    }
+
+    return str_tolower((*fields)[enum2i(XlfdField::SPACING)]);
 }
