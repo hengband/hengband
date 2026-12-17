@@ -1,6 +1,6 @@
 /*!
  * @file test-x11-settings.cpp
- * @date 2026/12/12
+ * @date 2026/12/17
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせのテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
@@ -122,7 +122,7 @@ TEST_CASE("X11 settings file rejects text that is not a settings object")
 {
     CHECK_UNARY_FALSE(X11SettingsFile::parse("{").has_value());
     CHECK_UNARY_FALSE(X11SettingsFile::parse("[]").has_value());
-    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": 3 })").has_value());
+    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": 4 })").has_value());
     CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": "1" })").has_value());
     CHECK_UNARY(X11SettingsFile::parse("{}").has_value());
 }
@@ -130,6 +130,7 @@ TEST_CASE("X11 settings file rejects text that is not a settings object")
 TEST_CASE("X11 settings file writes what it reads")
 {
     X11Settings settings;
+    settings.use_truetype = false;
     settings.term_count = 2;
     settings.terms[0] = { .truetype_font = "monospace-24", .cols = 90, .rows = 30, .x = 0, .y = 5, .inner_border_x = 1, .inner_border_y = 1 };
     settings.terms[1] = { .bitmap_font = "8x16", .rows = 10, .visible = false };
@@ -139,6 +140,7 @@ TEST_CASE("X11 settings file writes what it reads")
     CHECK_EQ(text.find("\"cols\": 80"), std::string::npos);
     const auto read = X11SettingsFile::parse(text);
     REQUIRE_UNARY(read.has_value());
+    CHECK_EQ(read->use_truetype, settings.use_truetype);
     CHECK_EQ(read->term_count, settings.term_count);
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         CAPTURE(i);
@@ -314,6 +316,54 @@ TEST_CASE("X11 settings overlay takes the position as a pair")
     CHECK_EQ(settings.terms[0].y, tl::make_optional(2));
     CHECK_EQ(settings.terms[1].x, tl::make_optional(5));
     CHECK_EQ(settings.terms[1].y, tl::make_optional(6));
+}
+
+TEST_CASE("X11 settings file reads the font type")
+{
+    CHECK_EQ(X11SettingsFile::parse(R"({ "font_type": "truetype" })")->use_truetype, tl::make_optional(true));
+    CHECK_EQ(X11SettingsFile::parse(R"({ "font_type": "bitmap" })")->use_truetype, tl::make_optional(false));
+    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "font_type": "xft" })")->use_truetype.has_value());
+    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "font_type": true })")->use_truetype.has_value());
+    CHECK_UNARY_FALSE(X11SettingsFile::parse("{}")->use_truetype.has_value());
+}
+
+TEST_CASE("X11 settings file writes the font type only when it is given")
+{
+    X11Settings settings;
+    CHECK_EQ(X11SettingsFile::dump(settings).find("font_type"), std::string::npos);
+    settings.use_truetype = true;
+    CHECK_NE(X11SettingsFile::dump(settings).find(R"("font_type": "truetype")"), std::string::npos);
+}
+
+TEST_CASE("X11 settings find a font given by an environment variable")
+{
+    CHECK_UNARY_FALSE(X11SettingsResolver::has_environment_font(make_lookup({})));
+    CHECK_UNARY_FALSE(X11SettingsResolver::has_environment_font(make_lookup({ { "ANGBAND_X11_FONT", "" }, { "ANGBAND_X11_ROWS_0", "30" } })));
+    CHECK_UNARY(X11SettingsResolver::has_environment_font(make_lookup({ { "ANGBAND_X11_FONT", "monospace" } })));
+    CHECK_UNARY(X11SettingsResolver::has_environment_font(make_lookup({ { "ANGBAND_X11_FONT_7", "8x16" } })));
+}
+
+TEST_CASE("X11 settings take the font type from the command line, then the file unless a font variable is given")
+{
+    X11Settings file_bitmap;
+    file_bitmap.use_truetype = false;
+    X11Settings command_line_truetype;
+    command_line_truetype.use_truetype = true;
+    const X11Settings none;
+    CHECK_UNARY(X11SettingsResolver::resolve_use_truetype(file_bitmap, command_line_truetype, true, false));
+    CHECK_UNARY_FALSE(X11SettingsResolver::resolve_use_truetype(file_bitmap, none, false, true));
+    CHECK_UNARY(X11SettingsResolver::resolve_use_truetype(file_bitmap, none, true, true));
+    CHECK_UNARY(X11SettingsResolver::resolve_use_truetype(none, none, false, true));
+}
+
+TEST_CASE("X11 settings overlay takes the font type from the upper layer")
+{
+    X11Settings lower;
+    lower.use_truetype = true;
+    X11Settings upper;
+    CHECK_EQ(X11SettingsResolver::overlay(lower, upper).use_truetype, tl::make_optional(true));
+    upper.use_truetype = false;
+    CHECK_EQ(X11SettingsResolver::overlay(lower, upper).use_truetype, tl::make_optional(false));
 }
 
 TEST_CASE("X11 settings file reads a file of the first version")

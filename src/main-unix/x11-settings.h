@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.h
- * @date 2026/12/12
+ * @date 2026/12/17
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせ
  * @details X には依存しない。Windows では使わない
@@ -54,6 +54,7 @@ inline const tl::optional<std::string> &font_slot(const X11TermSettings &term, b
 
 //! X11 版の設定。指定の無い項目は tl::nullopt
 struct X11Settings {
+    tl::optional<bool> use_truetype{}; //!< フォントの種類。TrueType フォントなら true、ビットマップフォントなら false
     tl::optional<int> term_count{}; //!< 表示するターミナルの数 (先頭から数える)。ターミナルごとの visible が無いときに使う
     std::array<X11TermSettings, MAX_TERM_DATA> terms{};
 };
@@ -106,6 +107,8 @@ public:
 class X11SettingsResolver {
 public:
     static X11Settings read_environment(const X11EnvironmentLookup &lookup, bool use_truetype);
+    static bool has_environment_font(const X11EnvironmentLookup &lookup);
+    static bool resolve_use_truetype(const X11Settings &file_settings, const X11Settings &command_line_settings, bool has_environment_font, bool default_use_truetype);
     static X11Settings overlay(const X11Settings &lower, const X11Settings &upper);
     static X11WindowLayout layout(const X11TermSettings &term, bool is_main);
     static std::array<bool, MAX_TERM_DATA> visibility(const X11Settings &settings, int default_term_count);

@@ -52,21 +52,9 @@ fi
 # 既定の monospace は環境によって行の高い日本語フォント (Noto Sans Mono CJK JP など) に解決され、
 # ウィンドウが画面に収まらないことがあるため。大きさは本体の既定 (24) のまま。利用者の指定があればそちらを使う。
 # 利用者の指定 (ANGBAND_X11_FONT_0) ではなく既定のフォントとして渡すので、x11.json に保存したフォントが優先し、このフォントは保存されない。
-# フォント名は Xft の書式なので、TrueType フォントで描くときだけ設定する。描き方は "--" の後の -ft・-fb のうち
-# 最後のもので決まり、どちらも無ければ TrueType フォント (パッケージは Xft を有効にしてビルドする)
-use_xft=yes
-after_dashdash=no
-for arg in "$@"; do
-    if [ "$after_dashdash" = no ]; then
-        [ "$arg" = -- ] && after_dashdash=yes
-        continue
-    fi
-    case "$arg" in
-    -ft) use_xft=yes ;;
-    -fb) use_xft=no ;;
-    esac
-done
-if [ "$use_xft" = yes ] && [ -z "${ANGBAND_X11_FONT_0:-}" ] && [ -z "${ANGBAND_X11_FONT:-}" ] && [ -f "$prefix/share/fonts/takao/TakaoGothic.ttf" ]; then
+# フォント名は Xft の書式だが、本体は TrueType フォントで描くときだけ既定のフォントの環境変数を読むので、
+# ビットマップフォントで描くとき (-fb や、x11.json に保存した種類) にも設定してよい
+if [ -z "${ANGBAND_X11_FONT_0:-}" ] && [ -z "${ANGBAND_X11_FONT:-}" ] && [ -f "$prefix/share/fonts/takao/TakaoGothic.ttf" ]; then
     export ANGBAND_X11_DEFAULT_FONT_0="TakaoGothic:size=24:lang=ja:spacing=90"
 fi
 

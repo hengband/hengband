@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.cpp
- * @date 2026/12/12
+ * @date 2026/12/17
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせの実装
  * @details X には依存しない。Windows では使わない
@@ -26,7 +26,7 @@
 
 namespace {
 //! 設定ファイルの形式の版。読めない項目は保存のときに消えるので、項目を足したら上げる。古い版は新しい版のファイルを読まず、上書きもしない
-constexpr auto SETTINGS_FILE_VERSION = 2;
+constexpr auto SETTINGS_FILE_VERSION = 3;
 
 //! 余白の上限 (画素)
 constexpr auto MAX_INNER_BORDER = 255;
@@ -98,6 +98,25 @@ tl::optional<std::string> read_string(const nlohmann::json &object, std::string_
     }
 
     return it->get<std::string>();
+}
+
+/*!
+ * @brief JSON のオブジェクトからフォントの種類を読む
+ * @param object オブジェクト
+ * @return TrueType フォントなら true、ビットマップフォントなら false。無い、"truetype" でも "bitmap" でもないときは tl::nullopt
+ */
+tl::optional<bool> read_font_type(const nlohmann::json &object)
+{
+    const auto font_type = read_string(object, "font_type");
+    if (font_type == "truetype") {
+        return true;
+    }
+
+    if (font_type == "bitmap") {
+        return false;
+    }
+
+    return tl::nullopt;
 }
 
 /*!
@@ -274,6 +293,7 @@ tl::optional<X11Settings> X11SettingsFile::parse(std::string_view text)
         }
 
         X11Settings settings;
+        settings.use_truetype = read_font_type(json);
         settings.term_count = read_int(json, "term_count", 1, MAX_TERM_DATA);
         if (const auto it = json.find("terms"); (it != json.end()) && it->is_array()) {
             const auto count = std::min(it->size(), settings.terms.size());
@@ -296,6 +316,10 @@ tl::optional<X11Settings> X11SettingsFile::parse(std::string_view text)
 std::string X11SettingsFile::dump(const X11Settings &settings)
 {
     nlohmann::ordered_json json = { { "version", SETTINGS_FILE_VERSION } };
+    if (settings.use_truetype) {
+        json["font_type"] = *settings.use_truetype ? "truetype" : "bitmap";
+    }
+
     write_if_present(json, "term_count", settings.term_count);
     auto terms = nlohmann::ordered_json::array();
     for (const auto &term : settings.terms) {
@@ -475,6 +499,50 @@ X11Settings X11SettingsResolver::read_environment(const X11EnvironmentLookup &lo
 }
 
 /*!
+ * @brief フォントを指定する環境変数があるかを調べる
+ * @param lookup 環境変数を読む関数
+ * @return ANGBAND_X11_FONT か ANGBAND_X11_FONT_<番号> のどれかに空でない値があれば true
+ */
+bool X11SettingsResolver::has_environment_font(const X11EnvironmentLookup &lookup)
+{
+    if (read_env_string(lookup, "ANGBAND_X11_FONT")) {
+        return true;
+    }
+
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (read_env_string(lookup, fmt::format("ANGBAND_X11_FONT_{}", i))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/*!
+ * @brief フォントの種類を決める
+ * @param file_settings 設定ファイルの設定
+ * @param command_line_settings コマンドラインの設定 (-ft・-fb)
+ * @param has_environment_font フォントを指定する環境変数があるか
+ * @param default_use_truetype 指定が無いときの種類 (ビルドの既定)。TrueType フォントなら true
+ * @return TrueType フォントを使うなら true
+ * @details コマンドラインの指定を優先し、無ければ設定ファイルの種類を使う。
+ * ただしフォントの環境変数があるときは、設定ファイルの種類を使わずビルドの既定にする。
+ * 環境変数のフォントの名前は種類を持たないので、保存した種類と食い違うと開けず、起動できなくなるため
+ */
+bool X11SettingsResolver::resolve_use_truetype(const X11Settings &file_settings, const X11Settings &command_line_settings, bool has_environment_font, bool default_use_truetype)
+{
+    if (command_line_settings.use_truetype) {
+        return *command_line_settings.use_truetype;
+    }
+
+    if (has_environment_font) {
+        return default_use_truetype;
+    }
+
+    return file_settings.use_truetype.value_or(default_use_truetype);
+}
+
+/*!
  * @brief 設定を重ねる
  * @param lower 下の層の設定
  * @param upper 上の層の設定
@@ -483,6 +551,7 @@ X11Settings X11SettingsResolver::read_environment(const X11EnvironmentLookup &lo
 X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Settings &upper)
 {
     X11Settings settings{
+        .use_truetype = pick(lower.use_truetype, upper.use_truetype),
         .term_count = pick(lower.term_count, upper.term_count),
     };
     for (size_t i = 0; i < settings.terms.size(); i++) {

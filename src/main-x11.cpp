@@ -34,7 +34,8 @@
  * サブウィンドウは 7 つとも作り、閉じるボタンで隠し、Ctrl+Alt+1〜7 で表示と非表示を切り替える。コマンドラインの -n は先頭から表示する数。
  * Ctrl+Alt+`+`・Ctrl+Alt+`-` と Ctrl+ホイールで、そのウィンドウのフォントを一段大きく・小さくする。
  * 表示の有無・フォント・大きさ・位置は、終了時にユーザーディレクトリの x11.json に保存し、次の起動で使う。
- * 下の環境変数とコマンドラインの -n は x11.json より優先する。フォントの種類 (-ft・-fb) は保存せず、起動ごとに決める。
+ * フォントの種類 (TrueType かビットマップか) も保存し、次の起動で使う。下の環境変数とコマンドラインの -n・-ft・-fb は x11.json より優先する。
+ * ただしフォントの環境変数があり、-ft・-fb が無いときは、保存した種類を使わずビルドの既定の種類にする。
  */
 
 /*
@@ -3109,6 +3110,11 @@ namespace {
 //! 終了時に書き戻す設定 (起動時に読んだ設定ファイルの中身)。ターミナルを作り終えるまでと、設定ファイルを読めなかったときは書き戻さない
 tl::optional<X11Settings> settings_to_save;
 
+#ifdef USE_XFT
+//! 終了時にフォントの種類を設定ファイルへ書くか。フォントの環境変数で種類を決めたときは書かない
+bool saves_font_type = true;
+#endif
+
 /*!
  * @brief 設定ファイルのパスを求める
  * @return ユーザーディレクトリの x11.json のパス
@@ -3436,6 +3442,12 @@ void save_settings()
     }
 
     settings.term_count = term_count;
+    // TrueType フォントを使えないビルドは、使えるビルドとユーザーディレクトリを共有したときに種類を書き換えないよう、読んだ値を残す
+#ifdef USE_XFT
+    if (saves_font_type) {
+        settings.use_truetype = use_xft_runtime;
+    }
+#endif
     const auto path = settings_file_path();
     if (!X11SettingsFile::save(path, settings)) {
         fmt::println(stderr, "Cannot save the X11 settings file '{}'", path.string());
@@ -4584,7 +4596,7 @@ errr init_x11(int argc, char *argv[])
 
         if (streq(argv[i], "-ft")) {
 #ifdef USE_XFT
-            use_xft_runtime = true;
+            command_line_settings.use_truetype = true;
 #else
             plog("TrueType fonts are not available in this build");
 #endif
@@ -4592,7 +4604,7 @@ errr init_x11(int argc, char *argv[])
         }
 
         if (streq(argv[i], "-fb")) {
-            use_xft_runtime = false;
+            command_line_settings.use_truetype = false;
             continue;
         }
 
@@ -4668,9 +4680,7 @@ errr init_x11(int argc, char *argv[])
         return -1;
     }
 
-    // 設定は 設定ファイル < 環境変数 < コマンドライン の順に重ねる。
-    // フォントの種類 (-ft・-fb) は保存せず、起動ごとに決める。起動スクリプトがフォントの環境変数を設定するときに、
-    // 今回の起動引数だけで種類を判断できるようにするため
+    // 設定は 設定ファイル < 環境変数 < コマンドライン の順に重ねる
     auto loaded_settings = X11SettingsFile::load(settings_file_path());
     if (!loaded_settings) {
         fmt::println(stderr, "{}", loaded_settings.error());
@@ -4678,6 +4688,12 @@ errr init_x11(int argc, char *argv[])
 
     auto file_settings = loaded_settings.value_or(X11Settings{});
     forget_offscreen_positions(file_settings);
+#ifdef USE_XFT
+    const auto has_environment_font = X11SettingsResolver::has_environment_font(lookup_environment);
+    use_xft_runtime = X11SettingsResolver::resolve_use_truetype(file_settings, command_line_settings, has_environment_font, true);
+    // 環境変数のために保存した種類を使わなかったときは、次の起動のために保存した種類を残す
+    saves_font_type = !has_environment_font || command_line_settings.use_truetype.has_value();
+#endif
     const auto environment_settings = X11SettingsResolver::read_environment(lookup_environment, use_xft_runtime);
     const auto settings = X11SettingsResolver::overlay(X11SettingsResolver::overlay(file_settings, environment_settings), command_line_settings);
     const auto visible = X11SettingsResolver::visibility(settings, 3);
