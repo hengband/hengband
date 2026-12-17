@@ -19,6 +19,7 @@
 #include "monster/monster-description-types.h"
 #include "pet/pet-util.h"
 #include "system/floor/floor-info.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
@@ -217,13 +218,14 @@ static void display_monster_list(int col, int row, int per_page, const std::vect
     const auto is_wizard = AngbandWorld::get_instance().wizard;
     const auto &monraces = MonraceList::get_instance();
     const auto &records = MonraceRecords::get_instance();
+    auto &monrace_configs = MonraceConfigs::get_instance();
     int i;
     for (i = 0; i < per_page && mon_top + i < static_cast<int>(mon_idx.size()); i++) {
         const auto monrace_id = mon_idx[mon_top + i];
         const auto &monrace = monraces.get_monrace(monrace_id);
         const auto color = ((i + mon_top == mon_cur) ? TERM_L_BLUE : TERM_WHITE);
         c_prt(color, (monrace.name.data()), row + i, col);
-        const auto &symbol_config = monrace.symbol_config;
+        const auto &symbol_config = monrace_configs.get_symbol(monrace.idx);
         if (per_page == 1) {
             c_prt(color, fmt::format("{:02x}/{:02x}", symbol_config.color, static_cast<uint8_t>(symbol_config.character)), row + i, (is_wizard || visual_only) ? 56 : 61);
         }
@@ -291,7 +293,7 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
     } else {
         monrace_ids.push_back(*direct_r_idx);
         auto &monrace = monraces.get_monrace(*direct_r_idx);
-        auto &symbol_config = monrace.symbol_config;
+        auto &symbol_config = MonraceConfigs::get_instance().get_symbol(monrace.idx);
         (void)visual_mode_command('v', &visual_list, browser_rows - 1, wid - (max + 3),
             &color_top, &character_left, &symbol_config.color, &symbol_config.character, need_redraw);
     }
@@ -308,6 +310,7 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
     auto &tracker = LoreTracker::get_instance();
     const auto is_wizard = AngbandWorld::get_instance().wizard;
     const auto &symbols_cb = DisplaySymbolsClipboard::get_instance();
+    auto &monrace_configs = MonraceConfigs::get_instance();
     while (!flag) {
         if (redraw) {
             clear_from(0);
@@ -377,14 +380,14 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
         auto *symbol_ptr = &symbol_dummy;
         if (!monrace_ids.empty()) {
             auto &monrace = monraces.get_monrace(monrace_ids[mon_cur]);
-            symbol_ptr = &monrace.symbol_config;
+            symbol_ptr = &monrace_configs.get_symbol(monrace.idx);
             if (!visual_only) {
                 tracker.set_trackee(monrace_ids[mon_cur]);
                 window_stuff(player_ptr);
             }
 
             if (visual_list) {
-                const auto &symbol_config = monrace.symbol_config;
+                const auto &symbol_config = monrace_configs.get_symbol(monrace.idx);
                 place_visual_list_cursor(max + 3, 7, symbol_config.color, symbol_config.character, color_top, character_left);
             } else if (!column) {
                 term_gotoxy(0, 6 + (grp_cur - grp_top));

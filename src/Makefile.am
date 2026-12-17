@@ -1066,6 +1066,8 @@ libhengband_a_SOURCES = \
 	system/item/identification-flags.h \
 	\
 	system/monrace/monrace-allocation.cpp system/monrace/monrace-allocation.h \
+	system/monrace/monrace-config.cpp system/monrace/monrace-config.h \
+	system/monrace/monrace-configs.cpp system/monrace/monrace-configs.h \
 	system/monrace/monrace-definition.cpp system/monrace/monrace-definition.h \
 	system/monrace/monrace-list.cpp system/monrace/monrace-list.h \
 	system/monrace/monrace-message.cpp system/monrace/monrace-message.h \
@@ -1408,6 +1410,7 @@ hengband_test_SOURCES = \
 	test/system/baseitem/test-baseitem-list.cpp \
 	test/system/floor/test-floor-info.cpp \
 	test/system/floor/test-town-records.cpp \
+	test/system/monrace/test-monrace-config.cpp \
 	test/system/monrace/test-monrace-definition.cpp \
 	test/system/monrace/test-monrace-record-knowledge.cpp \
 	test/system/monrace/test-monrace-record.cpp \

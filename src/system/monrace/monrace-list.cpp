@@ -1,8 +1,10 @@
 /*!
+ * @file monrace-list.cpp
  * @brief モンスター種族の集合論的処理実装
  */
 
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-records.h"
 #include "util/enum-converter.h"
@@ -101,6 +103,7 @@ MonraceDefinition &MonraceList::emplace(MonraceId monrace_id)
 {
     auto &monrace = this->monraces.emplace_hint(this->monraces.end(), monrace_id, std::make_shared<MonraceDefinition>())->second;
     this->add_to_index(monrace_id, monrace);
+    MonraceConfigs::get_instance().ensure(monrace_id);
     return *monrace;
 }
 
@@ -512,9 +515,7 @@ void MonraceList::reset_current_numbers()
 
 void MonraceList::reset_all_visuals()
 {
-    for (auto &[_, monrace] : this->monraces) {
-        monrace->symbol_config = monrace->symbol_definition;
-    }
+    MonraceConfigs::get_instance().reset_from_definitions();
 }
 
 void MonraceList::add_to_index(MonraceId monrace_id, const std::shared_ptr<MonraceDefinition> &monrace)

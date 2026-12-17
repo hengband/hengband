@@ -25,6 +25,7 @@
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
@@ -60,15 +61,18 @@ class FixedMapMonraceTestAccess {
 public:
     FixedMapMonraceTestAccess()
         : monraces(MonraceList::get_instance())
+        , monrace_configs(MonraceConfigs::get_instance())
     {
-        monraces.monraces.swap(saved_monraces);
-        monraces.monraces_by_id.swap(saved_monraces_by_id);
+        this->monraces.monraces.swap(this->saved_monraces);
+        this->monraces.monraces_by_id.swap(this->saved_monraces_by_id);
+        this->monrace_configs.configs.swap(this->saved_configs);
     }
 
     ~FixedMapMonraceTestAccess()
     {
-        monraces.monraces.swap(saved_monraces);
-        monraces.monraces_by_id.swap(saved_monraces_by_id);
+        this->monraces.monraces.swap(this->saved_monraces);
+        this->monraces.monraces_by_id.swap(this->saved_monraces_by_id);
+        this->monrace_configs.configs.swap(this->saved_configs);
     }
 
     FixedMapMonraceTestAccess(const FixedMapMonraceTestAccess &) = delete;
@@ -80,6 +84,8 @@ private:
     MonraceList &monraces;
     MonraceList::Container saved_monraces;
     decltype(MonraceList::monraces_by_id) saved_monraces_by_id;
+    MonraceConfigs &monrace_configs;
+    MonraceConfigs::Container saved_configs;
 };
 }
 
@@ -880,6 +886,9 @@ TEST_CASE("FixedMapPD monrace fixture restores shared definition identity")
     REQUIRE_EQ(monraces.size(), 1);
     CHECK_EQ(monraces.get_monrace_shared(original_id), original);
     CHECK_EQ(original->cur_num, 9);
+    auto &configs = MonraceConfigs::get_instance();
+    CHECK_UNARY(configs.contains(original_id));
+    CHECK_UNARY_FALSE(configs.contains(static_cast<MonraceId>(2)));
 }
 
 TEST_CASE("FixedMapPD validates all town ego rules before applying letters")

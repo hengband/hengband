@@ -29,6 +29,7 @@
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monster-entity.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
@@ -151,7 +152,7 @@ static void print_monster_line(TERM_LEN x, TERM_LEN y, const MonsterEntity &mons
 
     term_addstr(-1, TERM_WHITE, buf);
     term_addstr(-1, TERM_WHITE, " ");
-    term_add_bigch(monrace.symbol_config);
+    term_add_bigch(MonraceConfigs::get_instance().get_symbol(monrace.idx));
 
     if (monster.get_apparent_record().has_been_killed() && monster.mflag2.has_not(MonsterConstantFlagType::KAGE)) {
         buf = fmt::format(" {:2}", monrace.level);
@@ -237,7 +238,7 @@ static void print_pet_list_oneline(PlayerType *player_ptr, const MonsterEntity &
     }
 
     term_gotoxy(x + 13, y);
-    term_add_bigch(monrace.symbol_config);
+    term_add_bigch(MonraceConfigs::get_instance().get_symbol(monrace.idx));
     term_addstr(-1, TERM_WHITE, " ");
     term_addstr(-1, TERM_WHITE, name);
 

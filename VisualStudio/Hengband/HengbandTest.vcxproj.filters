@@ -586,6 +586,9 @@
     <ClCompile Include="..\..\src\test\system\item\test-item-entity.cpp">
       <Filter>system\item</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\system\monrace\test-monrace-config.cpp">
+      <Filter>system\monrace</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-definition.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>

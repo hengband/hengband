@@ -8,6 +8,7 @@
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/player-type-definition.h"
@@ -250,7 +251,7 @@ DisplaySymbol set_term_color(PlayerType *player_ptr, const Pos2D &pos, const Dis
 
     feat_priority = 31;
     const auto &monrace = MonraceList::get_instance().get_monrace(MonraceId::PLAYER);
-    return original_tiles::player_symbol(*player_ptr, monrace.symbol_config);
+    return original_tiles::player_symbol(*player_ptr, MonraceConfigs::get_instance().get_symbol(monrace.idx));
 }
 
 /*

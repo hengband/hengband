@@ -877,6 +877,8 @@
     <ClCompile Include="..\..\src\system\inner-game-data.cpp" />
     <ClCompile Include="..\..\src\system\item\item-entity.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-allocation.cpp" />
+    <ClCompile Include="..\..\src\system\monrace\monrace-config.cpp" />
+    <ClCompile Include="..\..\src\system\monrace\monrace-configs.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-definition.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-list.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-message.cpp" />
@@ -1954,6 +1956,8 @@
     <ClInclude Include="..\..\src\system\item\identification-flags.h" />
     <ClInclude Include="..\..\src\system\item\item-entity.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-allocation.h" />
+    <ClInclude Include="..\..\src\system\monrace\monrace-config.h" />
+    <ClInclude Include="..\..\src\system\monrace\monrace-configs.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-definition.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-list.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-message.h" />
