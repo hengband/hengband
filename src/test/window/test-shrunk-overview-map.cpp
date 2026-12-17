@@ -83,38 +83,39 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
     dur.reset_flag(MainWindowRedrawingFlag::MAP);
 
     // 9x8 のフロアを 3x3 に縮める (1 マスが 3x3 グリッドの区画になる。下の 1 行のマスは区画が 2 行しかない)
-    auto floor_ptr = std::make_unique<FloorType>();
-    auto &floor = *floor_ptr;
-    floor.width = 9;
-    floor.height = 8;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto *const floor_ptr = floor_unique.get();
+    floor_ptr->width = 9;
+    floor_ptr->height = 8;
     for (auto y = 0; y < MAX_HGT; y++) {
         for (auto x = 0; x < MAX_WID; x++) {
-            auto &grid = floor.get_grid({ y, x });
+            auto &grid = floor_ptr->get_grid({ y, x });
             grid.feat = floor_id;
             grid.info = CAVE_MARK;
         }
     }
 
     // プレイヤーの記号は種族の表を引くので、プレイヤーはフロアの外に置く
-    auto player_ptr = std::make_unique<PlayerType>();
-    player_ptr->current_floor_ptr = floor_ptr.get();
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->current_floor_ptr = floor_ptr;
     player_ptr->y = 100;
     player_ptr->x = 100;
 
     constexpr auto hgt = 3;
     constexpr auto wid = 3;
     cache.mark_all_dirty();
-    cache.update(player_ptr.get());
-    ShrunkOverviewMap shrunk_map(floor.height, floor.width, hgt, wid);
+    cache.update(player_ptr);
+    ShrunkOverviewMap shrunk_map(floor_ptr->height, floor_ptr->width, hgt, wid);
     shrunk_map.update(cache);
     REQUIRE_EQ(shrunk_map.get_yrat(), 3);
     REQUIRE_EQ(shrunk_map.get_xrat(), 3);
     REQUIRE_EQ(shrunk_map.get_cell(1, 1).symbol.character, '.');
 
     const auto change_grid = [&](const Pos2D &pos, short feat) {
-        floor.get_grid(pos).feat = feat;
+        floor_ptr->get_grid(pos).feat = feat;
         cache.mark_dirty(pos);
-        cache.update(player_ptr.get());
+        cache.update(player_ptr);
         shrunk_map.update(cache);
     };
 
@@ -139,7 +140,7 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
 
         CHECK_EQ(shrunk_map.get_cell(1, 1).symbol.character, '.');
         CHECK_EQ(shrunk_map.get_cell(1, 1).priority, 2);
-        ShrunkOverviewMap rebuilt(floor.height, floor.width, hgt, wid);
+        ShrunkOverviewMap rebuilt(floor_ptr->height, floor_ptr->width, hgt, wid);
         rebuilt.update(cache);
         CHECK_UNARY(is_same_shrunk_map(shrunk_map, rebuilt, hgt, wid));
     }
@@ -150,19 +151,19 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
         // 右端と下端の区画が狭くなる大きさ (9x8 を 3x2 に縮めると 1 マスが 3x5 グリッドで、右端の区画は幅 4) でも比べる
         constexpr auto uneven_hgt = 3;
         constexpr auto uneven_wid = 2;
-        ShrunkOverviewMap uneven_map(floor.height, floor.width, uneven_hgt, uneven_wid);
+        ShrunkOverviewMap uneven_map(floor_ptr->height, floor_ptr->width, uneven_hgt, uneven_wid);
         uneven_map.update(cache);
         REQUIRE_EQ(uneven_map.get_xrat(), 5);
         const std::array<short, 3> feats{ floor_id, wall_id, rubble_id };
         for (auto i = 0; i < 200; i++) {
-            const Pos2D pos((i * 5) % floor.height, (i * 7) % floor.width);
+            const Pos2D pos((i * 5) % floor_ptr->height, (i * 7) % floor_ptr->width);
             change_grid(pos, feats[(i * 11) % feats.size()]);
             uneven_map.update(cache);
 
-            ShrunkOverviewMap rebuilt(floor.height, floor.width, hgt, wid);
+            ShrunkOverviewMap rebuilt(floor_ptr->height, floor_ptr->width, hgt, wid);
             rebuilt.update(cache);
             REQUIRE_UNARY(is_same_shrunk_map(shrunk_map, rebuilt, hgt, wid));
-            ShrunkOverviewMap uneven_rebuilt(floor.height, floor.width, uneven_hgt, uneven_wid);
+            ShrunkOverviewMap uneven_rebuilt(floor_ptr->height, floor_ptr->width, uneven_hgt, uneven_wid);
             uneven_rebuilt.update(cache);
             REQUIRE_UNARY(is_same_shrunk_map(uneven_map, uneven_rebuilt, uneven_hgt, uneven_wid));
         }
@@ -171,14 +172,14 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
     SUBCASE("A new generation rebuilds all cells")
     {
         // 印を付けずに書き換えたグリッドは、全グリッドを求め直したときに初めて反映される
-        floor.get_grid({ 0, 0 }).feat = wall_id;
-        floor.get_grid({ 7, 8 }).feat = wall_id;
-        cache.update(player_ptr.get());
+        floor_ptr->get_grid({ 0, 0 }).feat = wall_id;
+        floor_ptr->get_grid({ 7, 8 }).feat = wall_id;
+        cache.update(player_ptr);
         shrunk_map.update(cache);
         CHECK_EQ(shrunk_map.get_cell(0, 0).symbol.character, '.');
 
         cache.mark_all_dirty();
-        cache.update(player_ptr.get());
+        cache.update(player_ptr);
         shrunk_map.update(cache);
         CHECK_EQ(shrunk_map.get_cell(0, 0).symbol.character, '#');
         CHECK_EQ(shrunk_map.get_cell(2, 2).symbol.character, '#');
@@ -187,7 +188,7 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
     SUBCASE("The cells outside the floor are blank")
     {
         // 縮小しない大きさにすると、フロアより右と下のマスはどのグリッドにも当たらない
-        ShrunkOverviewMap larger(floor.height, floor.width, 10, 12);
+        ShrunkOverviewMap larger(floor_ptr->height, floor_ptr->width, 10, 12);
         larger.update(cache);
         CHECK_EQ(larger.get_cell(7, 8).symbol.character, '.');
         CHECK_EQ(larger.get_cell(8, 0).symbol.character, ' ');

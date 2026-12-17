@@ -1,7 +1,5 @@
 /*!
  * @file test-hook-weapon.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 職業ごとの適正武器の判定 (object-hook/hook-weapon.cpp) のテスト
  *
  * プリーストの適正武器が、第一領域の善悪に合う祝福で決まることを確かめる。
@@ -22,6 +20,7 @@
 #include "system/player-type-definition.h"
 #include "test/scoped-vector-wrapper.h"
 #include <doctest/doctest.h>
+#include <memory>
 
 namespace {
 
@@ -55,45 +54,46 @@ TEST_CASE("object_is_favorite for a priest follows the blessing of the first rea
 {
     test::ScopedVectorWrapper<BaseitemList> saved_baseitems{ BaseitemList::get_instance() };
     test::ScopedVectorWrapper<BaseitemRecords> saved_records{ BaseitemRecords::get_instance() };
-    PlayerType player;
-    player.pclass = PlayerClassType::PRIEST;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->pclass = PlayerClassType::PRIEST;
+    PlayerRealm pr(player_ptr);
     auto sword = make_fully_known_weapon(ItemKindType::SWORD);
 
     SUBCASE("a priest of a good realm favors a sword blessed by the gods of good")
     {
         pr.set(RealmType::LIFE);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
 
         sword.art_flags.set(TR_BLESSED_EVIL);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
 
         // 自らの神の祝福だけを持つ剣
         sword.art_flags.clear();
         sword.art_flags.set(TR_BLESSED);
-        CHECK_UNARY(object_is_favorite(&player, &sword));
+        CHECK_UNARY(object_is_favorite(player_ptr, &sword));
 
         // もう一方の神の祝福も持つ剣は、自らの神の祝福があってもふさわしくない
         sword.art_flags.set(TR_BLESSED_EVIL);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
     }
 
     SUBCASE("a priest of an evil realm favors a sword blessed by the gods of evil")
     {
         pr.set(RealmType::DEATH);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
 
         sword.art_flags.set(TR_BLESSED);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
 
         // 自らの神の祝福だけを持つ剣
         sword.art_flags.clear();
         sword.art_flags.set(TR_BLESSED_EVIL);
-        CHECK_UNARY(object_is_favorite(&player, &sword));
+        CHECK_UNARY(object_is_favorite(player_ptr, &sword));
 
         // もう一方の神の祝福も持つ剣は、自らの神の祝福があってもふさわしくない
         sword.art_flags.set(TR_BLESSED);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
     }
 
     SUBCASE("a blessing the player does not know yet does not count")
@@ -102,7 +102,7 @@ TEST_CASE("object_is_favorite for a priest follows the blessing of the first rea
         pr.set(RealmType::DEATH);
         sword.art_flags.set(TR_BLESSED_EVIL);
         sword.reset_identification_flag(IdentificationFlag::FULL_KNOWN);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &sword));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &sword));
     }
 }
 
@@ -110,35 +110,36 @@ TEST_CASE("object_is_favorite for a priest favors a hafted weapon unless the oth
 {
     test::ScopedVectorWrapper<BaseitemList> saved_baseitems{ BaseitemList::get_instance() };
     test::ScopedVectorWrapper<BaseitemRecords> saved_records{ BaseitemRecords::get_instance() };
-    PlayerType player;
-    player.pclass = PlayerClassType::PRIEST;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->pclass = PlayerClassType::PRIEST;
+    PlayerRealm pr(player_ptr);
     auto mace = make_fully_known_weapon(ItemKindType::HAFTED);
 
     SUBCASE("a hafted weapon without a blessing is always favored")
     {
         pr.set(RealmType::LIFE);
-        CHECK_UNARY(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(player_ptr, &mace));
         pr.set(RealmType::DEATH);
-        CHECK_UNARY(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(player_ptr, &mace));
     }
 
     SUBCASE("a hafted weapon blessed by the gods of good is not favored by a priest of an evil realm")
     {
         mace.art_flags.set(TR_BLESSED);
         pr.set(RealmType::LIFE);
-        CHECK_UNARY(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(player_ptr, &mace));
         pr.set(RealmType::DEATH);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &mace));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &mace));
     }
 
     SUBCASE("a hafted weapon blessed by the gods of evil is not favored by a priest of a good realm")
     {
         mace.art_flags.set(TR_BLESSED_EVIL);
         pr.set(RealmType::LIFE);
-        CHECK_UNARY_FALSE(object_is_favorite(&player, &mace));
+        CHECK_UNARY_FALSE(object_is_favorite(player_ptr, &mace));
         pr.set(RealmType::DEATH);
-        CHECK_UNARY(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(player_ptr, &mace));
     }
 
     SUBCASE("a blessing of the other gods the player does not know yet does not count")
@@ -147,6 +148,6 @@ TEST_CASE("object_is_favorite for a priest favors a hafted weapon unless the oth
         mace.art_flags.set(TR_BLESSED);
         mace.reset_identification_flag(IdentificationFlag::FULL_KNOWN);
         pr.set(RealmType::DEATH);
-        CHECK_UNARY(object_is_favorite(&player, &mace));
+        CHECK_UNARY(object_is_favorite(player_ptr, &mace));
     }
 }

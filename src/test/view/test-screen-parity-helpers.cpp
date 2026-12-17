@@ -1,7 +1,5 @@
 /*!
  * @file test-screen-parity-helpers.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 画面表示とボット向けJSON出力が共有する判定関数のテスト
  *
  * キャラクター画面の技能評価、下部の状態表示の項目判定、アイテム表記の「充填中」判定を検証する。
@@ -20,6 +18,7 @@
 #include "view/status-first-page.h"
 #include "window/main-window-stat-poster.h"
 #include <doctest/doctest.h>
+#include <memory>
 #include <nlohmann/json.hpp>
 
 TEST_CASE("Skill ratings are classified exactly as the character sheet prints them")
@@ -62,13 +61,14 @@ TEST_CASE("Skill rating text carries the number only while show_actual_value is 
 TEST_CASE("Invalid virtue types use the no-information text without throwing")
 {
     const auto restore = test::scoped_restore(show_actual_value);
-    PlayerType player;
-    player.virtues[0] = 25;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->virtues[0] = 25;
     for (const auto show_value : { false, true }) {
         show_actual_value = show_value;
         for (const auto type : { Virtue::NONE, static_cast<Virtue>(-1), Virtue::MAX, static_cast<Virtue>(static_cast<int>(Virtue::MAX) + 1) }) {
-            player.vir_types[0] = type;
-            CHECK_EQ(describe_virtue(&player, 0), _("おっと。の情報なし。", "Oops. No info about ."));
+            player_ptr->vir_types[0] = type;
+            CHECK_EQ(describe_virtue(player_ptr, 0), _("おっと。の情報なし。", "Oops. No info about ."));
         }
     }
 }
@@ -76,29 +76,31 @@ TEST_CASE("Invalid virtue types use the no-information text without throwing")
 TEST_CASE("Registered virtue descriptions retain their name and optional numeric value")
 {
     const auto restore = test::scoped_restore(show_actual_value);
-    PlayerType player;
-    player.virtues[0] = 25;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->virtues[0] = 25;
     for (const auto &[type, name] : virtue_names) {
         if (type == Virtue::NONE) {
             continue;
         }
-        player.vir_types[0] = type;
+        player_ptr->vir_types[0] = type;
         const auto expected = _("[" + name + "]の中徳者", "You are virtuous in " + name + ".");
         show_actual_value = false;
-        CHECK_EQ(describe_virtue(&player, 0), expected);
+        CHECK_EQ(describe_virtue(player_ptr, 0), expected);
         show_actual_value = true;
-        CHECK_EQ(describe_virtue(&player, 0), expected + " (25)");
+        CHECK_EQ(describe_virtue(player_ptr, 0), expected + " (25)");
     }
 }
 
 TEST_CASE("Status bar flags follow the timed effects the status bar draws")
 {
-    PlayerType player;
-    CHECK_UNARY_FALSE(collect_status_bar_flags(&player).test(BAR_LEVITATE));
-    player.tim_levitation = 10;
-    player.word_recall = 15;
-    player.tim_res_time = 3;
-    const auto flags = collect_status_bar_flags(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    CHECK_UNARY_FALSE(collect_status_bar_flags(player_ptr).test(BAR_LEVITATE));
+    player_ptr->tim_levitation = 10;
+    player_ptr->word_recall = 15;
+    player_ptr->tim_res_time = 3;
+    const auto flags = collect_status_bar_flags(player_ptr);
     CHECK_UNARY(flags.test(BAR_LEVITATE));
     CHECK_UNARY(flags.test(BAR_RECALL));
     CHECK_UNARY(flags.test(BAR_RESTIME));
@@ -151,11 +153,12 @@ TEST_CASE("Bot character speed hides a base value during lightspeed and ignores 
 
 TEST_CASE("Displayed melee rounds hide inactive hands and discard fractional damage")
 {
-    PlayerType player;
-    player.num_blow[0] = 3;
-    player.num_blow[1] = 1;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->num_blow[0] = 3;
+    player_ptr->num_blow[1] = 1;
     const int damage[2] = { 125, 734 };
-    const auto melee = calc_displayed_melee_statistics(&player, damage);
+    const auto melee = calc_displayed_melee_statistics(player_ptr, damage);
     CHECK_EQ(melee.blows[0], 3);
     CHECK_EQ(melee.blows[1], 0);
     CHECK_EQ(melee.blows[2], 0);
@@ -163,9 +166,9 @@ TEST_CASE("Displayed melee rounds hide inactive hands and discard fractional dam
     CHECK_EQ(melee.damage_per_round[1], 0);
     CHECK_UNARY_FALSE(melee.damage_nil);
     for (const auto mutation : { PlayerMutationType::HORNS, PlayerMutationType::SCOR_TAIL, PlayerMutationType::BEAK, PlayerMutationType::TRUNK, PlayerMutationType::TENTACLES }) {
-        player.muta.set(mutation);
+        player_ptr->muta.set(mutation);
     }
-    CHECK_EQ(calc_displayed_melee_blows(&player)[2], 5);
+    CHECK_EQ(calc_displayed_melee_blows(player_ptr)[2], 5);
     const int zero_damage[2] = { 0, 0 };
-    CHECK_UNARY(calc_displayed_melee_statistics(&player, zero_damage).damage_nil);
+    CHECK_UNARY(calc_displayed_melee_statistics(player_ptr, zero_damage).damage_nil);
 }

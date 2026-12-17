@@ -1,13 +1,10 @@
 /*!
+ * @file wizard-spoiler.cpp
  * @brief スポイラー出力処理 (行数の都合でモンスター進化ツリーもここに入っている)
- * @date 2014/02/17
- * @author
- * Copyright (c) 1997 Ben Harrison, and others
+ * @details Copyright (c) 1997 Ben Harrison, and others.
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply.
- * 2013 Deskull rearranged comment for Doxygen.
- * 2020 Hourier rearranged for decreasing lines.
+ * are included in all such copies. Other copyrights may also apply.
  */
 
 #include "wizard/wizard-spoiler.h"
@@ -41,6 +38,7 @@
 #include <fmt/format.h>
 #include <fmt/ostream.h>
 #include <iterator>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <string>
@@ -216,18 +214,19 @@ static SpoilerOutputResultType spoil_player_spell()
     spoil_out(ofs, fmt::format("Player spells for {}\n", AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL)));
     spoil_out(ofs, "------------------------------------------\n\n");
 
-    PlayerType dummy_p;
-    dummy_p.lev = 1;
+    auto dummy_unique = std::make_unique<PlayerType>();
+    auto *const dummy_ptr = dummy_unique.get();
+    dummy_ptr->lev = 1;
     for (const auto pclass : EnumRange(PlayerClassType::WARRIOR, PlayerClassType::MAX)) {
         spoil_out(ofs, fmt::format("[[Class: {}]]\n", class_info.at(pclass).title));
         // 英語版の魔法書の名前の書式は職業で決まるので、出力する職業にする
-        dummy_p.pclass = pclass;
+        dummy_ptr->pclass = pclass;
 
         const auto *magic_ptr = &class_magics_info[enum2i(pclass)];
         std::string book_name = _("なし", "None");
         if (magic_ptr->spell_book != ItemKindType::NONE) {
             ItemEntity item({ magic_ptr->spell_book, 0 });
-            book_name = describe_flavor(&dummy_p, item, OD_NAME_ONLY);
+            book_name = describe_flavor(dummy_ptr, item, OD_NAME_ONLY);
             auto *s = angband_strchr(book_name.data(), '[');
             if (s != nullptr) {
                 book_name.erase(s - book_name.data());

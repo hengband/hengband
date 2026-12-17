@@ -1,9 +1,8 @@
 /*!
  * @file test-spell-info.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 呪文情報のテスト
  */
+
 #include "player-base/player-class.h"
 #include "realm/realm-types.h"
 #include "spell/spell-info.h"
@@ -14,15 +13,17 @@
 #include <cstdint>
 #include <doctest/doctest.h>
 #include <limits>
+#include <memory>
 
 /*!
  * @brief 最大消費MPの熟練度補正と消費魔力減少を確認する
  */
 TEST_CASE("mod_need_mana handles configured maximum and signed saved proficiency")
 {
-    PlayerType player;
-    player.pclass = PlayerClassType::MAGE;
-    player.realm1 = RealmType::LIFE;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->pclass = PlayerClassType::MAGE;
+    player_ptr->realm1 = RealmType::LIFE;
     struct ManaCase {
         int proficiency;
         MANA_POINT normal_cost;
@@ -38,16 +39,16 @@ TEST_CASE("mod_need_mana handles configured maximum and signed saved proficiency
         for (const auto dec_mana : { false, true }) {
             CAPTURE(test_case.proficiency);
             CAPTURE(dec_mana);
-            player.spell_exp[0] = static_cast<int16_t>(test_case.proficiency);
-            player.dec_mana = dec_mana;
+            player_ptr->spell_exp[0] = static_cast<int16_t>(test_case.proficiency);
+            player_ptr->dec_mana = dec_mana;
             const auto expected = dec_mana ? test_case.reduced_cost : test_case.normal_cost;
-            CHECK_EQ(mod_need_mana(&player, 2047, 0, RealmType::LIFE), expected);
+            CHECK_EQ(mod_need_mana(player_ptr, 2047, 0, RealmType::LIFE), expected);
         }
     }
-    player.spell_exp[0] = 0;
-    player.dec_mana = false;
-    CHECK_EQ(mod_need_mana(&player, 0, 0, RealmType::LIFE), 1);
-    CHECK_EQ(mod_need_mana(&player, 150, 0, RealmType::LIFE), 238);
+    player_ptr->spell_exp[0] = 0;
+    player_ptr->dec_mana = false;
+    CHECK_EQ(mod_need_mana(player_ptr, 0, 0, RealmType::LIFE), 1);
+    CHECK_EQ(mod_need_mana(player_ptr, 150, 0, RealmType::LIFE), 238);
 }
 
 /*!

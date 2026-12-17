@@ -283,21 +283,23 @@ TEST_CASE("Original tiles distinguish permanent glass walls from permanent rock"
     use_graphics = true;
     ANGBAND_GRAF = "original32";
     // terrain_symbol() は MapVisibilityContext を作るので、プレイヤーにフロアを持たせておく
-    auto floor = std::make_unique<FloorType>();
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    player.current_floor_ptr = &floor;
     TerrainType terrain;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
             const Pos2D pos{ 2, static_cast<POSITION>(x) };
             terrain.tag = "GLASS_WALL";
-            const auto glass = original_tiles::terrain_symbol(*player, pos, terrain, lighting, { 1, '#' });
+            const auto glass = original_tiles::terrain_symbol(player, pos, terrain, lighting, { 1, '#' });
             terrain.tag = "PERMANENT_GLASS_WALL";
-            const auto permanent_glass = original_tiles::terrain_symbol(*player, pos, terrain, lighting, { 1, '#' });
+            const auto permanent_glass = original_tiles::terrain_symbol(player, pos, terrain, lighting, { 1, '#' });
             CHECK_EQ(permanent_glass.color, glass.color);
             CHECK_EQ(permanent_glass.character, glass.character);
             terrain.tag = "PERMANENT_WALL";
-            const auto rock = original_tiles::terrain_symbol(*player, pos, terrain, lighting, { 1, '#' });
+            const auto rock = original_tiles::terrain_symbol(player, pos, terrain, lighting, { 1, '#' });
             CAPTURE(permanent_glass.color);
             CAPTURE(permanent_glass.character);
             CAPTURE(rock.color);
@@ -313,16 +315,18 @@ TEST_CASE("Original tiles keep stair directions and shaft palettes in separate s
     use_graphics = true;
     ANGBAND_GRAF = "original32";
     // terrain_symbol() は MapVisibilityContext を作るので、プレイヤーにフロアを持たせておく
-    auto floor = std::make_unique<FloorType>();
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    player.current_floor_ptr = &floor;
     TerrainType terrain;
     auto errors = 0;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
             const auto matches = [&](std::string_view tag, int first, int count) {
                 terrain.tag = tag;
-                const auto symbol = original_tiles::terrain_symbol(*player, { 2, static_cast<POSITION>(x) }, terrain, lighting, { 1, '<' });
+                const auto symbol = original_tiles::terrain_symbol(player, { 2, static_cast<POSITION>(x) }, terrain, lighting, { 1, '<' });
                 const auto slot = ((symbol.color & 0x7f) - lighting * original_tiles::LIGHTING_ROWS) * original_tiles::COLUMNS + (symbol.character & 0x7f);
                 return slot >= first && slot < first + count;
             };
@@ -1068,26 +1072,29 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
             symbol = { 1, id == pit_id ? ' ' : '.' };
         }
     }
-    auto floor = std::make_unique<FloorType>();
-    floor->height = 5;
-    floor->width = 5;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.height = 5;
+    floor.width = 5;
     for (auto y = 0; y < 5; ++y) {
         for (auto x = 0; x < 5; ++x) {
-            auto &grid = floor->get_grid({ y, x });
+            auto &grid = floor.get_grid({ y, x });
             grid.feat = floor_id;
             grid.info = CAVE_MARK;
         }
     }
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
-    player->y = 4;
-    player->x = 4;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    auto *const player_ptr = &player;
+    player.current_floor_ptr = &floor;
+    player.y = 4;
+    player.x = 4;
     const Pos2D pos{ 2, 2 };
-    floor->get_grid(pos).feat = pit_id;
-    auto &north = floor->get_grid({ 1, 2 });
+    floor.get_grid(pos).feat = pit_id;
+    auto &north = floor.get_grid({ 1, 2 });
     north.info = 0;
     const auto pit_symbol = [&] {
-        return original_tiles::terrain_symbol(*player, pos, terrains.get_terrain(pit_id), 0, { 1, ' ' });
+        return original_tiles::terrain_symbol(player, pos, terrains.get_terrain(pit_id), 0, { 1, ' ' });
     };
     const auto hidden_floor = pit_symbol();
     north.feat = pit_id;
@@ -1095,34 +1102,34 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
     north.info = CAVE_MARK;
     CHECK_NE(pit_symbol(), hidden_floor);
 
-    const auto terrain_symbol = original_tiles::terrain_symbol(*player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
-    const auto repeated_symbol = original_tiles::terrain_symbol(*player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
+    const auto terrain_symbol = original_tiles::terrain_symbol(player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
+    const auto repeated_symbol = original_tiles::terrain_symbol(player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
     CHECK_EQ(terrain_symbol, repeated_symbol);
     auto entrance = terrains.get_terrain(floor_id);
     entrance.tag = "QUEST_ENTER";
-    const auto quest_entry = original_tiles::terrain_symbol(*player, pos, entrance, 0, { 11, '>' });
+    const auto quest_entry = original_tiles::terrain_symbol(player, pos, entrance, 0, { 11, '>' });
     entrance.tag = "ENTRANCE";
-    const auto dungeon_entry = original_tiles::terrain_symbol(*player, pos, entrance, 0, { 14, '>' });
+    const auto dungeon_entry = original_tiles::terrain_symbol(player, pos, entrance, 0, { 14, '>' });
     entrance.tag = "DOWN_STAIR";
-    const auto normal_stair = original_tiles::terrain_symbol(*player, pos, entrance, 0, { 1, '>' });
+    const auto normal_stair = original_tiles::terrain_symbol(player, pos, entrance, 0, { 1, '>' });
     CHECK_NE(quest_entry, dungeon_entry);
     CHECK_NE(quest_entry, normal_stair);
     CHECK_NE(dungeon_entry, normal_stair);
     CHECK_GE((quest_entry.character & 0x7f), original_tiles::QUEST_ENTRANCE_TILE % original_tiles::COLUMNS);
     CHECK_GE((dungeon_entry.character & 0x7f), original_tiles::DUNGEON_ENTRANCE_TILE % original_tiles::COLUMNS);
-    const auto glyph = original_tiles::encode_foreground(*player, pos, { { 12, 'o' }, terrain_symbol });
+    const auto glyph = original_tiles::encode_foreground(player, pos, { { 12, 'o' }, terrain_symbol });
     CHECK_EQ(glyph.symbol_background, terrain_symbol);
     CHECK_EQ((glyph.symbol_foreground.color & 0x7f), original_tiles::GLYPH_ROW + 12);
     CHECK_EQ((glyph.symbol_foreground.character & 0x7f), 'o');
     const DisplaySymbolPair unknown{ { 0, ' ' }, { 0, ' ' } };
-    CHECK_EQ(original_tiles::encode_foreground(*player, pos, unknown), unknown);
+    CHECK_EQ(original_tiles::encode_foreground(player, pos, unknown), unknown);
     const DisplaySymbolPair unknown_white{ { 1, ' ' }, { 1, ' ' } };
-    CHECK_EQ(original_tiles::encode_foreground(*player, pos, unknown_white), unknown_white);
-    const auto telepathic = original_tiles::encode_foreground(*player, pos, { { 12, 'o' }, { 1, ' ' } });
+    CHECK_EQ(original_tiles::encode_foreground(player, pos, unknown_white), unknown_white);
+    const auto telepathic = original_tiles::encode_foreground(player, pos, { { 12, 'o' }, { 1, ' ' } });
     CHECK_EQ(telepathic.symbol_background, DisplaySymbol{});
     CHECK_EQ((telepathic.symbol_foreground.color & 0x7f), original_tiles::GLYPH_ROW + 12);
     const auto item_icon = original_tiles::item_tile_symbol(40, 4);
-    const auto item_pair = original_tiles::encode_foreground(*player, pos, { item_icon, terrain_symbol });
+    const auto item_pair = original_tiles::encode_foreground(player, pos, { item_icon, terrain_symbol });
     CHECK_EQ(item_pair.symbol_foreground, item_icon);
     CHECK_EQ(item_pair.symbol_background, terrain_symbol);
 
@@ -1137,31 +1144,31 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         apparent.idx = appearance_id;
         real.symbol_config = { 12, 'D' };
         apparent.symbol_config = { 5, 'p' };
-        floor->m_list.resize(2);
-        auto &monster = floor->m_list[1];
+        floor.m_list.resize(2);
+        auto &monster = floor.m_list[1];
         monster.r_idx = real_id;
         monster.ap_r_idx = appearance_id;
         monster.ml = true;
         const auto autopick_restore = test::scoped_restore(display_autopick, feat_priority);
         display_autopick.clear();
-        const auto underlying = map_info(player.get(), pos);
-        floor->get_grid(pos).m_idx = 1;
-        const auto visible = map_info(player.get(), pos);
+        const auto underlying = map_info(player_ptr, pos);
+        floor.get_grid(pos).m_idx = 1;
+        const auto visible = map_info(player_ptr, pos);
         CHECK_EQ(visible.symbol_foreground, original_tiles::monster_symbol(apparent.symbol_config));
         CHECK_EQ(visible.symbol_background, underlying.symbol_background);
         real.symbol_config = { 11, 'U' };
-        CHECK_EQ(map_info(player.get(), pos), visible);
+        CHECK_EQ(map_info(player_ptr, pos), visible);
         {
             const auto catalog_restore = test::scoped_restore(original_tiles::monster_catalog_available);
             original_tiles::monster_catalog_available = true;
-            const auto catalog_visible = map_info(player.get(), pos);
+            const auto catalog_visible = map_info(player_ptr, pos);
             CHECK_EQ(catalog_visible.symbol_foreground, original_tiles::monster_catalog_symbol(static_cast<int>(appearance_id), apparent.symbol_config));
             CHECK_EQ(catalog_visible.symbol_background, underlying.symbol_background);
             real.symbol_config = { 4, 'D' };
-            CHECK_EQ(map_info(player.get(), pos), catalog_visible);
+            CHECK_EQ(map_info(player_ptr, pos), catalog_visible);
         }
         monster.ml = false;
-        CHECK_EQ(map_info(player.get(), pos), underlying);
+        CHECK_EQ(map_info(player_ptr, pos), underlying);
         monster.ml = true;
         apparent.visual_flags.set(MonsterVisualType::MULTI_COLOR);
         auto &world = AngbandWorld::get_instance();
@@ -1170,37 +1177,37 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         auto animation_errors = 0;
         for (auto turn = 0; turn < 64; ++turn) {
             ++world.game_turn;
-            const auto frame = map_info(player.get(), pos);
+            const auto frame = map_info(player_ptr, pos);
             const auto decoded = original_tiles::decode_monster_tile(frame.symbol_foreground);
             if (!decoded) {
                 ++animation_errors;
                 continue;
             }
             animation_errors += *decoded % 96 != original_tiles::monster_tile_index('p', 5);
-            animation_errors += frame != map_info(player.get(), pos);
+            animation_errors += frame != map_info(player_ptr, pos);
             colors.insert(*decoded / 96);
         }
         CHECK_EQ(animation_errors, 0);
         CHECK_GT(colors.size(), 1);
         apparent.visual_flags.clear();
         apparent.visual_flags.set(MonsterVisualType::CLEAR_COLOR);
-        CHECK_UNARY(original_tiles::decode_monster_tile(map_info(player.get(), pos).symbol_foreground).has_value());
+        CHECK_UNARY(original_tiles::decode_monster_tile(map_info(player_ptr, pos).symbol_foreground).has_value());
         apparent.visual_flags.set(MonsterVisualType::CLEAR);
-        const auto transparent = map_info(player.get(), pos);
+        const auto transparent = map_info(player_ptr, pos);
         CHECK_EQ(transparent.symbol_foreground, transparent.symbol_background);
-        floor->get_grid(pos).m_idx = 0;
+        floor.get_grid(pos).m_idx = 0;
         auto &avatar = monraces.emplace(static_cast<MonraceId>(0));
         avatar.symbol_config = { 1, '@' };
-        const auto location_restore = test::scoped_restore(player->y, player->x);
-        player->y = pos.y;
-        player->x = pos.x;
+        const auto location_restore = test::scoped_restore(player.y, player.x);
+        player.y = pos.y;
+        player.x = pos.x;
         auto class_errors = 0;
-        const auto profession_restore = test::scoped_restore(player->pclass, player->psex);
+        const auto profession_restore = test::scoped_restore(player.pclass, player.psex);
         for (auto job = 0; job < PLAYER_CLASS_TYPE_MAX; ++job) {
             for (auto sex = 0; sex < MAX_SEXES; ++sex) {
-                player->pclass = static_cast<PlayerClassType>(job);
-                player->psex = static_cast<player_sex>(sex);
-                const auto actual = map_info(player.get(), pos);
+                player.pclass = static_cast<PlayerClassType>(job);
+                player.psex = static_cast<player_sex>(sex);
+                const auto actual = map_info(player_ptr, pos);
                 class_errors += actual.symbol_foreground != original_tiles::player_tile_symbol(job * MAX_SEXES + sex, 1);
                 class_errors += actual.symbol_background != underlying.symbol_background;
             }
@@ -1208,11 +1215,11 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         CHECK_EQ(class_errors, 0);
     }
 
-    floor->get_grid(pos).feat = floor_id;
+    floor.get_grid(pos).feat = floor_id;
     north.feat = floor_id;
     north.info = CAVE_MARK;
     const auto floor_symbol = [&] {
-        return original_tiles::terrain_symbol(*player, pos, terrains.get_terrain(floor_id), 0, { 1, '.' });
+        return original_tiles::terrain_symbol(player, pos, terrains.get_terrain(floor_id), 0, { 1, '.' });
     };
     north.info = 0;
     const auto hidden_neighbor = floor_symbol();
@@ -1231,7 +1238,7 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
             const auto character = tag == "NONE" ? ' ' : tag == "UNDETECTED" ? 'x'
                                                                              : '.';
             const DisplaySymbol original{ 1, character };
-            const auto symbol = original_tiles::terrain_symbol(*player, pos, candidate, lighting, original);
+            const auto symbol = original_tiles::terrain_symbol(player, pos, candidate, lighting, original);
             coverage_errors += symbol.is_ascii_graphics() == expects_tile;
             const auto index = original_tiles::supplemental_tile_index(tag);
             if (index >= 0) {
@@ -1247,36 +1254,36 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
     CHECK_EQ(original_tiles::supplemental_tile_index("INVIS"), -1);
     CHECK_EQ(original_tiles::supplemental_tile_index("MAGMA_HIDDEN"), -1);
 
-    auto &liquid_grid = floor->get_grid(pos);
+    auto &liquid_grid = floor.get_grid(pos);
     liquid_grid.info = CAVE_MARK | CAVE_VIEW | CAVE_LITE;
     // The underlying synthetic grid stays FLOOR, so advancing does not invoke a terminal.
-    REQUIRE_UNARY(original_tiles::is_liquid_animation_visible(*player, pos));
+    REQUIRE_UNARY(original_tiles::is_liquid_animation_visible(player, pos));
     candidate.tag = "SHALLOW_WATER";
     std::set<int> liquid_images;
     auto redraw_mismatches = 0;
     const auto static_floor = floor_symbol();
     for (auto frame = 0; frame < 32; ++frame) {
-        const auto symbol = original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' });
-        redraw_mismatches += symbol != original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' });
+        const auto symbol = original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' });
+        redraw_mismatches += symbol != original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' });
         liquid_images.insert(symbol.character & 0x7f);
-        original_tiles::advance_liquid_animation(*player);
+        original_tiles::advance_liquid_animation(player);
     }
     CHECK_EQ(redraw_mismatches, 0);
     CHECK_GT(liquid_images.size(), 1);
     CHECK_EQ(floor_symbol(), static_floor);
     liquid_grid.info = CAVE_MARK;
-    CHECK_UNARY_FALSE(original_tiles::is_liquid_animation_visible(*player, pos));
-    const auto remembered = original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' });
-    original_tiles::advance_liquid_animation(*player);
-    CHECK_EQ(original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' }), remembered);
+    CHECK_UNARY_FALSE(original_tiles::is_liquid_animation_visible(player, pos));
+    const auto remembered = original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' });
+    original_tiles::advance_liquid_animation(player);
+    CHECK_EQ(original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' }), remembered);
     liquid_grid.info = CAVE_MARK | CAVE_VIEW;
-    CHECK_UNARY_FALSE(original_tiles::is_liquid_animation_visible(*player, pos));
+    CHECK_UNARY_FALSE(original_tiles::is_liquid_animation_visible(player, pos));
 
     ANGBAND_GRAF = "ne2";
     const DisplaySymbol fallback{ 1, '.' };
-    CHECK_EQ(original_tiles::terrain_symbol(*player, pos, terrains.get_terrain(floor_id), 0, fallback), fallback);
+    CHECK_EQ(original_tiles::terrain_symbol(player, pos, terrains.get_terrain(floor_id), 0, fallback), fallback);
     const DisplaySymbolPair original{ { 12, 'o' }, fallback };
-    CHECK_EQ(original_tiles::encode_foreground(*player, pos, original), original);
+    CHECK_EQ(original_tiles::encode_foreground(player, pos, original), original);
 }
 
 TEST_CASE("Original tiles locate the source tile of each encoded symbol")
@@ -1334,11 +1341,13 @@ TEST_CASE("Original tiles decode the color of real-font glyphs")
     const auto restore = test::scoped_restore(use_graphics, ANGBAND_GRAF);
     use_graphics = true;
     ANGBAND_GRAF = "original32";
-    auto floor = std::make_unique<FloorType>();
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    player.current_floor_ptr = &floor;
     const DisplaySymbolPair symbols{ { 12, 'o' }, original_tiles::tile_symbol(0, 0) };
-    const auto encoded = original_tiles::encode_foreground(*player, { 1, 1 }, symbols);
+    const auto encoded = original_tiles::encode_foreground(player, { 1, 1 }, symbols);
     CHECK_EQ(original_tiles::decode_glyph_color(encoded.symbol_foreground), 12);
     CHECK_EQ(static_cast<char>(encoded.symbol_foreground.character & 0x7f), 'o');
     CHECK_UNARY_FALSE(original_tiles::decode_glyph_color(original_tiles::tile_symbol(0, 0)));

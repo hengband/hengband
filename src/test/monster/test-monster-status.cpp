@@ -18,9 +18,11 @@
 TEST_CASE("process_monsters_mtimed reduces the effect stored on each monster")
 {
     const auto restore_flags = test::scoped_restore_redrawing_flags<StatusRecalculatingFlag>();
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto floor_ptr = std::make_unique<FloorType>();
-    player_ptr->current_floor_ptr = floor_ptr.get();
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto *const floor_ptr = floor_unique.get();
+    player_ptr->current_floor_ptr = floor_ptr;
     floor_ptr->m_max = 5;
     for (short i = 0; i <= 5; i++) {
         floor_ptr->m_list[i].r_idx = MonraceId::FILTHY_URCHIN;
@@ -36,7 +38,7 @@ TEST_CASE("process_monsters_mtimed reduces the effect stored on each monster")
     floor_ptr->m_list[4].set_timed_effect(MonsterTimedEffect::FAST, 6);
     floor_ptr->m_list[5].set_timed_effect(MonsterTimedEffect::FAST, 6);
 
-    process_monsters_mtimed(player_ptr.get(), MonsterTimedEffect::FAST);
+    process_monsters_mtimed(player_ptr, MonsterTimedEffect::FAST);
 
     CHECK_EQ(floor_ptr->m_list[0].get_timed_effect(MonsterTimedEffect::FAST), 8);
     CHECK_EQ(floor_ptr->m_list[1].get_timed_effect(MonsterTimedEffect::FAST), 4);

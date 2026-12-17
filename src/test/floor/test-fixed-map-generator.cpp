@@ -152,7 +152,7 @@ public:
         : y(ymin)
         , x(xmin)
     {
-        player_ptr->current_floor_ptr = floor_ptr.get();
+        player_ptr->current_floor_ptr = floor_ptr;
         initialize_quest_generator_type(&generator, ymin, xmin, ymax, xmax, &y, &x);
     }
 
@@ -163,8 +163,10 @@ public:
 
     FixedMapState state;
     // PlayerType と FloorType は大きいので、スタックではなくヒープに置く。
-    std::unique_ptr<FloorType> floor_ptr = std::make_unique<FloorType>();
-    std::unique_ptr<PlayerType> player_ptr = std::make_unique<PlayerType>();
+    std::unique_ptr<FloorType> floor_unique = std::make_unique<FloorType>();
+    std::unique_ptr<PlayerType> player_unique = std::make_unique<PlayerType>();
+    FloorType *const floor_ptr = floor_unique.get();
+    PlayerType *const player_ptr = player_unique.get();
     int y;
     int x;
     qtwg_type generator{};
@@ -223,7 +225,6 @@ void write_application_town(const TownFiles &files, const nlohmann::json &town)
 TEST_CASE("QuestFixedMap JSON rows preserve origin empty rows and final row width")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     const auto restore = scoped_quest_layout_state();
     QuestType quest;
     QuestFixedMap map;
@@ -233,7 +234,7 @@ TEST_CASE("QuestFixedMap JSON rows preserve origin empty rows and final row widt
     fixture.player_ptr->oldpy = 9;
     fixture.player_ptr->oldpx = 10;
     init_flags = INIT_CREATE_DUNGEON;
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 1);
     CHECK_EQ(fixture.floor_ptr->grid_array[0][1].feat, 2);
     CHECK_EQ(fixture.floor_ptr->grid_array[1][0].feat, 0);
@@ -253,7 +254,7 @@ TEST_CASE("QuestFixedMap JSON rows preserve origin empty rows and final row widt
     CHECK_EQ(map.maps[0][2], "A");
 
     map.maps = { { std::string(SCREEN_WID + 1, 'A'), "" } };
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(fixture.floor_ptr->height, SCREEN_HGT);
     CHECK_EQ(fixture.floor_ptr->width, 0);
 }
@@ -261,7 +262,6 @@ TEST_CASE("QuestFixedMap JSON rows preserve origin empty rows and final row widt
 TEST_CASE("QuestFixedMap JSON retains quest specific initialization flag behavior")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     const auto restore = scoped_quest_layout_state();
     QuestType quest;
     QuestFixedMap map;
@@ -272,7 +272,7 @@ TEST_CASE("QuestFixedMap JSON retains quest specific initialization flag behavio
     auto &grid = fixture.floor_ptr->grid_array[0][0];
     SUBCASE("without create flag rows apply but dimensions and start do not")
     {
-        REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
         CHECK_EQ(grid.feat, 1);
         CHECK_EQ(grid.info, (CAVE_GLOW | CAVE_ROOM));
         CHECK_EQ(grid.special, 7);
@@ -284,7 +284,7 @@ TEST_CASE("QuestFixedMap JSON retains quest specific initialization flag behavio
     SUBCASE("only buildings does not skip quest rows unlike town rows")
     {
         init_flags = static_cast<init_flags_type>(INIT_ONLY_BUILDINGS | INIT_CREATE_DUNGEON);
-        REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
         CHECK_EQ(grid.feat, 1);
         CHECK_EQ(grid.info, (CAVE_GLOW | CAVE_ROOM));
         CHECK_EQ(grid.special, 7);
@@ -300,7 +300,7 @@ TEST_CASE("QuestFixedMap JSON retains quest specific initialization flag behavio
         grid.special = 11;
         grid.mimic = 2;
         letter['A'].trap = 2;
-        REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
         CHECK_EQ(grid.feat, 1);
         CHECK_EQ(grid.info, CAVE_MARK);
         CHECK_EQ(grid.special, 11);
@@ -321,7 +321,7 @@ TEST_CASE("QuestFixedMap JSON variants use town seed modulo count without changi
     for (const auto seed : { 0U, 4U, 5U, 6U }) {
         system.set_seed_town(seed);
         fixture.floor_ptr->grid_array[0][1].feat = 0;
-        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr.get(), quest, map).has_value());
+        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
         CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, (seed % 3 == 1 ? 2 : 1));
         CHECK_EQ(fixture.floor_ptr->grid_array[0][1].feat, (seed % 3 == 2 ? 2 : 0));
         CHECK_EQ(system.get_seed_town(), seed);
@@ -331,7 +331,6 @@ TEST_CASE("QuestFixedMap JSON variants use town seed modulo count without changi
 TEST_CASE("QuestFixedMap JSON start selection keeps first match last fallback and absent match behavior")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     const auto restore = scoped_quest_layout_state();
     QuestType quest;
     QuestFixedMap map;
@@ -340,21 +339,21 @@ TEST_CASE("QuestFixedMap JSON start selection keeps first match last fallback an
     fixture.floor_ptr->quest_number = QuestId::THIEF;
     init_flags = INIT_CREATE_DUNGEON;
     leaving_quest = static_cast<QuestId>(7);
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(3, 4));
     leaving_quest = static_cast<QuestId>(8);
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(5, 6));
     map.starts = { { 7, 3, 4 } };
     fixture.floor_ptr->height = 9;
     fixture.floor_ptr->width = 10;
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 1);
     CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(5, 6));
     CHECK_EQ(fixture.floor_ptr->height, 9);
     CHECK_EQ(fixture.floor_ptr->width, 10);
     map.starts.clear();
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(5, 6));
     CHECK_EQ(fixture.floor_ptr->height, 9);
 }
@@ -375,7 +374,7 @@ TEST_CASE("QuestFixedMap JSON no map applies legend overrides but not selected s
     init_flags = INIT_CREATE_DUNGEON;
     fixture.floor_ptr->height = 9;
     fixture.floor_ptr->width = 10;
-    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr.get(), quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     CHECK_EQ(letter['A'].feature, 1);
     CHECK_EQ(letter['A'].special, 17);
     CHECK_EQ(letter['C'].feature, 2);
@@ -409,7 +408,7 @@ TEST_CASE("QuestFixedMap JSON fixture restores base legend seed leaving quest le
         map.maps = { { "A" } };
         map.starts = { { tl::nullopt, 1, 2 } };
         init_flags = INIT_CREATE_DUNGEON;
-        REQUIRE_UNARY(generate_quest_floor_from_json(inner.player_ptr.get(), quest, map).has_value());
+        REQUIRE_UNARY(generate_quest_floor_from_json(inner.player_ptr, quest, map).has_value());
         CHECK_EQ(letter['A'].feature, 2);
     }
     const auto &legend = QuestFixedMapList::get_instance().get_base_legend();
@@ -427,8 +426,7 @@ TEST_CASE("QuestFixedMap JSON fixture restores base legend seed leaving quest le
 TEST_CASE("FixedMapPD row uses origin clips columns and advances empty rows")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
-    REQUIRE_UNARY(apply_fixed_map_row(&player, &fixture.generator, "ABAA").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "ABAA").has_value());
     CHECK_EQ(fixture.y, 4);
     CHECK_EQ(fixture.x, 7);
     CHECK_EQ(fixture.floor_ptr->grid_array[3][3].feat, 0);
@@ -438,10 +436,10 @@ TEST_CASE("FixedMapPD row uses origin clips columns and advances empty rows")
     CHECK_EQ(fixture.floor_ptr->grid_array[3][7].feat, 0);
     CHECK_EQ(fixture.floor_ptr->grid_array[3][4].info, (CAVE_GLOW | CAVE_ROOM));
     CHECK_EQ(fixture.floor_ptr->grid_array[3][4].special, 7);
-    REQUIRE_UNARY(apply_fixed_map_row(&player, &fixture.generator, "").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "").has_value());
     CHECK_EQ(fixture.y, 5);
     CHECK_EQ(fixture.x, 4);
-    REQUIRE_UNARY(apply_fixed_map_row(&player, &fixture.generator, "B").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "B").has_value());
     CHECK_EQ(fixture.y, 6);
     CHECK_EQ(fixture.x, 5);
     CHECK_EQ(fixture.floor_ptr->grid_array[5][4].feat, 2);
@@ -452,7 +450,7 @@ TEST_CASE("FixedMapPD only buildings leaves row and cursors untouched")
     FixedMapFixture fixture;
     init_flags = INIT_ONLY_BUILDINGS;
     fixture.x = 6;
-    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr.get(), &fixture.generator, "AB").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "AB").has_value());
     CHECK_EQ(fixture.y, 3);
     CHECK_EQ(fixture.x, 6);
     CHECK_EQ(fixture.floor_ptr->grid_array[3][4].feat, 0);
@@ -467,7 +465,7 @@ TEST_CASE("FixedMapPD only features preserves non terrain grid state")
     grid.special = 11;
     grid.mimic = 2;
     letter['A'].trap = 2;
-    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr.get(), &fixture.generator, "A").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "A").has_value());
     CHECK_EQ(grid.feat, 1);
     CHECK_EQ(grid.info, CAVE_MARK);
     CHECK_EQ(grid.special, 11);
@@ -480,7 +478,7 @@ TEST_CASE("FixedMapPD row applies trap terrain and retains the original terrain 
 {
     FixedMapFixture fixture;
     letter['A'].trap = 2;
-    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr.get(), &fixture.generator, "A").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "A").has_value());
     const auto &grid = fixture.floor_ptr->grid_array[3][4];
     CHECK_EQ(grid.feat, 2);
     CHECK_EQ(grid.mimic, 1);
@@ -491,15 +489,14 @@ TEST_CASE("FixedMapPD row applies trap terrain and retains the original terrain 
 TEST_CASE("FixedMapPD row handles full border empty width and bounded view")
 {
     FixedMapFixture fixture(MAX_HGT - 1, MAX_WID - 1, MAX_HGT, MAX_WID);
-    auto &player = *fixture.player_ptr;
     const std::string row = "AB";
-    REQUIRE_UNARY(apply_fixed_map_row(&player, &fixture.generator, std::string_view(row.data(), 1)).has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, std::string_view(row.data(), 1)).has_value());
     CHECK_EQ(fixture.floor_ptr->grid_array[MAX_HGT - 1][MAX_WID - 1].feat, 1);
     CHECK_EQ(fixture.y, MAX_HGT);
     CHECK_EQ(fixture.x, MAX_WID);
     fixture.y = 0;
     fixture.generator.xmin = MAX_WID;
-    REQUIRE_UNARY(apply_fixed_map_row(&player, &fixture.generator, "A").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, "A").has_value());
     CHECK_EQ(fixture.y, 1);
     CHECK_EQ(fixture.x, MAX_WID);
 }
@@ -509,21 +506,20 @@ TEST_CASE("FixedMapPD rejects unsafe row bytes before modifying grids or cursors
     for (const auto byte : { 0x00, 0x1f, 0x7f, 0x80, 0xfe, 0xff }) {
         CAPTURE(byte);
         FixedMapFixture fixture;
-        auto &player = *fixture.player_ptr;
         fixture.x = 6;
         auto &grid = fixture.floor_ptr->grid_array[3][4];
         grid.feat = 2;
         grid.info = CAVE_MARK;
         grid.special = 19;
         const auto row = "A" + std::string(1, static_cast<char>(byte));
-        CHECK_EQ(test::to_error_code(apply_fixed_map_row(&player, &fixture.generator, row)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, row)), ParseErrorType::INVALID_VALUE);
         CHECK_EQ(fixture.y, 3);
         CHECK_EQ(fixture.x, 6);
         CHECK_EQ(grid.feat, 2);
         CHECK_EQ(grid.info, CAVE_MARK);
         CHECK_EQ(grid.special, 19);
         init_flags = INIT_ONLY_BUILDINGS;
-        CHECK_UNARY(apply_fixed_map_row(&player, &fixture.generator, row).has_value());
+        CHECK_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, row).has_value());
         CHECK_EQ(fixture.y, 3);
         CHECK_EQ(fixture.x, 6);
     }
@@ -534,7 +530,7 @@ TEST_CASE("FixedMapPD accepts printable ASCII boundaries")
     FixedMapFixture fixture;
     letter[' '] = letter['A'];
     letter['~'] = letter['B'];
-    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr.get(), &fixture.generator, " ~").has_value());
+    REQUIRE_UNARY(apply_fixed_map_row(fixture.player_ptr, &fixture.generator, " ~").has_value());
     CHECK_EQ(fixture.y, 4);
     CHECK_EQ(fixture.x, 6);
     CHECK_EQ(fixture.floor_ptr->grid_array[3][4].feat, 1);
@@ -571,7 +567,7 @@ TEST_CASE("QuestFixedMap rejects unsafe typed symbols before writing any output"
             } else {
                 map.maps = { { "A" + std::string(1, symbol) } };
             }
-            CHECK_EQ(test::to_error_code(generate_quest_floor_from_json(fixture.player_ptr.get(), quest, map)), ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(generate_quest_floor_from_json(fixture.player_ptr, quest, map)), ParseErrorType::INVALID_VALUE);
             CHECK_EQ(letter['A'].feature, 1);
             CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 0);
             CHECK_EQ(fixture.floor_ptr->height, 0);
@@ -583,10 +579,9 @@ TEST_CASE("QuestFixedMap rejects unsafe typed symbols before writing any output"
 TEST_CASE("FixedMapPD start requires create flag and retains either old coordinate")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     fixture.floor_ptr->height = 9;
     fixture.floor_ptr->width = 10;
-    apply_fixed_map_start(&player, &fixture.generator, 1, 2);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 1, 2);
     CHECK_EQ(fixture.floor_ptr->height, 9);
     CHECK_EQ(fixture.floor_ptr->width, 10);
     CHECK_EQ(fixture.player_ptr->oldpy, 0);
@@ -594,23 +589,23 @@ TEST_CASE("FixedMapPD start requires create flag and retains either old coordina
     init_flags = INIT_CREATE_DUNGEON;
     fixture.y = SCREEN_HGT + 1;
     fixture.x = SCREEN_WID;
-    apply_fixed_map_start(&player, &fixture.generator, 1, 2);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 1, 2);
     CHECK_EQ(fixture.floor_ptr->height, 2 * SCREEN_HGT);
     CHECK_EQ(fixture.floor_ptr->width, SCREEN_WID);
     CHECK_EQ(panel_row_min, fixture.floor_ptr->height);
     CHECK_EQ(panel_col_min, fixture.floor_ptr->width);
     CHECK_EQ(fixture.player_ptr->oldpy, 1);
     CHECK_EQ(fixture.player_ptr->oldpx, 2);
-    apply_fixed_map_start(&player, &fixture.generator, 3, 4);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 3, 4);
     CHECK_EQ(fixture.player_ptr->oldpy, 1);
     CHECK_EQ(fixture.player_ptr->oldpx, 2);
     fixture.player_ptr->oldpx = 0;
-    apply_fixed_map_start(&player, &fixture.generator, 3, 4);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 3, 4);
     CHECK_EQ(fixture.player_ptr->oldpy, 1);
     CHECK_EQ(fixture.player_ptr->oldpx, 0);
     fixture.player_ptr->oldpy = 0;
     fixture.player_ptr->oldpx = 2;
-    apply_fixed_map_start(&player, &fixture.generator, 3, 4);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 3, 4);
     CHECK_EQ(fixture.player_ptr->oldpy, 0);
     CHECK_EQ(fixture.player_ptr->oldpx, 2);
 }
@@ -621,7 +616,7 @@ TEST_CASE("FixedMapPD start retains exact panel dimensions")
     init_flags = INIT_CREATE_DUNGEON;
     fixture.y = SCREEN_HGT;
     fixture.x = SCREEN_WID + 1;
-    apply_fixed_map_start(fixture.player_ptr.get(), &fixture.generator, 2, 3);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 2, 3);
     CHECK_EQ(fixture.player_ptr->oldpy, 2);
     CHECK_EQ(fixture.player_ptr->oldpx, 3);
     CHECK_EQ(fixture.floor_ptr->height, SCREEN_HGT);
@@ -633,26 +628,24 @@ TEST_CASE("FixedMapPD start retains exact panel dimensions")
 TEST_CASE("FixedMapPD quest start updates current position rather than old position")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     init_flags = INIT_CREATE_DUNGEON;
     fixture.floor_ptr->quest_number = static_cast<QuestId>(1);
     fixture.player_ptr->oldpy = 9;
     fixture.player_ptr->oldpx = 10;
     fixture.y = 10;
     fixture.x = 10;
-    apply_fixed_map_start(&player, &fixture.generator, 2, 3);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 2, 3);
     CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(2, 3));
     CHECK_EQ(fixture.player_ptr->oldpy, 9);
     CHECK_EQ(fixture.player_ptr->oldpx, 10);
     CHECK_EQ(fixture.floor_ptr->grid_array[2][3].m_idx, 0);
-    apply_fixed_map_start(&player, &fixture.generator, 3, 4);
+    apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 3, 4);
     CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(3, 4));
 }
 
 TEST_CASE("FixedMapPD town JSONC files select conditional rows and starts")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     test::ScopedReaderState reader_state;
     test::TerrainListTestAccess floor_tag(TerrainTag::FLOOR, 1);
     test::TerrainListTestAccess wall_tag(TerrainTag::GRANITE_WALL, 2);
@@ -665,7 +658,7 @@ TEST_CASE("FixedMapPD town JSONC files select conditional rows and starts")
     quit_aux = throw_town_load_failure;
     init_flags = INIT_CREATE_DUNGEON;
     fixture.player_ptr->lev = 7;
-    REQUIRE_NOTHROW(load_town_map(&player));
+    REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 1);
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].info, (CAVE_MARK | CAVE_GLOW));
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].special, 5);
@@ -681,7 +674,7 @@ TEST_CASE("FixedMapPD town JSONC files select conditional rows and starts")
     CHECK_EQ(fixture.floor_ptr->width, SCREEN_WID);
     fixture.player_ptr->lev = 8;
     fixture.player_ptr->oldpy = fixture.player_ptr->oldpx = 0;
-    REQUIRE_NOTHROW(load_town_map(&player));
+    REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 2);
     CHECK_EQ(fixture.floor_ptr->grid_array[1][1].feat, 2);
     CHECK_EQ(fixture.player_ptr->oldpy, 0);
@@ -691,7 +684,6 @@ TEST_CASE("FixedMapPD town JSONC files select conditional rows and starts")
 TEST_CASE("FixedMapPD town JSONC honors only features and only buildings")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     test::ScopedReaderState reader_state;
     test::TerrainListTestAccess floor_tag(TerrainTag::FLOOR, 1);
     test::TerrainListTestAccess wall_tag(TerrainTag::GRANITE_WALL, 2);
@@ -707,7 +699,7 @@ TEST_CASE("FixedMapPD town JSONC honors only features and only buildings")
     auto &grid = fixture.floor_ptr->grid_array[0][0];
     grid.info = CAVE_ROOM;
     grid.special = 19;
-    REQUIRE_NOTHROW(load_town_map(&player));
+    REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(grid.feat, 1);
     CHECK_EQ(grid.info, CAVE_ROOM);
     CHECK_EQ(grid.special, 19);
@@ -717,7 +709,7 @@ TEST_CASE("FixedMapPD town JSONC honors only features and only buildings")
     init_flags = static_cast<init_flags_type>(INIT_ONLY_BUILDINGS | INIT_CREATE_DUNGEON);
     std::filesystem::remove(files.directory / "TownPreferences.jsonc");
     grid.feat = 2;
-    REQUIRE_NOTHROW(load_town_map(&player));
+    REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(grid.feat, 2);
     CHECK_EQ(grid.info, CAVE_ROOM);
     CHECK_EQ(grid.special, 19);
@@ -729,7 +721,6 @@ TEST_CASE("FixedMapPD town JSONC honors only features and only buildings")
 TEST_CASE("FixedMapPD town JSONC rejects ambiguous maps and missing selected starts")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     test::ScopedReaderState reader_state;
     test::TerrainListTestAccess floor_tag(TerrainTag::FLOOR, 1);
     test::TerrainListTestAccess wall_tag(TerrainTag::GRANITE_WALL, 2);
@@ -744,13 +735,13 @@ TEST_CASE("FixedMapPD town JSONC rejects ambiguous maps and missing selected sta
     quit_aux = throw_town_load_failure;
     fixture.player_ptr->lev = 7;
     init_flags = INIT_CREATE_DUNGEON;
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 0);
     CHECK_EQ(fixture.player_ptr->oldpy, 0);
     town["mapVariants"][0]["when"] = "[EQU $LEVEL 8]";
     town["mapVariants"][1]["when"] = "[EQU $LEVEL 8]";
     files.write("towns/fixture.jsonc", town);
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 0);
     CHECK_EQ(fixture.player_ptr->oldpx, 0);
 }
@@ -763,7 +754,6 @@ TEST_CASE("FixedMapPD town JSONC rejects ambiguous maps and missing selected sta
 TEST_CASE("FixedMapPD town JSONC stops at invalid preference and definition list files")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     test::ScopedReaderState reader_state;
     test::TerrainListTestAccess floor_tag(TerrainTag::FLOOR, 1);
     test::TerrainListTestAccess wall_tag(TerrainTag::GRANITE_WALL, 2);
@@ -779,16 +769,16 @@ TEST_CASE("FixedMapPD town JSONC stops at invalid preference and definition list
     const auto &grid = fixture.floor_ptr->grid_array[0][0];
 
     files.write("TownPreferences.jsonc", { { "version", 2 } });
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     std::filesystem::remove(files.directory / "TownPreferences.jsonc");
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(grid.feat, 0);
 
     write_application_town(files, make_application_town());
     files.write("TownDefinitionList.jsonc", { { "version", 1 }, { "towns", nlohmann::json::object() } });
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     std::filesystem::remove(files.directory / "TownDefinitionList.jsonc");
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(grid.feat, 0);
 
     auto &world = AngbandWorld::get_instance();
@@ -796,11 +786,11 @@ TEST_CASE("FixedMapPD town JSONC stops at invalid preference and definition list
     const auto restore_town_index = util::make_finalizer([&world, previous_town_index] { world.set_town_index(previous_town_index); });
     files.write("TownDefinitionList.jsonc", { { "version", 1 }, { "towns", { { "1", "towns/fixture.jsonc" } } } });
     world.set_town_index(0);
-    REQUIRE_NOTHROW(load_town_map(&player));
+    REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(grid.feat, 0);
     CHECK_EQ(fixture.player_ptr->oldpy, 0);
     world.set_town_index(2);
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(grid.feat, 0);
 }
 
@@ -810,7 +800,6 @@ TEST_CASE("FixedMapPD town JSONC stops at invalid preference and definition list
 TEST_CASE("FixedMapPD town JSONC stops at a missing town map and unparsable files")
 {
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     test::ScopedReaderState reader_state;
     test::TerrainListTestAccess floor_tag(TerrainTag::FLOOR, 1);
     test::TerrainListTestAccess wall_tag(TerrainTag::GRANITE_WALL, 2);
@@ -826,14 +815,14 @@ TEST_CASE("FixedMapPD town JSONC stops at a missing town map and unparsable file
     const auto &grid = fixture.floor_ptr->grid_array[0][0];
 
     std::filesystem::remove(files.directory / "towns/fixture.jsonc");
-    CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+    CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(grid.feat, 0);
 
     for (const auto *name : { "TownPreferences.jsonc", "TownDefinitionList.jsonc", "towns/fixture.jsonc" }) {
         CAPTURE(name);
         write_application_town(files, make_application_town());
         files.write_raw(name, "{ \"version\": 1,");
-        CHECK_THROWS_AS(load_town_map(&player), TownMapLoadFailure);
+        CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
         CHECK_EQ(grid.feat, 0);
     }
 }
@@ -854,7 +843,7 @@ TEST_CASE("FixedMapPD quest start deletes an occupying monster and decrements it
         }
         auto &monster = fixture.floor_ptr->m_list[index];
         monster.r_idx = monster.ap_r_idx = monrace_id;
-        monster.current_floor_ptr = fixture.floor_ptr.get();
+        monster.current_floor_ptr = fixture.floor_ptr;
         monster.set_position(Pos2D(2, 3));
         fixture.floor_ptr->grid_array[2][3].m_idx = index;
         fixture.floor_ptr->m_cnt = 1;
@@ -863,7 +852,7 @@ TEST_CASE("FixedMapPD quest start deletes an occupying monster and decrements it
         fixture.y = fixture.x = 10;
         init_flags = INIT_CREATE_DUNGEON;
         REQUIRE_UNARY(monster.is_valid());
-        apply_fixed_map_start(fixture.player_ptr.get(), &fixture.generator, 2, 3);
+        apply_fixed_map_start(fixture.player_ptr, &fixture.generator, 2, 3);
         CHECK_EQ(fixture.player_ptr->get_position(), Pos2D(2, 3));
         CHECK_EQ(fixture.floor_ptr->grid_array[2][3].m_idx, 0);
         CHECK_UNARY_FALSE(monster.is_valid());
@@ -950,7 +939,7 @@ TEST_CASE("FixedMapPD validates all town ego rules before applying letters")
                 init_flags = only_buildings ? INIT_ONLY_BUILDINGS : INIT_CREATE_DUNGEON;
                 const auto old_a = letter['A'];
                 const auto old_b = letter['B'];
-                CHECK_THROWS_AS(load_town_map(fixture.player_ptr.get()), TownMapLoadFailure);
+                CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
                 CHECK_EQ(letter['A'].feature, old_a.feature);
                 CHECK_EQ(letter['A'].object, old_a.object);
                 CHECK_EQ(letter['B'].feature, old_b.feature);
@@ -981,7 +970,7 @@ TEST_CASE("QuestFixedMap generates specified and random egos")
         map.maps = { { "!" } };
         fixture.floor_ptr->quest_number = QuestId::THIEF;
         init_flags = INIT_CREATE_DUNGEON;
-        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr.get(), quest, map).has_value());
+        REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
         REQUIRE_EQ(fixture.floor_ptr->o_list.size(), 2);
         const auto &item = *fixture.floor_ptr->o_list[1];
         CHECK_EQ(item.bi_id, 42);
@@ -999,7 +988,6 @@ TEST_CASE("QuestFixedMap without ego preserves magic and subsequent RNG")
 {
     const test::LegendEgoFixture ego_state;
     FixedMapFixture fixture;
-    auto &player = *fixture.player_ptr;
     const auto restore = scoped_quest_layout_state();
     fixture.floor_ptr->o_list.resize(1);
     fixture.floor_ptr->base_level = 40;
@@ -1008,7 +996,7 @@ TEST_CASE("QuestFixedMap without ego preserves magic and subsequent RNG")
     {
         const auto rng = test::scoped_rng(12345);
         expected = ItemEntity(42);
-        ItemMagicApplier(&player, &expected, fixture.floor_ptr->base_level, AM_NO_FIXED_ART | AM_GOOD).execute();
+        ItemMagicApplier(fixture.player_ptr, &expected, fixture.floor_ptr->base_level, AM_NO_FIXED_ART | AM_GOOD).execute();
         expected_next = get_game_rng()();
     }
     const auto rng = test::scoped_rng(12345);
@@ -1019,7 +1007,7 @@ TEST_CASE("QuestFixedMap without ego preserves magic and subsequent RNG")
     map.maps = { { "!" } };
     fixture.floor_ptr->quest_number = QuestId::THIEF;
     init_flags = INIT_CREATE_DUNGEON;
-    REQUIRE_UNARY(generate_quest_floor_from_json(&player, quest, map).has_value());
+    REQUIRE_UNARY(generate_quest_floor_from_json(fixture.player_ptr, quest, map).has_value());
     REQUIRE_EQ(fixture.floor_ptr->o_list.size(), 2);
     const auto &actual = *fixture.floor_ptr->o_list[1];
     CHECK_EQ(actual.bi_id, expected.bi_id);
@@ -1063,7 +1051,7 @@ TEST_CASE("FixedMapPD town JSONC generates specified and random egos")
         quit_aux = throw_town_load_failure;
         fixture.player_ptr->lev = 7;
         init_flags = INIT_CREATE_DUNGEON;
-        REQUIRE_NOTHROW(load_town_map(fixture.player_ptr.get()));
+        REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
         REQUIRE_EQ(fixture.floor_ptr->o_list.size(), 2);
         const auto &item = *fixture.floor_ptr->o_list[1];
         CHECK_EQ(item.bi_id, 42);

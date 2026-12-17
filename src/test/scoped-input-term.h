@@ -1,7 +1,5 @@
 /*!
  * @file scoped-input-term.h
- * @date 2026/12/12
- * @author Hourier
  * @brief 入力を待つ処理のテストのために、メモリ上の端末とプレイヤーを用意する
  */
 
@@ -31,6 +29,7 @@
 #include "world/world.h"
 #include <doctest/doctest.h>
 #include <exception>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -91,7 +90,7 @@ public:
     {
         REQUIRE_EQ(current, nullptr);
         REQUIRE_UNARY_FALSE(get_input_context());
-        p_ptr = &this->player_;
+        p_ptr = this->player_.get();
         term_init(&this->term, 80, 24, 64);
         this->term.xtra_hook = event_hook;
         this->term.never_bored = true;
@@ -171,7 +170,7 @@ public:
      */
     PlayerType &player()
     {
-        return this->player_;
+        return *this->player_;
     }
 
     /*!
@@ -206,8 +205,9 @@ public:
 private:
     inline static ScopedInputTerm *current = nullptr; //!< 端末のフックから参照する、使用中のインスタンス
 
-    // 端末を破棄する前にグローバル変数を戻すよう、端末より後に宣言する
-    PlayerType player_;
+    // 端末を破棄する前にグローバル変数を戻すよう、端末より後に宣言する。
+    // PlayerType は大きいので、スタックではなくヒープに置く。
+    std::unique_ptr<PlayerType> player_ = std::make_unique<PlayerType>();
     term_type term;
     decltype(scoped_restore_input_globals()) restore_globals = scoped_restore_input_globals();
     decltype(scoped_restore_input_options()) restore_options = scoped_restore_input_options();

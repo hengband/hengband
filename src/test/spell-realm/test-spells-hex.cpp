@@ -1,7 +1,5 @@
 /*!
  * @file test-spells-hex.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief SpellHex のテスト
  */
 
@@ -15,6 +13,7 @@
 #include "util/enum-range.h"
 #include "util/flag-group.h"
 #include <doctest/doctest.h>
+#include <memory>
 
 namespace {
 /*!
@@ -75,11 +74,12 @@ TEST_CASE("SpellHex revenge setters request redrawing the status bar only when t
 {
     const auto restore_mwrf = test::scoped_restore_redrawing_flags<MainWindowRedrawingFlag>();
     auto &dur = DeferredUpdateRequests::get_instance();
-    PlayerType player;
-    player.pclass = PlayerClassType::HIGH_MAGE;
-    player.realm1 = RealmType::HEX;
-    PlayerClass(&player).init_specific_data();
-    SpellHex spell_hex(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->pclass = PlayerClassType::HIGH_MAGE;
+    player_ptr->realm1 = RealmType::HEX;
+    PlayerClass(player_ptr).init_specific_data();
+    SpellHex spell_hex(player_ptr);
 
     SUBCASE("setting the type without remaining turns does not change the display")
     {

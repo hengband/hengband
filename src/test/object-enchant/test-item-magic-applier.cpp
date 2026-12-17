@@ -1,9 +1,8 @@
 /*!
  * @file test-item-magic-applier.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief アイテムへの魔法適用のテスト
  */
+
 #include "artifact/random-art-effects.h"
 #include "inventory/inventory-slot-types.h"
 #include "object-enchant/item-apply-magic.h"
@@ -35,6 +34,7 @@
 #include <array>
 #include <cstdint>
 #include <doctest/doctest.h>
+#include <memory>
 #include <set>
 #include <utility>
 
@@ -145,9 +145,9 @@ public:
         dungeon.obj_good = 100;
         dungeon.obj_great = 100;
         DungeonList::get_instance().emplace(DungeonId::WILDERNESS, std::move(dungeon));
-        floor.set_dungeon_index(DungeonId::WILDERNESS);
-        floor.dun_level = 0;
-        player.current_floor_ptr = &floor;
+        floor_ptr->set_dungeon_index(DungeonId::WILDERNESS);
+        floor_ptr->dun_level = 0;
+        player_ptr->current_floor_ptr = floor_ptr;
     }
 
     MagicFixture(const MagicFixture &) = delete;
@@ -161,8 +161,11 @@ private:
 public:
     test::ScopedVectorWrapper<BaseitemList> saved_items{ BaseitemList::get_instance() };
     test::DungeonListTestAccess saved_dungeons;
-    FloorType floor;
-    PlayerType player;
+    // PlayerType と FloorType は大きいので、スタックではなくヒープに置く。
+    std::unique_ptr<FloorType> floor_unique = std::make_unique<FloorType>();
+    std::unique_ptr<PlayerType> player_unique = std::make_unique<PlayerType>();
+    FloorType *const floor_ptr = floor_unique.get();
+    PlayerType *const player_ptr = player_unique.get();
 };
 
 struct NaturalExpected {
@@ -242,7 +245,7 @@ TEST_CASE("natural enchanters keep the generated values and RNG consumption")
             CAPTURE(depth);
             const auto rng = test::scoped_rng(expected.seed);
             ItemEntity item(expected.base_id);
-            ItemMagicApplier(&fixture.player, &item, depth, AM_GOOD | AM_GREAT).execute();
+            ItemMagicApplier(fixture.player_ptr, &item, depth, AM_GOOD | AM_GREAT).execute();
             CHECK_UNARY_FALSE(item.is_random_artifact());
             CHECK_EQ(item.bi_id, expected.result_id);
             CHECK_EQ(static_cast<int>(item.ego_idx), expected.ego);
@@ -303,7 +306,7 @@ TEST_CASE("execute_with_ego applies the specified ego with its special adjustmen
                 const auto rng = test::scoped_rng(seed);
                 ItemEntity item(entry.base_id);
                 REQUIRE_UNARY(can_apply_ego(item.bi_key, entry.ego));
-                ItemMagicApplier(&fixture.player, &item, depth, AM_NO_FIXED_ART | AM_GOOD).execute_with_ego(entry.ego);
+                ItemMagicApplier(fixture.player_ptr, &item, depth, AM_NO_FIXED_ART | AM_GOOD).execute_with_ego(entry.ego);
                 CHECK_EQ(item.ego_idx, entry.ego);
                 CHECK_UNARY_FALSE(item.is_random_artifact());
                 CHECK_UNARY_FALSE(item.is_fixed_artifact());
@@ -317,6 +320,8 @@ TEST_CASE("execute_with_ego applies the specified ego with its special adjustmen
                     const auto has_blows = item.art_flags.has(TR_BLOWS);
                     if (depth > 60) {
                         CAPTURE(has_blows);
+                        CAPTURE(item.pval);
+                        CHECK_UNARY(has_blows || item.pval > 0);
                     }
                     if (has_blows) {
                         CHECK_GT(depth, 60);
@@ -354,7 +359,7 @@ TEST_CASE("execute_with_random_ego picks exactly the egos can_apply_ego accepts 
             const auto rng = test::scoped_rng(seed);
             ItemEntity item(spec.id);
             const auto original_key = item.bi_key;
-            ItemMagicApplier(&fixture.player, &item, 80, AM_NO_FIXED_ART | AM_GOOD).execute_with_random_ego();
+            ItemMagicApplier(fixture.player_ptr, &item, 80, AM_NO_FIXED_ART | AM_GOOD).execute_with_random_ego();
             REQUIRE_UNARY(item.is_ego());
             CHECK_UNARY_FALSE(item.is_random_artifact());
             CHECK_UNARY_FALSE(item.is_fixed_artifact());

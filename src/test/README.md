@@ -252,12 +252,44 @@ for (const auto &test : TEST_VECTORS) {
 
 `PlayerType` と `FloorType` をスタックに作ると、Visual Studio が警告を出します。`std::unique_ptr` で包み、ヒープに作ります。
 
+所有者、生ポインタ、参照は、別の変数にします。
+
+- `unique_ptr` は `player_unique` と `floor_unique`
+- 生ポインタは `player_ptr` と `floor_ptr`
+- 参照は `player` と `floor`
+
+呼び出す関数がポインタを取るなら生ポインタだけを、参照を取るなら参照だけを宣言します。
+フィールドも、その変数で読み書きします。
+一つの関数が両方を呼ぶときは、両方を宣言し、それぞれ対応する引数へ渡します。
+フィールドは参照で読み書きします。
+所有者は、オブジェクトをヒープに置いたあとの読み書きには使いません。
+テストコードだけにあるヘルパーの `PlayerType` 引数は参照にします。
+本体がポインタを取るときは、ヘルパーの中でアドレスを渡します。
+
+呼び出し先がポインタだけのとき:
+
 ```cpp
-auto player_ptr = std::make_unique<PlayerType>();
-auto floor_ptr = std::make_unique<FloorType>();
-auto &player = *player_ptr;
-auto &floor = *floor_ptr;
-player.current_floor_ptr = &floor;
+auto player_unique = std::make_unique<PlayerType>();
+auto *const player_ptr = player_unique.get();
+describe_flavor(player_ptr, item, 0);
+```
+
+呼び出し先が参照だけのとき:
+
+```cpp
+auto floor_unique = std::make_unique<FloorType>();
+auto &floor = *floor_unique;
+apply_town_map_feature(floor, feature);
+```
+
+一つの関数が両方を呼ぶとき:
+
+```cpp
+auto player_unique = std::make_unique<PlayerType>();
+auto &player = *player_unique;
+auto *const player_ptr = &player;
+cache.prepare(player);
+cache.get(player_ptr, MapVisibilityContext(player), pos);
 ```
 
 ### テストケース名は ASCII で書く

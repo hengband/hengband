@@ -1,7 +1,5 @@
 /*!
  * @file test-player-realm.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief プレイヤーの魔法領域 (PlayerRealm) のテスト
  *
  * player/player-realm.cpp の、第一領域・第二領域の位置の判定と、位置ごとの魔法の表の引き分けを確かめる。
@@ -19,12 +17,14 @@
 #include "test/system/spell-info-list-test-access.h"
 #include "util/enum-converter.h"
 #include <doctest/doctest.h>
+#include <memory>
 #include <utility>
 
 TEST_CASE("PlayerRealm tells the position of each chosen realm")
 {
-    PlayerType player;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    PlayerRealm pr(player_ptr);
     pr.set(RealmType::LIFE, RealmType::DEATH);
     CHECK_EQ(pr.realm1().position(), RealmPosition::FIRST);
     CHECK_EQ(pr.realm2().position(), RealmPosition::SECOND);
@@ -43,11 +43,12 @@ TEST_CASE("PlayerRealm tells the position of each chosen realm")
 
 TEST_CASE("PlayerRealm treats an unchosen realm as the position it can be chosen in")
 {
-    PlayerType player;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    PlayerRealm pr(player_ptr);
 
     // 第二領域を変える前に魔法書を読むときは、選んだ後に使う第二領域用の表を見る
-    player.pclass = PlayerClassType::PRIEST;
+    player_ptr->pclass = PlayerClassType::PRIEST;
     pr.set(RealmType::LIFE, RealmType::SORCERY);
     CHECK_EQ(pr.position_of(RealmType::LIFE), RealmPosition::FIRST);
     CHECK_EQ(pr.position_of(RealmType::SORCERY), RealmPosition::SECOND);
@@ -56,14 +57,14 @@ TEST_CASE("PlayerRealm treats an unchosen realm as the position it can be chosen
 
     // 全領域職は領域を選ばず、どの領域も第一領域用の表
     for (const auto pclass : { PlayerClassType::SORCERER, PlayerClassType::RED_MAGE }) {
-        player.pclass = pclass;
+        player_ptr->pclass = pclass;
         pr.reset();
         CHECK_EQ(pr.position_of(RealmType::CRUSADE), RealmPosition::FIRST);
         CHECK_EQ(pr.position_of(RealmType::ARCANE), RealmPosition::FIRST);
     }
 
     // 第二領域を持たない職業は、選べない領域も第一領域用の表
-    player.pclass = PlayerClassType::PALADIN;
+    player_ptr->pclass = PlayerClassType::PALADIN;
     pr.set(RealmType::CRUSADE);
     CHECK_EQ(pr.position_of(RealmType::CRUSADE), RealmPosition::FIRST);
     CHECK_EQ(pr.position_of(RealmType::DEATH), RealmPosition::FIRST);
@@ -79,9 +80,10 @@ TEST_CASE("PlayerRealm reads the spell table of the realm position")
     magic.info_second[realm][3].set_learn_level(20);
     mp_ptr = &magic;
 
-    PlayerType player;
-    player.pclass = PlayerClassType::WARRIOR;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->pclass = PlayerClassType::WARRIOR;
+    PlayerRealm pr(player_ptr);
 
     // 第一領域として選んだときは第一領域用の表
     pr.set(RealmType::DEATH, RealmType::LIFE);

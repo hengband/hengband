@@ -1,3 +1,8 @@
+/*!
+ * @file fixed-artifacts-spoiler.cpp
+ * @brief 固定アーティファクトのスポイラーを出力する
+ */
+
 #include "wizard/fixed-artifacts-spoiler.h"
 #include "io/files-util.h"
 #include "locale/multibyte-char.h"
@@ -11,6 +16,7 @@
 #include "wizard/artifact-analyzer.h"
 #include "wizard/spoiler-util.h"
 #include <fmt/format.h>
+#include <memory>
 #include <sstream>
 
 /*!
@@ -148,8 +154,9 @@ SpoilerOutputResultType spoil_fixed_artifact()
                 }
 
                 const auto item = make_fake_artifact(fa_id);
-                PlayerType dummy;
-                const auto artifacts_list = object_analyze(&dummy, item);
+                auto dummy_unique = std::make_unique<PlayerType>();
+                auto *const dummy_ptr = dummy_unique.get();
+                const auto artifacts_list = object_analyze(dummy_ptr, item);
                 spoiler_print_art(&artifacts_list, ofs);
             }
         }

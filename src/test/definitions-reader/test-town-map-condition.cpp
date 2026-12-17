@@ -42,12 +42,13 @@ void check_invalid(PlayerType &player, const std::string &expression)
 
 TEST_CASE("TownMapCondition preserves absent conditions and ordinary evaluation")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
-    const auto absent = is_town_map_condition_met(player_ptr.get(), tl::nullopt);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    auto *const player_ptr = &player;
+    const auto absent = is_town_map_condition_met(player_ptr, tl::nullopt);
     REQUIRE_UNARY(absent);
     CHECK_UNARY(*absent);
-    player_ptr->lev = 17;
+    player.lev = 17;
     check_condition(player, "[EQU $LEVEL 17]", true);
     check_condition(player, "[EQU $LEVEL 18]", false);
     check_condition(player, "[EQU $VARIANT ZANGBAND]", true);
@@ -58,8 +59,8 @@ TEST_CASE("TownMapCondition preserves absent conditions and ordinary evaluation"
 
 TEST_CASE("TownMapCondition rejects malformed numeric variable suffixes")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
     test::QuestListTestAccess quests;
     QuestType quest;
     quests.seed(QuestId::THIEF, quest, QuestFixedMap{});
@@ -72,8 +73,8 @@ TEST_CASE("TownMapCondition rejects malformed numeric variable suffixes")
 
 TEST_CASE("TownMapCondition rejects zero and negative random divisors")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
     for (const auto *suffix : { "0", "00", "+0", "-0", "-1", "-2147483648" }) {
         check_invalid(player, "[EQU $RANDOM" + std::string(suffix) + " 0]");
     }
@@ -81,8 +82,8 @@ TEST_CASE("TownMapCondition rejects zero and negative random divisors")
 
 TEST_CASE("TownMapCondition preserves random remainder and decimal spelling")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
     for (const auto seed : { uint32_t{ 0 }, uint32_t{ 42 }, uint32_t{ 0x80000000 }, std::numeric_limits<uint32_t>::max() }) {
         auto &system = AngbandSystem::get_instance();
         const auto restore_seed = util::make_finalizer([old_seed = system.get_seed_town()] { AngbandSystem::get_instance().set_seed_town(old_seed); });
@@ -99,8 +100,8 @@ TEST_CASE("TownMapCondition preserves random remainder and decimal spelling")
 
 TEST_CASE("TownMapCondition validates quest IDs before narrowing or lookup")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
     test::QuestListTestAccess quests;
     QuestType quest;
     quest.status = QuestStatusType::TAKEN;
@@ -121,8 +122,8 @@ TEST_CASE("TownMapCondition validates quest IDs before narrowing or lookup")
 
 TEST_CASE("TownMapCondition accepts existing quest IDs at representable boundaries")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
     test::QuestListTestAccess quests;
     QuestType quest;
     quests.seed(QuestId::NONE, quest, QuestFixedMap{});
@@ -136,8 +137,8 @@ TEST_CASE("TownMapCondition accepts existing quest IDs at representable boundari
 
 TEST_CASE("TownMapCondition numeric errors remain errors in nested or false conditions")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
     test::QuestListTestAccess quests;
     for (const auto *expression : { "[AND 0 [EQU $RANDOM0 0]]", "[IOR 1 $QUEST9999]", "[NOT $QUEST_TYPE2]",
              "[AND $UNKNOWN $RANDOM0]", "[EQU $QUEST1x 1]" }) {
@@ -147,14 +148,15 @@ TEST_CASE("TownMapCondition numeric errors remain errors in nested or false cond
 
 TEST_CASE("TownMapCondition unsigned seed selects exactly one random variant")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
     auto &system = AngbandSystem::get_instance();
     const auto restore_seed = util::make_finalizer([old_seed = system.get_seed_town()] { AngbandSystem::get_instance().set_seed_town(old_seed); });
     for (const auto seed : { uint32_t{ 0x80000000 }, std::numeric_limits<uint32_t>::max() }) {
         system.set_seed_town(seed);
         auto selected = 0;
         for (const auto value : { 0, 1, 2 }) {
-            const auto result = is_town_map_condition_met(player_ptr.get(), "[EQU $RANDOM3 " + std::to_string(value) + "]");
+            const auto result = is_town_map_condition_met(player_ptr, "[EQU $RANDOM3 " + std::to_string(value) + "]");
             REQUIRE_UNARY(result);
             selected += *result ? 1 : 0;
         }
@@ -164,10 +166,11 @@ TEST_CASE("TownMapCondition unsigned seed selects exactly one random variant")
 
 TEST_CASE("TownMapCondition diagnostics identify file field expression and invalid variable")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
     const test::QuestListTestAccess quests;
     const std::string expression = "[EQU $QUEST2O 1]";
-    const auto result = is_town_map_condition_met(player_ptr.get(), expression);
+    const auto result = is_town_map_condition_met(player_ptr, expression);
     REQUIRE_UNARY_FALSE(result);
     CHECK_EQ(result.error().variable, "QUEST2O");
     for (const auto *array : { "featureRules", "buildingRules", "mapVariants", "startingPositions" }) {

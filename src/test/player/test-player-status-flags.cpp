@@ -1,7 +1,5 @@
 /*!
  * @file test-player-status-flags.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief プレイヤーの能力のフラグの判定のテスト
  *
  * player/player-status-flags.h の発光 (has_lite()) が、忍者ではマンチキンの性格と吸血鬼 (種族・変身) の分だけを除くことを確かめる。
@@ -21,70 +19,72 @@
 #include "system/player-type-definition.h"
 #include "test/scoped-vector-wrapper.h"
 #include <doctest/doctest.h>
+#include <memory>
 
 TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
 {
     test::ScopedVectorWrapper<BaseitemList> saved_items{ BaseitemList::get_instance() };
     BaseitemList::get_instance().resize(2);
-    PlayerType player;
-    player.lev = 1;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->lev = 1;
 
     SUBCASE("munchkin")
     {
-        player.ppersonality = PERSONALITY_MUNCHKIN;
-        player.pclass = PlayerClassType::WARRIOR;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_PERSONALITY);
-        player.pclass = PlayerClassType::NINJA;
-        CHECK_EQ(has_lite(&player), 0);
+        player_ptr->ppersonality = PERSONALITY_MUNCHKIN;
+        player_ptr->pclass = PlayerClassType::WARRIOR;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_PERSONALITY);
+        player_ptr->pclass = PlayerClassType::NINJA;
+        CHECK_EQ(has_lite(player_ptr), 0);
         // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
-        player.ult_res = 1;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        player_ptr->ult_res = 1;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("vampire race")
     {
-        player.prace = PlayerRaceType::VAMPIRE;
-        player.pclass = PlayerClassType::WARRIOR;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_RACE);
-        player.pclass = PlayerClassType::NINJA;
-        CHECK_EQ(has_lite(&player), 0);
+        player_ptr->prace = PlayerRaceType::VAMPIRE;
+        player_ptr->pclass = PlayerClassType::WARRIOR;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_RACE);
+        player_ptr->pclass = PlayerClassType::NINJA;
+        CHECK_EQ(has_lite(player_ptr), 0);
         // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
-        player.ult_res = 1;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        player_ptr->ult_res = 1;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("vampire form")
     {
-        player.mimic_form = MimicKindType::VAMPIRE;
-        player.pclass = PlayerClassType::WARRIOR;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_RACE);
-        player.pclass = PlayerClassType::NINJA;
-        CHECK_EQ(has_lite(&player), 0);
+        player_ptr->mimic_form = MimicKindType::VAMPIRE;
+        player_ptr->pclass = PlayerClassType::WARRIOR;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_RACE);
+        player_ptr->pclass = PlayerClassType::NINJA;
+        CHECK_EQ(has_lite(player_ptr), 0);
         // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
-        player.ult_res = 1;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        player_ptr->ult_res = 1;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("fire body mutation")
     {
-        player.pclass = PlayerClassType::NINJA;
-        player.muta.set(PlayerMutationType::FIRE_BODY);
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MUTATION);
+        player_ptr->pclass = PlayerClassType::NINJA;
+        player_ptr->muta.set(PlayerMutationType::FIRE_BODY);
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MUTATION);
     }
 
     SUBCASE("temporary fire aura")
     {
-        player.pclass = PlayerClassType::NINJA;
-        player.tim_sh_fire = 1;
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        player_ptr->pclass = PlayerClassType::NINJA;
+        player_ptr->tim_sh_fire = 1;
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
 
     SUBCASE("fire aura of equipment")
     {
-        player.pclass = PlayerClassType::NINJA;
-        auto &helm = *player.inventory[INVEN_HEAD];
+        player_ptr->pclass = PlayerClassType::NINJA;
+        auto &helm = *player_ptr->inventory[INVEN_HEAD];
         helm.bi_id = 1;
         helm.art_flags.set(TR_SH_FIRE);
-        CHECK_EQ(has_lite(&player), FLAG_CAUSE_INVEN_HEAD);
+        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_INVEN_HEAD);
     }
 }
