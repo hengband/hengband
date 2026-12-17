@@ -1,7 +1,5 @@
 /*!
  * @file test-monster-lore-snapshot.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 思い出の表示を決める値の写しのテスト
  */
 
@@ -27,8 +25,8 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     cheat_know = false;
     auto player_ptr = std::make_unique<PlayerType>();
     auto &player = *player_ptr;
-    player.lev = 10;
-    player.chp = 100;
+    player_ptr->lev = 10;
+    player_ptr->chp = 100;
     MonraceDefinition monrace;
     monrace.idx = static_cast<MonraceId>(1);
     const MonsterLoreSnapshot snapshot(player, monrace);
@@ -77,8 +75,8 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         auto &world = AngbandWorld::get_instance();
         const auto restore_world = test::scoped_restore(world.wizard, show_lore_summary, depth_in_feet);
         const std::vector<std::pair<std::string_view, std::function<void(bool)>>> changes{
-            { "lev", [&player, old = player.lev](bool is_changed) { player.lev = is_changed ? static_cast<PLAYER_LEVEL>(old + 1) : old; } },
-            { "max_plv", [&player, old = player.max_plv](bool is_changed) { player.max_plv = is_changed ? static_cast<int16_t>(old + 1) : old; } },
+            { "lev", [&player_ptr, old = player_ptr->lev](bool is_changed) { player_ptr->lev = is_changed ? static_cast<PLAYER_LEVEL>(old + 1) : old; } },
+            { "max_plv", [&player_ptr, old = player_ptr->max_plv](bool is_changed) { player_ptr->max_plv = is_changed ? static_cast<int16_t>(old + 1) : old; } },
             { "wizard", [&world](bool is_changed) { world.wizard = is_changed; } },
             { "cheat_know", [](bool is_changed) { cheat_know = is_changed; } },
             { "show_lore_summary", [](bool is_changed) { show_lore_summary = is_changed; } },
@@ -116,7 +114,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         monrace.r_ability_flags.set(MonsterAbilityType::HAND_DOOM);
         monrace.r_cast_spell = MAX_UCHAR;
         const MonsterLoreSnapshot snapshot_doom(player, monrace);
-        player.chp = 50;
+        player_ptr->chp = 50;
         CHECK_EQ(snapshot_doom, MonsterLoreSnapshot(player, monrace));
     }
 }

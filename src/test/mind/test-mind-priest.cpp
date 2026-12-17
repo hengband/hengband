@@ -1,7 +1,5 @@
 /*!
  * @file test-mind-priest.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief プリーストの処理 (mind/mind-priest.cpp) のテスト
  *
  * プリーストにふさわしい祝福が第一領域の善悪で決まることと、武器に祝福を与える判定を確かめる。
@@ -22,6 +20,7 @@
 #include "test/scoped-rng.h"
 #include "test/scoped-vector-wrapper.h"
 #include <doctest/doctest.h>
+#include <memory>
 
 namespace {
 
@@ -48,7 +47,8 @@ ItemEntity make_plain_sword()
 
 TEST_CASE("get_priest_blessing follows the alignment of the first realm")
 {
-    PlayerType player;
+    auto player_ptr = std::make_unique<PlayerType>();
+    auto &player = *player_ptr;
     PlayerRealm pr(&player);
 
     // 善の領域 (生命・破邪) は善の神の祝福
@@ -66,7 +66,8 @@ TEST_CASE("get_priest_blessing follows the alignment of the first realm")
 
 TEST_CASE("get_priest_blessing ignores the second realm")
 {
-    PlayerType player;
+    auto player_ptr = std::make_unique<PlayerType>();
+    auto &player = *player_ptr;
     PlayerRealm pr(&player);
 
     pr.set(RealmType::LIFE, RealmType::SORCERY);

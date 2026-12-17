@@ -1,7 +1,5 @@
 /*!
  * @file test-pref-file-expressor.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 設定ファイルの条件式の解析のテスト
  *
  * io/pref-file-expressor.h の process_pref_file_expr() を検証する。
@@ -25,6 +23,7 @@
 
 #include <doctest/doctest.h>
 
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -86,8 +85,9 @@ TEST_CASE("preference file readers stop and return an error for an invalid condi
         histpref_buf = history;
     });
     ANGBAND_DIR_USER = files.directory;
-    PlayerType player{};
-    player.lev = 10;
+    auto player_ptr = std::make_unique<PlayerType>();
+    auto &player = *player_ptr;
+    player_ptr->lev = 10;
     for (const auto expression : { "[GEQ $LEVEL 2O]", "[IOR 1 [EQU $TYPO x]]", "[FOO a]", "[EQU a a" }) {
         files.write_raw("condition.prf", std::string("# first line\n?:") + expression + "\n?:1\nH:after\n");
         for (auto mode = 0; mode < 3; ++mode) {

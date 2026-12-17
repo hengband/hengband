@@ -1,9 +1,8 @@
 /*!
  * @file test-floor-loader.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief フロア読み込みのテスト
  */
+
 #include "load/floor-loader.h"
 #include "load/load-util.h"
 #include "save/floor-writer.h"
@@ -64,38 +63,38 @@ TEST_CASE("An empty monster slot in a saved floor is kept without a grid, a coun
     monraces.emplace(MonraceId::FILTHY_URCHIN);
 
     auto floor_ptr = std::make_unique<FloorType>();
-    auto &floor = *floor_ptr;
-    PlayerType player;
-    player.current_floor_ptr = &floor;
-    floor.width = 5;
-    floor.height = 5;
-    floor.o_list.resize(1); // 0 番のダミーだけにして、アイテムを書かない
+    auto player_ptr = std::make_unique<PlayerType>();
+    auto &player = *player_ptr;
+    player_ptr->current_floor_ptr = floor_ptr.get();
+    floor_ptr->width = 5;
+    floor_ptr->height = 5;
+    floor_ptr->o_list.resize(1); // 0 番のダミーだけにして、アイテムを書かない
 
     // 1 番と 3 番が生きていて、2 番は倒されたモンスターの跡 (空きの番号)
     const Pos2D pos1{ 1, 1 };
     const Pos2D pos3{ 2, 3 };
     for (const auto &[m_idx, pos] : { std::pair{ 1, pos1 }, std::pair{ 3, pos3 } }) {
-        auto &monster = floor.m_list[m_idx];
+        auto &monster = floor_ptr->m_list[m_idx];
         monster.r_idx = MonraceId::FILTHY_URCHIN;
         monster.ap_r_idx = MonraceId::FILTHY_URCHIN;
         monster.fy = pos.y;
         monster.fx = pos.x;
-        floor.get_grid(pos).m_idx = static_cast<short>(m_idx);
+        floor_ptr->get_grid(pos).m_idx = static_cast<short>(m_idx);
     }
 
-    floor.m_max = 4;
-    floor.m_cnt = 2;
+    floor_ptr->m_max = 4;
+    floor_ptr->m_cnt = 2;
 
     write_and_read_floor(player, SAVEFILE_VERSION);
 
-    CHECK_EQ(floor.m_max, 4);
-    CHECK_EQ(floor.m_cnt, 2);
-    CHECK_UNARY(floor.m_list[1].is_valid());
-    CHECK_UNARY_FALSE(floor.m_list[2].is_valid());
-    CHECK_UNARY(floor.m_list[3].is_valid());
-    CHECK_EQ(floor.get_grid(pos1).m_idx, 1);
-    CHECK_EQ(floor.get_grid(pos3).m_idx, 3);
-    CHECK_EQ(floor.get_grid({ 0, 0 }).m_idx, 0);
+    CHECK_EQ(floor_ptr->m_max, 4);
+    CHECK_EQ(floor_ptr->m_cnt, 2);
+    CHECK_UNARY(floor_ptr->m_list[1].is_valid());
+    CHECK_UNARY_FALSE(floor_ptr->m_list[2].is_valid());
+    CHECK_UNARY(floor_ptr->m_list[3].is_valid());
+    CHECK_EQ(floor_ptr->get_grid(pos1).m_idx, 1);
+    CHECK_EQ(floor_ptr->get_grid(pos3).m_idx, 3);
+    CHECK_EQ(floor_ptr->get_grid({ 0, 0 }).m_idx, 0);
     CHECK_EQ(monraces.get_monrace(MonraceId::FILTHY_URCHIN).cur_num, 2);
     CHECK_EQ(monraces.get_monrace(MonraceId::PLAYER).cur_num, 0);
 }
@@ -103,43 +102,43 @@ TEST_CASE("An empty monster slot in a saved floor is kept without a grid, a coun
 TEST_CASE("Scent trails in a saved floor are kept from version 32")
 {
     auto floor_ptr = std::make_unique<FloorType>();
-    auto &floor = *floor_ptr;
-    PlayerType player;
-    player.current_floor_ptr = &floor;
-    floor.width = 5;
-    floor.height = 5;
-    floor.o_list.resize(1);
-    floor.m_max = 1;
-    floor.scent_when = 253;
+    auto player_ptr = std::make_unique<PlayerType>();
+    auto &player = *player_ptr;
+    player_ptr->current_floor_ptr = floor_ptr.get();
+    floor_ptr->width = 5;
+    floor_ptr->height = 5;
+    floor_ptr->o_list.resize(1);
+    floor_ptr->m_max = 1;
+    floor_ptr->scent_when = 253;
 
     // 端のグリッドと、取りうる最大の値 (scent_when の 253 に周りの補正の 2 を足した 255) のグリッドに匂いを付ける
     const Pos2D pos1{ 0, 4 };
     const Pos2D pos2{ 3, 2 };
-    floor.get_grid(pos1).when = 1;
-    floor.get_grid(pos2).when = 255;
+    floor_ptr->get_grid(pos1).when = 1;
+    floor_ptr->get_grid(pos2).when = 255;
 
     SUBCASE("current version")
     {
         write_and_read_floor(player, SAVEFILE_VERSION);
-        CHECK_EQ(floor.get_grid(pos1).when, 1);
-        CHECK_EQ(floor.get_grid(pos2).when, 255);
-        CHECK_EQ(floor.get_grid({ 1, 1 }).when, 0);
+        CHECK_EQ(floor_ptr->get_grid(pos1).when, 1);
+        CHECK_EQ(floor_ptr->get_grid(pos2).when, 255);
+        CHECK_EQ(floor_ptr->get_grid({ 1, 1 }).when, 0);
     }
 
     SUBCASE("scent newer than scent_when is clamped")
     {
         // 壊れたセーブで、今の時刻 (+2) より新しい匂いは時刻に収める
-        floor.scent_when = 10;
+        floor_ptr->scent_when = 10;
         write_and_read_floor(player, SAVEFILE_VERSION);
-        CHECK_EQ(floor.get_grid(pos1).when, 1);
-        CHECK_EQ(floor.get_grid(pos2).when, 12);
+        CHECK_EQ(floor_ptr->get_grid(pos1).when, 1);
+        CHECK_EQ(floor_ptr->get_grid(pos2).when, 12);
     }
 
     SUBCASE("version 31 does not read the scent trails")
     {
         // 版 31 のフロアには匂いが無いので、読まずに残す (残りの先頭は匂いの付いたグリッドの数)
         write_and_read_floor(player, 31, [] { CHECK_EQ(rd_u16b(), 2); });
-        CHECK_EQ(floor.get_grid(pos1).when, 0);
-        CHECK_EQ(floor.get_grid(pos2).when, 0);
+        CHECK_EQ(floor_ptr->get_grid(pos1).when, 0);
+        CHECK_EQ(floor_ptr->get_grid(pos2).when, 0);
     }
 }

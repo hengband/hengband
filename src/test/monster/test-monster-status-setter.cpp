@@ -30,7 +30,7 @@ TEST_CASE("set_pet marks the monster as a pet without completing a quest")
     test::MonraceListTestAccess monraces;
     auto &monrace = MonraceList::get_instance().emplace(MonraceId::FILTHY_URCHIN);
     auto player_ptr = std::make_unique<PlayerType>();
-    auto *const player = player_ptr.get();
+    auto &player = *player_ptr;
     auto floor_ptr = std::make_unique<FloorType>();
     player_ptr->current_floor_ptr = floor_ptr.get();
     // 受託中クエストの階層と重ならないようにし、達成処理へ進まない
@@ -41,7 +41,7 @@ TEST_CASE("set_pet marks the monster as a pet without completing a quest")
 
     SUBCASE("A race without good or evil becomes neutral")
     {
-        set_pet(player, monster);
+        set_pet(&player, monster);
         CHECK_UNARY(monster.is_pet());
         CHECK_EQ(monster.sub_align, SUB_ALIGN_NEUTRAL);
     }
@@ -49,7 +49,7 @@ TEST_CASE("set_pet marks the monster as a pet without completing a quest")
     SUBCASE("A good or evil race keeps its sub-alignment")
     {
         monrace.kind_flags.set(MonsterKindType::GOOD);
-        set_pet(player, monster);
+        set_pet(&player, monster);
         CHECK_UNARY(monster.is_pet());
         CHECK_EQ(monster.sub_align, SUB_ALIGN_EVIL);
     }
@@ -60,7 +60,7 @@ TEST_CASE("anger_monster turns only a friendly monster hostile")
     test::MonraceListTestAccess monraces;
     MonraceList::get_instance().emplace(MonraceId::FILTHY_URCHIN);
     auto player_ptr = std::make_unique<PlayerType>();
-    auto *const player = player_ptr.get();
+    auto &player = *player_ptr;
     player_ptr->vir_types[0] = Virtue::INDIVIDUALISM;
     player_ptr->vir_types[1] = Virtue::HONOUR;
     player_ptr->vir_types[2] = Virtue::JUSTICE;
@@ -77,7 +77,7 @@ TEST_CASE("anger_monster turns only a friendly monster hostile")
     SUBCASE("A monster that is not friendly is left unchanged")
     {
         ScopedMessageCapture capture;
-        anger_monster(player, monster);
+        anger_monster(&player, monster);
         CHECK_UNARY(capture.messages().empty());
         CHECK_UNARY_FALSE(monster.is_friendly());
         CHECK_EQ(player_ptr->virtues[0], 0);
@@ -88,7 +88,7 @@ TEST_CASE("anger_monster turns only a friendly monster hostile")
         monster.mflag2.set(MonsterConstantFlagType::FRIENDLY);
         system.set_phase_out(true);
         ScopedMessageCapture capture;
-        anger_monster(player, monster);
+        anger_monster(&player, monster);
         CHECK_UNARY(capture.messages().empty());
         CHECK_UNARY(monster.is_friendly());
         CHECK_EQ(player_ptr->virtues[0], 0);
@@ -100,7 +100,7 @@ TEST_CASE("anger_monster turns only a friendly monster hostile")
         system.set_phase_out(false);
         monster.mflag2.set(MonsterConstantFlagType::FRIENDLY);
         ScopedMessageCapture capture;
-        anger_monster(player, monster);
+        anger_monster(&player, monster);
 #ifdef JP
         const auto message = "\xe4\xbd\x95\xe3\x81\x8b\xe3\x81\xaf\xe6\x80\x92\xe3\x81\xa3\xe3\x81\x9f\xef\xbc\x81"; //!< 何かは怒った！
 #else
