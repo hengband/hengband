@@ -1,4 +1,7 @@
 /*!
+ * @file test-monster-lore-snapshot.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief 思い出の表示を決める値の写しのテスト
  */
 
@@ -29,7 +32,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     MonraceDefinition monrace;
     monrace.idx = static_cast<MonraceId>(1);
     const MonsterLoreSnapshot snapshot(player, monrace);
-    CHECK(snapshot == MonsterLoreSnapshot(player, monrace));
+    CHECK_EQ(snapshot, MonsterLoreSnapshot(player, monrace));
 
     SUBCASE("Each lore value is compared")
     {
@@ -58,14 +61,14 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         };
         MonraceDefinition other_race;
         other_race.idx = static_cast<MonraceId>(2);
-        CHECK(snapshot != MonsterLoreSnapshot(player, other_race));
+        CHECK_NE(snapshot, MonsterLoreSnapshot(player, other_race));
 
         for (const auto &[name, change] : changes) {
             CAPTURE(name);
             MonraceDefinition changed;
             changed.idx = monrace.idx;
             change(changed);
-            CHECK(snapshot != MonsterLoreSnapshot(player, changed));
+            CHECK_NE(snapshot, MonsterLoreSnapshot(player, changed));
         }
     }
 
@@ -88,22 +91,22 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         for (const auto &[name, change] : changes) {
             CAPTURE(name);
             change(true);
-            CHECK(snapshot_default != MonsterLoreSnapshot(player, monrace));
+            CHECK_NE(snapshot_default, MonsterLoreSnapshot(player, monrace));
             change(false);
-            CHECK(snapshot_default == MonsterLoreSnapshot(player, monrace));
+            CHECK_EQ(snapshot_default, MonsterLoreSnapshot(player, monrace));
         }
     }
 
     SUBCASE("The kind flags are not shown, so they are not compared")
     {
         monrace.r_kind_flags.set(MonsterKindType::EVIL);
-        CHECK(snapshot == MonsterLoreSnapshot(player, monrace));
+        CHECK_EQ(snapshot, MonsterLoreSnapshot(player, monrace));
     }
 
     SUBCASE("The sightings are compared")
     {
         MonraceRecords::get_instance().increment_seen_count(monrace.idx);
-        CHECK(snapshot != MonsterLoreSnapshot(player, monrace));
+        CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
     }
 
     SUBCASE("The hit points are not compared even for a race with the hand of doom")
@@ -114,6 +117,6 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         monrace.r_cast_spell = MAX_UCHAR;
         const MonsterLoreSnapshot snapshot_doom(player, monrace);
         player.chp = 50;
-        CHECK(snapshot_doom == MonsterLoreSnapshot(player, monrace));
+        CHECK_EQ(snapshot_doom, MonsterLoreSnapshot(player, monrace));
     }
 }

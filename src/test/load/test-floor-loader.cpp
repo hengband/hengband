@@ -1,3 +1,9 @@
+/*!
+ * @file test-floor-loader.cpp
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief フロア読み込みのテスト
+ */
 #include "load/floor-loader.h"
 #include "load/load-util.h"
 #include "save/floor-writer.h"
@@ -45,7 +51,7 @@ void write_and_read_floor(PlayerType &player, uint32_t version, const std::funct
     v_check = x_check = 0;
     loading_savefile_version = version;
     system.set_version({ H_VER_MAJOR, H_VER_MINOR, H_VER_PATCH, H_VER_EXTRA });
-    REQUIRE(rd_saved_floor(&player, nullptr) == 0);
+    REQUIRE_EQ(rd_saved_floor(&player, nullptr), 0);
     check_rest();
 }
 }
@@ -82,16 +88,16 @@ TEST_CASE("An empty monster slot in a saved floor is kept without a grid, a coun
 
     write_and_read_floor(player, SAVEFILE_VERSION);
 
-    CHECK(floor.m_max == 4);
-    CHECK(floor.m_cnt == 2);
-    CHECK(floor.m_list[1].is_valid());
-    CHECK_FALSE(floor.m_list[2].is_valid());
-    CHECK(floor.m_list[3].is_valid());
-    CHECK(floor.get_grid(pos1).m_idx == 1);
-    CHECK(floor.get_grid(pos3).m_idx == 3);
-    CHECK(floor.get_grid({ 0, 0 }).m_idx == 0);
-    CHECK(monraces.get_monrace(MonraceId::FILTHY_URCHIN).cur_num == 2);
-    CHECK(monraces.get_monrace(MonraceId::PLAYER).cur_num == 0);
+    CHECK_EQ(floor.m_max, 4);
+    CHECK_EQ(floor.m_cnt, 2);
+    CHECK_UNARY(floor.m_list[1].is_valid());
+    CHECK_UNARY_FALSE(floor.m_list[2].is_valid());
+    CHECK_UNARY(floor.m_list[3].is_valid());
+    CHECK_EQ(floor.get_grid(pos1).m_idx, 1);
+    CHECK_EQ(floor.get_grid(pos3).m_idx, 3);
+    CHECK_EQ(floor.get_grid({ 0, 0 }).m_idx, 0);
+    CHECK_EQ(monraces.get_monrace(MonraceId::FILTHY_URCHIN).cur_num, 2);
+    CHECK_EQ(monraces.get_monrace(MonraceId::PLAYER).cur_num, 0);
 }
 
 TEST_CASE("Scent trails in a saved floor are kept from version 32")
@@ -115,9 +121,9 @@ TEST_CASE("Scent trails in a saved floor are kept from version 32")
     SUBCASE("current version")
     {
         write_and_read_floor(player, SAVEFILE_VERSION);
-        CHECK(floor.get_grid(pos1).when == 1);
-        CHECK(floor.get_grid(pos2).when == 255);
-        CHECK(floor.get_grid({ 1, 1 }).when == 0);
+        CHECK_EQ(floor.get_grid(pos1).when, 1);
+        CHECK_EQ(floor.get_grid(pos2).when, 255);
+        CHECK_EQ(floor.get_grid({ 1, 1 }).when, 0);
     }
 
     SUBCASE("scent newer than scent_when is clamped")
@@ -125,15 +131,15 @@ TEST_CASE("Scent trails in a saved floor are kept from version 32")
         // 壊れたセーブで、今の時刻 (+2) より新しい匂いは時刻に収める
         floor.scent_when = 10;
         write_and_read_floor(player, SAVEFILE_VERSION);
-        CHECK(floor.get_grid(pos1).when == 1);
-        CHECK(floor.get_grid(pos2).when == 12);
+        CHECK_EQ(floor.get_grid(pos1).when, 1);
+        CHECK_EQ(floor.get_grid(pos2).when, 12);
     }
 
     SUBCASE("version 31 does not read the scent trails")
     {
         // 版 31 のフロアには匂いが無いので、読まずに残す (残りの先頭は匂いの付いたグリッドの数)
-        write_and_read_floor(player, 31, [] { CHECK(rd_u16b() == 2); });
-        CHECK(floor.get_grid(pos1).when == 0);
-        CHECK(floor.get_grid(pos2).when == 0);
+        write_and_read_floor(player, 31, [] { CHECK_EQ(rd_u16b(), 2); });
+        CHECK_EQ(floor.get_grid(pos1).when, 0);
+        CHECK_EQ(floor.get_grid(pos2).when, 0);
     }
 }

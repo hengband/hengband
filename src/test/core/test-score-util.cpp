@@ -1,4 +1,5 @@
 /*!
+ * @file test-score-util.cpp
  * @brief 前の版のスコアファイル (scores.raw) の 1 件を読むテスト
  */
 
@@ -37,22 +38,22 @@ TEST_CASE("high_score::to_score reads right-justified numeric fields")
     set_field(raw.how, "ripe");
 
     const auto score = raw.to_score();
-    CHECK(score.version == "3.1.0");
-    CHECK(score.points == 2512132);
-    CHECK(score.gold == 11823427);
-    CHECK(score.turns == 6496289);
-    CHECK(score.date == "@20261117");
-    CHECK(score.name == "Henkma");
-    CHECK(score.uid == 508);
-    CHECK(score.sex == "f");
-    CHECK(score.race == 8);
-    CHECK(score.pclass == 12);
-    CHECK(score.personality == 3);
-    CHECK(score.level == 50);
-    CHECK(score.dungeon_level == 0);
-    CHECK(score.max_level == 50);
-    CHECK(score.max_dungeon_level == 100);
-    CHECK(score.died_from == "ripe");
+    CHECK_EQ(score.version, "3.1.0");
+    CHECK_EQ(score.points, 2512132);
+    CHECK_EQ(score.gold, 11823427);
+    CHECK_EQ(score.turns, 6496289);
+    CHECK_EQ(score.date, "@20261117");
+    CHECK_EQ(score.name, "Henkma");
+    CHECK_EQ(score.uid, 508);
+    CHECK_EQ(score.sex, "f");
+    CHECK_EQ(score.race, 8);
+    CHECK_EQ(score.pclass, 12);
+    CHECK_EQ(score.personality, 3);
+    CHECK_EQ(score.level, 50);
+    CHECK_EQ(score.dungeon_level, 0);
+    CHECK_EQ(score.max_level, 50);
+    CHECK_EQ(score.max_dungeon_level, 100);
+    CHECK_EQ(score.died_from, "ripe");
 }
 
 TEST_CASE("high_score::to_score reads fields that fill the whole array without NUL")
@@ -60,5 +61,5 @@ TEST_CASE("high_score::to_score reads fields that fill the whole array without N
     high_score raw{};
     const std::string name(sizeof(raw.who), 'n');
     set_field(raw.who, name);
-    CHECK(raw.to_score().name == name);
+    CHECK_EQ(raw.to_score().name, name);
 }

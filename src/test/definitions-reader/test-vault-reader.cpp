@@ -29,16 +29,16 @@ TEST_CASE("VaultReader preserves metadata and every layout byte")
     for (const auto type : { 7, 8, 17 }) {
         data["id"] = type; // Sparse IDs remain supported.
         data["type"] = type;
-        REQUIRE(test::read_and_commit(VaultReader(data, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(VaultReader(data, session), session).has_value());
         const auto &vault = vaults_info.at(type);
-        CHECK(vault.idx == type);
-        CHECK(vault.typ == type);
-        CHECK(vault.rat == 5);
-        CHECK(vault.hgt == 2);
-        CHECK(vault.wid == 4);
-        CHECK(vault.name == "Test vault");
-        CHECK(vault.text == " %: \\\"# ");
-        CHECK(session.last_id().value_or(-1) == type);
+        CHECK_EQ(vault.idx, type);
+        CHECK_EQ(vault.typ, type);
+        CHECK_EQ(vault.rat, 5);
+        CHECK_EQ(vault.hgt, 2);
+        CHECK_EQ(vault.wid, 4);
+        CHECK_EQ(vault.name, "Test vault");
+        CHECK_EQ(vault.text, " %: \\\"# ");
+        CHECK_EQ(session.last_id().value_or(-1), type);
     }
 }
 
@@ -53,14 +53,14 @@ TEST_CASE("VaultReader rejects invalid records atomically with field diagnostics
     const auto original = make_vault();
     auto check_invalid = [&](const nlohmann::json &data, std::string_view path) {
         VaultReader reader(data, session);
-        CHECK_FALSE(test::read_and_commit(reader, session).has_value());
-        REQUIRE(reader.error().has_value());
-        CHECK(reader.error()->path == path);
-        CHECK_FALSE(reader.error()->reason.empty());
-        REQUIRE(vaults_info.size() == 1);
-        CHECK(vaults_info[0].name == "unchanged");
-        CHECK(vaults_info[0].text == "sentinel");
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_UNARY_FALSE(test::read_and_commit(reader, session).has_value());
+        REQUIRE_UNARY(reader.error().has_value());
+        CHECK_EQ(reader.error()->path, path);
+        CHECK_UNARY_FALSE(reader.error()->reason.empty());
+        REQUIRE_EQ(vaults_info.size(), 1);
+        CHECK_EQ(vaults_info[0].name, "unchanged");
+        CHECK_EQ(vaults_info[0].text, "sentinel");
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     };
     check_invalid(nlohmann::json::array(), "$");
     for (const auto key : { "id", "name", "type", "rating", "height", "width", "layout" }) {
@@ -118,35 +118,35 @@ TEST_CASE("VaultReader rejects duplicate and descending IDs and permits retry")
     session = VaultReader::create_session();
     auto data = make_vault();
     data["id"] = 2;
-    REQUIRE(test::read_and_commit(VaultReader(data, session), session).has_value());
-    CHECK(test::to_error_code(test::read_and_commit(VaultReader(data, session), session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    REQUIRE_UNARY(test::read_and_commit(VaultReader(data, session), session).has_value());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(VaultReader(data, session), session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
     data["id"] = 1;
-    CHECK(test::to_error_code(test::read_and_commit(VaultReader(data, session), session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(VaultReader(data, session), session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
     data["id"] = 3;
     data["layout"][0] = "bad";
     VaultReader reader(data, session);
-    CHECK_FALSE(test::read_and_commit(reader, session).has_value());
-    CHECK(session.last_id().value_or(-1) == 2);
+    CHECK_UNARY_FALSE(test::read_and_commit(reader, session).has_value());
+    CHECK_EQ(session.last_id().value_or(-1), 2);
     data["layout"][0] = "good";
-    CHECK(test::read_and_commit(reader, session).has_value());
-    CHECK_FALSE(reader.error().has_value());
-    CHECK(session.last_id().value_or(-1) == 3);
+    CHECK_UNARY(test::read_and_commit(reader, session).has_value());
+    CHECK_UNARY_FALSE(reader.error().has_value());
+    CHECK_EQ(session.last_id().value_or(-1), 3);
     data["id"] = 4;
     data["rating"] = "bad";
-    CHECK(test::to_error_code(test::read_and_commit(reader, session)) == ParseErrorType::INVALID_TYPE);
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->id == "4");
-    CHECK(reader.error()->path == "$.rating");
-    CHECK(reader.error()->reason == _("整数が必要です", "expected an integer"));
-    REQUIRE(vaults_info.size() == 4);
-    CHECK(vaults_info[3].text == "good\\\"# ");
-    CHECK(session.last_id().value_or(-1) == 3);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(reader, session)), ParseErrorType::INVALID_TYPE);
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->id, "4");
+    CHECK_EQ(reader.error()->path, "$.rating");
+    CHECK_EQ(reader.error()->reason, _("整数が必要です", "expected an integer"));
+    REQUIRE_EQ(vaults_info.size(), 4);
+    CHECK_EQ(vaults_info[3].text, "good\\\"# ");
+    CHECK_EQ(session.last_id().value_or(-1), 3);
     data["rating"] = 8;
-    CHECK(test::read_and_commit(reader, session).has_value());
-    CHECK_FALSE(reader.error().has_value());
-    REQUIRE(vaults_info.size() == 5);
-    CHECK(vaults_info[4].rat == 8);
-    CHECK(session.last_id().value_or(-1) == 4);
+    CHECK_UNARY(test::read_and_commit(reader, session).has_value());
+    CHECK_UNARY_FALSE(reader.error().has_value());
+    REQUIRE_EQ(vaults_info.size(), 5);
+    CHECK_EQ(vaults_info[4].rat, 8);
+    CHECK_EQ(session.last_id().value_or(-1), 4);
 }
 
 TEST_CASE("VaultReader preserves exact error precedence and every existing record field")
@@ -157,7 +157,7 @@ TEST_CASE("VaultReader preserves exact error precedence and every existing recor
     vaults_info.clear();
     auto data = make_vault();
     data["id"] = 2;
-    REQUIRE(test::read_and_commit(VaultReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(VaultReader(data, session), session).has_value());
     const auto previous = vaults_info;
     data["id"] = 5;
     data["name"] = "Changed vault";
@@ -238,22 +238,22 @@ TEST_CASE("VaultReader preserves exact error precedence and every existing recor
         reason = _("文字列が必要です", "expected a string");
     }
     VaultReader reader(data, session);
-    CHECK(test::to_error_code(test::read_and_commit(reader, session)) == expected);
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->id == id);
-    CHECK(reader.error()->path == path);
-    CHECK(reader.error()->reason == reason);
-    CHECK(session.last_id().value_or(-1) == 2);
-    REQUIRE(vaults_info.size() == previous.size());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(reader, session)), expected);
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->id, id);
+    CHECK_EQ(reader.error()->path, path);
+    CHECK_EQ(reader.error()->reason, reason);
+    CHECK_EQ(session.last_id().value_or(-1), 2);
+    REQUIRE_EQ(vaults_info.size(), previous.size());
     for (size_t i = 0; i < previous.size(); ++i) {
         CAPTURE(i);
-        CHECK(vaults_info[i].idx == previous[i].idx);
-        CHECK(vaults_info[i].typ == previous[i].typ);
-        CHECK(vaults_info[i].rat == previous[i].rat);
-        CHECK(vaults_info[i].hgt == previous[i].hgt);
-        CHECK(vaults_info[i].wid == previous[i].wid);
-        CHECK(vaults_info[i].name == previous[i].name);
-        CHECK(vaults_info[i].text == previous[i].text);
+        CHECK_EQ(vaults_info[i].idx, previous[i].idx);
+        CHECK_EQ(vaults_info[i].typ, previous[i].typ);
+        CHECK_EQ(vaults_info[i].rat, previous[i].rat);
+        CHECK_EQ(vaults_info[i].hgt, previous[i].hgt);
+        CHECK_EQ(vaults_info[i].wid, previous[i].wid);
+        CHECK_EQ(vaults_info[i].name, previous[i].name);
+        CHECK_EQ(vaults_info[i].text, previous[i].text);
     }
 }
 
@@ -265,9 +265,9 @@ TEST_CASE("VaultReader accepts ID 32766 and rejects ID 32767")
     vaults_info.clear();
     auto data = make_vault();
     data["id"] = 32766;
-    REQUIRE(test::read_and_commit(VaultReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(VaultReader(data, session), session).has_value());
     data["id"] = 32767;
-    CHECK(test::to_error_code(test::read_and_commit(VaultReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-    CHECK(session.last_id().value_or(-1) == 32766);
-    CHECK(vaults_info.size() == 32767);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(VaultReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(session.last_id().value_or(-1), 32766);
+    CHECK_EQ(vaults_info.size(), 32767);
 }

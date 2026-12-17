@@ -1,3 +1,9 @@
+/*!
+ * @file test-town-map-reader.cpp
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief 町マップ定義の読み込みのテスト
+ */
 #include "artifact/fixed-art-types.h"
 #include "definitions-reader/dungeon-grid.h"
 #include "definitions-reader/jsonc-document-loader.h"
@@ -108,20 +114,20 @@ private:
 
 void check_building(const building_type &actual, const building_type &expected)
 {
-    CHECK(actual.name == expected.name);
-    CHECK(actual.owner_name == expected.owner_name);
-    CHECK(actual.owner_race == expected.owner_race);
+    CHECK_EQ(actual.name, expected.name);
+    CHECK_EQ(actual.owner_name, expected.owner_name);
+    CHECK_EQ(actual.owner_race, expected.owner_race);
     for (size_t i = 0; i < 8; ++i) {
-        CHECK(actual.act_names[i] == expected.act_names[i]);
-        CHECK(actual.member_costs[i] == expected.member_costs[i]);
-        CHECK(actual.other_costs[i] == expected.other_costs[i]);
-        CHECK(actual.letters[i] == expected.letters[i]);
-        CHECK(actual.actions[i] == expected.actions[i]);
-        CHECK(actual.action_restr[i] == expected.action_restr[i]);
+        CHECK_EQ(actual.act_names[i], expected.act_names[i]);
+        CHECK_EQ(actual.member_costs[i], expected.member_costs[i]);
+        CHECK_EQ(actual.other_costs[i], expected.other_costs[i]);
+        CHECK_EQ(actual.letters[i], expected.letters[i]);
+        CHECK_EQ(actual.actions[i], expected.actions[i]);
+        CHECK_EQ(actual.action_restr[i], expected.action_restr[i]);
     }
-    CHECK(actual.member_class == expected.member_class);
-    CHECK(actual.member_race == expected.member_race);
-    CHECK(actual.member_realm == expected.member_realm);
+    CHECK_EQ(actual.member_class, expected.member_class);
+    CHECK_EQ(actual.member_race, expected.member_race);
+    CHECK_EQ(actual.member_realm, expected.member_realm);
 }
 
 class TownFeatureStateGuard {
@@ -209,7 +215,7 @@ TownMapDefinition read_reward_town_map(FloorType &floor, ArtifactDefinition arti
     }
     fields["artifact"] = { { "questReward", true } };
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     return definition;
 }
 
@@ -225,25 +231,25 @@ TEST_CASE("TownMapReader shares legend cave flag names")
     test::ScopedReaderState reader_state;
     for (const auto *name : { "MARK", "GLOW", "NO_TELEPORT_DEST", "ROOM", "LITE" }) {
         CAPTURE(name);
-        REQUIRE(is_legend_cave_flag(name));
+        REQUIRE_UNARY(is_legend_cave_flag(name));
         auto data = make_town_map();
         auto &fields = data["featureRules"][0]["definition"];
         fields["caveInfo"] = nlohmann::json::array();
         fields["caveInfo"].push_back(name);
         DeferredQuestLegendCell parsed;
-        REQUIRE(parse_quest_legend_cell_deferred(fields, parsed).has_value());
+        REQUIRE_UNARY(parse_quest_legend_cell_deferred(fields, parsed).has_value());
         TownMapDefinition town;
-        REQUIRE(TownMapReader(data).read(town, 3, 3).has_value());
-        REQUIRE(town.features.size() == 1);
-        CHECK(town.features.front().cell.grid.cave_info == parsed.cell.grid.cave_info);
-        CHECK(parsed.cell.grid.cave_info != 0);
+        REQUIRE_UNARY(TownMapReader(data).read(town, 3, 3).has_value());
+        REQUIRE_EQ(town.features.size(), 1);
+        CHECK_EQ(town.features.front().cell.grid.cave_info, parsed.cell.grid.cave_info);
+        CHECK_NE(parsed.cell.grid.cave_info, 0);
     }
     auto data = make_town_map();
     data["featureRules"][0]["definition"]["caveInfo"] = { "UNKNOWN" };
-    CHECK_FALSE(is_legend_cave_flag("UNKNOWN"));
+    CHECK_UNARY_FALSE(is_legend_cave_flag("UNKNOWN"));
     const auto result = read_town(data);
-    REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == ParseErrorType::INVALID_FLAG);
+    REQUIRE_UNARY_FALSE(result.has_value());
+    CHECK_EQ(result.error(), ParseErrorType::INVALID_FLAG);
 }
 
 TEST_CASE("TownMapReader preserves scalar legend boundaries")
@@ -276,10 +282,10 @@ TEST_CASE("TownMapReader preserves scalar legend boundaries")
             fields[boundary.field] = value;
             const auto result = read_town(data);
             if (value >= boundary.minimum && value <= boundary.maximum) {
-                CHECK(test::to_error_code(result) == ParseErrorType::NONE);
+                CHECK_EQ(test::to_error_code(result), ParseErrorType::NONE);
             } else {
-                REQUIRE_FALSE(result.has_value());
-                CHECK(result.error() == ParseErrorType::INVALID_VALUE);
+                REQUIRE_UNARY_FALSE(result.has_value());
+                CHECK_EQ(result.error(), ParseErrorType::INVALID_VALUE);
             }
         }
     }
@@ -308,10 +314,10 @@ TEST_CASE("TownMapReader preserves structured legend boundaries")
             spec[boundary.key] = value;
             const auto result = read_town(data);
             if (value >= boundary.minimum && value <= 32767) {
-                CHECK(test::to_error_code(result) == ParseErrorType::NONE);
+                CHECK_EQ(test::to_error_code(result), ParseErrorType::NONE);
             } else {
-                REQUIRE_FALSE(result.has_value());
-                CHECK(result.error() == ParseErrorType::INVALID_VALUE);
+                REQUIRE_UNARY_FALSE(result.has_value());
+                CHECK_EQ(result.error(), ParseErrorType::INVALID_VALUE);
             }
         }
     }
@@ -319,16 +325,16 @@ TEST_CASE("TownMapReader preserves structured legend boundaries")
 
 TEST_CASE("TownMapReader byte diagnostics preserve control and UTF-8 bytes")
 {
-    CHECK(hex_bytes("") == "(empty)");
-    CHECK(hex_bytes(std::string_view("A\0", 2)) == "41 00");
-    CHECK(hex_bytes("\t\x1f\x7f") == "09 1F 7F");
-    CHECK(hex_bytes("\xE7\x94\xBA") == "E7 94 BA");
+    CHECK_EQ(hex_bytes(""), "(empty)");
+    CHECK_EQ(hex_bytes(std::string_view("A\0", 2)), "41 00");
+    CHECK_EQ(hex_bytes("\t\x1f\x7f"), "09 1F 7F");
+    CHECK_EQ(hex_bytes("\xE7\x94\xBA"), "E7 94 BA");
 }
 
 TEST_CASE("TownMapReader retains ordered definitions, conditions and UTF-8 text")
 {
     const std::string utf8_name = "\xE7\x94\xBA\xE3\x81\xAE\xE5\xBB\xBA\xE7\x89\xA9";
-    REQUIRE(utf8_name.size() == 12);
+    REQUIRE_EQ(utf8_name.size(), 12);
     auto data = make_town_map();
     for (const auto *field : { "featureRules", "buildingRules", "mapVariants", "startingPositions" }) {
         data[field][0]["when"] = "[EQU $TOWN 1]";
@@ -338,33 +344,33 @@ TEST_CASE("TownMapReader retains ordered definitions, conditions and UTF-8 text"
     data["buildingRules"][0]["locale"] = "ja";
     data["buildingRules"][0]["fields"][0] = utf8_name;
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    REQUIRE(definition.features.size() == 2);
-    CHECK(definition.features[0].symbol == '#');
-    CHECK(definition.features[0].terrain == "WALL");
-    CHECK(definition.features[0].cell.grid.monster == 0);
-    CHECK(definition.features[0].cell.grid.object == 0);
-    CHECK(enum2i(definition.features[0].cell.grid.ego) == 0);
-    CHECK(enum2i(definition.features[0].cell.grid.artifact) == 0);
-    CHECK(definition.features[0].trap == "NONE");
-    CHECK(definition.features[0].cell.grid.cave_info == 0);
-    CHECK(definition.features[0].cell.grid.special == 0);
-    CHECK(definition.features[0].condition == "[EQU $TOWN 1]");
-    CHECK_FALSE(definition.features[1].condition.has_value());
-    REQUIRE(definition.buildings.size() == 2);
-    CHECK(definition.buildings[0].index == 1);
-    CHECK_FALSE(definition.buildings[0].english);
-    CHECK(definition.buildings[1].english);
-    REQUIRE(std::holds_alternative<TownMapBuildingNames>(definition.buildings[0].directive));
-    CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == utf8_name);
-    CHECK(definition.buildings[0].condition == "[EQU $TOWN 1]");
-    REQUIRE(definition.maps.size() == 2);
-    CHECK(definition.maps[0].rows == std::vector<std::string>{ "###", "#.#", "###" });
-    CHECK(definition.maps[0].condition == "[EQU $TOWN 1]");
-    REQUIRE(definition.starts.size() == 2);
-    CHECK(definition.starts[0].y == 1);
-    CHECK(definition.starts[0].x == 1);
-    CHECK(definition.starts[0].condition == "[EQU $TOWN 1]");
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_EQ(definition.features.size(), 2);
+    CHECK_EQ(definition.features[0].symbol, '#');
+    CHECK_EQ(definition.features[0].terrain, "WALL");
+    CHECK_EQ(definition.features[0].cell.grid.monster, 0);
+    CHECK_EQ(definition.features[0].cell.grid.object, 0);
+    CHECK_EQ(enum2i(definition.features[0].cell.grid.ego), 0);
+    CHECK_EQ(enum2i(definition.features[0].cell.grid.artifact), 0);
+    CHECK_EQ(definition.features[0].trap, "NONE");
+    CHECK_EQ(definition.features[0].cell.grid.cave_info, 0);
+    CHECK_EQ(definition.features[0].cell.grid.special, 0);
+    CHECK_EQ(definition.features[0].condition, "[EQU $TOWN 1]");
+    CHECK_UNARY_FALSE(definition.features[1].condition.has_value());
+    REQUIRE_EQ(definition.buildings.size(), 2);
+    CHECK_EQ(definition.buildings[0].index, 1);
+    CHECK_UNARY_FALSE(definition.buildings[0].english);
+    CHECK_UNARY(definition.buildings[1].english);
+    REQUIRE_UNARY(std::holds_alternative<TownMapBuildingNames>(definition.buildings[0].directive));
+    CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, utf8_name);
+    CHECK_EQ(definition.buildings[0].condition, "[EQU $TOWN 1]");
+    REQUIRE_EQ(definition.maps.size(), 2);
+    CHECK_EQ(definition.maps[0].rows, (std::vector<std::string>{ "###", "#.#", "###" }));
+    CHECK_EQ(definition.maps[0].condition, "[EQU $TOWN 1]");
+    REQUIRE_EQ(definition.starts.size(), 2);
+    CHECK_EQ(definition.starts[0].y, 1);
+    CHECK_EQ(definition.starts[0].x, 1);
+    CHECK_EQ(definition.starts[0].condition, "[EQU $TOWN 1]");
 }
 
 TEST_CASE("TownMapReader keeps percent and M as map payload and realm membership commands")
@@ -384,42 +390,42 @@ TEST_CASE("TownMapReader keeps percent and M as map payload and realm membership
     }
 
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    REQUIRE(definition.features.size() == 2);
-    CHECK(definition.features[0].symbol == '%');
-    CHECK(definition.features[1].symbol == 'M');
-    CHECK(definition.features[0].condition == "[EQU $TOWN 1]");
-    REQUIRE(definition.buildings.size() == 1);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_EQ(definition.features.size(), 2);
+    CHECK_EQ(definition.features[0].symbol, '%');
+    CHECK_EQ(definition.features[1].symbol, 'M');
+    CHECK_EQ(definition.features[0].condition, "[EQU $TOWN 1]");
+    REQUIRE_EQ(definition.buildings.size(), 1);
     const auto &membership = std::get<TownMapBuildingMembership>(definition.buildings[0].directive);
-    CHECK(membership.kind == TownMapBuildingMembershipKind::REALM);
-    REQUIRE(membership.values.size() == MAX_MAGIC);
-    CHECK(membership.values.front() == 0);
-    CHECK(membership.values.back() == 1);
-    CHECK(definition.buildings[0].condition == "[EQU $TOWN 1]");
-    REQUIRE(definition.maps.size() == 1);
-    CHECK(definition.maps[0].rows == std::vector<std::string>{ "%M%", "M%M", "%M%" });
-    CHECK(definition.maps[0].condition == "[EQU $TOWN 1]");
-    REQUIRE(definition.starts.size() == 1);
-    CHECK(definition.starts[0].y == 1);
-    CHECK(definition.starts[0].x == 1);
-    CHECK(definition.starts[0].condition == "[EQU $TOWN 1]");
+    CHECK_EQ(membership.kind, TownMapBuildingMembershipKind::REALM);
+    REQUIRE_EQ(membership.values.size(), MAX_MAGIC);
+    CHECK_EQ(membership.values.front(), 0);
+    CHECK_EQ(membership.values.back(), 1);
+    CHECK_EQ(definition.buildings[0].condition, "[EQU $TOWN 1]");
+    REQUIRE_EQ(definition.maps.size(), 1);
+    CHECK_EQ(definition.maps[0].rows, (std::vector<std::string>{ "%M%", "M%M", "%M%" }));
+    CHECK_EQ(definition.maps[0].condition, "[EQU $TOWN 1]");
+    REQUIRE_EQ(definition.starts.size(), 1);
+    CHECK_EQ(definition.starts[0].y, 1);
+    CHECK_EQ(definition.starts[0].x, 1);
+    CHECK_EQ(definition.starts[0].condition, "[EQU $TOWN 1]");
 }
 
 TEST_CASE("TownMapReader replaces output only after complete validation")
 {
     auto data = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     data["featureRules"][0]["symbol"] = ".";
     data["startingPositions"][0]["x"] = 3;
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
-    CHECK(definition.features[0].symbol == '#');
-    CHECK(definition.starts[0].x == 1);
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(definition.features[0].symbol, '#');
+    CHECK_EQ(definition.starts[0].x, 1);
     data["startingPositions"][0]["x"] = 2;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.features.size() == 1);
-    CHECK(definition.features[0].symbol == '.');
-    CHECK(definition.starts[0].x == 2);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.features.size(), 1);
+    CHECK_EQ(definition.features[0].symbol, '.');
+    CHECK_EQ(definition.starts[0].x, 2);
 }
 
 TEST_CASE("TownMapReader validates root and conditions on every rule")
@@ -427,25 +433,25 @@ TEST_CASE("TownMapReader validates root and conditions on every rule")
     for (const auto *field : { "featureRules", "buildingRules", "mapVariants", "startingPositions" }) {
         auto data = make_town_map();
         data.erase(field);
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
         data = make_town_map();
         data[field] = nullptr;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
         for (const auto &condition : { nlohmann::json(nullptr), nlohmann::json(false), nlohmann::json("") }) {
             data = make_town_map();
             data[field][0]["when"] = condition;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
         }
     }
     for (const auto &version : { nlohmann::json(1), nlohmann::json(2.0), nlohmann::json("2") }) {
         auto data = make_town_map();
         data["version"] = version;
-        CHECK(test::to_error_code(read_town(data)) == (version.is_number_integer() ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE));
+        CHECK_EQ(test::to_error_code(read_town(data)), (version.is_number_integer() ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE));
     }
     for (const auto *field : { "mapVariants", "startingPositions" }) {
         auto data = make_town_map();
         data[field] = nlohmann::json::array();
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
 }
 
@@ -460,18 +466,18 @@ TEST_CASE("TownMapReader validates v3 modes types and narrowing bounds")
             const auto expected = value.is_null()                    ? ParseErrorType::INVALID_TYPE
                                   : std::string_view(field) == "ego" ? ParseErrorType::INVALID_VALUE
                                                                      : ParseErrorType::NONE;
-            CHECK(test::to_error_code(read_town(data)) == expected);
+            CHECK_EQ(test::to_error_code(read_town(data)), expected);
         }
         for (const auto &value : std::array<nlohmann::json, 6>{ { 0, -1, 32768, { { "random", false } }, { { "random", true }, { "questReward", true } }, nlohmann::json::object() } }) {
             auto data = make_town_map();
             data["featureRules"][0]["when"] = "0";
             data["featureRules"][0]["definition"][field] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         }
         for (const auto &value : std::array<nlohmann::json, 5>{ { "1", 1.0, true, nullptr, nlohmann::json::array() } }) {
             auto data = make_town_map();
             data["featureRules"][0]["definition"][field] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
         }
     }
 }
@@ -481,23 +487,23 @@ TEST_CASE("TownMapReader ego is optional and validates placed equipment")
     const test::LegendEgoFixture ego_state;
     auto data = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.features.front().cell.grid.ego == EgoType::NONE);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.features.front().cell.grid.ego, EgoType::NONE);
     data["featureRules"][0]["definition"]["object"] = 42;
     for (const int id : { static_cast<int>(EgoType::DF), static_cast<int>(EgoType::BRAND_FIRE) }) {
         data["featureRules"][0]["definition"]["ego"] = id;
-        REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-        CHECK(enum2i(definition.features.front().cell.grid.ego) == id);
+        REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+        CHECK_EQ(enum2i(definition.features.front().cell.grid.ego), id);
     }
     data["featureRules"][0]["definition"]["ego"] = { { "random", true } };
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.features.front().cell.grid.random == RANDOM_EGO);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.features.front().cell.grid.random, RANDOM_EGO);
     for (const auto &value : std::array<nlohmann::json, 5>{ { 0, -1, 256, { { "random", true }, { "id", 1 } }, { { "random", false } } } }) {
         auto invalid = data;
         invalid["featureRules"][0]["definition"]["ego"] = value;
         for (const bool only_buildings : { false, true }) {
-            CHECK(test::to_error_code(TownMapReader(invalid).read(definition, 3, 3, only_buildings)) == ParseErrorType::INVALID_VALUE);
-            CHECK(definition.features.front().cell.grid.random == RANDOM_EGO);
+            CHECK_EQ(test::to_error_code(TownMapReader(invalid).read(definition, 3, 3, only_buildings)), ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(definition.features.front().cell.grid.random, RANDOM_EGO);
         }
     }
 }
@@ -507,31 +513,31 @@ TEST_CASE("TownMapReader rejects integer caveInfo and out of range special and c
     for (const auto &value : { nlohmann::json(0.0), nlohmann::json(std::numeric_limits<uint64_t>::max()), nlohmann::json("0") }) {
         auto data = make_town_map();
         data["featureRules"][0]["definition"]["caveInfo"] = value;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
     }
     auto data = make_town_map();
     data["featureRules"][0]["definition"]["caveInfo"] = { "MARK", "GLOW", "NO_TELEPORT_DEST", "ROOM", "LITE" };
     for (const int value : { -32768, 32767 }) {
         data["featureRules"][0]["definition"]["special"] = value;
-        CHECK(read_town(data).has_value());
+        CHECK_UNARY(read_town(data).has_value());
     }
     for (const int value : { -32769, 32768 }) {
         CAPTURE(value);
         data["featureRules"][0]["definition"]["special"] = value;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
     // v3のcaveInfoは名前の配列なので、整数は値によらず型エラーになる。
     for (const int value : { -1, std::numeric_limits<uint16_t>::max() + 1 }) {
         CAPTURE(value);
         data = make_town_map();
         data["featureRules"][0]["definition"]["caveInfo"] = value;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
     }
     for (const auto *coordinate : { "x", "y" }) {
         for (const auto &value : { nlohmann::json(-1), nlohmann::json(3), nlohmann::json(std::numeric_limits<uint64_t>::max()) }) {
             data = make_town_map();
             data["startingPositions"][0][coordinate] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         }
     }
 }
@@ -542,30 +548,30 @@ TEST_CASE("TownMapReader validates building commands and numeric fields")
     auto &rule = data["buildingRules"][0];
     for (const auto &index : { nlohmann::json(-1), nlohmann::json(MAX_BUILDINGS), nlohmann::json(std::numeric_limits<uint64_t>::max()) }) {
         rule["index"] = index;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
     rule["index"] = MAX_BUILDINGS - 1;
     rule["command"] = "A";
     rule["fields"] = { "7", "Action", "0", "-1", "a", "0", "0" };
-    CHECK(read_town(data).has_value());
+    CHECK_UNARY(read_town(data).has_value());
     for (const auto *index : { "-1", "8", "2147483648" }) {
         rule["fields"][0] = index;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
     rule["fields"][0] = "0";
     for (const int index : { 2, 3, 5, 6 }) {
         rule["fields"][index] = "2147483648";
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         rule["fields"][index] = "0";
     }
     for (const auto &[command, count] : { std::pair{ "C", static_cast<int>(PLAYER_CLASS_TYPE_MAX) }, std::pair{ "M", static_cast<int>(MAX_MAGIC) }, std::pair{ "R", MAX_RACES } }) {
         rule["command"] = command;
         rule["fields"] = std::vector<std::string>(count, "0");
-        CHECK(read_town(data).has_value());
+        CHECK_UNARY(read_town(data).has_value());
         rule["fields"].push_back("0");
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         rule["fields"] = nlohmann::json::array();
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
 }
 
@@ -578,7 +584,7 @@ TEST_CASE("TownMapReader preserves JSON integer error categories and output on f
     };
     const auto original = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(original).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(original).read(definition, 3, 3).has_value());
     for (const auto &field : {
              Field{ "buildingRules", "index", ParseErrorType::INVALID_VALUE },
              Field{ "startingPositions", "x", ParseErrorType::INVALID_VALUE },
@@ -612,15 +618,15 @@ TEST_CASE("TownMapReader preserves JSON integer error categories and output on f
                 if (missing) {
                     fields.erase(field.name);
                 }
-                CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == (missing ? ParseErrorType::INVALID_TYPE : expected));
-                REQUIRE(definition.features.size() == 1);
-                REQUIRE(definition.buildings.size() == 1);
-                REQUIRE(definition.maps.size() == 1);
-                REQUIRE(definition.starts.size() == 1);
-                CHECK(definition.features[0].symbol == '#');
-                CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Building");
-                CHECK(definition.maps[0].rows[0] == "###");
-                CHECK(definition.starts[0].x == 1);
+                CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), (missing ? ParseErrorType::INVALID_TYPE : expected));
+                REQUIRE_EQ(definition.features.size(), 1);
+                REQUIRE_EQ(definition.buildings.size(), 1);
+                REQUIRE_EQ(definition.maps.size(), 1);
+                REQUIRE_EQ(definition.starts.size(), 1);
+                CHECK_EQ(definition.features[0].symbol, '#');
+                CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Building");
+                CHECK_EQ(definition.maps[0].rows[0], "###");
+                CHECK_EQ(definition.starts[0].x, 1);
             }
         }
     }
@@ -631,17 +637,17 @@ TEST_CASE("TownMapReader rejects legacy delimiters in building text")
     for (const auto *text : { "A:B", "A/B", "A\\B", "A\nB", "A\rB" }) {
         auto data = make_town_map();
         data["buildingRules"][0]["fields"][0] = text;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
     auto data = make_town_map();
     data["buildingRules"][0]["fields"] = { "Building", "Owner" };
-    CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     data = make_town_map();
     data["buildingRules"][0]["locale"] = "other";
-    CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     data["buildingRules"][0]["locale"] = "en";
     data["buildingRules"][0]["command"] = "Unknown";
-    CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
 }
 
 TEST_CASE("TownMapReader validates rectangular printable maps and all start bounds")
@@ -652,17 +658,17 @@ TEST_CASE("TownMapReader validates rectangular printable maps and all start boun
         data["mapVariants"][0]["when"] = "0";
         data["mapVariants"][0]["rows"] = rows;
         const auto oversize = rows.size() > 3 || (rows.front().is_string() && rows.front().get_ref<const std::string &>().size() > 3);
-        CHECK(test::to_error_code(read_town(data)) == (oversize ? ParseErrorType::OUT_OF_BOUNDS : ParseErrorType::INVALID_VALUE));
+        CHECK_EQ(test::to_error_code(read_town(data)), (oversize ? ParseErrorType::OUT_OF_BOUNDS : ParseErrorType::INVALID_VALUE));
     }
     auto data = make_town_map();
     data["mapVariants"].push_back({ { "when", "0" }, { "rows", { "#" } } });
-    CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     data["startingPositions"][0]["x"] = 0;
     data["startingPositions"][0]["y"] = 0;
-    CHECK(read_town(data).has_value());
+    CHECK_UNARY(read_town(data).has_value());
     TownMapDefinition definition;
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 0, 3)) == ParseErrorType::OUT_OF_BOUNDS);
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 0)) == ParseErrorType::OUT_OF_BOUNDS);
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 0, 3)), ParseErrorType::OUT_OF_BOUNDS);
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 0)), ParseErrorType::OUT_OF_BOUNDS);
 }
 
 TEST_CASE("TownMapReader building-only mode skips map and start contents, not root requirements")
@@ -671,22 +677,22 @@ TEST_CASE("TownMapReader building-only mode skips map and start contents, not ro
     data["mapVariants"] = { nullptr };
     data["startingPositions"] = { false };
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 0, 0, true).has_value());
-    CHECK(definition.features.size() == 1);
-    CHECK(definition.buildings.size() == 1);
-    CHECK(definition.maps.empty());
-    CHECK(definition.starts.empty());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 0, 0, true).has_value());
+    CHECK_EQ(definition.features.size(), 1);
+    CHECK_EQ(definition.buildings.size(), 1);
+    CHECK_UNARY(definition.maps.empty());
+    CHECK_UNARY(definition.starts.empty());
     data["featureRules"][0]["symbol"] = ":";
-    CHECK(test::to_error_code(read_town(data, true)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data, true)), ParseErrorType::INVALID_VALUE);
     data = make_town_map();
     data["buildingRules"][0]["command"] = "?";
-    CHECK(test::to_error_code(read_town(data, true)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data, true)), ParseErrorType::INVALID_VALUE);
     data = make_town_map();
     data["mapVariants"] = nlohmann::json::array();
-    CHECK(test::to_error_code(read_town(data, true)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_town(data, true)), ParseErrorType::INVALID_VALUE);
     data = make_town_map();
     data.erase("startingPositions");
-    CHECK(test::to_error_code(read_town(data, true)) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(read_town(data, true)), ParseErrorType::INVALID_TYPE);
 }
 
 TEST_CASE("TownMapReader accepts unsigned integers produced by JSON parsing")
@@ -698,19 +704,19 @@ TEST_CASE("TownMapReader accepts unsigned integers produced by JSON parsing")
     input["startingPositions"][0]["x"] = 2;
     input["startingPositions"][0]["y"] = 2;
     auto data = nlohmann::json::parse(input.dump());
-    REQUIRE(data["version"].is_number_unsigned());
-    REQUIRE(data["featureRules"][0]["definition"]["caveInfo"].is_array());
-    REQUIRE(data["featureRules"][0]["definition"]["special"].is_number_unsigned());
-    REQUIRE(data["buildingRules"][0]["index"].is_number_unsigned());
-    REQUIRE(data["startingPositions"][0]["x"].is_number_unsigned());
-    REQUIRE(data["startingPositions"][0]["y"].is_number_unsigned());
+    REQUIRE_UNARY(data["version"].is_number_unsigned());
+    REQUIRE_UNARY(data["featureRules"][0]["definition"]["caveInfo"].is_array());
+    REQUIRE_UNARY(data["featureRules"][0]["definition"]["special"].is_number_unsigned());
+    REQUIRE_UNARY(data["buildingRules"][0]["index"].is_number_unsigned());
+    REQUIRE_UNARY(data["startingPositions"][0]["x"].is_number_unsigned());
+    REQUIRE_UNARY(data["startingPositions"][0]["y"].is_number_unsigned());
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.features[0].cell.grid.cave_info == 31);
-    CHECK(definition.features[0].cell.grid.special == 32767);
-    CHECK(definition.buildings[0].index == MAX_BUILDINGS - 1);
-    CHECK(definition.starts[0].x == 2);
-    CHECK(definition.starts[0].y == 2);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.features[0].cell.grid.cave_info, 31);
+    CHECK_EQ(definition.features[0].cell.grid.special, 32767);
+    CHECK_EQ(definition.buildings[0].index, MAX_BUILDINGS - 1);
+    CHECK_EQ(definition.starts[0].x, 2);
+    CHECK_EQ(definition.starts[0].y, 2);
 
     input["featureRules"][0]["definition"]["caveInfo"] = nlohmann::json::array();
     input["featureRules"][0]["definition"]["special"] = 0;
@@ -718,12 +724,12 @@ TEST_CASE("TownMapReader accepts unsigned integers produced by JSON parsing")
     input["startingPositions"][0]["x"] = 0;
     input["startingPositions"][0]["y"] = 0;
     data = nlohmann::json::parse(input.dump());
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.features[0].cell.grid.cave_info == 0);
-    CHECK(definition.features[0].cell.grid.special == 0);
-    CHECK(definition.buildings[0].index == 0);
-    CHECK(definition.starts[0].x == 0);
-    CHECK(definition.starts[0].y == 0);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.features[0].cell.grid.cave_info, 0);
+    CHECK_EQ(definition.features[0].cell.grid.special, 0);
+    CHECK_EQ(definition.buildings[0].index, 0);
+    CHECK_EQ(definition.starts[0].x, 0);
+    CHECK_EQ(definition.starts[0].y, 0);
 }
 
 TEST_CASE("TownMapReader preserves building action field error categories")
@@ -735,12 +741,12 @@ TEST_CASE("TownMapReader preserves building action field error categories")
         rule["command"] = "A";
         rule["fields"] = { "0", "Action", "0", "0", "a", "0", "0" };
         rule["fields"][0] = value;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         rule["fields"][0] = "0";
         for (const int index : { 1, 2, 3, 4, 5, 6 }) {
             CAPTURE(index);
             rule["fields"][index] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
             rule["fields"][index] = "0";
         }
     }
@@ -750,7 +756,7 @@ TEST_CASE("TownMapReader leaves all output intact on failure at every validation
 {
     const auto original = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(original).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(original).read(definition, 3, 3).has_value());
     for (const auto *stage : { "featureRules", "buildingRules", "mapVariants", "startingPositions" }) {
         CAPTURE(std::string(stage));
         auto data = original;
@@ -759,15 +765,15 @@ TEST_CASE("TownMapReader leaves all output intact on failure at every validation
         data["mapVariants"][0]["rows"][0] = "...";
         data["startingPositions"][0]["x"] = 2;
         data[stage].push_back(nullptr);
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_TYPE);
-        REQUIRE(definition.features.size() == 1);
-        REQUIRE(definition.buildings.size() == 1);
-        REQUIRE(definition.maps.size() == 1);
-        REQUIRE(definition.starts.size() == 1);
-        CHECK(definition.features[0].symbol == '#');
-        CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Building");
-        CHECK(definition.maps[0].rows[0] == "###");
-        CHECK(definition.starts[0].x == 1);
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_TYPE);
+        REQUIRE_EQ(definition.features.size(), 1);
+        REQUIRE_EQ(definition.buildings.size(), 1);
+        REQUIRE_EQ(definition.maps.size(), 1);
+        REQUIRE_EQ(definition.starts.size(), 1);
+        CHECK_EQ(definition.features[0].symbol, '#');
+        CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Building");
+        CHECK_EQ(definition.maps[0].rows[0], "###");
+        CHECK_EQ(definition.starts[0].x, 1);
     }
 }
 
@@ -775,9 +781,9 @@ TEST_CASE("TownMapReader building-only reread preserves output on failure and re
 {
     auto data = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    REQUIRE_FALSE(definition.maps.empty());
-    REQUIRE_FALSE(definition.starts.empty());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY_FALSE(definition.maps.empty());
+    REQUIRE_UNARY_FALSE(definition.starts.empty());
     data["featureRules"][0]["symbol"] = ".";
     data["buildingRules"][0]["fields"][0] = "Changed";
     for (const auto &invalid : { nlohmann::json(nullptr), nlohmann::json{ { "index", -1 }, { "locale", "en" }, { "command", "Z" }, { "fields", nlohmann::json::array() } } }) {
@@ -785,23 +791,23 @@ TEST_CASE("TownMapReader building-only reread preserves output on failure and re
         CAPTURE(invalid);
         auto bad = data;
         bad["buildingRules"].push_back(invalid);
-        CHECK(test::to_error_code(TownMapReader(bad).read(definition, 0, 0, true)) == expected);
-        REQUIRE(definition.features.size() == 1);
-        REQUIRE(definition.buildings.size() == 1);
-        REQUIRE(definition.maps.size() == 1);
-        REQUIRE(definition.starts.size() == 1);
-        CHECK(definition.features[0].symbol == '#');
-        CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Building");
-        CHECK(definition.maps[0].rows[0] == "###");
-        CHECK(definition.starts[0].x == 1);
+        CHECK_EQ(test::to_error_code(TownMapReader(bad).read(definition, 0, 0, true)), expected);
+        REQUIRE_EQ(definition.features.size(), 1);
+        REQUIRE_EQ(definition.buildings.size(), 1);
+        REQUIRE_EQ(definition.maps.size(), 1);
+        REQUIRE_EQ(definition.starts.size(), 1);
+        CHECK_EQ(definition.features[0].symbol, '#');
+        CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Building");
+        CHECK_EQ(definition.maps[0].rows[0], "###");
+        CHECK_EQ(definition.starts[0].x, 1);
     }
-    REQUIRE(TownMapReader(data).read(definition, 0, 0, true).has_value());
-    REQUIRE(definition.features.size() == 1);
-    REQUIRE(definition.buildings.size() == 1);
-    CHECK(definition.features[0].symbol == '.');
-    CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Changed");
-    CHECK(definition.maps.empty());
-    CHECK(definition.starts.empty());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 0, 0, true).has_value());
+    REQUIRE_EQ(definition.features.size(), 1);
+    REQUIRE_EQ(definition.buildings.size(), 1);
+    CHECK_EQ(definition.features[0].symbol, '.');
+    CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Changed");
+    CHECK_UNARY(definition.maps.empty());
+    CHECK_UNARY(definition.starts.empty());
 }
 
 TEST_CASE("TownMapReader rejects non ASCII feature and row bytes without publishing output")
@@ -818,10 +824,10 @@ TEST_CASE("TownMapReader rejects non ASCII feature and row bytes without publish
             }
             TownMapDefinition definition;
             definition.features.emplace_back().symbol = '?';
-            CHECK(test::to_error_code(TownMapReader(data).read(definition, 10, 10)) == ParseErrorType::INVALID_VALUE);
-            REQUIRE(definition.features.size() == 1);
-            CHECK(definition.features.front().symbol == '?');
-            CHECK(definition.maps.empty());
+            CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 10, 10)), ParseErrorType::INVALID_VALUE);
+            REQUIRE_EQ(definition.features.size(), 1);
+            CHECK_EQ(definition.features.front().symbol, '?');
+            CHECK_UNARY(definition.maps.empty());
         }
     }
 }
@@ -832,26 +838,26 @@ TEST_CASE("TownMapReader validates feature symbols and token types")
         CAPTURE(hex_bytes(symbol));
         auto data = make_town_map();
         data["featureRules"][0]["symbol"] = symbol;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
     for (const auto *symbol : { " ", "~" }) {
         CAPTURE(hex_bytes(symbol));
         auto data = make_town_map();
         data["featureRules"][0]["symbol"] = symbol;
-        CHECK(read_town(data).has_value());
+        CHECK_UNARY(read_town(data).has_value());
     }
     for (const auto *field : { "terrain", "monster", "object", "ego", "artifact", "trap" }) {
         CAPTURE(std::string(field));
         auto data = make_town_map();
         data["featureRules"][0]["definition"][field] = nullptr;
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
         data["featureRules"][0]["definition"][field] = "bad/field";
         const bool tag = std::string_view(field) == "terrain" || std::string_view(field) == "trap";
-        CHECK(test::to_error_code(read_town(data)) == (tag ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE));
+        CHECK_EQ(test::to_error_code(read_town(data)), (tag ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE));
         data["featureRules"][0]["definition"][field] = 0;
-        CHECK(test::to_error_code(read_town(data)) == (tag ? ParseErrorType::INVALID_TYPE : ParseErrorType::INVALID_VALUE));
+        CHECK_EQ(test::to_error_code(read_town(data)), (tag ? ParseErrorType::INVALID_TYPE : ParseErrorType::INVALID_VALUE));
         data["featureRules"][0]["definition"].erase(field);
-        CHECK(read_town(data).has_value());
+        CHECK_UNARY(read_town(data).has_value());
     }
 }
 
@@ -877,8 +883,8 @@ TEST_CASE("TownMapReader rejects parsed unsigned integers immediately above each
         auto &record = data[boundary.section][0];
         auto &value = std::string_view(boundary.section) == "featureRules" ? record["definition"][boundary.field] : record[boundary.field];
         value = nlohmann::json::parse(std::to_string(boundary.value));
-        REQUIRE(value.is_number_unsigned());
-        CHECK(test::to_error_code(read_town(data)) == boundary.error);
+        REQUIRE_UNARY(value.is_number_unsigned());
+        CHECK_EQ(test::to_error_code(read_town(data)), boundary.error);
     }
 }
 
@@ -889,7 +895,7 @@ TEST_CASE("TownMapReader rejects wrong action field counts and malformed numeric
         auto data = make_town_map();
         data["buildingRules"][0]["command"] = "A";
         data["buildingRules"][0]["fields"] = std::vector<std::string>(count, "0");
-        CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
     }
     for (const int index : { 0, 2, 3, 5, 6 }) {
         CAPTURE(index);
@@ -899,7 +905,7 @@ TEST_CASE("TownMapReader rejects wrong action field counts and malformed numeric
             data["buildingRules"][0]["command"] = "A";
             data["buildingRules"][0]["fields"] = { "0", "Action", "0", "0", "a", "0", "0" };
             data["buildingRules"][0]["fields"][index] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         }
     }
     for (const auto *command : { "N", "C", "M", "R", "Z" }) {
@@ -911,7 +917,7 @@ TEST_CASE("TownMapReader rejects wrong action field counts and malformed numeric
             rule["command"] = command;
             rule["fields"] = std::vector<std::string>(std::string_view(command) == "N" ? 3 : 1, "0");
             rule["fields"][0] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_TYPE);
         }
     }
 }
@@ -920,7 +926,7 @@ TEST_CASE("TownMapReader preserves output on root errors and value errors at eve
 {
     const auto original = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(original).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(original).read(definition, 3, 3).has_value());
     for (const auto *failure : { "version", "emptyMaps", "missingFeatures", "symbol", "locale", "row", "coordinate" }) {
         CAPTURE(std::string(failure));
         auto data = original;
@@ -946,15 +952,15 @@ TEST_CASE("TownMapReader preserves output on root errors and value errors at eve
         } else {
             data["startingPositions"][0]["x"] = 3;
         }
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == expected);
-        REQUIRE(definition.features.size() == 1);
-        REQUIRE(definition.buildings.size() == 1);
-        REQUIRE(definition.maps.size() == 1);
-        REQUIRE(definition.starts.size() == 1);
-        CHECK(definition.features[0].symbol == '#');
-        CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Building");
-        CHECK(definition.maps[0].rows[0] == "###");
-        CHECK(definition.starts[0].x == 1);
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), expected);
+        REQUIRE_EQ(definition.features.size(), 1);
+        REQUIRE_EQ(definition.buildings.size(), 1);
+        REQUIRE_EQ(definition.maps.size(), 1);
+        REQUIRE_EQ(definition.starts.size(), 1);
+        CHECK_EQ(definition.features[0].symbol, '#');
+        CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Building");
+        CHECK_EQ(definition.maps[0].rows[0], "###");
+        CHECK_EQ(definition.starts[0].x, 1);
     }
 }
 
@@ -970,17 +976,17 @@ TEST_CASE("TownMapReader reports the first failing stage in declaration order")
     data["mapVariants"][0]["when"] = "";
     data["startingPositions"][0]["x"] = 3;
     TownMapDefinition definition;
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_TYPE);
     data["featureRules"][0].erase("when");
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
     data["buildingRules"][0]["locale"] = "en";
-    CHECK(TownMapReader(data).read(definition, 3, 3, true).has_value());
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_TYPE);
+    CHECK_UNARY(TownMapReader(data).read(definition, 3, 3, true).has_value());
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_TYPE);
     data["mapVariants"][0].erase("when");
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
     data["startingPositions"][0]["x"] = 1;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.starts.size() == 1);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.starts.size(), 1);
 }
 
 TEST_CASE("TownMapReader rejects nonprintable terrain and trap tokens")
@@ -991,7 +997,7 @@ TEST_CASE("TownMapReader rejects nonprintable terrain and trap tokens")
             CAPTURE(hex_bytes(value));
             auto data = make_town_map();
             data["featureRules"][0]["definition"][field] = value;
-            CHECK(test::to_error_code(read_town(data)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::INVALID_VALUE);
         }
     }
 }
@@ -1009,14 +1015,14 @@ TEST_CASE("TownMapReader typed building application preserves N A C R M Z contra
     };
     const auto town = std::string("\xE7\x94\xBA");
     const auto short_name = utf8_to_sys("\xE7\x94\xBA\xE3\x81\xAE\xE5\xBB\xBA\xE7\x89\xA9");
-    REQUIRE(short_name.has_value());
+    REQUIRE_UNARY(short_name.has_value());
     std::string repeated_name;
     for (int i = 0; i < 10; ++i) {
         repeated_name += town;
     }
     // 全角 10 文字 (UTF-8 で 30 バイト) の名前も切らずに持つ
     const auto long_name = utf8_to_sys(repeated_name);
-    REQUIRE(long_name.has_value());
+    REQUIRE_UNARY(long_name.has_value());
     const std::string long_building_name = "Building name that is longer than nineteen bytes";
     const std::string long_action_name = "Action name that is longer than twenty nine bytes";
     auto action = initial;
@@ -1065,10 +1071,10 @@ TEST_CASE("TownMapReader typed building application preserves N A C R M Z contra
             data["buildingRules"][0]["command"] = test_case.command;
             data["buildingRules"][0]["fields"] = test_case.fields;
             TownMapDefinition definition;
-            REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-            REQUIRE(definition.buildings.size() == 1);
+            REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+            REQUIRE_EQ(definition.buildings.size(), 1);
             buildings[1] = initial;
-            REQUIRE(apply_town_building_rule(definition.buildings[0]).has_value());
+            REQUIRE_UNARY(apply_town_building_rule(definition.buildings[0]).has_value());
             check_building(buildings[1], std::string_view(locale) == _("ja", "en") ? test_case.expected : initial);
             check_building(buildings[2], initial);
         }
@@ -1079,7 +1085,7 @@ TEST_CASE("TownMapReader rejects building fields outside their storage range bef
 {
     const auto original = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(original).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(original).read(definition, 3, 3).has_value());
     for (const auto *locale : { "en", "ja" }) {
         for (const auto number : { -32769, 32768, 65535, std::numeric_limits<int>::min(), std::numeric_limits<int>::max() }) {
             for (const auto *command : { "A", "C", "R", "M" }) {
@@ -1100,17 +1106,17 @@ TEST_CASE("TownMapReader rejects building fields outside their storage range bef
                     } else {
                         rule["fields"] = { "2", std::to_string(number) };
                     }
-                    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
-                    REQUIRE(definition.buildings.size() == 1);
-                    REQUIRE(std::holds_alternative<TownMapBuildingNames>(definition.buildings[0].directive));
-                    CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Building");
-                    REQUIRE(definition.features.size() == 1);
-                    CHECK(definition.features[0].symbol == original["featureRules"][0]["symbol"].get<std::string>().front());
-                    REQUIRE(definition.maps.size() == 1);
-                    CHECK(definition.maps[0].rows == original["mapVariants"][0]["rows"].get<std::vector<std::string>>());
-                    REQUIRE(definition.starts.size() == 1);
-                    CHECK(definition.starts[0].x == original["startingPositions"][0]["x"].get<int>());
-                    CHECK(definition.starts[0].y == original["startingPositions"][0]["y"].get<int>());
+                    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
+                    REQUIRE_EQ(definition.buildings.size(), 1);
+                    REQUIRE_UNARY(std::holds_alternative<TownMapBuildingNames>(definition.buildings[0].directive));
+                    CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Building");
+                    REQUIRE_EQ(definition.features.size(), 1);
+                    CHECK_EQ(definition.features[0].symbol, original["featureRules"][0]["symbol"].get<std::string>().front());
+                    REQUIRE_EQ(definition.maps.size(), 1);
+                    CHECK_EQ(definition.maps[0].rows, original["mapVariants"][0]["rows"].get<std::vector<std::string>>());
+                    REQUIRE_EQ(definition.starts.size(), 1);
+                    CHECK_EQ(definition.starts[0].x, original["startingPositions"][0]["x"].get<int>());
+                    CHECK_EQ(definition.starts[0].y, original["startingPositions"][0]["y"].get<int>());
                 }
             }
         }
@@ -1135,21 +1141,21 @@ TEST_CASE("TownMapReader preserves building signed sixteen bit boundaries and in
                 rule["fields"] = { std::to_string(number) };
             }
             TownMapDefinition definition;
-            REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+            REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
             buildings[1] = initial;
-            REQUIRE(apply_town_building_rule(definition.buildings[0]).has_value());
+            REQUIRE_UNARY(apply_town_building_rule(definition.buildings[0]).has_value());
             const auto &building = buildings[1];
             if (std::string_view(command) == "A") {
-                CHECK(building.actions[0] == number);
-                CHECK(building.action_restr[0] == number);
-                CHECK(building.member_costs[0] == std::numeric_limits<int>::max());
-                CHECK(building.other_costs[0] == std::numeric_limits<int>::min());
+                CHECK_EQ(building.actions[0], number);
+                CHECK_EQ(building.action_restr[0], number);
+                CHECK_EQ(building.member_costs[0], std::numeric_limits<int>::max());
+                CHECK_EQ(building.other_costs[0], std::numeric_limits<int>::min());
             } else {
                 const auto &members = std::string_view(command) == "C" ? building.member_class : (std::string_view(command) == "R" ? building.member_race : building.member_realm);
                 const auto offset = std::string_view(command) == "M" ? 1U : 0U;
-                CHECK(members[offset] == number);
+                CHECK_EQ(members[offset], number);
                 if (offset != 0) {
-                    CHECK(members[0] == initial.member_realm[0]);
+                    CHECK_EQ(members[0], initial.member_realm[0]);
                 }
             }
         }
@@ -1163,7 +1169,7 @@ TEST_CASE("TownMapReader typed building application rejects narrowing before any
     auto data = make_town_map();
     data["buildingRules"][0]["locale"] = _("ja", "en");
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     auto rule = definition.buildings[0];
     for (const auto number : { -32769, 32768, 65535, std::numeric_limits<int>::min(), std::numeric_limits<int>::max() }) {
         for (const auto restriction : { false, true }) {
@@ -1171,14 +1177,14 @@ TEST_CASE("TownMapReader typed building application rejects narrowing before any
             CAPTURE(restriction);
             buildings[1] = initial;
             rule.directive = TownMapBuildingAction{ 0, "Changed", 1, 2, "a", restriction ? 3 : number, restriction ? number : 4 };
-            CHECK(test::to_error_code(apply_town_building_rule(rule)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(apply_town_building_rule(rule)), ParseErrorType::INVALID_VALUE);
             check_building(buildings[1], initial);
             check_building(buildings[2], initial);
         }
         for (const auto kind : { TownMapBuildingMembershipKind::CLASS, TownMapBuildingMembershipKind::RACE, TownMapBuildingMembershipKind::REALM }) {
             buildings[1] = initial;
             rule.directive = TownMapBuildingMembership{ kind, { 2, number } };
-            CHECK(test::to_error_code(apply_town_building_rule(rule)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(apply_town_building_rule(rule)), ParseErrorType::INVALID_VALUE);
             check_building(buildings[1], initial);
             check_building(buildings[2], initial);
         }
@@ -1195,16 +1201,16 @@ TEST_CASE("TownMapReader typed building memberships default omitted entries and 
         data["buildingRules"][0]["command"] = command;
         data["buildingRules"][0]["fields"] = { "2" };
         TownMapDefinition definition;
-        REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-        REQUIRE(apply_town_building_rule(definition.buildings[0]).has_value());
+        REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+        REQUIRE_UNARY(apply_town_building_rule(definition.buildings[0]).has_value());
         const auto is_realm = std::string_view(command) == "M";
         const auto &members = std::string_view(command) == "C" ? buildings[1].member_class : (is_realm ? buildings[1].member_realm : buildings[1].member_race);
         const auto offset = is_realm ? 1U : 0U;
-        CHECK(members[offset] == 2);
+        CHECK_EQ(members[offset], 2);
         for (size_t i = offset + 1; i < members.size(); ++i) {
-            CHECK(members[i] == 1);
+            CHECK_EQ(members[i], 1);
         }
-        CHECK(buildings[1].member_realm[0] == -7);
+        CHECK_EQ(buildings[1].member_realm[0], -7);
     }
 }
 
@@ -1227,9 +1233,9 @@ TEST_CASE("TownMapReader typed building application validates conversion before 
                 rule["fields"] = { invalid_utf8 };
             }
             TownMapDefinition definition;
-            REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+            REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
             const auto expected = utf8_to_sys(invalid_utf8) ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE;
-            CHECK(test::to_error_code(apply_town_building_rule(definition.buildings[0])) == expected);
+            CHECK_EQ(test::to_error_code(apply_town_building_rule(definition.buildings[0])), expected);
             // 英語版は文字コード変換が恒等変換のため、対象言語のN/Aは適用される。
             if (expected != ParseErrorType::NONE || std::string_view(locale) != _("ja", "en") || std::string_view(command) == "Z") {
                 check_building(buildings[1], initial);
@@ -1246,22 +1252,22 @@ TEST_CASE("TownMapReader typed building failures leave the target unchanged")
     auto data = make_town_map();
     data["buildingRules"][0]["locale"] = _("ja", "en");
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     auto rule = definition.buildings[0];
     rule.index = MAX_BUILDINGS;
-    CHECK(test::to_error_code(apply_town_building_rule(rule)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(apply_town_building_rule(rule)), ParseErrorType::INVALID_VALUE);
     rule.index = 1;
     rule.directive = TownMapBuildingAction{ 8, "Name", 1, 2, "a", 3, 4 };
-    CHECK(test::to_error_code(apply_town_building_rule(rule)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(apply_town_building_rule(rule)), ParseErrorType::INVALID_VALUE);
     rule.directive = TownMapBuildingMembership{ TownMapBuildingMembershipKind::CLASS, {} };
-    CHECK(test::to_error_code(apply_town_building_rule(rule)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(apply_town_building_rule(rule)), ParseErrorType::INVALID_VALUE);
     check_building(buildings[1], initial);
     data["buildingRules"].push_back(data["buildingRules"][0]);
     data["buildingRules"][1]["command"] = "A";
     data["buildingRules"][1]["fields"] = { "0", "Action", "0", "0", "a", "overflow", "0" };
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
-    REQUIRE(definition.buildings.size() == 1);
-    CHECK(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name == "Building");
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
+    REQUIRE_EQ(definition.buildings.size(), 1);
+    CHECK_EQ(std::get<TownMapBuildingNames>(definition.buildings[0].directive).name, "Building");
     check_building(buildings[1], initial);
 }
 
@@ -1285,8 +1291,8 @@ TEST_CASE("TownMapReader typed building application rejects embedded NUL before 
             }
             TownMapDefinition definition;
             // 区切り文字の検証とは別に、適用側でC文字列にできない文字を拒否する。
-            REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-            CHECK(test::to_error_code(apply_town_building_rule(definition.buildings[0])) == ParseErrorType::INVALID_VALUE);
+            REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+            CHECK_EQ(test::to_error_code(apply_town_building_rule(definition.buildings[0])), ParseErrorType::INVALID_VALUE);
             check_building(buildings[1], initial);
         }
     }
@@ -1308,11 +1314,11 @@ TEST_CASE("TownMapReader applies typed feature values and random flags")
             fields[field] = random ? nlohmann::json{ { "random", true } } : nlohmann::json(32767);
         }
         TownMapDefinition definition;
-        REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+        REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
         const short value = random ? short{ 0 } : short{ 32767 };
         const dungeon_grid expected{ .feature = state.floor_id(), .monster = value, .object = value, .ego = EgoType::NONE, .artifact = i2enum<FixedArtifactId>(value), .trap = 0, .cave_info = 31, .special = -32768, .random = random ? RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_ARTIFACT : 0 };
         letter['#'] = {};
-        REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
+        REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
         check_same_grid(letter['#'], expected);
     }
 }
@@ -1332,12 +1338,12 @@ TEST_CASE("TownMapReader typed features reject unsafe bytes before touching lett
             std::copy(std::begin(letter), std::end(letter), result.begin());
             return result;
         }();
-        CHECK(test::to_error_code(apply_town_map_feature(floor, feature)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(apply_town_map_feature(floor, feature)), ParseErrorType::INVALID_VALUE);
         for (size_t i = 0; i < original.size(); ++i) {
             check_same_grid(letter[i], original[i]);
         }
         init_flags = INIT_ONLY_BUILDINGS;
-        CHECK(apply_town_map_feature(floor, feature).has_value());
+        CHECK_UNARY(apply_town_map_feature(floor, feature).has_value());
         for (size_t i = 0; i < original.size(); ++i) {
             check_same_grid(letter[i], original[i]);
         }
@@ -1355,9 +1361,9 @@ TEST_CASE("TownMapReader typed features retain printable ASCII boundaries")
         feature.symbol = symbol;
         feature.terrain = "TOWN_FEATURE_TEST_FLOOR";
         feature.trap = "TOWN_FEATURE_TEST_TRAP";
-        REQUIRE(apply_town_map_feature(floor, feature).has_value());
-        CHECK(letter[static_cast<unsigned char>(symbol)].feature == state.floor_id());
-        CHECK(letter[static_cast<unsigned char>(symbol)].trap == state.trap_id());
+        REQUIRE_UNARY(apply_town_map_feature(floor, feature).has_value());
+        CHECK_EQ(letter[static_cast<unsigned char>(symbol)].feature, state.floor_id());
+        CHECK_EQ(letter[static_cast<unsigned char>(symbol)].trap, state.trap_id());
     }
 }
 
@@ -1374,15 +1380,15 @@ TEST_CASE("TownMapReader applies random terrain trap clones and reward placehold
     fields["artifact"] = { { "questReward", true } };
     fields["special"] = 32767;
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     const dungeon_grid expected{ .feature = 0, .monster = -32767, .object = 0, .ego = EgoType::NONE, .artifact = FixedArtifactId::NONE, .trap = 0, .cave_info = 0, .special = 32767, .random = RANDOM_FEATURE | RANDOM_TRAP };
     letter['#'] = {};
-    REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     check_same_grid(letter['#'], expected);
-    CHECK(letter['#'].monster == -32767);
-    CHECK(letter['#'].random == (RANDOM_FEATURE | RANDOM_TRAP));
-    CHECK_FALSE(definition.features.front().cell.object_is_quest_reward);
-    CHECK(definition.features.front().cell.artifact_is_quest_reward);
+    CHECK_EQ(letter['#'].monster, -32767);
+    CHECK_EQ(letter['#'].random, (RANDOM_FEATURE | RANDOM_TRAP));
+    CHECK_UNARY_FALSE(definition.features.front().cell.object_is_quest_reward);
+    CHECK_UNARY(definition.features.front().cell.artifact_is_quest_reward);
 }
 
 TEST_CASE("TownMapReader defers terrain resolution and publishes feature only on success")
@@ -1397,16 +1403,16 @@ TEST_CASE("TownMapReader defers terrain resolution and publishes feature only on
         data["featureRules"][0]["definition"][field] = "TOWN_FEATURE_TEST_UNDEFINED";
         data["featureRules"][0]["when"] = "0";
         TownMapDefinition definition;
-        REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-        CHECK(definition.features.front().condition == "0");
+        REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+        CHECK_EQ(definition.features.front().condition, "0");
         letter['#'].feature = 123;
         letter['#'].monster = 456;
         letter['#'].random = RANDOM_EGO;
         const auto original = letter['#'];
-        CHECK(test::to_error_code(apply_town_map_feature(floor, definition.features.front())) == ParseErrorType::UNDEFINED_TERRAIN_TAG);
+        CHECK_EQ(test::to_error_code(apply_town_map_feature(floor, definition.features.front())), ParseErrorType::UNDEFINED_TERRAIN_TAG);
         check_same_grid(letter['#'], original);
         init_flags = INIT_ONLY_BUILDINGS;
-        CHECK(apply_town_map_feature(floor, definition.features.front()).has_value());
+        CHECK_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
         check_same_grid(letter['#'], original);
         init_flags = static_cast<init_flags_type>(0);
     }
@@ -1421,19 +1427,19 @@ TEST_CASE("TownMapReader resolves quest rewards at feature application time")
     artifact.gen_flags.set(ItemGenerationTraitType::INSTA_ART);
     FloorType floor;
     const auto definition = read_reward_town_map(floor, std::move(artifact));
-    REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
-    CHECK(letter['#'].object == 0);
-    CHECK(letter['#'].artifact == FixedArtifactId::NONE);
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
+    CHECK_EQ(letter['#'].object, 0);
+    CHECK_EQ(letter['#'].artifact, FixedArtifactId::NONE);
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
     const dungeon_grid expected{ .feature = state.floor_id(), .monster = 0, .object = 0, .ego = EgoType::NONE, .artifact = FixedArtifactId::GALADRIEL_PHIAL, .trap = 0, .cave_info = 0, .special = 0, .random = 0 };
     letter['#'] = {};
-    REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     check_same_grid(letter['#'], expected);
-    CHECK(letter['#'].object == 0); // Instant artifacts do not generate a base item.
-    CHECK(letter['#'].artifact == FixedArtifactId::GALADRIEL_PHIAL);
+    CHECK_EQ(letter['#'].object, 0); // Instant artifacts do not generate a base item.
+    CHECK_EQ(letter['#'].artifact, FixedArtifactId::GALADRIEL_PHIAL);
     floor.quest_number = QuestId::NONE;
-    REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
-    CHECK(letter['#'].artifact == FixedArtifactId::NONE);
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
+    CHECK_EQ(letter['#'].artifact, FixedArtifactId::NONE);
 }
 
 TEST_CASE("TownMapReader applies resolved ordinary quest reward baseitem and artifact IDs")
@@ -1446,7 +1452,7 @@ TEST_CASE("TownMapReader applies resolved ordinary quest reward baseitem and art
     const BaseitemKey reward_key{ ItemKindType::SWORD, 37 };
     ArtifactDefinition artifact;
     artifact.bi_key = reward_key;
-    REQUIRE_FALSE(artifact.is_instant_artifact());
+    REQUIRE_UNARY_FALSE(artifact.is_instant_artifact());
     FloorType floor;
     const auto definition = read_reward_town_map(floor, std::move(artifact));
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
@@ -1456,15 +1462,15 @@ TEST_CASE("TownMapReader applies resolved ordinary quest reward baseitem and art
     original.name = "Town reward original";
     original.bi_key = reward_key;
     items.replace_baseitem(7, std::move(original));
-    REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
-    CHECK(letter['#'].object == 7);
-    CHECK(letter['#'].artifact == FixedArtifactId::GALADRIEL_PHIAL);
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
+    CHECK_EQ(letter['#'].object, 7);
+    CHECK_EQ(letter['#'].artifact, FixedArtifactId::GALADRIEL_PHIAL);
     auto grid = definition.features.front().cell.grid;
     resolve_legend_reward(grid, definition.features.front().cell, QuestList::get_instance().get_quest(floor.quest_number));
-    CHECK(grid.object == 7);
-    CHECK(grid.artifact == FixedArtifactId::GALADRIEL_PHIAL);
-    CHECK(letter['#'].feature == state.floor_id());
-    CHECK(letter['#'].trap == 0);
+    CHECK_EQ(grid.object, 7);
+    CHECK_EQ(grid.artifact, FixedArtifactId::GALADRIEL_PHIAL);
+    CHECK_EQ(letter['#'].feature, state.floor_id());
+    CHECK_EQ(letter['#'].trap, 0);
 }
 
 TEST_CASE("TownMapReader returns an error and preserves the feature when quest reward reference lookup fails")
@@ -1476,7 +1482,7 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
     const test::ScopedVectorWrapper items_state(items);
     ArtifactDefinition artifact;
     artifact.bi_key = { ItemKindType::SWORD, 37 };
-    REQUIRE_FALSE(artifact.is_instant_artifact());
+    REQUIRE_UNARY_FALSE(artifact.is_instant_artifact());
     FloorType floor;
     auto definition = read_reward_town_map(floor, std::move(artifact));
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
@@ -1485,14 +1491,14 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
     SUBCASE("missing reward baseitem subtype")
     {
         auto &reward = *ArtifactList::get_instance().begin();
-        REQUIRE(reward.first == FixedArtifactId::GALADRIEL_PHIAL);
+        REQUIRE_EQ(reward.first, FixedArtifactId::GALADRIEL_PHIAL);
         reward.second.bi_key = BaseitemKey{ ItemKindType::SWORD };
         REQUIRE_THROWS_AS(QuestList::get_instance().get_quest(floor.quest_number).get_reward_bi_id(), std::logic_error);
     }
     SUBCASE("missing quest")
     {
         floor.quest_number = QuestId::SEWER;
-        REQUIRE_FALSE(QuestList::get_instance().contains(floor.quest_number));
+        REQUIRE_UNARY_FALSE(QuestList::get_instance().contains(floor.quest_number));
         SUBCASE("both placeholders") {}
         SUBCASE("only object placeholder")
         {
@@ -1506,7 +1512,7 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
     SUBCASE("missing reward artifact")
     {
         constexpr auto undefined_reward = static_cast<FixedArtifactId>(32767);
-        REQUIRE_FALSE(ArtifactList::get_instance().contains(undefined_reward));
+        REQUIRE_UNARY_FALSE(ArtifactList::get_instance().contains(undefined_reward));
         test::QuestFeatureTestAccess::set_resolved_reward(undefined_reward);
         SUBCASE("both placeholders") {}
         SUBCASE("only object placeholder")
@@ -1529,7 +1535,7 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
     letter['#'].random = RANDOM_EGO;
     letter['#'].cave_info = CAVE_GLOW;
     const auto original = letter['#'];
-    CHECK(test::to_error_code(apply_town_map_feature(floor, definition.features.front())) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(apply_town_map_feature(floor, definition.features.front())), ParseErrorType::INVALID_VALUE);
     check_same_grid(letter['#'], original);
 }
 
@@ -1543,16 +1549,16 @@ TEST_CASE("TownMapReader preserves an artifact-only quest reward with a fixed tr
     FloorType floor;
     const auto definition = read_reward_town_map(floor, std::move(artifact), true);
     const auto &feature = definition.features.front();
-    CHECK(feature.cell.artifact_is_quest_reward);
-    CHECK_FALSE(feature.cell.object_is_quest_reward);
-    CHECK(feature.cell.grid.object == 0);
-    CHECK(feature.trap == "TOWN_FEATURE_TEST_TRAP");
+    CHECK_UNARY(feature.cell.artifact_is_quest_reward);
+    CHECK_UNARY_FALSE(feature.cell.object_is_quest_reward);
+    CHECK_EQ(feature.cell.grid.object, 0);
+    CHECK_EQ(feature.trap, "TOWN_FEATURE_TEST_TRAP");
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
-    REQUIRE(apply_town_map_feature(floor, feature).has_value());
-    CHECK(letter['#'].artifact == FixedArtifactId::GALADRIEL_PHIAL);
-    CHECK(letter['#'].trap == state.trap_id());
-    CHECK(letter['#'].object == 0);
-    CHECK(letter['#'].feature == state.floor_id());
+    REQUIRE_UNARY(apply_town_map_feature(floor, feature).has_value());
+    CHECK_EQ(letter['#'].artifact, FixedArtifactId::GALADRIEL_PHIAL);
+    CHECK_EQ(letter['#'].trap, state.trap_id());
+    CHECK_EQ(letter['#'].object, 0);
+    CHECK_EQ(letter['#'].feature, state.floor_id());
 }
 
 TEST_CASE("TownMapReader applies an artifact-only reward without resolving its baseitem")
@@ -1563,7 +1569,7 @@ TEST_CASE("TownMapReader applies an artifact-only reward without resolving its b
     const test::ScopedVectorWrapper items_state(BaseitemList::get_instance());
     ArtifactDefinition artifact;
     artifact.bi_key = { ItemKindType::SWORD, 37 };
-    REQUIRE_FALSE(artifact.is_instant_artifact());
+    REQUIRE_UNARY_FALSE(artifact.is_instant_artifact());
     FloorType floor;
     auto definition = read_reward_town_map(floor, std::move(artifact));
     auto &cell = definition.features.front().cell;
@@ -1576,11 +1582,11 @@ TEST_CASE("TownMapReader applies an artifact-only reward without resolving its b
         test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
     }
     const auto reward = QuestList::get_instance().get_quest(floor.quest_number).get_reward();
-    REQUIRE(apply_town_map_feature(floor, definition.features.front()).has_value());
-    CHECK(letter['#'].object == 19);
-    CHECK(letter['#'].artifact == reward.value_or(FixedArtifactId::NONE));
-    CHECK(letter['#'].feature == state.floor_id());
-    CHECK(letter['#'].trap == 0);
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
+    CHECK_EQ(letter['#'].object, 19);
+    CHECK_EQ(letter['#'].artifact, reward.value_or(FixedArtifactId::NONE));
+    CHECK_EQ(letter['#'].feature, state.floor_id());
+    CHECK_EQ(letter['#'].trap, 0);
 }
 
 TEST_CASE("TownMapReader v3 validates precedence and preserves output and letters")
@@ -1588,7 +1594,7 @@ TEST_CASE("TownMapReader v3 validates precedence and preserves output and letter
     TownFeatureStateGuard state;
     auto data = make_town_map();
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     const auto before = letter['#'];
     struct InvalidCell {
         nlohmann::json fields;
@@ -1611,8 +1617,8 @@ TEST_CASE("TownMapReader v3 validates precedence and preserves output and letter
          }) {
         data["featureRules"][0]["definition"] = item.fields;
         for (const bool only_buildings : { false, true }) {
-            CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)) == item.error);
-            CHECK(definition.features.front().terrain == "WALL");
+            CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)), item.error);
+            CHECK_EQ(definition.features.front().terrain, "WALL");
             check_same_grid(letter['#'], before);
         }
     }
@@ -1625,18 +1631,18 @@ TEST_CASE("TownMapReader v3 validates precedence and preserves output and letter
         } else if (version.is_number_integer()) {
             expected = ParseErrorType::INVALID_VALUE;
         }
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, 0, 0, true)) == expected);
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 0, 0, true)), expected);
     }
     data = make_town_map();
     data["featureRules"][0]["definition"] = { { "terrain", "UNINITIALIZED_TOWN_TAG" } };
-    REQUIRE(TownMapReader(data).read(definition, 0, 0, true).has_value());
-    CHECK(definition.features.front().cell.grid.feature == 0);
-    CHECK(definition.features.front().cell.grid.trap == 0);
-    CHECK(definition.features.front().cell.grid.random == 0);
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 0, 0, true).has_value());
+    CHECK_EQ(definition.features.front().cell.grid.feature, 0);
+    CHECK_EQ(definition.features.front().cell.grid.trap, 0);
+    CHECK_EQ(definition.features.front().cell.grid.random, 0);
     data["featureRules"][0]["definition"] = nlohmann::json::object();
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    CHECK(definition.features.front().terrain == "NONE");
-    CHECK(definition.features.front().trap == "NONE");
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    CHECK_EQ(definition.features.front().terrain, "NONE");
+    CHECK_EQ(definition.features.front().trap, "NONE");
 }
 
 // 変換前1b378912b9の各規則の値を固定する。v2 readerや変換関数には依存しない。
@@ -1670,7 +1676,7 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
         }
     }
     // NONEを非ゼロにして、ランダム指定もNONEのIDで初期化されることを確認する。
-    REQUIRE(tags.at("NONE") != 0);
+    REQUIRE_NE(tags.at("NONE"), 0);
     const test::TerrainListTestAccess none_tag(TerrainTag::NONE, tags.at("NONE"));
     // autotoolsは実行時の環境変数でVPATHのソース位置を明示する。
     std::filesystem::path root;
@@ -1697,13 +1703,13 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
             }
         }
     }
-    REQUIRE_FALSE(root.empty());
+    REQUIRE_UNARY_FALSE(root.empty());
     CAPTURE(root);
 
     for (const auto &[name, expected_rows] : town_v2_expected.items()) {
         CAPTURE(name);
         const auto loaded = JsoncDocumentLoader::load(root / "lib/edit/towns" / name);
-        REQUIRE(loaded.has_value());
+        REQUIRE_UNARY(loaded.has_value());
         const auto &data = *loaded;
         // ビルド後にソースcheckoutが戻された場合も、実際に読んだ版を診断に残す。
         const auto input_version = data.value("version", nlohmann::json{}).dump();
@@ -1728,23 +1734,23 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
                     TownMapDefinition diagnostic;
                     const auto result = TownMapReader(isolated).read(diagnostic, 66, 198);
                     CAPTURE(test::to_error_code(result));
-                    CHECK(result.has_value());
+                    CHECK_UNARY(result.has_value());
                 }
             }
         }
-        REQUIRE(read_result.has_value());
-        REQUIRE(definition.features.size() == expected_rows.size());
+        REQUIRE_UNARY(read_result.has_value());
+        REQUIRE_EQ(definition.features.size(), expected_rows.size());
         for (size_t i = 0; i < expected_rows.size(); ++i) {
             CAPTURE(i);
             const auto &row = expected_rows[i];
             const auto &feature = definition.features[i];
-            CHECK(std::string(1, feature.symbol) == row[0].get<std::string>());
-            CHECK(feature.condition == (row[1].is_null() ? tl::optional<std::string>{} : tl::optional<std::string>{ row[1].get<std::string>() }));
-            CHECK(feature.terrain == row[2].get<std::string>());
-            CHECK(feature.trap == row[3].get<std::string>());
-            CHECK(feature.cell.grid.feature == 0);
-            CHECK(feature.cell.grid.trap == 0);
-            CHECK((feature.cell.grid.random & (RANDOM_FEATURE | RANDOM_TRAP)) == 0);
+            CHECK_EQ(std::string(1, feature.symbol), row[0].get<std::string>());
+            CHECK_EQ(feature.condition, (row[1].is_null() ? tl::optional<std::string>{} : tl::optional<std::string>{ row[1].get<std::string>() }));
+            CHECK_EQ(feature.terrain, row[2].get<std::string>());
+            CHECK_EQ(feature.trap, row[3].get<std::string>());
+            CHECK_EQ(feature.cell.grid.feature, 0);
+            CHECK_EQ(feature.cell.grid.trap, 0);
+            CHECK_EQ((feature.cell.grid.random & (RANDOM_FEATURE | RANDOM_TRAP)), 0);
             dungeon_grid expected{};
             const auto terrain_tag = row[2].get<std::string>();
             const auto trap_tag = row[3].get<std::string>();
@@ -1758,7 +1764,7 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
             expected.special = row[9].get<int16_t>();
             expected.random = row[10].get<int>();
             // 全規則を単独で適用し、条件の成否によらず固定期待値と比較する。
-            REQUIRE(apply_town_map_feature(floor, feature).has_value());
+            REQUIRE_UNARY(apply_town_map_feature(floor, feature).has_value());
             check_same_grid(fixed_map_letter_at(static_cast<unsigned char>(feature.symbol)), expected);
         }
         // 各ファイルの異なる条件式を固定コンテキストで一度ずつ評価し、解析エラーを検出する。
@@ -1787,7 +1793,7 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
         };
         for (const auto &condition : conditions) {
             CAPTURE(condition);
-            CHECK(evaluate_condition_expression_checked(condition, resolver).has_value());
+            CHECK_UNARY(evaluate_condition_expression_checked(condition, resolver).has_value());
         }
     }
 }
@@ -1807,11 +1813,11 @@ TEST_CASE("TownMapReader later v3 rules replace the whole cell")
     };
     data["featureRules"].push_back({ { "symbol", "#" }, { "definition", { { "terrain", "TOWN_FEATURE_TEST_FLOOR" }, { "trap", "TOWN_FEATURE_TEST_TRAP" } } } });
     TownMapDefinition definition;
-    REQUIRE(TownMapReader(data).read(definition, 3, 3).has_value());
-    REQUIRE(apply_town_map_feature(floor, definition.features[0]).has_value());
-    CHECK(letter['#'].object == 25);
-    CHECK(letter['#'].random == (RANDOM_FEATURE | RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_ARTIFACT | RANDOM_TRAP));
-    REQUIRE(apply_town_map_feature(floor, definition.features[1]).has_value());
+    REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features[0]).has_value());
+    CHECK_EQ(letter['#'].object, 25);
+    CHECK_EQ(letter['#'].random, (RANDOM_FEATURE | RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_ARTIFACT | RANDOM_TRAP));
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features[1]).has_value());
     dungeon_grid expected{};
     expected.feature = state.floor_id();
     expected.trap = state.trap_id();
@@ -1828,10 +1834,10 @@ TEST_CASE("TownMapReader reports incompatible ego with rule and symbol")
     for (const bool only_buildings : { false, true }) {
         ScopedMessageCapture diagnostics;
         TownMapDefinition definition;
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)) == ParseErrorType::INVALID_VALUE);
-        CHECK(definition.features.empty());
-        REQUIRE(diagnostics.messages().size() == 1);
-        CHECK(diagnostics.messages().front() == _("町のエゴ指定が不正です: featureRules[0] (記号 '#').ego 65 (object 54): 品の種類と相性が合わない",
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(definition.features.empty());
+        REQUIRE_EQ(diagnostics.messages().size(), 1);
+        CHECK_EQ(diagnostics.messages().front(), _("町のエゴ指定が不正です: featureRules[0] (記号 '#').ego 65 (object 54): 品の種類と相性が合わない",
                                                     "Invalid town ego: featureRules[0] (symbol '#').ego 65 (object 54): incompatible object kind"));
     }
 }
@@ -1841,13 +1847,13 @@ TEST_CASE("TownMapReader names an omitted object as none in ego diagnostics")
     const test::ScopedReaderState reader_state;
     const test::LegendEgoFixture ego_state;
     auto data = make_town_map();
-    REQUIRE_FALSE(data["featureRules"][0]["definition"].contains("object"));
+    REQUIRE_UNARY_FALSE(data["featureRules"][0]["definition"].contains("object"));
     data["featureRules"][0]["definition"]["ego"] = static_cast<int>(EgoType::DF);
     ScopedMessageCapture diagnostics;
     TownMapDefinition definition;
-    CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages().front() == _("町のエゴ指定が不正です: featureRules[0] (記号 '#').ego 65 (object none): 固定の配置対象がない",
+    CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages().front(), _("町のエゴ指定が不正です: featureRules[0] (記号 '#').ego 65 (object none): 固定の配置対象がない",
                                                 "Invalid town ego: featureRules[0] (symbol '#').ego 65 (object none): no fixed object to place"));
 }
 
@@ -1874,9 +1880,9 @@ TEST_CASE("TownMapReader names random and quest reward objects in ego diagnostic
         data["featureRules"][0]["definition"]["ego"] = static_cast<int>(EgoType::DF);
         ScopedMessageCapture diagnostics;
         TownMapDefinition definition;
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3)) == ParseErrorType::INVALID_VALUE);
-        REQUIRE(diagnostics.messages().size() == 1);
-        CHECK(diagnostics.messages().front() == entry.expected);
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3)), ParseErrorType::INVALID_VALUE);
+        REQUIRE_EQ(diagnostics.messages().size(), 1);
+        CHECK_EQ(diagnostics.messages().front(), entry.expected);
     }
 }
 
@@ -1900,9 +1906,9 @@ TEST_CASE("TownMapReader reports fixed trap tags including typos in conflicts")
             fields["trap"] = tag;
             ScopedMessageCapture diagnostics;
             TownMapDefinition definition;
-            CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)) == ParseErrorType::INVALID_VALUE);
-            CHECK(definition.features.empty());
-            REQUIRE(diagnostics.messages().size() == 1);
+            CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)), ParseErrorType::INVALID_VALUE);
+            CHECK_UNARY(definition.features.empty());
+            REQUIRE_EQ(diagnostics.messages().size(), 1);
             // 罠の地形のタグだけは、未知のタグや誤記への言及を付けない。罠ではない地形のタグには付ける。
             const auto known = std::string_view(tag) == "TRAP_PIT";
             const auto hint = known ? std::string(_("固定の罠として扱われます", "is treated as a fixed trap"))
@@ -1910,7 +1916,7 @@ TEST_CASE("TownMapReader reports fixed trap tags including typos in conflicts")
             const auto expected = fmt::format(_("町の配置指定が不正です: featureRules[0] (記号 '#').trap: {} (trap '{}' は{})",
                                                   "Invalid town placement: featureRules[0] (symbol '#').trap: {} (trap '{}' {})"),
                 describe_legend_object_trap_conflict(), tag, hint);
-            CHECK(diagnostics.messages().front() == expected);
+            CHECK_EQ(diagnostics.messages().front(), expected);
         }
     }
 }
@@ -1920,11 +1926,11 @@ TEST_CASE("TownMapReader reports oversize maps as out of bounds")
     for (const auto &[height, width] : { std::pair{ 2, 3 }, std::pair{ 3, 2 }, std::pair{ 0, 3 }, std::pair{ 3, 0 } }) {
         const auto data = make_town_map();
         TownMapDefinition definition;
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, height, width)) == ParseErrorType::OUT_OF_BOUNDS);
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, height, width)), ParseErrorType::OUT_OF_BOUNDS);
     }
     auto data = make_town_map();
     data["mapVariants"][0]["rows"][1] = "####";
-    CHECK(test::to_error_code(read_town(data)) == ParseErrorType::OUT_OF_BOUNDS);
+    CHECK_EQ(test::to_error_code(read_town(data)), ParseErrorType::OUT_OF_BOUNDS);
 }
 
 TEST_CASE("TownMapReader classifies missing version in both reading modes")
@@ -1933,6 +1939,6 @@ TEST_CASE("TownMapReader classifies missing version in both reading modes")
     data.erase("version");
     for (const bool only_buildings : { false, true }) {
         TownMapDefinition definition;
-        CHECK(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_EQ(test::to_error_code(TownMapReader(data).read(definition, 3, 3, only_buildings)), ParseErrorType::TOO_FEW_ARGUMENTS);
     }
 }

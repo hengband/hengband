@@ -13,19 +13,19 @@ TEST_CASE("tokenize does not treat multibyte trail bytes as separators")
     const std::string expected{ static_cast<char>(0xe3), static_cast<char>(0x81), static_cast<char>(0x82) };
     const auto tokens = tokenize(input, 2);
 
-    REQUIRE(tokens.size() == 2);
-    CHECK(tokens[0] == expected);
-    CHECK(tokens[1] == "tail");
+    REQUIRE_EQ(tokens.size(), 2);
+    CHECK_EQ(tokens[0], expected);
+    CHECK_EQ(tokens[1], "tail");
 }
 
 TEST_CASE("tokenize continues to split legacy field delimiters")
 {
     const auto tokens = tokenize("one/two:three", 3);
 
-    REQUIRE(tokens.size() == 3);
-    CHECK(tokens[0] == "one");
-    CHECK(tokens[1] == "two");
-    CHECK(tokens[2] == "three");
+    REQUIRE_EQ(tokens.size(), 3);
+    CHECK_EQ(tokens[0], "one");
+    CHECK_EQ(tokens[1], "two");
+    CHECK_EQ(tokens[2], "three");
 }
 
 TEST_CASE("tokenize preserves delimiters after incomplete multibyte characters")
@@ -34,14 +34,14 @@ TEST_CASE("tokenize preserves delimiters after incomplete multibyte characters")
     for (const auto &prefix : prefixes) {
         for (const auto delimiter : { ':', '/' }) {
             const auto tokens = tokenize(prefix + delimiter + "tail", 2);
-            REQUIRE(tokens.size() == 2);
-            CHECK(tokens[0] == prefix);
-            CHECK(tokens[1] == "tail");
+            REQUIRE_EQ(tokens.size(), 2);
+            CHECK_EQ(tokens[0], prefix);
+            CHECK_EQ(tokens[1], "tail");
         }
 
         const auto tokens = tokenize(prefix, 2);
-        REQUIRE(tokens.size() == 1);
-        CHECK(tokens[0] == prefix);
+        REQUIRE_EQ(tokens.size(), 1);
+        CHECK_EQ(tokens[0], prefix);
     }
 }
 
@@ -54,26 +54,26 @@ TEST_CASE("tokenize_whitespace splits on runs of ASCII whitespace")
 {
     const auto tokens = tokenize_whitespace(" \tone  two\r\nthree\v\f", 16);
 
-    REQUIRE(tokens.size() == 3);
-    CHECK(tokens[0] == "one");
-    CHECK(tokens[1] == "two");
-    CHECK(tokens[2] == "three");
+    REQUIRE_EQ(tokens.size(), 3);
+    CHECK_EQ(tokens[0], "one");
+    CHECK_EQ(tokens[1], "two");
+    CHECK_EQ(tokens[2], "three");
 }
 
 TEST_CASE("tokenize_whitespace returns no tokens for blank input")
 {
-    CHECK(tokenize_whitespace("", 16).empty());
-    CHECK(tokenize_whitespace(" \t\r\n", 16).empty());
+    CHECK_UNARY(tokenize_whitespace("", 16).empty());
+    CHECK_UNARY(tokenize_whitespace(" \t\r\n", 16).empty());
 }
 
 TEST_CASE("tokenize_whitespace drops tokens beyond the limit")
 {
     const auto tokens = tokenize_whitespace("a b c", 2);
 
-    REQUIRE(tokens.size() == 2);
-    CHECK(tokens[0] == "a");
-    CHECK(tokens[1] == "b");
-    CHECK(tokenize_whitespace("a b", 0).empty());
+    REQUIRE_EQ(tokens.size(), 2);
+    CHECK_EQ(tokens[0], "a");
+    CHECK_EQ(tokens[1], "b");
+    CHECK_UNARY(tokenize_whitespace("a b", 0).empty());
 }
 
 TEST_CASE("tokenize_whitespace keeps multibyte characters intact")
@@ -83,7 +83,7 @@ TEST_CASE("tokenize_whitespace keeps multibyte characters intact")
     const auto input = test::cat(first, " ", HIRAGANA_A);
     const auto tokens = tokenize_whitespace(input, 16);
 
-    REQUIRE(tokens.size() == 2);
-    CHECK(tokens[0] == first);
-    CHECK(tokens[1] == HIRAGANA_A);
+    REQUIRE_EQ(tokens.size(), 2);
+    CHECK_EQ(tokens[0], first);
+    CHECK_EQ(tokens[1], HIRAGANA_A);
 }

@@ -43,39 +43,39 @@ nlohmann::json make_terrain()
  */
 void check_existing_terrain(const TerrainType &after, const TerrainType &before)
 {
-    CHECK(after.idx == before.idx);
-    CHECK(after.tag == before.tag);
-    CHECK(after.tag_enum == before.tag_enum);
-    CHECK(after.name == before.name);
-    CHECK(after.text == before.text);
-    CHECK(after.priority == before.priority);
-    CHECK(after.flags == before.flags);
-    CHECK(after.mimic == before.mimic);
-    CHECK(after.mimic_tag == before.mimic_tag);
-    CHECK(after.destroyed == before.destroyed);
-    CHECK(after.destroyed_tag == before.destroyed_tag);
-    CHECK(after.door_power == before.door_power);
-    CHECK(after.trap_power == before.trap_power);
-    CHECK(after.tunnel_power == before.tunnel_power);
-    CHECK(after.trap_type == before.trap_type);
-    CHECK(after.pattern_tile_type == before.pattern_tile_type);
-    CHECK(after.store_sale_type == before.store_sale_type);
-    CHECK(after.building_type == before.building_type);
-    CHECK(after.conversion_type == before.conversion_type);
-    CHECK(after.stream_index == before.stream_index);
-    CHECK(after.gold_drop == before.gold_drop);
-    CHECK(after.symbol_definitions == before.symbol_definitions);
-    CHECK(after.symbol_configs == before.symbol_configs);
+    CHECK_EQ(after.idx, before.idx);
+    CHECK_EQ(after.tag, before.tag);
+    CHECK_EQ(after.tag_enum, before.tag_enum);
+    CHECK_EQ(after.name, before.name);
+    CHECK_EQ(after.text, before.text);
+    CHECK_EQ(after.priority, before.priority);
+    CHECK_EQ(after.flags, before.flags);
+    CHECK_EQ(after.mimic, before.mimic);
+    CHECK_EQ(after.mimic_tag, before.mimic_tag);
+    CHECK_EQ(after.destroyed, before.destroyed);
+    CHECK_EQ(after.destroyed_tag, before.destroyed_tag);
+    CHECK_EQ(after.door_power, before.door_power);
+    CHECK_EQ(after.trap_power, before.trap_power);
+    CHECK_EQ(after.tunnel_power, before.tunnel_power);
+    CHECK_EQ(after.trap_type, before.trap_type);
+    CHECK_EQ(after.pattern_tile_type, before.pattern_tile_type);
+    CHECK_EQ(after.store_sale_type, before.store_sale_type);
+    CHECK_EQ(after.building_type, before.building_type);
+    CHECK_EQ(after.conversion_type, before.conversion_type);
+    CHECK_EQ(after.stream_index, before.stream_index);
+    CHECK_EQ(after.gold_drop, before.gold_drop);
+    CHECK_EQ(after.symbol_definitions, before.symbol_definitions);
+    CHECK_EQ(after.symbol_configs, before.symbol_configs);
     for (int i = 0; i < MAX_FEAT_STATES; ++i) {
-        CHECK(after.state[i].action == before.state[i].action);
-        CHECK(after.state[i].result_tag == before.state[i].result_tag);
-        CHECK(after.state[i].result == before.state[i].result);
+        CHECK_EQ(after.state[i].action, before.state[i].action);
+        CHECK_EQ(after.state[i].result_tag, before.state[i].result_tag);
+        CHECK_EQ(after.state[i].result, before.state[i].result);
     }
-    REQUIRE(after.generation_changes.size() == before.generation_changes.size());
+    REQUIRE_EQ(after.generation_changes.size(), before.generation_changes.size());
     for (size_t i = 0; i < before.generation_changes.size(); ++i) {
-        CHECK(after.generation_changes[i].result_tag == before.generation_changes[i].result_tag);
-        CHECK(after.generation_changes[i].result == before.generation_changes[i].result);
-        CHECK(after.generation_changes[i].probability == before.generation_changes[i].probability);
+        CHECK_EQ(after.generation_changes[i].result_tag, before.generation_changes[i].result_tag);
+        CHECK_EQ(after.generation_changes[i].result, before.generation_changes[i].result);
+        CHECK_EQ(after.generation_changes[i].probability, before.generation_changes[i].probability);
     }
 }
 }
@@ -84,26 +84,26 @@ TEST_CASE("TerrainReader reads a valid terrain and replaces generation changes o
 {
     TerrainStateGuard guard;
     auto data = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto &terrain = TerrainList::get_instance().get_terrain(0);
-    CHECK(terrain.idx == 0);
-    CHECK(terrain.tag == "NONE");
-    CHECK(terrain.name == "test terrain");
-    CHECK(terrain.priority == 7);
-    CHECK(terrain.has(TerrainCharacteristics::LOS));
-    REQUIRE(terrain.generation_changes.size() == 2);
-    CHECK(terrain.generation_changes[0].result_tag == "FLOOR");
-    CHECK(terrain.generation_changes[0].probability == 25);
-    CHECK(terrain.generation_changes[1].result_tag == "WALL");
-    CHECK(terrain.generation_changes[1].probability == 40);
+    CHECK_EQ(terrain.idx, 0);
+    CHECK_EQ(terrain.tag, "NONE");
+    CHECK_EQ(terrain.name, "test terrain");
+    CHECK_EQ(terrain.priority, 7);
+    CHECK_UNARY(terrain.has(TerrainCharacteristics::LOS));
+    REQUIRE_EQ(terrain.generation_changes.size(), 2);
+    CHECK_EQ(terrain.generation_changes[0].result_tag, "FLOOR");
+    CHECK_EQ(terrain.generation_changes[0].probability, 25);
+    CHECK_EQ(terrain.generation_changes[1].result_tag, "WALL");
+    CHECK_EQ(terrain.generation_changes[1].probability, 40);
 
     // 再読み込みは新しいロードセッションとして実行する。
     guard.session = {};
     data["generation"]["changes"] = { { { "terrain", "FLOOR" }, { "probability", 100 } } };
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-    REQUIRE(terrain.generation_changes.size() == 1);
-    CHECK(terrain.generation_changes[0].result_tag == "FLOOR");
-    CHECK(terrain.generation_changes[0].probability == 100);
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_EQ(terrain.generation_changes.size(), 1);
+    CHECK_EQ(terrain.generation_changes[0].result_tag, "FLOOR");
+    CHECK_EQ(terrain.generation_changes[0].probability, 100);
 }
 
 TEST_CASE("TerrainReader accepts map priority from 0 to 125 and rejects values outside")
@@ -116,20 +116,20 @@ TEST_CASE("TerrainReader accepts map priority from 0 to 125 and rejects values o
         auto data = make_terrain();
         data["map_priority"] = priority;
         guard.session = {};
-        REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-        CHECK(terrains.get_terrain(0).priority == priority);
+        REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+        CHECK_EQ(terrains.get_terrain(0).priority, priority);
     }
 
     terrains.resize(0);
     auto data = make_terrain();
     data["map_priority"] = nullptr;
     guard.session = {};
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-    CHECK(terrains.get_terrain(0).priority == 0);
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    CHECK_EQ(terrains.get_terrain(0).priority, 0);
 
     data = make_terrain();
     guard.session = {};
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto before = terrains.get_terrain(0);
     const auto size_before = terrains.size();
     for (const auto priority : { -1, 126 }) {
@@ -141,8 +141,8 @@ TEST_CASE("TerrainReader accepts map priority from 0 to 125 and rejects values o
             data["name"]["en"] = "replacement";
             data["map_priority"] = priority;
             guard.session = {};
-            CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::INVALID_VALUE);
-            CHECK(terrains.size() == size_before);
+            CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(terrains.size(), size_before);
             check_existing_terrain(terrains.get_terrain(0), before);
         }
     }
@@ -152,7 +152,7 @@ TEST_CASE("TerrainReader leaves an existing terrain unchanged after a late parse
 {
     TerrainStateGuard guard;
     auto data = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto before = TerrainList::get_instance().get_terrain(0);
     const auto size_before = TerrainList::get_instance().size();
 
@@ -163,17 +163,17 @@ TEST_CASE("TerrainReader leaves an existing terrain unchanged after a late parse
     data["map_priority"] = 19;
     data["generation"]["changes"] = { { { "terrain", "WALL" }, { "probability", 90 } } };
     data["interactions"] = { { "DESTROYED", 42 } };
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::TOO_FEW_ARGUMENTS);
 
     const auto &after = TerrainList::get_instance().get_terrain(0);
-    CHECK(TerrainList::get_instance().size() == size_before);
-    CHECK(after.tag == before.tag);
-    CHECK(after.name == before.name);
-    CHECK(after.priority == before.priority);
-    CHECK(after.flags == before.flags);
-    REQUIRE(after.generation_changes.size() == before.generation_changes.size());
-    CHECK(after.generation_changes[0].result_tag == before.generation_changes[0].result_tag);
-    CHECK(after.generation_changes[0].probability == before.generation_changes[0].probability);
+    CHECK_EQ(TerrainList::get_instance().size(), size_before);
+    CHECK_EQ(after.tag, before.tag);
+    CHECK_EQ(after.name, before.name);
+    CHECK_EQ(after.priority, before.priority);
+    CHECK_EQ(after.flags, before.flags);
+    REQUIRE_EQ(after.generation_changes.size(), before.generation_changes.size());
+    CHECK_EQ(after.generation_changes[0].result_tag, before.generation_changes[0].result_tag);
+    CHECK_EQ(after.generation_changes[0].probability, before.generation_changes[0].probability);
 }
 
 TEST_CASE("TerrainReader accepts single-byte symbol characters")
@@ -187,10 +187,10 @@ TEST_CASE("TerrainReader accepts single-byte symbol characters")
         character = " ";
     }
     data["symbol"]["character"] = character;
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto &terrain = TerrainList::get_instance().get_terrain(0);
     for (int lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-        CHECK(terrain.symbol_definitions.at(lighting).character == character.front());
+        CHECK_EQ(terrain.symbol_definitions.at(lighting).character, character.front());
     }
 }
 
@@ -198,7 +198,7 @@ TEST_CASE("TerrainReader rejects invalid symbol lengths without publishing a ter
 {
     TerrainStateGuard guard;
     auto data = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     auto &terrains = TerrainList::get_instance();
     const auto before = terrains.get_terrain(0);
     const auto size_before = terrains.size();
@@ -223,19 +223,19 @@ TEST_CASE("TerrainReader rejects invalid symbol lengths without publishing a ter
     data["symbol"]["character"] = character;
     data["name"]["ja"] = "replacement";
     data["name"]["en"] = "replacement";
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == expected);
-    CHECK(terrains.size() == size_before);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), expected);
+    CHECK_EQ(terrains.size(), size_before);
     const auto &after = terrains.get_terrain(0);
-    CHECK(after.name == before.name);
-    CHECK(after.tag == before.tag);
+    CHECK_EQ(after.name, before.name);
+    CHECK_EQ(after.tag, before.tag);
     for (int lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-        CHECK(after.symbol_definitions.at(lighting) == before.symbol_definitions.at(lighting));
+        CHECK_EQ(after.symbol_definitions.at(lighting), before.symbol_definitions.at(lighting));
     }
 
     data["id"] = size_before + 1;
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == expected);
-    CHECK(terrains.size() == size_before);
-    CHECK(terrains.get_terrain(0).name == before.name);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), expected);
+    CHECK_EQ(terrains.size(), size_before);
+    CHECK_EQ(terrains.get_terrain(0).name, before.name);
 }
 
 TEST_CASE("TerrainReader does not grow the terrain list after a failed new entry")
@@ -245,8 +245,8 @@ TEST_CASE("TerrainReader does not grow the terrain list after a failed new entry
     const auto size_before = TerrainList::get_instance().size();
     data["id"] = size_before + 1;
     data["interactions"] = { { "DESTROYED", 42 } };
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(TerrainList::get_instance().size() == size_before);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(TerrainList::get_instance().size(), size_before);
 }
 
 /*!
@@ -260,18 +260,18 @@ TEST_CASE("TerrainReader reports interactions beyond the state slots as invalid 
     data["id"] = new_id;
     constexpr auto slots = static_cast<size_t>(MAX_FEAT_STATES);
     const std::vector<std::string> actions = { "OPEN", "CLOSE", "BASH", "SPIKE", "DISARM", "TUNNEL", "LOS", "MOVE", "PLACE" };
-    REQUIRE(actions.size() == slots + 1);
+    REQUIRE_EQ(actions.size(), slots + 1);
     data["interactions"] = nlohmann::json::object();
     for (size_t i = 0; i < slots; ++i) {
         data["interactions"][actions[i]] = "FLOOR";
     }
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
 
     // 新しいIDにして、前の読み込みで埋まった状態を引き継がない地形で枠を超えさせる
     guard.session = {};
     data["id"] = new_id + 1;
     data["interactions"][actions.back()] = "FLOOR";
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::INVALID_VALUE);
 }
 
 /*!
@@ -283,7 +283,7 @@ TEST_CASE("TerrainReader propagates helper errors without publishing staged terr
     auto &terrains = TerrainList::get_instance();
     terrains.resize(0);
     const auto original = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(original, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(original, guard.session), guard.session).has_value());
     const auto before = terrains.get_terrain(0);
     const auto size_before = terrains.size();
     struct InvalidField {
@@ -348,8 +348,8 @@ TEST_CASE("TerrainReader propagates helper errors without publishing staged terr
             data["name"]["ja"] = "replacement";
             data["name"]["en"] = "replacement";
             data[nlohmann::json::json_pointer(invalid.path)] = invalid.value;
-            CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == invalid.error);
-            CHECK(terrains.size() == size_before);
+            CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), invalid.error);
+            CHECK_EQ(terrains.size(), size_before);
             check_existing_terrain(terrains.get_terrain(0), before);
         }
     }
@@ -366,13 +366,13 @@ TEST_CASE("TerrainReader accepts IDs up to one below the FEAT_IDX storage maximu
     auto data = make_terrain();
     data["id"] = max_id;
     // 上限のIDを読むため、地形の一覧を 32,767 件に広げるのは意図どおり。
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-    CHECK(terrains.size() == static_cast<size_t>(max_id) + 1);
-    CHECK(terrains.get_terrain(max_id).idx == max_id);
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    CHECK_EQ(terrains.size(), static_cast<size_t>(max_id) + 1);
+    CHECK_EQ(terrains.get_terrain(max_id).idx, max_id);
 
     data["id"] = max_id + 1;
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::INVALID_VALUE);
-    CHECK(terrains.size() == static_cast<size_t>(max_id) + 1);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(terrains.size(), static_cast<size_t>(max_id) + 1);
 }
 
 /*!
@@ -385,19 +385,19 @@ TEST_CASE("TerrainReader keeps helper validation order and error index timing")
     terrains.resize(0);
     auto data = make_terrain();
     data["id"] = 32767;
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::INVALID_VALUE);
     data["id"] = 0;
     data["key"] = "";
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::INVALID_VALUE);
     data = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto before = terrains.get_terrain(0);
     const auto check_invalid = [&](ParseErrorType expected) {
         guard.session = {};
-        CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == expected);
-        CHECK(terrains.size() == 1);
-        CHECK(terrains.get_terrain(0).flags == before.flags);
-        CHECK(terrains.get_terrain(0).generation_changes.size() == 2);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), expected);
+        CHECK_EQ(terrains.size(), 1);
+        CHECK_EQ(terrains.get_terrain(0).flags, before.flags);
+        CHECK_EQ(terrains.get_terrain(0).generation_changes.size(), 2);
     };
     data["symbol"]["character"] = "";
     data["door"] = { { "power", false } };
@@ -455,11 +455,11 @@ TEST_CASE("TerrainReader sets only the flag of the given optional definition")
         terrains.resize(0);
         auto data = make_terrain();
         data[definition.key] = definition.value;
-        REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
         const auto &terrain = terrains.get_terrain(0);
         for (const auto &other : definitions) {
             CAPTURE(other.key);
-            CHECK(terrain.flags.has(other.flag) == (other.flag == definition.flag));
+            CHECK_EQ(terrain.flags.has(other.flag), (other.flag == definition.flag));
         }
     }
 }
@@ -479,13 +479,13 @@ TEST_CASE("TerrainReader preserves optional helpers and successful endpoint valu
                 data[key] = nullptr;
             }
         }
-        REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-        CHECK(terrains.get_terrain(0).flags.has(TerrainCharacteristics::LOS));
-        CHECK(terrains.get_terrain(0).generation_changes.empty());
-        CHECK(terrains.get_terrain(0).door_power == 0);
-        CHECK(terrains.get_terrain(0).trap_type == TrapType::NOT_TRAP);
+        REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+        CHECK_UNARY(terrains.get_terrain(0).flags.has(TerrainCharacteristics::LOS));
+        CHECK_UNARY(terrains.get_terrain(0).generation_changes.empty());
+        CHECK_EQ(terrains.get_terrain(0).door_power, 0);
+        CHECK_EQ(terrains.get_terrain(0).trap_type, TrapType::NOT_TRAP);
         for (const auto flag : { TerrainCharacteristics::DOOR, TerrainCharacteristics::TUNNEL, TerrainCharacteristics::PATTERN, TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG }) {
-            CHECK_FALSE(terrains.get_terrain(0).flags.has(flag));
+            CHECK_UNARY_FALSE(terrains.get_terrain(0).flags.has(flag));
         }
     }
     for (const auto power : { 0, 255 }) {
@@ -503,28 +503,28 @@ TEST_CASE("TerrainReader preserves optional helpers and successful endpoint valu
         const auto stream_index = power == 0 ? 0 : 254;
         data["convert"] = { { "type", "STREAM" }, { "stream_index", stream_index } };
         data["interactions"] = { { "DESTROYED", "WALL" }, { "DROP_GOLD", "1d2" }, { "OPEN", "FLOOR" } };
-        REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
         const auto &terrain = terrains.get_terrain(0);
-        CHECK(terrain.symbol_definitions[F_LIT_STANDARD].character == '.');
+        CHECK_EQ(terrain.symbol_definitions[F_LIT_STANDARD].character, '.');
         for (const auto flag : { TerrainCharacteristics::DOOR, TerrainCharacteristics::TUNNEL, TerrainCharacteristics::PATTERN, TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG }) {
-            CHECK(terrain.flags.has(flag));
+            CHECK_UNARY(terrain.flags.has(flag));
         }
-        CHECK(terrain.door_power == power);
-        CHECK(terrain.tunnel_power == power);
-        CHECK(terrain.trap_power == power);
-        CHECK(terrain.trap_type == TrapType::TRAPDOOR);
-        CHECK(terrain.pattern_tile_type == PatternTileType::START);
-        CHECK(terrain.store_sale_type == StoreSaleType::GENERAL);
-        CHECK(terrain.building_type == BuildingType::BUILDING_00);
-        CHECK(terrain.conversion_type == TerrainConversionType::STREAM);
-        CHECK(terrain.stream_index == stream_index);
-        CHECK(terrain.destroyed_tag == "WALL");
-        CHECK(terrain.gold_drop == Dice(1, 2));
-        CHECK(terrain.flags.has(TerrainCharacteristics::HAS_GOLD));
-        CHECK(terrain.state[0].action == TerrainCharacteristics::OPEN);
-        CHECK(terrain.state[0].result_tag == "FLOOR");
-        REQUIRE(terrain.generation_changes.size() == 2);
-        CHECK(terrain.generation_changes[1].probability == 40);
+        CHECK_EQ(terrain.door_power, power);
+        CHECK_EQ(terrain.tunnel_power, power);
+        CHECK_EQ(terrain.trap_power, power);
+        CHECK_EQ(terrain.trap_type, TrapType::TRAPDOOR);
+        CHECK_EQ(terrain.pattern_tile_type, PatternTileType::START);
+        CHECK_EQ(terrain.store_sale_type, StoreSaleType::GENERAL);
+        CHECK_EQ(terrain.building_type, BuildingType::BUILDING_00);
+        CHECK_EQ(terrain.conversion_type, TerrainConversionType::STREAM);
+        CHECK_EQ(terrain.stream_index, stream_index);
+        CHECK_EQ(terrain.destroyed_tag, "WALL");
+        CHECK_EQ(terrain.gold_drop, Dice(1, 2));
+        CHECK_UNARY(terrain.flags.has(TerrainCharacteristics::HAS_GOLD));
+        CHECK_EQ(terrain.state[0].action, TerrainCharacteristics::OPEN);
+        CHECK_EQ(terrain.state[0].result_tag, "FLOOR");
+        REQUIRE_EQ(terrain.generation_changes.size(), 2);
+        CHECK_EQ(terrain.generation_changes[1].probability, 40);
     }
 }
 
@@ -534,10 +534,10 @@ TEST_CASE("TerrainReader rejects duplicate IDs and keys within one session witho
     auto &terrains = TerrainList::get_instance();
     terrains.resize(0);
     auto data = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     data["id"] = 2;
     data["key"] = "WALL";
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const std::vector<TerrainType> before(terrains.begin(), terrains.end());
 
     auto expected = ParseErrorType::NON_SEQUENTIAL_RECORDS;
@@ -560,8 +560,8 @@ TEST_CASE("TerrainReader rejects duplicate IDs and keys within one session witho
     }
     data["name"]["ja"] = "replacement";
     data["name"]["en"] = "replacement";
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == expected);
-    REQUIRE(terrains.size() == before.size());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), expected);
+    REQUIRE_EQ(terrains.size(), before.size());
     for (size_t i = 0; i < before.size(); ++i) {
         check_existing_terrain(terrains.get_terrain(static_cast<short>(i)), before[i]);
     }
@@ -574,17 +574,17 @@ TEST_CASE("TerrainReader accepts distinct IDs and keys in any order within a ses
     terrains.resize(0);
     auto data = make_terrain();
     data["id"] = 2;
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     data["id"] = 0;
     data["key"] = "FLOOR";
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     data["id"] = 1;
     data["key"] = "WALL";
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-    CHECK(terrains.size() == 3);
-    CHECK(terrains.get_terrain(0).tag == "FLOOR");
-    CHECK(terrains.get_terrain(1).tag == "WALL");
-    CHECK(terrains.get_terrain(2).tag == "NONE");
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    CHECK_EQ(terrains.size(), 3);
+    CHECK_EQ(terrains.get_terrain(0).tag, "FLOOR");
+    CHECK_EQ(terrains.get_terrain(1).tag, "WALL");
+    CHECK_EQ(terrains.get_terrain(2).tag, "NONE");
 }
 
 TEST_CASE("TerrainReader reloads existing IDs and keys in a new session")
@@ -593,19 +593,19 @@ TEST_CASE("TerrainReader reloads existing IDs and keys in a new session")
     auto &terrains = TerrainList::get_instance();
     terrains.resize(0);
     auto data = make_terrain();
-    REQUIRE(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     data["name"]["ja"] = "replacement";
     data["name"]["en"] = "replacement";
     data["generation"]["changes"] = { { { "terrain", "WALL" }, { "probability", 100 } } };
     TerrainReader::Session reload_session;
-    REQUIRE(test::read_and_commit(TerrainReader(data, reload_session), reload_session).has_value());
-    CHECK(terrains.size() == 1);
+    REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, reload_session), reload_session).has_value());
+    CHECK_EQ(terrains.size(), 1);
     const auto &terrain = terrains.get_terrain(0);
-    CHECK(terrain.tag == "NONE");
-    CHECK(terrain.name == "replacement");
-    REQUIRE(terrain.generation_changes.size() == 1);
-    CHECK(terrain.generation_changes[0].probability == 100);
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, reload_session), reload_session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(terrain.tag, "NONE");
+    CHECK_EQ(terrain.name, "replacement");
+    REQUIRE_EQ(terrain.generation_changes.size(), 1);
+    CHECK_EQ(terrain.generation_changes[0].probability, 100);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, reload_session), reload_session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
 }
 
 TEST_CASE("TerrainReader pins flag array type errors and missing values")
@@ -630,7 +630,7 @@ TEST_CASE("TerrainReader pins flag array type errors and missing values")
             if (input_text == "null" || input_text == "missing") {
                 expected = ParseErrorType::TOO_FEW_ARGUMENTS;
             }
-            CHECK(test::to_error_code(test::read_record<TerrainReader>(data)) == expected);
+            CHECK_EQ(test::to_error_code(test::read_record<TerrainReader>(data)), expected);
         }
     }
 }
@@ -674,11 +674,11 @@ TEST_CASE("TerrainReader preserves symbol error codes and validation precedence"
         CAPTURE(invalid.json);
         auto data = make_terrain();
         data["symbol"] = nlohmann::json::parse(invalid.json);
-        CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, session), session)) == invalid.error);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, session), session)), invalid.error);
     }
     auto data = make_terrain();
     data.erase("symbol");
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
 }
 
 TEST_CASE("TerrainReader separates a missing record from a record of a wrong type")
@@ -686,10 +686,10 @@ TEST_CASE("TerrainReader separates a missing record from a record of a wrong typ
     TerrainStateGuard guard;
     auto session = TerrainReader::create_session();
     const nlohmann::json missing;
-    CHECK(test::to_error_code(test::read_and_commit(TerrainReader(missing, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(missing, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json("terrain"), nlohmann::json::array() }) {
         CAPTURE(value);
-        CHECK(test::to_error_code(test::read_and_commit(TerrainReader(value, session), session)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(value, session), session)), ParseErrorType::INVALID_TYPE);
     }
 }
 
@@ -702,11 +702,11 @@ TEST_CASE("TerrainReader checks lit type before symbol length and color")
         data["symbol"]["character"] = "";
         data["symbol"]["color"] = "UNKNOWN";
         data["symbol"]["lit"] = nlohmann::json::parse(invalid_lit);
-        CHECK(test::to_error_code(test::read_record<TerrainReader>(data)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_EQ(test::to_error_code(test::read_record<TerrainReader>(data)), ParseErrorType::TOO_FEW_ARGUMENTS);
     }
     auto data = make_terrain();
     data["symbol"].erase("lit");
-    CHECK(test::to_error_code(test::read_record<TerrainReader>(data)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_record<TerrainReader>(data)), ParseErrorType::TOO_FEW_ARGUMENTS);
 }
 
 TEST_CASE("TerrainReader rejects unusable gold dice and preserves valid dice")
@@ -717,7 +717,7 @@ TEST_CASE("TerrainReader rejects unusable gold dice and preserves valid dice")
         auto &terrains = TerrainList::get_instance();
         terrains.resize(0);
         const auto original = make_terrain();
-        REQUIRE(test::read_and_commit(TerrainReader(original, guard.session), guard.session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(TerrainReader(original, guard.session), guard.session).has_value());
         const auto before = terrains.get_terrain(0);
         guard.session = {};
         auto data = original;
@@ -725,20 +725,20 @@ TEST_CASE("TerrainReader rejects unusable gold dice and preserves valid dice")
         const auto parsed = Dice::parse(dice);
         const auto accepted = parsed.is_valid();
         const auto result = test::read_and_commit(TerrainReader(data, guard.session), guard.session);
-        CHECK(test::to_error_code(result) == (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
-        REQUIRE(terrains.size() == 1);
+        CHECK_EQ(test::to_error_code(result), (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
+        REQUIRE_EQ(terrains.size(), 1);
         if (accepted) {
-            CHECK(terrains.get_terrain(0).gold_drop == parsed);
-            CHECK(terrains.get_terrain(0).flags.has(TerrainCharacteristics::HAS_GOLD));
+            CHECK_EQ(terrains.get_terrain(0).gold_drop, parsed);
+            CHECK_UNARY(terrains.get_terrain(0).flags.has(TerrainCharacteristics::HAS_GOLD));
         } else {
             check_existing_terrain(terrains.get_terrain(0), before);
-            CHECK(terrains.get_terrain(0).gold_drop == before.gold_drop);
+            CHECK_EQ(terrains.get_terrain(0).gold_drop, before.gold_drop);
             data["id"] = 3;
-            CHECK(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)) == ParseErrorType::INVALID_VALUE);
-            CHECK(terrains.size() == 1);
+            CHECK_EQ(test::to_error_code(test::read_and_commit(TerrainReader(data, guard.session), guard.session)), ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(terrains.size(), 1);
             data["id"] = 0;
             data["interactions"]["DROP_GOLD"] = "1d1";
-            CHECK(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
+            CHECK_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
         }
     }
 }
@@ -753,8 +753,8 @@ TEST_CASE("TerrainReader reports non-string type tokens as invalid types")
             auto data = make_terrain();
             data[field] = { { "type", value }, { "power", 1 } };
             guard.session = {};
-            CHECK(test::to_error_code(TerrainReader(data, guard.session).read()) == ParseErrorType::INVALID_TYPE);
-            CHECK(TerrainList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(TerrainReader(data, guard.session).read()), ParseErrorType::INVALID_TYPE);
+            CHECK_UNARY(TerrainList::get_instance().empty());
         }
     }
 }

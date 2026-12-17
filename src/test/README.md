@@ -146,14 +146,18 @@ MSVC の Debug 構成（`/ZI`）では、失敗した行（`__LINE__`）がず�
 ### テストケースとアサーション
 
 失敗しても後続の検証を続けるときは `CHECK` 系、これ以降を実行すると壊れるときだけ `REQUIRE` 系でそのテストケースを中断します。
-`REQUIRE` 系は、対応する `CHECK` 系の `CHECK` を `REQUIRE` に読み替えた名前です（`REQUIRE_EQ` など）。
+`REQUIRE` 系は、対応する `CHECK` 系の `CHECK` を `REQUIRE` に読み替えた名前です（`REQUIRE_EQ`、`REQUIRE_UNARY`、`REQUIRE_UNARY_FALSE` など）。
 
-単一の比較と真偽は、式を分解しないマクロで書いてください。
-doctest は引数を期待値と実測値に区別しません。既存の `CHECK(actual == expected)` に合わせ、第 1 引数は実測値、第 2 引数は期待値です。
-`CHECK(actual == expected)` は `CHECK_EQ(actual, expected)` です。
-この使い分けの対象は、暫定的に新しく書くテストだけです。既存のテストを直し終えたら、この文を「対象は全てのテストです。」に書き換えてください。
+単体テストの比較と真偽は、式を分解しないマクロだけで書きます。
+`CHECK`、`CHECK_FALSE`、`REQUIRE`、`REQUIRE_FALSE` は式を `ExpressionDecomposer` に流して分解するので、書きません。
+分解が要る書き方になったときは、下のマクロへ分けてください。
+`&&` で結んだ条件は、それぞれの比較に分けてください。一つの比較にまとめないでください。
+`||` でいずれかであることを確かめるときは、二つの比較に分けると、成り立たない側が必ず失敗します。
+`CHECK_UNARY(a || b)` または `REQUIRE_UNARY(a || b)` のように、一つの真偽として書いてください。
 
-| いま `CHECK` に書いている式 | 使うマクロ |
+doctest は引数を期待値と実測値に区別しません。第 1 引数は実測値、第 2 引数は期待値です。
+
+| 確かめたいこと | 使うマクロ |
 | --- | --- |
 | `actual == expected` | `CHECK_EQ(actual, expected)` |
 | `actual != expected` | `CHECK_NE(actual, expected)` |
@@ -163,7 +167,6 @@ doctest は引数を期待値と実測値に区別しません。既存の `CHEC
 | `actual >= expected` | `CHECK_GE(actual, expected)` |
 | 式が真である | `CHECK_UNARY(expression)` |
 | 式が偽である | `CHECK_UNARY_FALSE(expression)` |
-| `&&` や `\|\|` で結んだ複合条件 | `CHECK_UNARY(expression)` |
 
 ```cpp
 TEST_CASE("test case name")
@@ -174,34 +177,27 @@ TEST_CASE("test case name")
     CHECK_LE(n, 6);             // n <= 6
     CHECK_UNARY(ready);
     CHECK_UNARY_FALSE(failed);
-    CHECK_UNARY(ready && n < 6); // && や || で結んだ複合条件
     REQUIRE_NE(ptr, nullptr);    // これ以降を実行すると壊れる場合に中断する
 }
 ```
 
-`CHECK(ready && n < 6)` のようには書けません。
-分解する `CHECK` は式の中の `&&` と `||` を禁じており、`Expression Too Complex Please Rewrite As Binary Comparison!` でコンパイルに失敗します。
-複合条件は `CHECK_UNARY(ready && n < 6)` と書いてください。
-`REQUIRE` も同じです。
-
 失敗時の展開は `左の値, 右の値` で、ラベルは付きません。左が実測値、右が期待値になるように書いてください。
 マクロ名は左の引数と右の引数の比較です。`CHECK_LE(actual, expected)` は `actual <= expected` です。
-ポインタがヌルであることは `CHECK_EQ(ptr, nullptr)` と書いてください。`CHECK(ptr == nullptr)` と同じ左右です。
-ポインタがヌルでないことは `CHECK_NE(ptr, nullptr)` と書いてください。`CHECK(ptr != nullptr)` と同じ左右です。
+ポインタがヌルであることは `CHECK_EQ(ptr, nullptr)`、ヌルでないことは `CHECK_NE(ptr, nullptr)` と書いてください。
 両辺が `const char *` のときはポインタとして比べます。文字列として比べるときは `std::string` にしてください。
-同梱の doctest に `CHECK_TRUE` はないので、式が真であることは `CHECK_UNARY` と書きます。
-既存の `CHECK_FALSE` は `CHECK_UNARY_FALSE` と同じく偽であることを検証し、こちらは式を分解します。
-`&&` や `||` も `CHECK` と同じく書けません。新しいテストでは `CHECK_UNARY` または `CHECK_UNARY_FALSE` を使ってください。
+同梱の doctest に `CHECK_TRUE` はないので、式が真であることは `CHECK_UNARY`、偽であることは `CHECK_UNARY_FALSE` と書きます。
 
-この使い分けには次の効果があります。
+この書き方には次の効果があります。
 
 - マクロ名から、等しいのか、大小なのか、真偽なのかが読めます。
 - 比較の両辺が別の引数になるので、失敗したときの展開で両方の値を読めます。
-- これらのマクロは式を分解しません。分解する `CHECK(a == b)` よりコンパイルが短い、という結果が doctest 2.2.0 の公開ベンチマークにあります（[Cost of an assertion macro](https://github.com/doctest/doctest/blob/master/doc/markdown/benchmarks.md#cost-of-an-assertion-macro)）。同梱しているのは doctest 2.5.0 で、この数字はこのリポジトリで測ったものではありません。
+- これらのマクロは式を分解しません。
+  分解するマクロよりコンパイルが短い、という結果が doctest 2.2.0 の公開ベンチマークにあります（[Cost of an assertion macro](https://github.com/doctest/doctest/blob/master/doc/markdown/benchmarks.md#cost-of-an-assertion-macro)）。
+  同梱しているのは doctest 2.5.0 で、この数字はこのリポジトリで測ったものではありません。
 
 これらの 2 引数は関数の引数として評価され、評価順は未規定です。
 乱数を引く呼び出しを、1 つのマクロの中に 2 つ書かないでください。
-`check-rng-evaluation-order.py` は、`CHECK(a == b)` の両辺も、`CHECK_EQ` などの引数も検出します。
+`check-rng-evaluation-order.py` は、`CHECK_EQ` などの比較マクロと、対応する `REQUIRE` 系の引数を検出します。
 
 ### SUBCASE
 
@@ -254,13 +250,14 @@ for (const auto &test : TEST_VECTORS) {
 
 ### `PlayerType` と `FloorType` はヒープに作る
 
-`PlayerType` と `FloorType` をスタックに作ると、Visual Studio が警告を出す。`std::unique_ptr` で包み、ヒープに作る。
+`PlayerType` と `FloorType` をスタックに作ると、Visual Studio が警告を出します。`std::unique_ptr` で包み、ヒープに作ります。
 
 ```cpp
 auto player_ptr = std::make_unique<PlayerType>();
-auto &player = *player_ptr;
 auto floor_ptr = std::make_unique<FloorType>();
+auto &player = *player_ptr;
 auto &floor = *floor_ptr;
+player.current_floor_ptr = &floor;
 ```
 
 ### テストケース名は ASCII で書く
@@ -314,6 +311,11 @@ void setup() { ... }
 
 }
 ```
+
+テストが複雑になるのは、呼んでいるプロダクトコードが複雑なときです。
+テストを分けて複雑度を下げず、プロダクトコードを分けます。
+`switch` の中の `switch` だけは、テスト側でも必ず分けます。
+基準は `.claude/rules/modules.md` の「テスト」に従います。
 
 ### テストは決定的にする
 
@@ -457,18 +459,14 @@ doctest は `src/external-lib/include/` にあり、`check_include_style` が同
 `ExternalWarningLevel=TurnOffAllWarnings` が必ず効きます
 （`/external:templates-` を指定していないので、テンプレートの実体化も対象です）。
 
-例外は、テストファイル側で展開されるアサーションマクロが出す評価順序の警告 **C4866** です。
-`CHECK(式)` は `ExpressionDecomposer(...) << 式` に展開されるため、式に暗黙の型変換を伴う引数
-（文字列リテラルを `std::string_view` の引数へ渡すものなど）があると、MSVC が
-オーバーロードされた `<<` の左→右の評価順序を保証できないとして C4866 を出します。
-`CHECK_EQ`、`CHECK_NE`、`CHECK_LT`、`CHECK_GT`、`CHECK_LE`、`CHECK_GE`、`CHECK_UNARY`、`CHECK_UNARY_FALSE` は式を分解しないので、この警告の対象外です。
-`CHECK` と `CHECK_FALSE` は対象です。
+例外は、テストファイル側で展開される式が出す評価順序の警告 **C4866** です。
 展開先はテストファイルなので、`ExternalWarningLevel` では抑止できません。
+どのマクロを書くかは「テストケースとアサーション」に従います。
 
-左辺の `ExpressionDecomposer` の構築には副作用がなく、評価順序はテストの結果に影響しないため、
+左辺の構築には副作用がなく、評価順序はテストの結果に影響しないため、
 `HengbandTest.vcxproj` の `DisableSpecificWarnings` で **テストプロジェクトに限って** C4866 を
 無効化しています（ゲーム本体では無効化していません）。
-**検証したい式は、結果を一旦変数で受けずにアサーションマクロへ直接書いて構いません。**
+**検証したい式は、結果を一旦変数で受けずに、式を分解しないアサーションマクロへ直接書いて構いません。**
 
 ## テストしにくいコードをどう確かめるか
 

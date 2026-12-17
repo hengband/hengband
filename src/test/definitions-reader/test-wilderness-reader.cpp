@@ -58,24 +58,24 @@ WildernessDefinition make_existing_definition()
  */
 void check_existing_definition(const WildernessDefinition &definition)
 {
-    CHECK(definition.width == 99);
-    CHECK(definition.height == 88);
-    REQUIRE(definition.towns.size() == 1);
-    CHECK(definition.towns[0].id == 77);
-    CHECK(definition.towns[0].name == "Previous town");
-    CHECK(definition.towns[0].alias == "Previous alias");
-    REQUIRE(definition.normal.letters.size() == 1);
+    CHECK_EQ(definition.width, 99);
+    CHECK_EQ(definition.height, 88);
+    REQUIRE_EQ(definition.towns.size(), 1);
+    CHECK_EQ(definition.towns[0].id, 77);
+    CHECK_EQ(definition.towns[0].name, "Previous town");
+    CHECK_EQ(definition.towns[0].alias, "Previous alias");
+    REQUIRE_EQ(definition.normal.letters.size(), 1);
     const auto &letter = definition.normal.letters[0];
-    CHECK(letter.symbol == '?');
-    CHECK(letter.terrain == WildernessTerrain::EDGE);
-    CHECK(letter.level == 5);
-    CHECK(letter.town == 0);
-    CHECK(letter.road == 0);
-    CHECK(definition.normal.layout == std::vector<std::string>{ "previous normal map" });
-    CHECK(definition.normal.starting_position == Pos2D(0, 0));
-    CHECK(definition.compact.letters.empty());
-    CHECK(definition.compact.layout == std::vector<std::string>{ "previous compact map" });
-    CHECK(definition.compact.starting_position == Pos2D(0, 0));
+    CHECK_EQ(letter.symbol, '?');
+    CHECK_EQ(letter.terrain, WildernessTerrain::EDGE);
+    CHECK_EQ(letter.level, 5);
+    CHECK_EQ(letter.town, 0);
+    CHECK_EQ(letter.road, 0);
+    CHECK_EQ(definition.normal.layout, std::vector<std::string>{ "previous normal map" });
+    CHECK_EQ(definition.normal.starting_position, Pos2D(0, 0));
+    CHECK_UNARY(definition.compact.letters.empty());
+    CHECK_EQ(definition.compact.layout, std::vector<std::string>{ "previous compact map" });
+    CHECK_EQ(definition.compact.starting_position, Pos2D(0, 0));
 }
 
 }
@@ -84,16 +84,16 @@ TEST_CASE("WildernessReader loads maps and localized levels")
 {
     const auto data = make_definition();
     WildernessDefinition definition;
-    REQUIRE(WildernessReader(data).read(definition).has_value());
-    CHECK(definition.width == 3);
-    CHECK(definition.height == 3);
-    REQUIRE(definition.towns.size() == 1);
-    REQUIRE(definition.normal.letters.size() == 2);
-    CHECK(definition.normal.letters[1].terrain == WildernessTerrain::TOWN);
+    REQUIRE_UNARY(WildernessReader(data).read(definition).has_value());
+    CHECK_EQ(definition.width, 3);
+    CHECK_EQ(definition.height, 3);
+    REQUIRE_EQ(definition.towns.size(), 1);
+    REQUIRE_EQ(definition.normal.letters.size(), 2);
+    CHECK_EQ(definition.normal.letters[1].terrain, WildernessTerrain::TOWN);
     const auto expected_level = definition.towns[0].name == "Town" ? 20 : 30;
-    CHECK(definition.normal.letters[1].level == expected_level);
-    CHECK(definition.normal.letters[1].town == 1);
-    CHECK(definition.normal.starting_position == Pos2D(1, 1));
+    CHECK_EQ(definition.normal.letters[1].level, expected_level);
+    CHECK_EQ(definition.normal.letters[1].town, 1);
+    CHECK_EQ(definition.normal.starting_position, Pos2D(1, 1));
 }
 
 TEST_CASE("WildernessReader rejects duplicate IDs and symbols")
@@ -101,12 +101,12 @@ TEST_CASE("WildernessReader rejects duplicate IDs and symbols")
     auto data = make_definition();
     data["towns"].push_back(data["towns"][0]);
     WildernessDefinition definition;
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
 
     data = make_definition();
     data["maps"]["normal"]["letters"].push_back(data["maps"]["normal"]["letters"][0]);
     definition = {};
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
 }
 
 TEST_CASE("WildernessReader rejects undefined town references")
@@ -116,7 +116,7 @@ TEST_CASE("WildernessReader rejects undefined town references")
         data["maps"][map_name]["letters"][0]["town"] = 2;
         WildernessDefinition definition;
         CAPTURE(map_name);
-        CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
     }
 }
 
@@ -130,19 +130,19 @@ TEST_CASE("WildernessReader limits town IDs to the town records")
     data["towns"][0]["id"] = 6;
     data["maps"]["normal"]["letters"][1]["town"] = 6;
     WildernessDefinition definition;
-    REQUIRE(WildernessReader(data).read(definition).has_value());
-    CHECK(definition.towns[0].id == 6);
+    REQUIRE_UNARY(WildernessReader(data).read(definition).has_value());
+    CHECK_EQ(definition.towns[0].id, 6);
 
     data["towns"][0]["id"] = 7;
     // 町の定義を先に検証することを、後段の参照の型エラーと区別する。
     data["maps"]["normal"]["letters"][1]["town"] = false;
     auto existing = make_existing_definition();
-    CHECK(test::to_error_code(WildernessReader(data).read(existing)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(existing)), ParseErrorType::INVALID_VALUE);
     check_existing_definition(existing);
 
     data = make_definition();
     data["maps"]["normal"]["letters"][1]["town"] = 7;
-    CHECK(test::to_error_code(WildernessReader(data).read(existing)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(existing)), ParseErrorType::INVALID_VALUE);
     check_existing_definition(existing);
 }
 
@@ -170,7 +170,7 @@ TEST_CASE("WildernessReader requires the wilderness edge to be closed")
                 data["maps"][map_name]["letters"].push_back(letter);
                 data["maps"][map_name]["layout"][row_index] = row;
                 auto definition = make_existing_definition();
-                CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+                CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
                 check_existing_definition(definition);
             }
         }
@@ -184,9 +184,9 @@ TEST_CASE("WildernessReader requires the wilderness edge to be closed")
         data["maps"]["compact"]["letters"].push_back({ { "symbol", "x" }, { "terrain", 5 } });
         data["maps"]["compact"]["layout"] = { "####", "##x", "###" };
         auto definition = make_existing_definition();
-        CHECK(WildernessReader(data).read(definition).has_value());
+        CHECK_UNARY(WildernessReader(data).read(definition).has_value());
         data["maps"]["compact"]["layout"] = { "####", "###x", "###" };
-        CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
     }
 
     // 内側のマスは外周の決まりに関わらない。
@@ -194,7 +194,7 @@ TEST_CASE("WildernessReader requires the wilderness edge to be closed")
     data["maps"]["compact"]["letters"].push_back({ { "symbol", "x" }, { "terrain", 5 }, { "road", 1 } });
     data["maps"]["compact"]["layout"][1] = "#x#";
     WildernessDefinition definition;
-    CHECK(WildernessReader(data).read(definition).has_value());
+    CHECK_UNARY(WildernessReader(data).read(definition).has_value());
 }
 
 TEST_CASE("WildernessReader validates layout dimensions and symbols")
@@ -202,17 +202,17 @@ TEST_CASE("WildernessReader validates layout dimensions and symbols")
     auto data = make_definition();
     data["maps"]["normal"]["layout"][1] = "##";
     WildernessDefinition definition;
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
 
     data = make_definition();
     data["maps"]["normal"]["layout"][1] = "#.#";
     definition = {};
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
 
     data = make_definition();
     data["maps"]["compact"]["starting_position"]["x"] = 3;
     definition = {};
-    CHECK_FALSE(WildernessReader(data).read(definition).has_value());
+    CHECK_UNARY_FALSE(WildernessReader(data).read(definition).has_value());
 }
 
 TEST_CASE("WildernessReader keeps previous output on a late parse error")
@@ -221,7 +221,7 @@ TEST_CASE("WildernessReader keeps previous output on a late parse error")
     data["maps"]["compact"]["starting_position"]["x"] = 3;
     auto definition = make_existing_definition();
 
-    CHECK_FALSE(WildernessReader(data).read(definition).has_value());
+    CHECK_UNARY_FALSE(WildernessReader(data).read(definition).has_value());
     check_existing_definition(definition);
 }
 
@@ -230,17 +230,17 @@ TEST_CASE("WildernessReader replaces previous output on success")
     const auto data = make_definition();
     auto definition = make_existing_definition();
 
-    REQUIRE(WildernessReader(data).read(definition).has_value());
-    CHECK(definition.width == 3);
-    CHECK(definition.height == 3);
-    REQUIRE(definition.towns.size() == 1);
-    CHECK(definition.towns[0].id == 1);
-    REQUIRE(definition.normal.letters.size() == 2);
-    REQUIRE(definition.normal.layout.size() == 3);
-    CHECK(definition.normal.layout[0] == "###");
-    CHECK(definition.normal.layout[1] == "#1#");
-    REQUIRE(definition.compact.layout.size() == 3);
-    CHECK(definition.compact.layout[0] == "###");
+    REQUIRE_UNARY(WildernessReader(data).read(definition).has_value());
+    CHECK_EQ(definition.width, 3);
+    CHECK_EQ(definition.height, 3);
+    REQUIRE_EQ(definition.towns.size(), 1);
+    CHECK_EQ(definition.towns[0].id, 1);
+    REQUIRE_EQ(definition.normal.letters.size(), 2);
+    REQUIRE_EQ(definition.normal.layout.size(), 3);
+    CHECK_EQ(definition.normal.layout[0], "###");
+    CHECK_EQ(definition.normal.layout[1], "#1#");
+    REQUIRE_EQ(definition.compact.layout.size(), 3);
+    CHECK_EQ(definition.compact.layout[0], "###");
 }
 
 /*!
@@ -310,7 +310,7 @@ TEST_CASE("WildernessReader propagates map helper errors without replacing outpu
                 data["maps"][map_name]["layout"][1] = false;
             }
             auto definition = make_existing_definition();
-            CHECK(test::to_error_code(WildernessReader(data).read(definition)) == invalid.error);
+            CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), invalid.error);
             check_existing_definition(definition);
         }
     }
@@ -321,7 +321,7 @@ TEST_CASE("WildernessReader propagates map helper errors without replacing outpu
         data["maps"][map_name]["layout"] = { "#", "#", "#" };
         data["maps"][map_name]["starting_position"]["x"] = 1;
         auto definition = make_existing_definition();
-        CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::OUT_OF_BOUNDS);
+        CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::OUT_OF_BOUNDS);
         check_existing_definition(definition);
     }
 
@@ -329,12 +329,12 @@ TEST_CASE("WildernessReader propagates map helper errors without replacing outpu
     data["maps"]["normal"]["letters"][0]["terrain"] = false;
     data["maps"]["compact"]["layout"] = nlohmann::json::array();
     auto definition = make_existing_definition();
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_TYPE);
     check_existing_definition(definition);
     data = make_definition();
     data["maps"]["normal"]["layout"].erase(2);
     data["maps"]["compact"]["starting_position"] = false;
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
     check_existing_definition(definition);
 }
 
@@ -359,15 +359,15 @@ TEST_CASE("WildernessReader preserves direct and localized level boundaries")
             auto data = make_definition();
             data["maps"][map_name]["letters"][0]["level"] = level;
             WildernessDefinition definition;
-            REQUIRE(WildernessReader(data).read(definition).has_value());
+            REQUIRE_UNARY(WildernessReader(data).read(definition).has_value());
             const auto expected_level = level.is_null() ? 0 : level.is_object() ? level[selected].get<int>()
                                                                                 : level.get<int>();
             const auto &map = std::string_view(map_name) == "normal" ? definition.normal : definition.compact;
-            REQUIRE_FALSE(map.letters.empty());
-            CHECK(map.letters[0].level == expected_level);
-            CHECK(map.letters[0].town == 0);
-            CHECK(map.letters[0].road == 0);
-            CHECK(map.starting_position == Pos2D(1, 1));
+            REQUIRE_UNARY_FALSE(map.letters.empty());
+            CHECK_EQ(map.letters[0].level, expected_level);
+            CHECK_EQ(map.letters[0].town, 0);
+            CHECK_EQ(map.letters[0].road, 0);
+            CHECK_EQ(map.starting_position, Pos2D(1, 1));
         }
     }
 }
@@ -396,16 +396,16 @@ TEST_CASE("WildernessReader limits dimensions to the floor size")
         CAPTURE(height);
         const auto data = make_sized(width, height);
         WildernessDefinition definition;
-        CHECK(WildernessReader(data).read(definition).has_value());
-        CHECK(definition.width == width);
-        CHECK(definition.height == height);
+        CHECK_UNARY(WildernessReader(data).read(definition).has_value());
+        CHECK_EQ(definition.width, width);
+        CHECK_EQ(definition.height, height);
     }
     for (const auto &[width, height] : { std::pair{ 2, 3 }, std::pair{ 3, 2 }, std::pair{ MAX_WID + 1, MAX_HGT }, std::pair{ MAX_WID, MAX_HGT + 1 } }) {
         CAPTURE(width);
         CAPTURE(height);
         const auto data = make_sized(width, height);
         auto definition = make_existing_definition();
-        CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::OUT_OF_BOUNDS);
+        CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::OUT_OF_BOUNDS);
         check_existing_definition(definition);
     }
 }
@@ -422,7 +422,7 @@ TEST_CASE("WildernessReader rejects starting positions on the wilderness edge")
             auto data = make_definition();
             data["maps"][map_name]["starting_position"][axis] = 2;
             auto definition = make_existing_definition();
-            CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
             check_existing_definition(definition);
         }
     }
@@ -436,9 +436,9 @@ TEST_CASE("WildernessReader rejects starting positions on the wilderness edge")
     data["maps"]["normal"]["starting_position"] = { { "x", 2 }, { "y", 2 } };
     data["maps"]["compact"]["starting_position"] = { { "x", 2 }, { "y", 2 } };
     WildernessDefinition definition;
-    REQUIRE(WildernessReader(data).read(definition).has_value());
-    CHECK(definition.normal.starting_position == Pos2D(2, 2));
-    CHECK(definition.compact.starting_position == Pos2D(2, 2));
+    REQUIRE_UNARY(WildernessReader(data).read(definition).has_value());
+    CHECK_EQ(definition.normal.starting_position, Pos2D(2, 2));
+    CHECK_EQ(definition.compact.starting_position, Pos2D(2, 2));
 }
 
 TEST_CASE("WildernessReader classifies missing, null, wrong-type and unsupported versions")
@@ -446,19 +446,19 @@ TEST_CASE("WildernessReader classifies missing, null, wrong-type and unsupported
     auto data = make_definition();
     auto definition = make_existing_definition();
     data.erase("version");
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::TOO_FEW_ARGUMENTS);
     check_existing_definition(definition);
     data["version"] = nullptr;
-    CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::TOO_FEW_ARGUMENTS);
     check_existing_definition(definition);
     for (const auto &version : { nlohmann::json(0), nlohmann::json(2), nlohmann::json(std::numeric_limits<uint64_t>::max()) }) {
         data["version"] = version;
-        CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_VALUE);
         check_existing_definition(definition);
     }
     for (const auto &version : { nlohmann::json(1.0), nlohmann::json("1"), nlohmann::json(true) }) {
         data["version"] = version;
-        CHECK(test::to_error_code(WildernessReader(data).read(definition)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(WildernessReader(data).read(definition)), ParseErrorType::INVALID_TYPE);
         check_existing_definition(definition);
     }
 }

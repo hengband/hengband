@@ -1,4 +1,5 @@
 /*!
+ * @file test-macro-configurations-store.cpp
  * @brief マクロ表記とキーコード列の相互変換のテスト
  *
  * io/macro-configurations-store.h の text_to_ascii() と ascii_to_text() を検証する。
@@ -115,13 +116,13 @@ TEST_CASE("text_to_ascii converts key notations")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::NONE);
 
-    CHECK(to_ascii("abc") == "abc");
-    CHECK(to_ascii("a^Ab") == "a\001b");
-    CHECK(to_ascii("\\e\\s\\b\\t\\n\\r") == "\x1b \b\t\n\r");
-    CHECK(to_ascii("\\\\\\^") == "\\^");
-    CHECK(to_ascii("\\x41\\x6a") == "Aj");
-    CHECK(to_ascii("\\101\\060") == "A0");
-    CHECK(to_ascii("a\\qb") == "ab");
+    CHECK_EQ(to_ascii("abc"), "abc");
+    CHECK_EQ(to_ascii("a^Ab"), "a\001b");
+    CHECK_EQ(to_ascii("\\e\\s\\b\\t\\n\\r"), "\x1b \b\t\n\r");
+    CHECK_EQ(to_ascii("\\\\\\^"), "\\^");
+    CHECK_EQ(to_ascii("\\x41\\x6a"), "Aj");
+    CHECK_EQ(to_ascii("\\101\\060"), "A0");
+    CHECK_EQ(to_ascii("a\\qb"), "ab");
 }
 
 TEST_CASE("text_to_ascii drops an incomplete notation at the end of the string")
@@ -134,7 +135,7 @@ TEST_CASE("text_to_ascii drops an incomplete notation at the end of the string")
         const std::string backing(text);
         for (auto length = 3U; length < backing.length(); length++) {
             CAPTURE(length);
-            CHECK(to_ascii(head(backing, length)) == "abc");
+            CHECK_EQ(to_ascii(head(backing, length)), "abc");
         }
     }
 }
@@ -144,34 +145,34 @@ TEST_CASE("text_to_ascii stops at a NUL character")
     const auto triggers = scoped_macro_triggers(MacroTriggers::NONE);
 
     const std::string text("ab\0cd", 5);
-    CHECK(to_ascii(text) == "ab");
+    CHECK_EQ(to_ascii(text), "ab");
 }
 
 TEST_CASE("text_to_ascii truncates the result to fit the buffer")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::NONE);
 
-    CHECK(to_ascii("abcdef", 4) == "abc");
-    CHECK(to_ascii("abcdef", 1) == "");
+    CHECK_EQ(to_ascii("abcdef", 4), "abc");
+    CHECK_EQ(to_ascii("abcdef", 1), "");
 
     // バッファの大きさが0の場合は何も書き込まない
     char untouched = 'X';
     text_to_ascii(&untouched, "abc", 0);
-    CHECK(untouched == 'X');
+    CHECK_EQ(untouched, 'X');
 }
 
 TEST_CASE("text_to_ascii converts macro trigger notations")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::X11_LIKE);
 
-    CHECK(to_ascii("\\[F1]") == "\x1f_FFBE\r");
-    CHECK(to_ascii("\\[shift-F1]") == "\x1fS_SFFBE\r");
-    CHECK(to_ascii("\\[shift-control-F1]x") == "\x1fNS_SFFBE\rx");
-    CHECK(to_ascii("\\[SHIFT-f1]") == "\x1fS_SFFBE\r");
-    CHECK(to_ascii("\\[Escape]") == "\x1f_FF1B\r");
+    CHECK_EQ(to_ascii("\\[F1]"), "\x1f_FFBE\r");
+    CHECK_EQ(to_ascii("\\[shift-F1]"), "\x1fS_SFFBE\r");
+    CHECK_EQ(to_ascii("\\[shift-control-F1]x"), "\x1fNS_SFFBE\rx");
+    CHECK_EQ(to_ascii("\\[SHIFT-f1]"), "\x1fS_SFFBE\r");
+    CHECK_EQ(to_ascii("\\[Escape]"), "\x1f_FF1B\r");
 
     // 定義されていないトリガー名は「]」まで読み飛ばし、テンプレートを使わない形にする
-    CHECK(to_ascii("\\[shift-NoSuchKey]x") == "\x1f\rx");
+    CHECK_EQ(to_ascii("\\[shift-NoSuchKey]x"), "\x1f\rx");
 }
 
 TEST_CASE("text_to_ascii does not read beyond an incomplete macro trigger notation")
@@ -180,10 +181,10 @@ TEST_CASE("text_to_ascii does not read beyond an incomplete macro trigger notati
 
     // 「]」が無い場合は「\[」だけを読み飛ばし、残りは通常の文字として扱う
     const std::string backing("\\[shift-F1]");
-    CHECK(to_ascii(head(backing, 2)) == "");
-    CHECK(to_ascii(head(backing, 3)) == "s");
-    CHECK(to_ascii(head(backing, 8)) == "shift-");
-    CHECK(to_ascii(head(backing, 10)) == "shift-F1");
+    CHECK_EQ(to_ascii(head(backing, 2)), "");
+    CHECK_EQ(to_ascii(head(backing, 3)), "s");
+    CHECK_EQ(to_ascii(head(backing, 8)), "shift-");
+    CHECK_EQ(to_ascii(head(backing, 10)), "shift-F1");
 }
 
 TEST_CASE("text_to_ascii ignores empty modifier names")
@@ -192,24 +193,24 @@ TEST_CASE("text_to_ascii ignores empty modifier names")
 
     // 空の修飾キー名は常に一致するため、判定に含めると先へ進まなくなる
     macro_modifier_names.at(1) = "";
-    CHECK(to_ascii("\\[F1]") == "\x1f_FFBE\r");
+    CHECK_EQ(to_ascii("\\[F1]"), "\x1f_FFBE\r");
 }
 
 TEST_CASE("text_to_ascii skips a macro trigger notation without a template")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::NONE);
 
-    CHECK(to_ascii("\\[shift-F1]") == "shift-F1]");
+    CHECK_EQ(to_ascii("\\[shift-F1]"), "shift-F1]");
 }
 
 TEST_CASE("ascii_to_text converts key codes to notations")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::NONE);
 
-    CHECK(to_text("abc") == "abc");
-    CHECK(to_text("\x1b \b\t\n\r") == "\\e\\s\\b\\t\\n\\r");
-    CHECK(to_text("^\\") == "\\^\\\\");
-    CHECK(to_text("\001\x1f\x7f\xff") == "^A^_\\x7F\\xFF");
+    CHECK_EQ(to_text("abc"), "abc");
+    CHECK_EQ(to_text("\x1b \b\t\n\r"), "\\e\\s\\b\\t\\n\\r");
+    CHECK_EQ(to_text("^\\"), "\\^\\\\");
+    CHECK_EQ(to_text("\001\x1f\x7f\xff"), "^A^_\\x7F\\xFF");
 }
 
 TEST_CASE("ascii_to_text round-trips with text_to_ascii")
@@ -218,7 +219,7 @@ TEST_CASE("ascii_to_text round-trips with text_to_ascii")
 
     for (const auto *text : { "abc", "\\e\\s^A\\^\\\\\\xFF", "\\[F1]", "\\[shift-F1]", "x\\[control-shift-Escape]y" }) {
         CAPTURE(text);
-        CHECK(to_text(to_ascii(text)) == text);
+        CHECK_EQ(to_text(to_ascii(text)), text);
     }
 }
 
@@ -226,18 +227,18 @@ TEST_CASE("ascii_to_text converts macro triggers")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::X11_LIKE);
 
-    CHECK(to_text("\x1fS_SFFBE\r") == "\\[shift-F1]");
+    CHECK_EQ(to_text("\x1fS_SFFBE\r"), "\\[shift-F1]");
 
     // キーコードは完全一致で照合する (FF1B は、その先頭部分の FF1 を持つ Short ではなく Escape)
-    CHECK(to_text("\x1f_FF1B\r") == "\\[Escape]");
+    CHECK_EQ(to_text("\x1f_FF1B\r"), "\\[Escape]");
 
     // キーコードは Shift の有無に応じた表だけと照合する (SFFBE は F1 の Shift 時のキーコードなので、S が無ければ一致しない)
-    CHECK(to_text("\x1f_SFFBE\r") == "^__SFFBE\\r");
-    CHECK(to_text("\x1fS_FFBE\r") == "^_S_FFBE\\r");
+    CHECK_EQ(to_text("\x1f_SFFBE\r"), "^__SFFBE\\r");
+    CHECK_EQ(to_text("\x1fS_FFBE\r"), "^_S_FFBE\\r");
 
     // 定義されていないキーコードや、テンプレートに合わない並びはトリガーとして扱わない
-    CHECK(to_text("\x1f_FF\r") == "^__FF\\r");
-    CHECK(to_text("\x1fX") == "^_X");
+    CHECK_EQ(to_text("\x1f_FF\r"), "^__FF\\r");
+    CHECK_EQ(to_text("\x1fX"), "^_X");
 }
 
 TEST_CASE("ascii_to_text does not overflow with a long key code")
@@ -245,8 +246,8 @@ TEST_CASE("ascii_to_text does not overflow with a long key code")
     const auto triggers = scoped_macro_triggers(MacroTriggers::X11_LIKE);
 
     const std::string long_code(200, 'A');
-    CHECK(to_text("\x1f_" + long_code + "\r") == "^__" + long_code + "\\r");
-    CHECK(to_text("\x1f_" + long_code) == "^__" + long_code);
+    CHECK_EQ(to_text("\x1f_" + long_code + "\r"), "^__" + long_code + "\\r");
+    CHECK_EQ(to_text("\x1f_" + long_code), "^__" + long_code);
 }
 
 TEST_CASE("ascii_to_text does not read beyond the string view")
@@ -255,23 +256,23 @@ TEST_CASE("ascii_to_text does not read beyond the string view")
 
     // 「\r」をビューの外に置き、範囲外を読むとトリガーとして変換されてしまうようにする
     const std::string backing("\x1f_FFBE\r");
-    CHECK(to_text(head(backing, backing.length() - 1)) == "^__FFBE");
+    CHECK_EQ(to_text(head(backing, backing.length() - 1)), "^__FFBE");
 }
 
 TEST_CASE("ascii_to_text truncates without splitting a notation")
 {
     const auto triggers = scoped_macro_triggers(MacroTriggers::X11_LIKE);
 
-    CHECK(to_text("\x1b\x1b\x1b", 5) == "\\e\\e");
-    CHECK(to_text("\x1b\x1b\x1b", 4) == "\\e");
-    CHECK(to_text("\xff", 4) == "");
-    CHECK(to_text("a\x1fS_SFFBE\r", 12) == "a");
-    CHECK(to_text("a\x1fS_SFFBE\r", 13) == "a\\[shift-F1]");
+    CHECK_EQ(to_text("\x1b\x1b\x1b", 5), "\\e\\e");
+    CHECK_EQ(to_text("\x1b\x1b\x1b", 4), "\\e");
+    CHECK_EQ(to_text("\xff", 4), "");
+    CHECK_EQ(to_text("a\x1fS_SFFBE\r", 12), "a");
+    CHECK_EQ(to_text("a\x1fS_SFFBE\r", 13), "a\\[shift-F1]");
 
     // バッファの大きさが0の場合は何も書き込まない
     char untouched = 'X';
     ascii_to_text(&untouched, "abc", 0);
-    CHECK(untouched == 'X');
+    CHECK_EQ(untouched, 'X');
 }
 
 TEST_CASE("ascii_to_text round-trips key codes whose shift variant differs")
@@ -290,9 +291,9 @@ TEST_CASE("ascii_to_text round-trips key codes whose shift variant differs")
     // Shift の有無とキーコードの組み合わせによらず、表記を経由しても元のキーコード列に戻る
     for (const auto *keys : { "\x1f_31\r", "\x1f_21\r", "\x1fS_31\r", "\x1fS_21\r", "\x1fSO_21\r" }) {
         CAPTURE(keys);
-        CHECK(to_ascii(to_text(keys)) == keys);
+        CHECK_EQ(to_ascii(to_text(keys)), keys);
     }
 
-    CHECK(to_text("\x1fS_21\r") == "\\[shift-1]");
-    CHECK(to_text("\x1f_31\r") == "\\[1]");
+    CHECK_EQ(to_text("\x1fS_21\r"), "\\[shift-1]");
+    CHECK_EQ(to_text("\x1f_31\r"), "\\[1]");
 }

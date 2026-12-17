@@ -1,4 +1,5 @@
 /*!
+ * @file test-music-config.cpp
  * @brief BGM の再生する曲の選択のテスト
  */
 
@@ -29,61 +30,61 @@ CfgData make_cfg_data()
 TEST_CASE("CurrentMusic starts a configured music")
 {
     CurrentMusic current;
-    CHECK(current.is_mute());
+    CHECK_UNARY(current.is_mute());
 
     const auto [result, path] = current.request(make_cfg_data(), MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1);
-    CHECK(result == MusicRequestResult::START);
-    CHECK(path == MUSIC_DIR / "town1.mp3");
-    CHECK_FALSE(current.is_mute());
+    CHECK_EQ(result, MusicRequestResult::START);
+    CHECK_EQ(path, MUSIC_DIR / "town1.mp3");
+    CHECK_UNARY_FALSE(current.is_mute());
 }
 
 TEST_CASE("CurrentMusic keeps playing the same request")
 {
     CurrentMusic current;
     const auto cfg_data = tl::make_optional(make_cfg_data());
-    REQUIRE(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::START);
+    REQUIRE_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::START);
 
-    CHECK(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::ALREADY_PLAYING);
+    CHECK_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::ALREADY_PLAYING);
 }
 
 TEST_CASE("CurrentMusic keeps playing the same file for another request")
 {
     CurrentMusic current;
     const auto cfg_data = tl::make_optional(make_cfg_data());
-    REQUIRE(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::START);
+    REQUIRE_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::START);
 
-    CHECK(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_DUNGEON, 1).first == MusicRequestResult::ALREADY_PLAYING);
+    CHECK_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_DUNGEON, 1).first, MusicRequestResult::ALREADY_PLAYING);
 
     // 同じファイルで続けたときは、再生中の曲として前の要求を覚えたままにする
-    CHECK(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::ALREADY_PLAYING);
+    CHECK_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::ALREADY_PLAYING);
 }
 
 TEST_CASE("CurrentMusic starts another file for another request")
 {
     CurrentMusic current;
     const auto cfg_data = tl::make_optional(make_cfg_data());
-    REQUIRE(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::START);
+    REQUIRE_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::START);
 
     const auto [result, path] = current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 2);
-    CHECK(result == MusicRequestResult::START);
-    CHECK(path == MUSIC_DIR / "town2.mp3");
+    CHECK_EQ(result, MusicRequestResult::START);
+    CHECK_EQ(path, MUSIC_DIR / "town2.mp3");
 }
 
 TEST_CASE("CurrentMusic reports a request without settings")
 {
     CurrentMusic current;
-    CHECK(current.request(tl::nullopt, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::NOT_CONFIGURED);
-    CHECK(current.request(make_cfg_data(), MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 3).first == MusicRequestResult::NOT_CONFIGURED);
-    CHECK(current.is_mute());
+    CHECK_EQ(current.request(tl::nullopt, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::NOT_CONFIGURED);
+    CHECK_EQ(current.request(make_cfg_data(), MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 3).first, MusicRequestResult::NOT_CONFIGURED);
+    CHECK_UNARY(current.is_mute());
 }
 
 TEST_CASE("CurrentMusic starts the same file again after reset")
 {
     CurrentMusic current;
     const auto cfg_data = tl::make_optional(make_cfg_data());
-    REQUIRE(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::START);
+    REQUIRE_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::START);
 
     current.reset();
-    CHECK(current.is_mute());
-    CHECK(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first == MusicRequestResult::START);
+    CHECK_UNARY(current.is_mute());
+    CHECK_EQ(current.request(cfg_data, MUSIC_DIR, TERM_XTRA_MUSIC_TOWN, 1).first, MusicRequestResult::START);
 }

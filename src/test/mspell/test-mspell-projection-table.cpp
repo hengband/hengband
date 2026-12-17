@@ -1,4 +1,5 @@
 /*!
+ * @file test-mspell-projection-table.cpp
  * @brief プレイヤーが使うモンスター魔法のブレス・ボール・ボルトの表のテスト
  *
  * 青魔法とものまねが共通で引く表について、モンスター側の能力の分類 (race-ability-mask) と突き合わせて、
@@ -47,19 +48,19 @@ TEST_CASE("find_mspell_projection matches the monster ability classification")
         CAPTURE(ability);
         const auto projection = find_mspell_projection(ability);
         const auto type = expected_type(ability);
-        REQUIRE(projection.has_value() == type.has_value());
+        REQUIRE_EQ(projection.has_value(), type.has_value());
         if (!projection) {
             continue;
         }
 
         ++count;
-        CHECK(projection->type == *type);
-        CHECK_FALSE(projection->message.empty());
+        CHECK_EQ(projection->type, *type);
+        CHECK_UNARY_FALSE(projection->message.empty());
         if (projection->type == MspellProjectionType::BALL) {
-            CHECK(projection->radius == (RF_ABILITY_BIG_BALL_MASK.has(ability) ? 4 : 2));
+            CHECK_EQ(projection->radius, (RF_ABILITY_BIG_BALL_MASK.has(ability) ? 4 : 2));
         }
     }
 
     // ブレス 24 種・ボール 15 種・ボルト 14 種
-    CHECK(count == 53);
+    CHECK_EQ(count, 53);
 }

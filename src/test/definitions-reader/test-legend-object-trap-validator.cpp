@@ -50,12 +50,12 @@ TEST_CASE("Legend object and trap placement conflicts are rejected in every read
         cell["caveInfo"] = nlohmann::json::array();
         const auto expected = entry[1].get<bool>() ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE;
         QuestLegendCell immediate;
-        CHECK(test::to_error_code(parse_quest_legend_cell(cell, immediate)) == expected);
+        CHECK_EQ(test::to_error_code(parse_quest_legend_cell(cell, immediate)), expected);
         DeferredQuestLegendCell deferred;
         deferred.terrain_tag = "Previous";
-        CHECK(test::to_error_code(parse_quest_legend_cell_deferred(cell, deferred)) == expected);
+        CHECK_EQ(test::to_error_code(parse_quest_legend_cell_deferred(cell, deferred)), expected);
         if (expected != ParseErrorType::NONE) {
-            CHECK(deferred.terrain_tag == "Previous");
+            CHECK_EQ(deferred.terrain_tag, "Previous");
         }
 
         auto quest_data = nlohmann::json::parse(R"({"name":{"ja":"Test","en":"Test"},"definition":{"type":"KILL_ALL","level":1},"legend":{}})");
@@ -64,24 +64,24 @@ TEST_CASE("Legend object and trap placement conflicts are rejected in every read
         quest.name = "Previous";
         QuestFixedMap map;
         std::string reason;
-        CHECK(test::to_error_code(QuestReader(quest_data, quest, map).read(&reason)) == expected);
+        CHECK_EQ(test::to_error_code(QuestReader(quest_data, quest, map).read(&reason)), expected);
         if (expected != ParseErrorType::NONE) {
-            CHECK(quest.name == "Previous");
-            CHECK(reason.find("legend['#'].trap") != std::string::npos);
-            CHECK(reason.find(describe_legend_object_trap_conflict()) != std::string::npos);
+            CHECK_EQ(quest.name, "Previous");
+            CHECK_NE(reason.find("legend['#'].trap"), std::string::npos);
+            CHECK_NE(reason.find(describe_legend_object_trap_conflict()), std::string::npos);
         }
 
         auto preferences = nlohmann::json::parse(R"({"version":1,"legend":{}})");
         preferences["legend"]["#"] = cell;
         TownPreferencesLegend legend;
-        CHECK(test::to_error_code(TownPreferencesReader(preferences).read(legend, parse_quest_legend_cell)) == expected);
+        CHECK_EQ(test::to_error_code(TownPreferencesReader(preferences).read(legend, parse_quest_legend_cell)), expected);
 
         auto town = nlohmann::json::parse(R"({"version":3,"featureRules":[{"symbol":"#","when":"0","definition":{}}],"buildingRules":[],"mapVariants":[{"rows":["#"]}],"startingPositions":[{"y":0,"x":0}]})");
         town["featureRules"][0]["definition"] = cell;
         for (const bool only_buildings : { false, true }) {
             CAPTURE(only_buildings);
             TownMapDefinition definition;
-            CHECK(test::to_error_code(TownMapReader(town).read(definition, 1, 1, only_buildings)) == expected);
+            CHECK_EQ(test::to_error_code(TownMapReader(town).read(definition, 1, 1, only_buildings)), expected);
         }
     }
 }
@@ -104,17 +104,17 @@ TEST_CASE("Legend parse failures do not borrow object trap conflict reasons")
         const auto expected = entry[1].get<bool>() ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE;
         QuestLegendCell cell;
         std::string reason = "Previous";
-        CHECK(test::to_error_code(parse_quest_legend_cell(entry[0], cell, reason)) == expected);
-        CHECK(reason.empty());
+        CHECK_EQ(test::to_error_code(parse_quest_legend_cell(entry[0], cell, reason)), expected);
+        CHECK_UNARY(reason.empty());
         DeferredQuestLegendCell deferred;
-        CHECK(test::to_error_code(parse_quest_legend_cell_deferred(entry[0], deferred)) == expected);
+        CHECK_EQ(test::to_error_code(parse_quest_legend_cell_deferred(entry[0], deferred)), expected);
         auto data = nlohmann::json::parse(R"({"name":{"ja":"Test","en":"Test"},"definition":{"type":"KILL_ALL","level":1},"legend":{}})");
         data["legend"]["#"] = entry[0];
         QuestType quest;
         QuestFixedMap map;
         reason = "Previous";
-        CHECK(test::to_error_code(QuestReader(data, quest, map).read(&reason)) == expected);
-        CHECK(reason.empty());
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, map).read(&reason)), expected);
+        CHECK_UNARY(reason.empty());
     }
 }
 
@@ -128,8 +128,8 @@ TEST_CASE("TownPreferencesReader checks conflicts from an injected cell parser")
         return {};
     };
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_cell)) == ParseErrorType::INVALID_VALUE);
-    CHECK(legend.empty());
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages().front() == fmt::format(_("町の配置指定が不正です: legend['#'].trap: {}", "Invalid town placement: legend['#'].trap: {}"), describe_legend_object_trap_conflict()));
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_cell)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(legend.empty());
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages().front(), fmt::format(_("町の配置指定が不正です: legend['#'].trap: {}", "Invalid town placement: legend['#'].trap: {}"), describe_legend_object_trap_conflict()));
 }

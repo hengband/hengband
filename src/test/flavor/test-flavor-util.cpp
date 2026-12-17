@@ -1,4 +1,5 @@
 /*!
+ * @file test-flavor-util.cpp
  * @brief アイテムの記述の共通処理のテスト
  *
  * 銘を記述に使う形へ変換する get_inscription() のうち、未鑑定品の銘をそのまま書き出す経路を検証する。
@@ -54,7 +55,7 @@ TEST_CASE("get_inscription stops the inscription of an unidentified item at '#'"
 {
     ItemEntity item;
     item.inscription = "abc#def";
-    CHECK(get_inscription(item) == "abc");
+    CHECK_EQ(get_inscription(item), "abc");
 }
 
 #ifdef JP
@@ -62,7 +63,7 @@ TEST_CASE("get_inscription keeps 2-byte characters in the inscription of an unid
 {
     ItemEntity item;
     item.inscription = cat("a", KANJI_KAN, KANJI_JI, "#def");
-    CHECK(get_inscription(item) == cat("a", KANJI_KAN, KANJI_JI));
+    CHECK_EQ(get_inscription(item), cat("a", KANJI_KAN, KANJI_JI));
 }
 
 TEST_CASE("get_inscription does not read past the end of an inscription ending with a lead byte")
@@ -71,7 +72,7 @@ TEST_CASE("get_inscription does not read past the end of an inscription ending w
     const auto lead_byte = KANJI_KAN.substr(0, 1);
     ItemEntity item;
     item.inscription = cat("ab", lead_byte);
-    CHECK(get_inscription(item) == "ab");
+    CHECK_EQ(get_inscription(item), "ab");
 }
 
 TEST_CASE("get_inscription cuts the inscription of an unidentified item by display width")
@@ -88,7 +89,7 @@ TEST_CASE("get_inscription cuts the inscription of an unidentified item by displ
 
     ItemEntity item;
     item.inscription = inscription;
-    CHECK(get_inscription(item) == expected);
+    CHECK_EQ(get_inscription(item), expected);
 }
 
 TEST_CASE("get_inscription does not add a 2-byte character exceeding the display width limit")
@@ -105,7 +106,7 @@ TEST_CASE("get_inscription does not add a 2-byte character exceeding the display
 
     ItemEntity item;
     item.inscription = inscription;
-    CHECK(get_inscription(item) == expected);
+    CHECK_EQ(get_inscription(item), expected);
 }
 #endif
 
@@ -117,24 +118,24 @@ TEST_CASE("get_ability_abbreviation writes the blessing after its own separator"
     SUBCASE("no separator is written for an item without a blessing")
     {
         item.art_flags.set(TR_AGGRAVATE);
-        CHECK(get_ability_abbreviation(item, false, true) == "Ag");
+        CHECK_EQ(get_ability_abbreviation(item, false, true), "Ag");
     }
 
     SUBCASE("the blessing of the gods of good")
     {
         item.art_flags.set(TR_BLESSED);
-        CHECK(get_ability_abbreviation(item, false, true) == "\"Good");
+        CHECK_EQ(get_ability_abbreviation(item, false, true), "\"Good");
 #ifdef JP
-        CHECK(get_ability_abbreviation(item, true, true) == cat("\"", KANJI_ZEN));
+        CHECK_EQ(get_ability_abbreviation(item, true, true), cat("\"", KANJI_ZEN));
 #endif
     }
 
     SUBCASE("the blessing of the gods of evil")
     {
         item.art_flags.set(TR_BLESSED_EVIL);
-        CHECK(get_ability_abbreviation(item, false, true) == "\"Evil");
+        CHECK_EQ(get_ability_abbreviation(item, false, true), "\"Evil");
 #ifdef JP
-        CHECK(get_ability_abbreviation(item, true, true) == cat("\"", KANJI_JA));
+        CHECK_EQ(get_ability_abbreviation(item, true, true), cat("\"", KANJI_JA));
 #endif
     }
 
@@ -142,9 +143,9 @@ TEST_CASE("get_ability_abbreviation writes the blessing after its own separator"
     {
         // 耐性・その他・祝福・属性の刃・スレイの順。祝福の「邪」は、スレイの「邪」と区切りで見分ける
         item.art_flags.set({ TR_RES_FIRE, TR_AGGRAVATE, TR_BLESSED_EVIL, TR_VORPAL, TR_SLAY_EVIL });
-        CHECK(get_ability_abbreviation(item, false, true) == "Fi;Ag\"Evil|Sl/*");
+        CHECK_EQ(get_ability_abbreviation(item, false, true), "Fi;Ag\"Evil|Sl/*");
 #ifdef JP
-        CHECK(get_ability_abbreviation(item, true, true) == cat("r", KANJI_HI, ";", KANJI_IKARI, "\"", KANJI_JA, "|", KANJI_SETSU, "/", KANJI_JA));
+        CHECK_EQ(get_ability_abbreviation(item, true, true), cat("r", KANJI_HI, ";", KANJI_IKARI, "\"", KANJI_JA, "|", KANJI_SETSU, "/", KANJI_JA));
 #endif
     }
 }
@@ -155,6 +156,6 @@ TEST_CASE("get_ability_abbreviation omits the blessing of the base item unless a
     auto item = make_plain_sword();
     BaseitemList::get_instance().get_baseitem(1).flags.set(TR_BLESSED);
 
-    CHECK(get_ability_abbreviation(item, false, false).empty());
-    CHECK(get_ability_abbreviation(item, false, true) == "\"Good");
+    CHECK_UNARY(get_ability_abbreviation(item, false, false).empty());
+    CHECK_EQ(get_ability_abbreviation(item, false, true), "\"Good");
 }

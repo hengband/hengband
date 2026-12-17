@@ -37,10 +37,10 @@ TEST_CASE("MagicReader preserves an existing class on a later parse error")
         { "armour_weight_limit", 0 },
         { "realms", nlohmann::json::array() },
     };
-    REQUIRE(test::read_and_commit(MagicReader(data, session), session).has_value());
-    CHECK(session.last_id().value_or(-1) == 0);
-    CHECK(class_magics_info[0].spell_book == ItemKindType::NONE);
-    CHECK_FALSE(class_magics_info[0].spell_first);
+    REQUIRE_UNARY(test::read_and_commit(MagicReader(data, session), session).has_value());
+    CHECK_EQ(session.last_id().value_or(-1), 0);
+    CHECK_EQ(class_magics_info[0].spell_book, ItemKindType::NONE);
+    CHECK_UNARY_FALSE(class_magics_info[0].spell_first);
 
     data["spell_type"] = "LIFE";
     data["magic_status"] = "WIS";
@@ -48,11 +48,11 @@ TEST_CASE("MagicReader preserves an existing class on a later parse error")
     data["first_spell_level"] = 1;
     data["realms"] = nlohmann::json::object();
     session = MagicReader::create_session();
-    CHECK(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)) == ParseErrorType::INVALID_TYPE);
-    CHECK(class_magics_info[0].spell_book == ItemKindType::NONE);
-    CHECK(class_magics_info[0].has_glove_mp_penalty == false);
-    CHECK_FALSE(class_magics_info[0].spell_first);
-    CHECK_FALSE(session.last_id());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)), ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(class_magics_info[0].spell_book, ItemKindType::NONE);
+    CHECK_EQ(class_magics_info[0].has_glove_mp_penalty, false);
+    CHECK_UNARY_FALSE(class_magics_info[0].spell_first);
+    CHECK_UNARY_FALSE(session.last_id());
 }
 
 namespace {
@@ -140,11 +140,11 @@ tl::expected<void, ParseErrorType> read_with_steps(const nlohmann::json &data, c
  */
 void check_spell(const magic_type &spell, PLAYER_LEVEL level, MANA_POINT mana, PERCENTAGE difficulty, EXP exp)
 {
-    REQUIRE(spell.is_learnable());
-    CHECK(spell.get_learn_level() == level);
-    CHECK(spell.smana == mana);
-    CHECK(spell.sfail == difficulty);
-    CHECK(spell.sexp == exp);
+    REQUIRE_UNARY(spell.is_learnable());
+    CHECK_EQ(spell.get_learn_level(), level);
+    CHECK_EQ(spell.smana, mana);
+    CHECK_EQ(spell.sfail, difficulty);
+    CHECK_EQ(spell.sexp, exp);
 }
 
 /*!
@@ -152,11 +152,11 @@ void check_spell(const magic_type &spell, PLAYER_LEVEL level, MANA_POINT mana, P
  */
 void check_unlearnable(const magic_type &spell)
 {
-    CHECK_FALSE(spell.is_learnable());
-    CHECK_FALSE(spell.can_learn_at(PY_MAX_LEVEL));
-    CHECK(spell.smana == 0);
-    CHECK(spell.sfail == 0);
-    CHECK(spell.sexp == 0);
+    CHECK_UNARY_FALSE(spell.is_learnable());
+    CHECK_UNARY_FALSE(spell.can_learn_at(PY_MAX_LEVEL));
+    CHECK_EQ(spell.smana, 0);
+    CHECK_EQ(spell.sfail, 0);
+    CHECK_EQ(spell.sexp, 0);
 }
 
 const auto LIFE = enum2i(RealmType::LIFE);
@@ -168,20 +168,20 @@ TEST_CASE("MagicReader rejects a repeated class without changing its definition"
     const MagicReaderState state;
     auto session = MagicReader::create_session();
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(test::read_and_commit(MagicReader(data, session, DEFAULT_STEPS), session).has_value());
-    CHECK(session.last_id().value_or(-1) == MAGE);
+    REQUIRE_UNARY(test::read_and_commit(MagicReader(data, session, DEFAULT_STEPS), session).has_value());
+    CHECK_EQ(session.last_id().value_or(-1), MAGE);
 
     data["spell_type"] = "LIFE";
     data["magic_status"] = "WIS";
     data["first_spell_level"] = 5;
     data["armour_weight_limit"] = 450;
     data["realms"][0]["aptitude"] = 2;
-    CHECK(test::to_error_code(test::read_and_commit(MagicReader(data, session, DEFAULT_STEPS), session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
-    CHECK(session.last_id().value_or(-1) == MAGE);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(MagicReader(data, session, DEFAULT_STEPS), session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(session.last_id().value_or(-1), MAGE);
     const auto &actual = class_magics_info[MAGE];
-    CHECK(actual.spell_book == ItemKindType::SORCERY_BOOK);
-    CHECK(actual.spell_first == 1);
-    CHECK(actual.spell_weight == 430);
+    CHECK_EQ(actual.spell_book, ItemKindType::SORCERY_BOOK);
+    CHECK_EQ(actual.spell_first, 1);
+    CHECK_EQ(actual.spell_weight, 430);
     check_spell(actual.info[LIFE][1], 3, 5, 8, 6);
 }
 
@@ -190,8 +190,8 @@ TEST_CASE("MagicReader accepts a gap between classes")
     const MagicReaderState state;
     auto session = MagicReader::create_session();
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(test::read_and_commit(MagicReader(data, session), session).has_value());
-    CHECK(session.last_id().value_or(-1) == MAGE);
+    REQUIRE_UNARY(test::read_and_commit(MagicReader(data, session), session).has_value());
+    CHECK_EQ(session.last_id().value_or(-1), MAGE);
 
     // 戦士 (ID 0) の後のメイジ (ID 1) を読み、プリースト (ID 2) を飛ばして盗賊 (ID 3) を読む
     data["name"] = "ROGUE";
@@ -200,13 +200,13 @@ TEST_CASE("MagicReader accepts a gap between classes")
     for (const auto *name : { "SORCERY", "DEATH", "TRUMP", "ARCANE", "CRAFT" }) {
         data["realms"].push_back({ { "name", name } });
     }
-    REQUIRE(test::read_and_commit(MagicReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(MagicReader(data, session), session).has_value());
     const auto rogue = enum2i(PlayerClassType::ROGUE);
-    CHECK(session.last_id().value_or(-1) == rogue);
-    CHECK(class_magics_info[MAGE].spell_first == 1);
-    CHECK(class_magics_info[rogue].spell_first == 5);
+    CHECK_EQ(session.last_id().value_or(-1), rogue);
+    CHECK_EQ(class_magics_info[MAGE].spell_first, 1);
+    CHECK_EQ(class_magics_info[rogue].spell_first, 5);
     check_spell(class_magics_info[MAGE].info[LIFE][0], 1, 2, 7, 4);
-    CHECK_FALSE(class_magics_info[rogue].info[LIFE][0].is_learnable());
+    CHECK_UNARY_FALSE(class_magics_info[rogue].info[LIFE][0].is_learnable());
 }
 
 TEST_CASE("MagicReader numeric fixture restores existing spell definitions")
@@ -223,12 +223,12 @@ TEST_CASE("MagicReader numeric fixture restores existing spell definitions")
     {
         const MagicReaderState state;
         make_magic_data(spells);
-        CHECK_FALSE(spells.get_spell_id(RealmType::SORCERY, "existing-tag"));
+        CHECK_UNARY_FALSE(spells.get_spell_id(RealmType::SORCERY, "existing-tag"));
     }
-    CHECK(&spells.get_spell_info(RealmType::SORCERY, 7) == original_info);
-    CHECK(spells.get_spell_info(RealmType::SORCERY, 7).name == "Existing name");
-    CHECK(spells.get_spell_info(RealmType::SORCERY, 7).description == "Existing description");
-    CHECK(spells.get_spell_id(RealmType::SORCERY, "existing-tag") == 7);
+    CHECK_EQ(&spells.get_spell_info(RealmType::SORCERY, 7), original_info);
+    CHECK_EQ(spells.get_spell_info(RealmType::SORCERY, 7).name, "Existing name");
+    CHECK_EQ(spells.get_spell_info(RealmType::SORCERY, 7).description, "Existing description");
+    CHECK_EQ(spells.get_spell_id(RealmType::SORCERY, "existing-tag"), 7);
 }
 
 /*!
@@ -238,7 +238,7 @@ TEST_CASE("MagicReader copies the base values at aptitude zero")
 {
     const MagicReaderState state;
     const auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     const auto &magic = class_magics_info[MAGE];
     for (const auto *table : { magic.info, magic.info_second }) {
         check_spell(table[LIFE][0], 1, 2, 7, 4);
@@ -247,7 +247,7 @@ TEST_CASE("MagicReader copies the base values at aptitude zero")
         // 魔法の定義に無い枠は習得できない
         check_unlearnable(table[LIFE][2]);
     }
-    CHECK_FALSE(magic.has_distinct_second(RealmType::LIFE));
+    CHECK_UNARY_FALSE(magic.has_distinct_second(RealmType::LIFE));
 }
 
 /*!
@@ -258,7 +258,7 @@ TEST_CASE("MagicReader derives the class values from the realm aptitude")
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["realms"][0]["aptitude"] = -1;
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     const auto &magic = class_magics_info[MAGE];
     // 基準 3: 3 × 47 × 30 / 5000 = 0.846 は 1 動く。消費MP 5 × 115% = 5.75 は 6。難易度 8 + 3
     check_spell(magic.info[LIFE][1], 4, 6, 11, 6);
@@ -266,13 +266,13 @@ TEST_CASE("MagicReader derives the class values from the realm aptitude")
     check_spell(magic.info[LIFE][8], 24, 10, 33, 2);
 
     data["realms"][0]["aptitude"] = 2;
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     // 基準 20: 20 × 30 × 60 / 5000 = 7.2 は 7 動く。消費MP 9 × 70% = 6.3 は 6。難易度 30 − 6
     check_spell(magic.info[LIFE][8], 13, 6, 24, 2);
     check_spell(magic.info_second[LIFE][8], 13, 6, 24, 2);
 
     // 傾きがすべて 0 なら、段階によらず基準値のまま
-    REQUIRE(read_with_steps(data, AptitudeSteps{}).has_value());
+    REQUIRE_UNARY(read_with_steps(data, AptitudeSteps{}).has_value());
     check_spell(magic.info[LIFE][8], 20, 9, 30, 2);
 }
 
@@ -285,25 +285,25 @@ TEST_CASE("MagicReader derives the second-realm table from aptitude_as_second")
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["realms"][0]["aptitude"] = 2;
     data["realms"][0]["aptitude_as_second"] = -1;
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     const auto &magic = class_magics_info[MAGE];
     check_spell(magic.info[LIFE][8], 13, 6, 24, 2);
     check_spell(magic.info_second[LIFE][8], 24, 10, 33, 2);
-    CHECK(magic.has_distinct_second(RealmType::LIFE));
-    CHECK(&magic.spell_info(RealmType::LIFE, 8, RealmPosition::FIRST) == &magic.info[LIFE][8]);
-    CHECK(&magic.spell_info(RealmType::LIFE, 8, RealmPosition::SECOND) == &magic.info_second[LIFE][8]);
-    CHECK(&PlayerRealm::get_spell_info(RealmType::LIFE, 8, RealmPosition::SECOND, PlayerClassType::MAGE) == &magic.info_second[LIFE][8]);
+    CHECK_UNARY(magic.has_distinct_second(RealmType::LIFE));
+    CHECK_EQ(&magic.spell_info(RealmType::LIFE, 8, RealmPosition::FIRST), &magic.info[LIFE][8]);
+    CHECK_EQ(&magic.spell_info(RealmType::LIFE, 8, RealmPosition::SECOND), &magic.info_second[LIFE][8]);
+    CHECK_EQ(&PlayerRealm::get_spell_info(RealmType::LIFE, 8, RealmPosition::SECOND, PlayerClassType::MAGE), &magic.info_second[LIFE][8]);
 
     // aptitude と同じ値は書かない
     data["realms"][0]["aptitude_as_second"] = 2;
-    CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_VALUE);
     check_spell(magic.info_second[LIFE][8], 24, 10, 33, 2);
 
     // 省略すると第一領域と同じ段階になる
     data["realms"][0].erase("aptitude_as_second");
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     check_spell(magic.info_second[LIFE][8], 13, 6, 24, 2);
-    CHECK_FALSE(magic.has_distinct_second(RealmType::LIFE));
+    CHECK_UNARY_FALSE(magic.has_distinct_second(RealmType::LIFE));
 }
 
 /*!
@@ -316,7 +316,7 @@ TEST_CASE("MagicReader applies spell overrides to both tables")
     data["realms"][0]["aptitude"] = -1;
     data["realms"][0]["aptitude_as_second"] = 1;
     data["realms"][0]["overrides"] = nlohmann::json::array({ { { "spell_tag", "ninth" }, { "aptitude", 2 } } });
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     const auto &magic = class_magics_info[MAGE];
     check_spell(magic.info[LIFE][8], 13, 6, 24, 2);
     check_spell(magic.info_second[LIFE][8], 13, 6, 24, 2);
@@ -324,7 +324,7 @@ TEST_CASE("MagicReader applies spell overrides to both tables")
 
     // 第一・第二のどちらか一方と同じ段階なら意味があるので書ける
     data["realms"][0]["overrides"][0]["aptitude"] = -1;
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     check_spell(magic.info[LIFE][8], 24, 10, 33, 2);
     check_spell(magic.info_second[LIFE][8], 24, 10, 33, 2);
 }
@@ -337,7 +337,7 @@ TEST_CASE("MagicReader rejects invalid spell overrides")
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["realms"][0]["aptitude"] = -1;
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
 
     struct Case {
         const char *name;
@@ -379,7 +379,7 @@ TEST_CASE("MagicReader rejects invalid spell overrides")
         if (c.max_book) {
             candidate["realms"][0]["max_book"] = *c.max_book;
         }
-        CHECK(test::to_error_code(read_with_steps(candidate)) == c.error);
+        CHECK_EQ(test::to_error_code(read_with_steps(candidate)), c.error);
         check_spell(class_magics_info[MAGE].info[LIFE][8], 24, 10, 33, 2);
     }
 }
@@ -396,27 +396,27 @@ TEST_CASE("MagicReader names the realm and the spell in its diagnostics")
     {
         data["realms"][0]["unlearnable"] = { "no-such-spell" };
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_FLAG);
-        REQUIRE(diagnostics.messages().size() >= 3);
-        CHECK(diagnostics.messages()[0] == _("魔法 'no-such-spell' は領域の魔法の定義にありません。", "Spell 'no-such-spell' is not defined in the realm."));
-        CHECK(diagnostics.messages()[1] == _("習得できない魔法の一覧読込失敗。", "Failed to load unlearnable spells."));
-        CHECK(diagnostics.messages()[2] == _("領域 'LIFE' の読込失敗。", "Failed to load realm 'LIFE'."));
+        CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_FLAG);
+        REQUIRE_GE(diagnostics.messages().size(), 3);
+        CHECK_EQ(diagnostics.messages()[0], _("魔法 'no-such-spell' は領域の魔法の定義にありません。", "Spell 'no-such-spell' is not defined in the realm."));
+        CHECK_EQ(diagnostics.messages()[1], _("習得できない魔法の一覧読込失敗。", "Failed to load unlearnable spells."));
+        CHECK_EQ(diagnostics.messages()[2], _("領域 'LIFE' の読込失敗。", "Failed to load realm 'LIFE'."));
     }
     SUBCASE("an invalid aptitude names the realm")
     {
         data["realms"][1]["aptitude"] = 100;
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_VALUE);
-        REQUIRE(diagnostics.messages().size() >= 2);
-        CHECK(diagnostics.messages()[1] == _("領域 'SORCERY' の読込失敗。", "Failed to load realm 'SORCERY'."));
+        CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_VALUE);
+        REQUIRE_GE(diagnostics.messages().size(), 2);
+        CHECK_EQ(diagnostics.messages()[1], _("領域 'SORCERY' の読込失敗。", "Failed to load realm 'SORCERY'."));
     }
     SUBCASE("an unknown realm name is echoed")
     {
         data["realms"][2]["name"] = "NO_SUCH_REALM";
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_FLAG);
-        REQUIRE_FALSE(diagnostics.messages().empty());
-        CHECK(diagnostics.messages()[0] == _("領域 'NO_SUCH_REALM' を知りません。", "Unknown realm 'NO_SUCH_REALM'."));
+        CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_FLAG);
+        REQUIRE_UNARY_FALSE(diagnostics.messages().empty());
+        CHECK_EQ(diagnostics.messages()[0], _("領域 'NO_SUCH_REALM' を知りません。", "Unknown realm 'NO_SUCH_REALM'."));
     }
 }
 
@@ -427,7 +427,7 @@ TEST_CASE("MagicReader rejects invalid realm aptitudes")
 {
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     for (const auto *field : { "aptitude", "aptitude_as_second" }) {
         for (const auto &value : std::vector<nlohmann::json>{ 10, -10, 1.0, "1", true }) {
             CAPTURE(field);
@@ -435,17 +435,17 @@ TEST_CASE("MagicReader rejects invalid realm aptitudes")
             auto candidate = data;
             candidate["realms"][0][field] = value;
             const auto expected = value.is_number_integer() ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE;
-            CHECK(test::to_error_code(read_with_steps(candidate)) == expected);
+            CHECK_EQ(test::to_error_code(read_with_steps(candidate)), expected);
             check_spell(class_magics_info[MAGE].info[LIFE][8], 20, 9, 30, 2);
         }
     }
 
     // 段階 7 は消費MP の倍率が 100 − 15 × 7 = −5% になり、値を求められない
     data["realms"][0]["aptitude"] = 7;
-    CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_VALUE);
     data["realms"][0]["aptitude"] = 6;
-    REQUIRE(read_with_steps(data).has_value());
-    CHECK(class_magics_info[MAGE].info[LIFE][8].smana == 1);
+    REQUIRE_UNARY(read_with_steps(data).has_value());
+    CHECK_EQ(class_magics_info[MAGE].info[LIFE][8].smana, 1);
 }
 
 /*!
@@ -456,8 +456,8 @@ TEST_CASE("MagicReader rejects a realm listed twice")
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["realms"].push_back({ { "name", "LIFE" }, { "aptitude", 1 } });
-    CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_VALUE);
-    CHECK_FALSE(class_magics_info[MAGE].info[LIFE][0].is_learnable());
+    CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY_FALSE(class_magics_info[MAGE].info[LIFE][0].is_learnable());
 }
 
 /*!
@@ -471,31 +471,31 @@ TEST_CASE("MagicReader requires exactly the realms that the class can choose")
     // 選べる領域が 1 つでも欠けるとエラー
     auto missing = mage;
     missing["realms"].erase(9);
-    CHECK(test::to_error_code(read_with_steps(missing)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(read_with_steps(missing)), ParseErrorType::TOO_FEW_ARGUMENTS);
 
     // 混沌の戦士はカオスと悪魔だけを選べる
     auto chaos_warrior = mage;
     chaos_warrior["name"] = "CHAOS_WARRIOR";
     chaos_warrior["realms"] = nlohmann::json::array({ { { "name", "CHAOS" } }, { { "name", "DEMON" } } });
-    REQUIRE(read_with_steps(chaos_warrior).has_value());
+    REQUIRE_UNARY(read_with_steps(chaos_warrior).has_value());
     auto extra = chaos_warrior;
     extra["realms"].push_back({ { "name", "LIFE" } });
-    CHECK(test::to_error_code(read_with_steps(extra)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_with_steps(extra)), ParseErrorType::INVALID_VALUE);
 
     // 全領域を使う職業 (ソーサラー) は 10 領域すべて
     auto sorcerer = mage;
     sorcerer["name"] = "SORCERER";
-    REQUIRE(read_with_steps(sorcerer).has_value());
+    REQUIRE_UNARY(read_with_steps(sorcerer).has_value());
     sorcerer["realms"].erase(0);
-    CHECK(test::to_error_code(read_with_steps(sorcerer)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(read_with_steps(sorcerer)), ParseErrorType::TOO_FEW_ARGUMENTS);
 
     // 魔法を使わない職業は書かない
     auto warrior = mage;
     warrior["name"] = "WARRIOR";
     warrior["spell_type"] = "NONE";
-    CHECK(test::to_error_code(read_with_steps(warrior)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_with_steps(warrior)), ParseErrorType::INVALID_VALUE);
     warrior["realms"] = nlohmann::json::array();
-    REQUIRE(read_with_steps(warrior).has_value());
+    REQUIRE_UNARY(read_with_steps(warrior).has_value());
 }
 
 /*!
@@ -507,17 +507,17 @@ TEST_CASE("MagicReader allows aptitude_as_second only for realms of both positio
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["name"] = "CHAOS_WARRIOR";
     data["realms"] = nlohmann::json::array({ { { "name", "CHAOS" }, { "aptitude_as_second", 1 } }, { { "name", "DEMON" } } });
-    CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_VALUE);
 
     // プリーストは暗黒を第一・第二の両方に選べるが、仙術は第二領域だけ
     data["name"] = "PRIEST";
     data["realms"] = make_magic_data(SpellInfoList::get_instance())["realms"];
     data["realms"][4]["aptitude_as_second"] = 1;
-    REQUIRE(data["realms"][4]["name"] == "DEATH");
-    REQUIRE(read_with_steps(data).has_value());
+    REQUIRE_EQ(data["realms"][4]["name"], "DEATH");
+    REQUIRE_UNARY(read_with_steps(data).has_value());
     data["realms"][1]["aptitude_as_second"] = 1;
-    REQUIRE(data["realms"][1]["name"] == "SORCERY");
-    CHECK(test::to_error_code(read_with_steps(data)) == ParseErrorType::INVALID_VALUE);
+    REQUIRE_EQ(data["realms"][1]["name"], "SORCERY");
+    CHECK_EQ(test::to_error_code(read_with_steps(data)), ParseErrorType::INVALID_VALUE);
 }
 
 /*!
@@ -532,10 +532,10 @@ TEST_CASE("MagicReader reads aptitude_steps from the root")
         { "classes", nlohmann::json::array() },
     };
     const auto steps = MagicReader::read_aptitude_steps(root);
-    REQUIRE(steps.has_value());
-    CHECK(steps->learn_level_percent == 30);
-    CHECK(steps->mana_cost_percent == 15);
-    CHECK(steps->difficulty == 3);
+    REQUIRE_UNARY(steps.has_value());
+    CHECK_EQ(steps->learn_level_percent, 30);
+    CHECK_EQ(steps->mana_cost_percent, 15);
+    CHECK_EQ(steps->difficulty, 3);
 
     struct Case {
         const char *path;
@@ -567,8 +567,8 @@ TEST_CASE("MagicReader reads aptitude_steps from the root")
             candidate[nlohmann::json::json_pointer(c.path)] = c.value;
         }
         const auto result = MagicReader::read_aptitude_steps(candidate);
-        REQUIRE_FALSE(result.has_value());
-        CHECK(result.error() == c.error);
+        REQUIRE_UNARY_FALSE(result.has_value());
+        CHECK_EQ(result.error(), c.error);
     }
 }
 
@@ -580,7 +580,7 @@ TEST_CASE("MagicReader propagates helper errors without publishing partial data"
     const MagicReaderState state;
     auto session = MagicReader::create_session();
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(test::read_and_commit(MagicReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(MagicReader(data, session), session).has_value());
 
     struct InvalidField {
         const char *path;
@@ -616,10 +616,10 @@ TEST_CASE("MagicReader propagates helper errors without publishing partial data"
         candidate["realms"][0]["aptitude"] = 1;
         candidate[nlohmann::json::json_pointer(invalid.path)] = invalid.value;
         session = MagicReader::create_session();
-        CHECK(test::to_error_code(test::read_and_commit(MagicReader(candidate, session, DEFAULT_STEPS), session)) == invalid.error);
-        CHECK_FALSE(session.last_id());
-        CHECK(class_magics_info[MAGE].spell_book == ItemKindType::SORCERY_BOOK);
-        CHECK(class_magics_info[MAGE].spell_first == 1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(MagicReader(candidate, session, DEFAULT_STEPS), session)), invalid.error);
+        CHECK_UNARY_FALSE(session.last_id());
+        CHECK_EQ(class_magics_info[MAGE].spell_book, ItemKindType::SORCERY_BOOK);
+        CHECK_EQ(class_magics_info[MAGE].spell_first, 1);
         check_spell(class_magics_info[MAGE].info[LIFE][8], 20, 9, 30, 2);
     }
 }
@@ -635,8 +635,8 @@ TEST_CASE("MagicReader reports non-string tokens as invalid types")
             auto data = original;
             data[nlohmann::json::json_pointer(path)] = value;
             auto session = MagicReader::create_session();
-            CHECK(test::to_error_code(MagicReader(data, session).read()) == ParseErrorType::INVALID_TYPE);
-            CHECK_FALSE(session.last_id());
+            CHECK_EQ(test::to_error_code(MagicReader(data, session).read()), ParseErrorType::INVALID_TYPE);
+            CHECK_UNARY_FALSE(session.last_id());
         }
     }
 }
@@ -651,15 +651,15 @@ TEST_CASE("MagicReader checks the bounds of armour_weight_limit")
     for (const auto &value : std::vector<nlohmann::json>{ 0, 999, 2047, 2047u }) {
         CAPTURE(value.dump());
         data["armour_weight_limit"] = value;
-        REQUIRE(test::read_record<MagicReader>(data).has_value());
-        CHECK(class_magics_info[MAGE].spell_weight == value.get<int>());
+        REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+        CHECK_EQ(class_magics_info[MAGE].spell_weight, value.get<int>());
     }
     for (const auto &value : std::vector<nlohmann::json>{ -1, 2048, std::numeric_limits<uint64_t>::max(), 1.0, true }) {
         CAPTURE(value.dump());
         data["armour_weight_limit"] = value;
         const auto expected = value.is_number_integer() ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE;
-        CHECK(test::to_error_code(test::read_record<MagicReader>(data)) == expected);
-        CHECK(class_magics_info[MAGE].spell_weight == 2047);
+        CHECK_EQ(test::to_error_code(test::read_record<MagicReader>(data)), expected);
+        CHECK_EQ(class_magics_info[MAGE].spell_weight, 2047);
     }
 }
 
@@ -672,9 +672,9 @@ TEST_CASE("MagicReader::validate_all_defined requires every class")
     auto session = MagicReader::create_session();
     {
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(MagicReader::validate_all_defined(session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        REQUIRE_FALSE(diagnostics.messages().empty());
-        CHECK(diagnostics.messages()[0] == _("職業 'WARRIOR' の職業魔法が定義されていません。", "Class magic of 'WARRIOR' is not defined."));
+        CHECK_EQ(test::to_error_code(MagicReader::validate_all_defined(session)), ParseErrorType::TOO_FEW_ARGUMENTS);
+        REQUIRE_UNARY_FALSE(diagnostics.messages().empty());
+        CHECK_EQ(diagnostics.messages()[0], _("職業 'WARRIOR' の職業魔法が定義されていません。", "Class magic of 'WARRIOR' is not defined."));
     }
 
     // メイジだけを抜いておく
@@ -682,23 +682,23 @@ TEST_CASE("MagicReader::validate_all_defined requires every class")
         if (class_id == MAGE) {
             continue;
         }
-        REQUIRE(session.check(class_id));
+        REQUIRE_UNARY(session.check(class_id));
         session.commit();
     }
     {
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(MagicReader::validate_all_defined(session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        REQUIRE_FALSE(diagnostics.messages().empty());
-        CHECK(diagnostics.messages()[0] == _("職業 'MAGE' の職業魔法が定義されていません。", "Class magic of 'MAGE' is not defined."));
+        CHECK_EQ(test::to_error_code(MagicReader::validate_all_defined(session)), ParseErrorType::TOO_FEW_ARGUMENTS);
+        REQUIRE_UNARY_FALSE(diagnostics.messages().empty());
+        CHECK_EQ(diagnostics.messages()[0], _("職業 'MAGE' の職業魔法が定義されていません。", "Class magic of 'MAGE' is not defined."));
     }
 
     // 全職業がそろうと通る
     session = MagicReader::create_session();
     for (auto class_id = 0; class_id < PLAYER_CLASS_TYPE_MAX; class_id++) {
-        REQUIRE(session.check(class_id));
+        REQUIRE_UNARY(session.check(class_id));
         session.commit();
     }
-    CHECK(MagicReader::validate_all_defined(session).has_value());
+    CHECK_UNARY(MagicReader::validate_all_defined(session).has_value());
 }
 
 /*!
@@ -708,22 +708,22 @@ TEST_CASE("MagicReader reads max_book and defaults it to four")
 {
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
-    CHECK(class_magics_info[MAGE].max_book[LIFE] == MAX_BOOKS_IN_REALM);
-    CHECK(class_magics_info[MAGE].max_book[enum2i(RealmType::SORCERY)] == MAX_BOOKS_IN_REALM);
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+    CHECK_EQ(class_magics_info[MAGE].max_book[LIFE], MAX_BOOKS_IN_REALM);
+    CHECK_EQ(class_magics_info[MAGE].max_book[enum2i(RealmType::SORCERY)], MAX_BOOKS_IN_REALM);
 
     for (const auto max_book : { 1, 2, 3 }) {
         CAPTURE(max_book);
         data["realms"][0]["max_book"] = max_book;
-        REQUIRE(test::read_record<MagicReader>(data).has_value());
-        CHECK(class_magics_info[MAGE].max_book[LIFE] == max_book);
-        CHECK(PlayerRealm::get_max_book(RealmType::LIFE, PlayerClassType::MAGE) == max_book);
+        REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+        CHECK_EQ(class_magics_info[MAGE].max_book[LIFE], max_book);
+        CHECK_EQ(PlayerRealm::get_max_book(RealmType::LIFE, PlayerClassType::MAGE), max_book);
     }
 
     // 読み直しで省略すると4に戻る
     data["realms"][0].erase("max_book");
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
-    CHECK(class_magics_info[MAGE].max_book[LIFE] == MAX_BOOKS_IN_REALM);
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+    CHECK_EQ(class_magics_info[MAGE].max_book[LIFE], MAX_BOOKS_IN_REALM);
 }
 
 /*!
@@ -735,24 +735,24 @@ TEST_CASE("MagicReader rejects invalid max_book without publishing partial data"
     auto session = MagicReader::create_session();
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["realms"][0]["max_book"] = 2;
-    REQUIRE(test::read_and_commit(MagicReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(MagicReader(data, session), session).has_value());
     // 4 は範囲内だが、省略時と同じ値なので書かない
     for (const auto &value : std::vector<nlohmann::json>{ 0, 4, 5, -1, 2.0, "2", true }) {
         CAPTURE(value.dump());
         data["realms"][0]["max_book"] = value;
         const auto expected = value.is_number_integer() ? ParseErrorType::INVALID_VALUE : ParseErrorType::INVALID_TYPE;
         session = MagicReader::create_session();
-        CHECK(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)) == expected);
-        CHECK(class_magics_info[MAGE].max_book[LIFE] == 2);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)), expected);
+        CHECK_EQ(class_magics_info[MAGE].max_book[LIFE], 2);
     }
 
     // 省略時と同じ 4 は、その理由を出す
     data["realms"][0]["max_book"] = MAX_BOOKS_IN_REALM;
     ScopedMessageCapture diagnostics;
     session = MagicReader::create_session();
-    CHECK(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-    REQUIRE_FALSE(diagnostics.messages().empty());
-    CHECK(diagnostics.messages()[0] == _("習得できる巻数が省略時と同じ 4 です (書かない)。", "max_book is 4, the same as the default (omit it)."));
+    CHECK_EQ(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+    REQUIRE_UNARY_FALSE(diagnostics.messages().empty());
+    CHECK_EQ(diagnostics.messages()[0], _("習得できる巻数が省略時と同じ 4 です (書かない)。", "max_book is 4, the same as the default (omit it)."));
 }
 
 /*!
@@ -762,7 +762,7 @@ TEST_CASE("PlayerRealm returns four books for technic realms")
 {
     const MagicReaderState state;
     for (const auto realm : { RealmType::MUSIC, RealmType::HISSATSU, RealmType::HEX }) {
-        CHECK(PlayerRealm::get_max_book(realm, PlayerClassType::MAGE) == MAX_BOOKS_IN_REALM);
+        CHECK_EQ(PlayerRealm::get_max_book(realm, PlayerClassType::MAGE), MAX_BOOKS_IN_REALM);
     }
 }
 
@@ -773,18 +773,18 @@ TEST_CASE("MagicReader requires first_spell_level only for classes with spellboo
 {
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
-    CHECK(class_magics_info[MAGE].spell_first == 1);
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+    CHECK_EQ(class_magics_info[MAGE].spell_first, 1);
 
     data.erase("first_spell_level");
     auto session = MagicReader::create_session();
-    CHECK(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(class_magics_info[MAGE].spell_first == 1);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(MagicReader(data, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(class_magics_info[MAGE].spell_first, 1);
 
     // 魔法書を使わない職業は省略でき、読み直すと前の値は残らない
     data["spell_type"] = "NONE";
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
-    CHECK_FALSE(class_magics_info[MAGE].spell_first);
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+    CHECK_UNARY_FALSE(class_magics_info[MAGE].spell_first);
 }
 
 /*!
@@ -794,12 +794,12 @@ TEST_CASE("MagicReader marks spells listed in unlearnable as not learnable")
 {
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
-    CHECK(class_magics_info[MAGE].info[LIFE][1].can_learn_at(3));
-    CHECK_FALSE(class_magics_info[MAGE].info[LIFE][1].can_learn_at(2));
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
+    CHECK_UNARY(class_magics_info[MAGE].info[LIFE][1].can_learn_at(3));
+    CHECK_UNARY_FALSE(class_magics_info[MAGE].info[LIFE][1].can_learn_at(2));
 
     data["realms"][0]["unlearnable"] = nlohmann::json::array({ "second" });
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
     check_unlearnable(class_magics_info[MAGE].info[LIFE][1]);
     check_unlearnable(class_magics_info[MAGE].info_second[LIFE][1]);
     check_spell(class_magics_info[MAGE].info[LIFE][0], 1, 2, 7, 4);
@@ -807,12 +807,12 @@ TEST_CASE("MagicReader marks spells listed in unlearnable as not learnable")
 
     // 読み直しで一覧から外すと、また習得できる
     data["realms"][0].erase("unlearnable");
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
     check_spell(class_magics_info[MAGE].info[LIFE][1], 3, 5, 8, 6);
 
     // 同じ魔法を 2 度書くのはエラー
     data["realms"][0]["unlearnable"] = nlohmann::json::array({ "second", "second" });
-    CHECK(test::to_error_code(test::read_record<MagicReader>(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(test::read_record<MagicReader>(data)), ParseErrorType::INVALID_VALUE);
     check_spell(class_magics_info[MAGE].info[LIFE][1], 3, 5, 8, 6);
 }
 
@@ -824,11 +824,11 @@ TEST_CASE("MagicReader makes spells after max_book unlearnable")
     const MagicReaderState state;
     auto data = make_magic_data(SpellInfoList::get_instance());
     data["realms"][0]["max_book"] = 1;
-    REQUIRE(test::read_record<MagicReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<MagicReader>(data).has_value());
     check_unlearnable(class_magics_info[MAGE].info[LIFE][8]);
     check_unlearnable(class_magics_info[MAGE].info_second[LIFE][8]);
     check_spell(class_magics_info[MAGE].info[LIFE][0], 1, 2, 7, 4);
 
     data["realms"][0]["unlearnable"] = nlohmann::json::array({ "ninth" });
-    CHECK(test::to_error_code(test::read_record<MagicReader>(data)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(test::read_record<MagicReader>(data)), ParseErrorType::INVALID_VALUE);
 }

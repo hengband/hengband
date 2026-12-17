@@ -94,13 +94,13 @@ struct ActivationStateGuard {
 void check_rejected_by_all_readers(const std::string &token)
 {
     ActivationStateGuard guard;
-    CHECK(grab_one_activation_flag(token) == RandomArtActType::NONE);
+    CHECK_EQ(grab_one_activation_flag(token), RandomArtActType::NONE);
 
     const auto data = make_item_with_activation(token);
-    CHECK(test::to_error_code(read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_FLAG);
-    CHECK(test::to_error_code(read_record<ArtifactReader>(data)) == ParseErrorType::INVALID_FLAG);
-    CHECK(test::to_error_code(read_record<EgoReader>(data)) == ParseErrorType::INVALID_FLAG);
-    CHECK(egos_info.empty());
+    CHECK_EQ(test::to_error_code(read_record<BaseitemReader>(data)), ParseErrorType::INVALID_FLAG);
+    CHECK_EQ(test::to_error_code(read_record<ArtifactReader>(data)), ParseErrorType::INVALID_FLAG);
+    CHECK_EQ(test::to_error_code(read_record<EgoReader>(data)), ParseErrorType::INVALID_FLAG);
+    CHECK_UNARY(egos_info.empty());
 }
 
 /*!
@@ -111,18 +111,18 @@ void check_rejected_by_all_readers(const std::string &token)
 void check_accepted_by_all_readers(const std::string &token, RandomArtActType expected)
 {
     ActivationStateGuard guard;
-    CHECK(grab_one_activation_flag(token) == expected);
+    CHECK_EQ(grab_one_activation_flag(token), expected);
     const auto data = make_item_with_activation(token);
-    REQUIRE(read_record<BaseitemReader>(data).has_value());
+    REQUIRE_UNARY(read_record<BaseitemReader>(data).has_value());
     const auto &baseitem = BaseitemList::get_instance().get_baseitem(1);
-    CHECK(baseitem.act_idx == expected);
-    CHECK(baseitem.flags.has(TR_ACTIVATE));
-    REQUIRE(read_record<ArtifactReader>(data).has_value());
+    CHECK_EQ(baseitem.act_idx, expected);
+    CHECK_UNARY(baseitem.flags.has(TR_ACTIVATE));
+    REQUIRE_UNARY(read_record<ArtifactReader>(data).has_value());
     const auto &artifact = ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1));
-    CHECK(artifact.act_idx == expected);
-    CHECK(artifact.flags.has(TR_ACTIVATE));
-    REQUIRE(read_record<EgoReader>(data).has_value());
-    CHECK(egos_info.at(i2enum<EgoType>(1)).act_idx == expected);
+    CHECK_EQ(artifact.act_idx, expected);
+    CHECK_UNARY(artifact.flags.has(TR_ACTIVATE));
+    REQUIRE_UNARY(read_record<EgoReader>(data).has_value());
+    CHECK_EQ(egos_info.at(i2enum<EgoType>(1)).act_idx, expected);
 }
 }
 
@@ -172,17 +172,17 @@ TEST_CASE("Activation readers accept every registered activation by name only")
 
 TEST_CASE("Activation registry covers all non-reserved IDs with unique names")
 {
-    REQUIRE_FALSE(activation_info.empty());
+    REQUIRE_UNARY_FALSE(activation_info.empty());
     std::set<int> ids;
     std::set<std::string> names;
     for (const auto &activation : activation_info) {
         CAPTURE(activation.flag);
         CAPTURE(activation.index);
-        CHECK_FALSE(activation.flag.empty());
-        CHECK(activation.index > RandomArtActType::NONE);
-        CHECK(activation.index < RandomArtActType::MAX);
-        CHECK(ids.insert(enum2i(activation.index)).second);
-        CHECK(names.insert(activation.flag).second);
+        CHECK_UNARY_FALSE(activation.flag.empty());
+        CHECK_GT(activation.index, RandomArtActType::NONE);
+        CHECK_LT(activation.index, RandomArtActType::MAX);
+        CHECK_UNARY(ids.insert(enum2i(activation.index)).second);
+        CHECK_UNARY(names.insert(activation.flag).second);
     }
 
     for (auto id = 1; id < enum2i(RandomArtActType::MAX); ++id) {
@@ -191,7 +191,7 @@ TEST_CASE("Activation registry covers all non-reserved IDs with unique names")
         for (const auto &[first, last] : unused_activation_ranges) {
             is_unused |= (id >= first) && (id <= last);
         }
-        CHECK(ids.contains(id) == !is_unused);
+        CHECK_EQ(ids.contains(id), !is_unused);
     }
 }
 
@@ -202,9 +202,9 @@ TEST_CASE("Activation readers preserve missing activation and non-string errors"
         ActivationStateGuard guard;
         const auto data = make_item_with_activation(value);
         const auto expected = value.is_null() ? ParseErrorType::NONE : ParseErrorType::INVALID_TYPE;
-        CHECK(test::to_error_code(read_record<BaseitemReader>(data)) == expected);
-        CHECK(test::to_error_code(read_record<ArtifactReader>(data)) == expected);
-        CHECK(test::to_error_code(read_record<EgoReader>(data)) == expected);
+        CHECK_EQ(test::to_error_code(read_record<BaseitemReader>(data)), expected);
+        CHECK_EQ(test::to_error_code(read_record<ArtifactReader>(data)), expected);
+        CHECK_EQ(test::to_error_code(read_record<EgoReader>(data)), expected);
     }
 }
 
@@ -221,38 +221,38 @@ TEST_CASE("Activation reader guard restores existing artifact definitions")
     const auto *previous = std::addressof(artifacts.get_artifact(id));
     {
         ActivationStateGuard guard;
-        CHECK(artifacts.empty());
+        CHECK_UNARY(artifacts.empty());
         auto data = make_item();
         data["activate"] = "BA_FIRE_4";
         // アーティファクトの元のベースアイテムは、先に読み込まれていなければならない。
-        REQUIRE(read_record<BaseitemReader>(data).has_value());
-        REQUIRE(read_record<ArtifactReader>(data).has_value());
-        CHECK(artifacts.size() == 1);
+        REQUIRE_UNARY(read_record<BaseitemReader>(data).has_value());
+        REQUIRE_UNARY(read_record<ArtifactReader>(data).has_value());
+        CHECK_EQ(artifacts.size(), 1);
     }
-    REQUIRE(artifacts.size() == 1);
+    REQUIRE_EQ(artifacts.size(), 1);
     const auto &restored = artifacts.get_artifact(id);
-    CHECK(std::addressof(restored) == previous);
-    CHECK(restored.name == "Existing");
-    CHECK(restored.act_idx == RandomArtActType::CRIMSON);
-    CHECK(restored.flags.has(TR_ACTIVATE));
+    CHECK_EQ(std::addressof(restored), previous);
+    CHECK_EQ(restored.name, "Existing");
+    CHECK_EQ(restored.act_idx, RandomArtActType::CRIMSON);
+    CHECK_UNARY(restored.flags.has(TR_ACTIVATE));
 }
 
 TEST_CASE("read_activation preserves absent null invalid and unknown values")
 {
     ScopedMessageCapture capture;
     const auto missing = nlohmann::json::object();
-    REQUIRE(read_activation(get_json_value(missing, "activate")) == RandomArtActType::NONE);
-    REQUIRE(read_activation(nullptr) == RandomArtActType::NONE);
-    CHECK(capture.messages().empty());
+    REQUIRE_EQ(read_activation(get_json_value(missing, "activate")), RandomArtActType::NONE);
+    REQUIRE_EQ(read_activation(nullptr), RandomArtActType::NONE);
+    CHECK_UNARY(capture.messages().empty());
     for (const auto &value : { nlohmann::json(1), nlohmann::json(true), nlohmann::json::array(), nlohmann::json::object() }) {
-        CHECK(read_activation(value).error() == ParseErrorType::INVALID_TYPE);
-        CHECK(capture.messages().empty());
+        CHECK_EQ(read_activation(value).error(), ParseErrorType::INVALID_TYPE);
+        CHECK_UNARY(capture.messages().empty());
     }
     const auto result = read_activation("UNKNOWN_ACTIVATION");
-    REQUIRE_FALSE(result);
-    CHECK(result.error() == ParseErrorType::INVALID_FLAG);
-    REQUIRE(capture.messages().size() == 1);
-    CHECK(capture.messages().front() == fmt::format(_("未知の発動・フラグ '{}'。", "Unknown activation flag '{}'."), "UNKNOWN_ACTIVATION"));
+    REQUIRE_UNARY_FALSE(result);
+    CHECK_EQ(result.error(), ParseErrorType::INVALID_FLAG);
+    REQUIRE_EQ(capture.messages().size(), 1);
+    CHECK_EQ(capture.messages().front(), fmt::format(_("未知の発動・フラグ '{}'。", "Unknown activation flag '{}'."), "UNKNOWN_ACTIVATION"));
 }
 
 TEST_CASE("read_activation accepts every registered name without diagnostics")
@@ -260,8 +260,8 @@ TEST_CASE("read_activation accepts every registered name without diagnostics")
     ScopedMessageCapture capture;
     for (const auto &activation : activation_info) {
         CAPTURE(activation.flag);
-        REQUIRE(activation.index > RandomArtActType::NONE);
-        CHECK(read_activation(activation.flag) == activation.index);
+        REQUIRE_GT(activation.index, RandomArtActType::NONE);
+        CHECK_EQ(read_activation(activation.flag), activation.index);
     }
-    CHECK(capture.messages().empty());
+    CHECK_UNARY(capture.messages().empty());
 }

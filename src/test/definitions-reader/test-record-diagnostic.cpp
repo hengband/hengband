@@ -1,4 +1,5 @@
 /*!
+ * @file test-record-diagnostic.cpp
  * @brief レコード共通診断のキー検証と整数検証のテスト
  */
 #include "definitions-reader/record-diagnostic.h"
@@ -33,12 +34,12 @@ TEST_CASE("RecordDiagnostic checks required keys before unknown keys")
     }
     reader.begin_read(data);
     const auto result = reader.check_keys(data, "$", keys);
-    REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == expected);
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->path == path);
-    CHECK(reader.error()->reason == reason);
-    CHECK(reader.error()->id == (data.is_object() ? "3" : "<unknown>"));
+    REQUIRE_UNARY_FALSE(result.has_value());
+    CHECK_EQ(result.error(), expected);
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->path, path);
+    CHECK_EQ(reader.error()->reason, reason);
+    CHECK_EQ(reader.error()->id, (data.is_object() ? "3" : "<unknown>"));
 }
 
 TEST_CASE("RecordDiagnostic delegates only a missing root id to the session")
@@ -56,13 +57,13 @@ TEST_CASE("RecordDiagnostic delegates only a missing root id to the session")
     }
     reader.begin_read(data);
     const auto result = reader.check_keys(data, path, keys);
-    REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == ParseErrorType::TOO_FEW_ARGUMENTS);
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->id == "<unknown>");
-    CHECK(reader.error()->path == path + ".id");
-    CHECK(reader.error()->reason == reason);
-    CHECK_FALSE(session.last_id().has_value());
+    REQUIRE_UNARY_FALSE(result.has_value());
+    CHECK_EQ(result.error(), ParseErrorType::TOO_FEW_ARGUMENTS);
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->id, "<unknown>");
+    CHECK_EQ(reader.error()->path, path + ".id");
+    CHECK_EQ(reader.error()->reason, reason);
+    CHECK_UNARY_FALSE(session.last_id().has_value());
 }
 
 TEST_CASE("RecordDiagnostic preserves integer codes and distinguishes type and range reasons")
@@ -90,12 +91,12 @@ TEST_CASE("RecordDiagnostic preserves integer codes and distinguishes type and r
     reader.begin_read(nlohmann::json::object());
     int value = 99;
     const auto result = reader.read_integer(data, value, 0, 4, "$.value");
-    REQUIRE_FALSE(result.has_value());
-    CHECK(result.error() == expected);
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->path == "$.value");
-    CHECK(reader.error()->reason == reason);
-    CHECK(value == 99);
+    REQUIRE_UNARY_FALSE(result.has_value());
+    CHECK_EQ(result.error(), expected);
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->path, "$.value");
+    CHECK_EQ(reader.error()->reason, reason);
+    CHECK_EQ(value, 99);
 }
 
 TEST_CASE("RecordDiagnostic accepts valid keys and inclusive integer bounds and resets errors")
@@ -104,18 +105,18 @@ TEST_CASE("RecordDiagnostic accepts valid keys and inclusive integer bounds and 
     RecordDiagnostic reader(session);
     nlohmann::json data = { { "id", "bad" } };
     reader.begin_read(data);
-    CHECK_FALSE(reader.fail(ParseErrorType::INVALID_VALUE, "$.id", "test").has_value());
-    REQUIRE(reader.error().has_value());
+    CHECK_UNARY_FALSE(reader.fail(ParseErrorType::INVALID_VALUE, "$.id", "test").has_value());
+    REQUIRE_UNARY(reader.error().has_value());
     data["id"] = 2;
     reader.begin_read(data);
-    CHECK_FALSE(reader.error().has_value());
+    CHECK_UNARY_FALSE(reader.error().has_value());
     const auto keys = std::to_array<std::string_view>({ "id" });
-    CHECK(reader.check_keys(data, "$", keys).has_value());
-    CHECK_FALSE(session.last_id().has_value());
+    CHECK_UNARY(reader.check_keys(data, "$", keys).has_value());
+    CHECK_UNARY_FALSE(session.last_id().has_value());
     for (const int bound : { 1, 4 }) {
         int value = 0;
-        CHECK(reader.read_integer(nlohmann::json(bound), value, 1, 4, "$.value").has_value());
-        CHECK(value == bound);
-        CHECK_FALSE(reader.error().has_value());
+        CHECK_UNARY(reader.read_integer(nlohmann::json(bound), value, 1, 4, "$.value").has_value());
+        CHECK_EQ(value, bound);
+        CHECK_UNARY_FALSE(reader.error().has_value());
     }
 }

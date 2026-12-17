@@ -1,4 +1,5 @@
 /*!
+ * @file test-json-reader-util.cpp
  * @brief 定義ファイル(JSON)読込の共通ユーティリティのテスト
  *
  * 各リーダーがJSONから値を取り出すのに使う get_json_value / info_set_* を検証する。
@@ -48,19 +49,19 @@ TEST_CASE("JSON definition roots require an object containing the named array")
     };
     for (const auto &root : invalid_roots) {
         const auto saved = root;
-        CHECK(test::to_error_code(info_validate_json_array(root, "vaults")) != ParseErrorType::NONE);
-        CHECK(root == saved);
+        CHECK_NE(test::to_error_code(info_validate_json_array(root, "vaults")), ParseErrorType::NONE);
+        CHECK_EQ(root, saved);
     }
 }
 
 TEST_CASE("Empty definition arrays are rejected only when requested")
 {
     const nlohmann::json empty = { { "vaults", nlohmann::json::array() } };
-    CHECK(info_validate_json_array(empty, "vaults").has_value());
-    CHECK(test::to_error_code(info_validate_json_array(empty, "vaults", false)) == ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(info_validate_json_array(empty, "vaults").has_value());
+    CHECK_EQ(test::to_error_code(info_validate_json_array(empty, "vaults", false)), ParseErrorType::INVALID_VALUE);
     const nlohmann::json nonempty = { { "vaults", { { { "id", 0 } } } } };
-    CHECK(info_validate_json_array(nonempty, "vaults", false).has_value());
-    CHECK(test::to_error_code(info_validate_json_array(nonempty, "missing", false)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_UNARY(info_validate_json_array(nonempty, "vaults", false).has_value());
+    CHECK_EQ(test::to_error_code(info_validate_json_array(nonempty, "missing", false)), ParseErrorType::TOO_FEW_ARGUMENTS);
 }
 
 namespace {
@@ -104,22 +105,22 @@ TEST_CASE("get_json_value returns the value of the key")
     SUBCASE("existing key")
     {
         const auto &value = get_json_value(json, "level");
-        REQUIRE(value.is_number_integer());
-        CHECK(value.get<int>() == 5);
+        REQUIRE_UNARY(value.is_number_integer());
+        CHECK_EQ(value.get<int>(), 5);
     }
 
     SUBCASE("nested object is returned as it is")
     {
         const auto &nested = get_json_value(json, "nested");
-        REQUIRE(nested.is_object());
+        REQUIRE_UNARY(nested.is_object());
         const auto &inner = get_json_value(nested, "inner");
-        CHECK(inner.get<int>() == 1);
+        CHECK_EQ(inner.get<int>(), 1);
     }
 
     SUBCASE("missing key")
     {
         const auto &value = get_json_value(json, "unknown");
-        CHECK(value.is_null());
+        CHECK_UNARY(value.is_null());
     }
 }
 
@@ -130,7 +131,7 @@ TEST_CASE("get_json_value returns null for a key whose value is null")
     const auto json = nlohmann::json::parse(R"({ "key": null })");
 
     const auto &value = get_json_value(json, "key");
-    CHECK(value.is_null());
+    CHECK_UNARY(value.is_null());
 }
 
 TEST_CASE("get_json_value returns null for a non-object JSON")
@@ -141,7 +142,7 @@ TEST_CASE("get_json_value returns null for a non-object JSON")
 
         const auto json = nlohmann::json::parse(json_str);
         const auto &value = get_json_value(json, "key");
-        CHECK(value.is_null());
+        CHECK_UNARY(value.is_null());
     }
 }
 
@@ -151,57 +152,57 @@ TEST_CASE("info_set_integer stores the value")
 
     SUBCASE("positive value")
     {
-        CHECK(info_set_integer(nlohmann::json(100), data, true).has_value());
-        CHECK(data == 100);
+        CHECK_UNARY(info_set_integer(nlohmann::json(100), data, true).has_value());
+        CHECK_EQ(data, 100);
     }
 
     SUBCASE("negative value")
     {
-        CHECK(info_set_integer(nlohmann::json(-100), data, true).has_value());
-        CHECK(data == -100);
+        CHECK_UNARY(info_set_integer(nlohmann::json(-100), data, true).has_value());
+        CHECK_EQ(data, -100);
     }
 
     SUBCASE("optional key is stored as well")
     {
         // 必須でないキーでも、値が書かれていれば格納する
-        CHECK(info_set_integer(nlohmann::json(100), data, false).has_value());
-        CHECK(data == 100);
+        CHECK_UNARY(info_set_integer(nlohmann::json(100), data, false).has_value());
+        CHECK_EQ(data, 100);
     }
 
     SUBCASE("value stored into a short")
     {
         short short_data = 0;
-        CHECK(info_set_integer(nlohmann::json(30000), short_data, true).has_value());
-        CHECK(short_data == 30000);
+        CHECK_UNARY(info_set_integer(nlohmann::json(30000), short_data, true).has_value());
+        CHECK_EQ(short_data, 30000);
     }
 
     SUBCASE("enum value")
     {
         auto kind = TestKind::NONE;
-        CHECK(info_set_integer(nlohmann::json(1), kind, true).has_value());
-        CHECK(kind == TestKind::FIRST);
+        CHECK_UNARY(info_set_integer(nlohmann::json(1), kind, true).has_value());
+        CHECK_EQ(kind, TestKind::FIRST);
     }
 
     SUBCASE("enum underlying type is checked before conversion")
     {
         auto kind = TestNarrowKind::FIRST;
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(257), kind, true)) == ParseErrorType::INVALID_VALUE);
-        CHECK(kind == TestNarrowKind::FIRST);
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(-1), kind, true)) == ParseErrorType::INVALID_VALUE);
-        CHECK(kind == TestNarrowKind::FIRST);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(257), kind, true)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(kind, TestNarrowKind::FIRST);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(-1), kind, true)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(kind, TestNarrowKind::FIRST);
     }
 
     SUBCASE("no range still checks the destination type")
     {
         std::uint8_t narrow_data = 123;
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(300), narrow_data, true)) == ParseErrorType::INVALID_VALUE);
-        CHECK(narrow_data == 123);
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(-1), narrow_data, false)) == ParseErrorType::INVALID_VALUE);
-        CHECK(narrow_data == 123);
-        CHECK(info_set_integer(nlohmann::json(255), narrow_data, true).has_value());
-        CHECK(narrow_data == 255);
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(256), narrow_data, true, Range(0, 9999))) == ParseErrorType::INVALID_VALUE);
-        CHECK(narrow_data == 255);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(300), narrow_data, true)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(narrow_data, 123);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(-1), narrow_data, false)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(narrow_data, 123);
+        CHECK_UNARY(info_set_integer(nlohmann::json(255), narrow_data, true).has_value());
+        CHECK_EQ(narrow_data, 255);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(256), narrow_data, true, Range(0, 9999))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(narrow_data, 255);
     }
 }
 
@@ -212,16 +213,16 @@ TEST_CASE("info_set_integer treats a null JSON as an unwritten key")
 
     SUBCASE("required key is an error")
     {
-        CHECK(test::to_error_code(info_set_integer(null_json, data, true)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_EQ(test::to_error_code(info_set_integer(null_json, data, true)), ParseErrorType::TOO_FEW_ARGUMENTS);
     }
 
     SUBCASE("optional key is not an error")
     {
-        CHECK(info_set_integer(null_json, data, false).has_value());
+        CHECK_UNARY(info_set_integer(null_json, data, false).has_value());
     }
 
     // どちらの場合も格納先は元の値のままにしておく必要がある
-    CHECK(data == SENTINEL);
+    CHECK_EQ(data, SENTINEL);
 }
 
 TEST_CASE("info_set_integer rejects a non-integer JSON")
@@ -230,36 +231,36 @@ TEST_CASE("info_set_integer rejects a non-integer JSON")
 
     SUBCASE("string")
     {
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json("100"), data, true)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json("100"), data, true)), ParseErrorType::INVALID_TYPE);
     }
 
     SUBCASE("floating point number")
     {
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(1.5), data, true)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(1.5), data, true)), ParseErrorType::INVALID_TYPE);
     }
 
     SUBCASE("boolean")
     {
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(true), data, true)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(true), data, true)), ParseErrorType::INVALID_TYPE);
     }
 
     SUBCASE("optional key is an error too")
     {
         // 必須でなくても、書かれている値の型が誤っていれば見逃さない
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json("100"), data, false)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json("100"), data, false)), ParseErrorType::INVALID_TYPE);
     }
 
     SUBCASE("containers are not integers")
     {
         for (const auto &json : { nlohmann::json::array(), nlohmann::json::object() }) {
             for (const auto is_required : { false, true }) {
-                CHECK(test::to_error_code(info_set_integer(json, data, is_required)) == ParseErrorType::INVALID_TYPE);
-                CHECK(data == SENTINEL);
+                CHECK_EQ(test::to_error_code(info_set_integer(json, data, is_required)), ParseErrorType::INVALID_TYPE);
+                CHECK_EQ(data, SENTINEL);
             }
         }
     }
 
-    CHECK(data == SENTINEL);
+    CHECK_EQ(data, SENTINEL);
 }
 
 TEST_CASE("info_set_integer checks the value range")
@@ -268,42 +269,42 @@ TEST_CASE("info_set_integer checks the value range")
 
     SUBCASE("both ends of the range are valid")
     {
-        CHECK(info_set_integer(nlohmann::json(0), data, true, Range(0, 128)).has_value());
-        CHECK(data == 0);
+        CHECK_UNARY(info_set_integer(nlohmann::json(0), data, true, Range(0, 128)).has_value());
+        CHECK_EQ(data, 0);
 
-        CHECK(info_set_integer(nlohmann::json(128), data, true, Range(0, 128)).has_value());
-        CHECK(data == 128);
+        CHECK_UNARY(info_set_integer(nlohmann::json(128), data, true, Range(0, 128)).has_value());
+        CHECK_EQ(data, 128);
     }
 
     SUBCASE("below the range")
     {
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(-1), data, true, Range(0, 128))) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == SENTINEL);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(-1), data, true, Range(0, 128))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, SENTINEL);
     }
 
     SUBCASE("above the range")
     {
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(129), data, true, Range(0, 128))) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == SENTINEL);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(129), data, true, Range(0, 128))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, SENTINEL);
     }
 
     SUBCASE("range containing negative numbers")
     {
-        CHECK(info_set_integer(nlohmann::json(-99), data, true, Range(-99, 99)).has_value());
-        CHECK(data == -99);
+        CHECK_UNARY(info_set_integer(nlohmann::json(-99), data, true, Range(-99, 99)).has_value());
+        CHECK_EQ(data, -99);
 
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(-100), data, true, Range(-99, 99))) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == -99);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(-100), data, true, Range(-99, 99))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, -99);
     }
 
     SUBCASE("enum value out of the range")
     {
         auto kind = TestKind::NONE;
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(11), kind, true, Range(0, 10))) == ParseErrorType::INVALID_VALUE);
-        CHECK(kind == TestKind::NONE);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(11), kind, true, Range(0, 10))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(kind, TestKind::NONE);
 
-        CHECK(info_set_integer(nlohmann::json(10), kind, true, Range(0, 10)).has_value());
-        CHECK(kind == TestKind::LAST);
+        CHECK_UNARY(info_set_integer(nlohmann::json(10), kind, true, Range(0, 10)).has_value());
+        CHECK_EQ(kind, TestKind::LAST);
     }
 
     SUBCASE("value which does not fit in the destination type")
@@ -315,14 +316,14 @@ TEST_CASE("info_set_integer checks the value range")
         constexpr uint8_t uint8_sentinel = 123;
         auto uint8_data = uint8_sentinel;
 
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(300), uint8_data, true, Range(0, 255))) == ParseErrorType::INVALID_VALUE);
-        CHECK(uint8_data == uint8_sentinel);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(300), uint8_data, true, Range(0, 255))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(uint8_data, uint8_sentinel);
 
-        CHECK(test::to_error_code(info_set_integer(nlohmann::json(-1), uint8_data, true, Range(0, 255))) == ParseErrorType::INVALID_VALUE);
-        CHECK(uint8_data == uint8_sentinel);
+        CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(-1), uint8_data, true, Range(0, 255))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(uint8_data, uint8_sentinel);
 
-        CHECK(info_set_integer(nlohmann::json(255), uint8_data, true, Range(0, 255)).has_value());
-        CHECK(uint8_data == 255);
+        CHECK_UNARY(info_set_integer(nlohmann::json(255), uint8_data, true, Range(0, 255)).has_value());
+        CHECK_EQ(uint8_data, 255);
     }
 }
 
@@ -332,17 +333,17 @@ TEST_CASE("info_set_integer checks signed int boundaries before conversion")
     constexpr auto maximum = std::numeric_limits<int>::max();
     auto data = SENTINEL;
 
-    CHECK(info_set_integer(nlohmann::json(minimum), data, true, Range(minimum, maximum)).has_value());
-    CHECK(data == minimum);
-    CHECK(info_set_integer(nlohmann::json(maximum), data, true, Range(minimum, maximum)).has_value());
-    CHECK(data == maximum);
+    CHECK_UNARY(info_set_integer(nlohmann::json(minimum), data, true, Range(minimum, maximum)).has_value());
+    CHECK_EQ(data, minimum);
+    CHECK_UNARY(info_set_integer(nlohmann::json(maximum), data, true, Range(minimum, maximum)).has_value());
+    CHECK_EQ(data, maximum);
 
     const auto below = static_cast<std::int64_t>(minimum) - 1;
     const auto above = static_cast<std::int64_t>(maximum) + 1;
-    CHECK(test::to_error_code(info_set_integer(nlohmann::json(below), data, true, Range(minimum, maximum))) == ParseErrorType::INVALID_VALUE);
-    CHECK(data == maximum);
-    CHECK(test::to_error_code(info_set_integer(nlohmann::json(above), data, true, Range(minimum, maximum))) == ParseErrorType::INVALID_VALUE);
-    CHECK(data == maximum);
+    CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(below), data, true, Range(minimum, maximum))), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(data, maximum);
+    CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(above), data, true, Range(minimum, maximum))), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(data, maximum);
 }
 
 TEST_CASE("info_set_integer checks unsigned JSON values and numeric types")
@@ -352,44 +353,44 @@ TEST_CASE("info_set_integer checks unsigned JSON values and numeric types")
     const auto unsigned_maximum = nlohmann::json(static_cast<std::uint64_t>(maximum));
     const auto unsigned_above = nlohmann::json(static_cast<std::uint64_t>(maximum) + 1);
 
-    CHECK(info_set_integer(unsigned_maximum, data, true, Range(0, maximum)).has_value());
-    CHECK(data == maximum);
-    CHECK(test::to_error_code(info_set_integer(unsigned_above, data, true, Range(0, maximum))) == ParseErrorType::INVALID_VALUE);
-    CHECK(data == maximum);
-    CHECK(test::to_error_code(info_set_integer(nlohmann::json(1.0), data, true, Range(0, maximum))) == ParseErrorType::INVALID_TYPE);
-    CHECK(data == maximum);
+    CHECK_UNARY(info_set_integer(unsigned_maximum, data, true, Range(0, maximum)).has_value());
+    CHECK_EQ(data, maximum);
+    CHECK_EQ(test::to_error_code(info_set_integer(unsigned_above, data, true, Range(0, maximum))), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(data, maximum);
+    CHECK_EQ(test::to_error_code(info_set_integer(nlohmann::json(1.0), data, true, Range(0, maximum))), ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(data, maximum);
 }
 
 TEST_CASE("info_set_integer checks large unsigned JSON range and storage")
 {
     const auto largest = std::numeric_limits<std::uint64_t>::max();
     const auto json = nlohmann::json::parse("18446744073709551615");
-    REQUIRE(json.is_number_unsigned());
+    REQUIRE_UNARY(json.is_number_unsigned());
     auto data = SENTINEL;
 
-    CHECK(test::to_error_code(info_set_integer(json, data, true, Range(-1, 1))) == ParseErrorType::INVALID_VALUE);
-    CHECK(data == SENTINEL);
-    CHECK(test::to_error_code(info_set_integer(json, data, false, Range(std::numeric_limits<int>::min(), std::numeric_limits<int>::max()))) == ParseErrorType::INVALID_VALUE);
-    CHECK(data == SENTINEL);
+    CHECK_EQ(test::to_error_code(info_set_integer(json, data, true, Range(-1, 1))), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(data, SENTINEL);
+    CHECK_EQ(test::to_error_code(info_set_integer(json, data, false, Range(std::numeric_limits<int>::min(), std::numeric_limits<int>::max()))), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(data, SENTINEL);
 
     std::uint64_t unsigned_data = 0;
-    CHECK(info_set_integer(json, unsigned_data, true).has_value());
-    CHECK(unsigned_data == largest);
+    CHECK_UNARY(info_set_integer(json, unsigned_data, true).has_value());
+    CHECK_EQ(unsigned_data, largest);
 }
 
 TEST_CASE("info_set_integer compares unsigned JSON values with signed range bounds")
 {
     for (const auto is_required : { false, true }) {
         const nlohmann::json zero = std::uint64_t(0);
-        REQUIRE(zero.is_number_unsigned());
+        REQUIRE_UNARY(zero.is_number_unsigned());
         auto data = SENTINEL;
 
-        CHECK(info_set_integer(zero, data, is_required, Range(-1, 1)).has_value());
-        CHECK(data == 0);
-        CHECK(test::to_error_code(info_set_integer(zero, data, is_required, Range(-3, -1))) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == 0);
-        CHECK(test::to_error_code(info_set_integer(zero, data, is_required, Range(1, 3))) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == 0);
+        CHECK_UNARY(info_set_integer(zero, data, is_required, Range(-1, 1)).has_value());
+        CHECK_EQ(data, 0);
+        CHECK_EQ(test::to_error_code(info_set_integer(zero, data, is_required, Range(-3, -1))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, 0);
+        CHECK_EQ(test::to_error_code(info_set_integer(zero, data, is_required, Range(1, 3))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, 0);
     }
 }
 
@@ -400,8 +401,8 @@ TEST_CASE("info_set_string picks the string of the language of the build")
     json[OTHER_LANG_KEY] = "name-of-the-other-build";
 
     std::string data;
-    CHECK(info_set_string(json, data, true).has_value());
-    CHECK(data == "name-of-this-build");
+    CHECK_UNARY(info_set_string(json, data, true).has_value());
+    CHECK_EQ(data, "name-of-this-build");
 }
 
 TEST_CASE("info_set_string ignores malformed values of the other language")
@@ -419,13 +420,13 @@ TEST_CASE("info_set_string ignores malformed values of the other language")
         for (const auto is_required : { false, true }) {
             nlohmann::json json = { { LANG_KEY, "selected" }, { OTHER_LANG_KEY, ignored } };
             std::string data = "unchanged";
-            CHECK(info_set_string(json, data, is_required).has_value());
-            CHECK(data == "selected");
+            CHECK_UNARY(info_set_string(json, data, is_required).has_value());
+            CHECK_EQ(data, "selected");
 
             json.erase(LANG_KEY);
             data = "unchanged";
-            CHECK(test::to_error_code(info_set_string(json, data, is_required)) == (is_required ? ParseErrorType::TOO_FEW_ARGUMENTS : ParseErrorType::NONE));
-            CHECK(data == "unchanged");
+            CHECK_EQ(test::to_error_code(info_set_string(json, data, is_required)), (is_required ? ParseErrorType::TOO_FEW_ARGUMENTS : ParseErrorType::NONE));
+            CHECK_EQ(data, "unchanged");
         }
     }
 }
@@ -435,8 +436,8 @@ TEST_CASE("info_set_string stores an empty selected string")
     for (const auto is_required : { false, true }) {
         const nlohmann::json json = { { LANG_KEY, "" }, { OTHER_LANG_KEY, nullptr } };
         std::string data = "unchanged";
-        CHECK(info_set_string(json, data, is_required).has_value());
-        CHECK(data.empty());
+        CHECK_UNARY(info_set_string(json, data, is_required).has_value());
+        CHECK_UNARY(data.empty());
     }
 }
 
@@ -447,11 +448,11 @@ TEST_CASE("info_set_string preserves the language-specific embedded NUL behavior
     for (const auto is_required : { false, true }) {
         std::string data = "unchanged";
 #ifdef JP
-        CHECK(test::to_error_code(info_set_string(json, data, is_required)) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == "unchanged");
+        CHECK_EQ(test::to_error_code(info_set_string(json, data, is_required)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, "unchanged");
 #else
-        CHECK(info_set_string(json, data, is_required).has_value());
-        CHECK(data == value);
+        CHECK_UNARY(info_set_string(json, data, is_required).has_value());
+        CHECK_EQ(data, value);
 #endif
     }
 }
@@ -464,11 +465,11 @@ TEST_CASE("info_set_string leaves malformed UTF-8 handling to the existing conve
         std::string data = "unchanged";
 #ifdef JP
         // 内部の文字コードは UTF-8 なので、UTF-8 として読めない文字列は不正な値として格納しない
-        CHECK(test::to_error_code(info_set_string(json, data, is_required)) == ParseErrorType::INVALID_VALUE);
-        CHECK(data == "unchanged");
+        CHECK_EQ(test::to_error_code(info_set_string(json, data, is_required)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(data, "unchanged");
 #else
-        CHECK(info_set_string(json, data, is_required).has_value());
-        CHECK(data == value);
+        CHECK_UNARY(info_set_string(json, data, is_required).has_value());
+        CHECK_EQ(data, value);
 #endif
     }
 }
@@ -487,8 +488,8 @@ TEST_CASE("info_set_string rejects all non-string selected values without changi
         for (const auto is_required : { false, true }) {
             const nlohmann::json json = { { LANG_KEY, value }, { OTHER_LANG_KEY, "other" } };
             std::string data = "unchanged";
-            CHECK(test::to_error_code(info_set_string(json, data, is_required)) == ParseErrorType::INVALID_TYPE);
-            CHECK(data == "unchanged");
+            CHECK_EQ(test::to_error_code(info_set_string(json, data, is_required)), ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(data, "unchanged");
         }
     }
 }
@@ -500,10 +501,10 @@ TEST_CASE("info_set_string stores the UTF-8 string as is")
     json["ja"] = UTF8_TEST_STRING;
 
     std::string data;
-    REQUIRE(info_set_string(json, data, true).has_value());
+    REQUIRE_UNARY(info_set_string(json, data, true).has_value());
 
     // 内部の文字コードは UTF-8 なので、変換せずに元のバイト列のまま格納する
-    CHECK(data == UTF8_TEST_STRING);
+    CHECK_EQ(data, UTF8_TEST_STRING);
 }
 #endif
 
@@ -515,8 +516,8 @@ TEST_CASE("info_set_string treats a missing string as an unwritten key")
     {
         const nlohmann::json null_json;
 
-        CHECK(test::to_error_code(info_set_string(null_json, data, true)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        CHECK(info_set_string(null_json, data, false).has_value());
+        CHECK_EQ(test::to_error_code(info_set_string(null_json, data, true)), ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_UNARY(info_set_string(null_json, data, false).has_value());
     }
 
     SUBCASE("object which has only the key of the other language")
@@ -524,11 +525,11 @@ TEST_CASE("info_set_string treats a missing string as an unwritten key")
         nlohmann::json json;
         json[OTHER_LANG_KEY] = "name-of-the-other-build";
 
-        CHECK(test::to_error_code(info_set_string(json, data, true)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        CHECK(info_set_string(json, data, false).has_value());
+        CHECK_EQ(test::to_error_code(info_set_string(json, data, true)), ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_UNARY(info_set_string(json, data, false).has_value());
     }
 
-    CHECK(data == "unchanged");
+    CHECK_EQ(data, "unchanged");
 }
 
 TEST_CASE("info_set_string rejects a JSON of an invalid type")
@@ -538,8 +539,8 @@ TEST_CASE("info_set_string rejects a JSON of an invalid type")
     SUBCASE("string written directly instead of an object")
     {
         // 言語別のオブジェクトではなく文字列が直接書かれている場合
-        CHECK(test::to_error_code(info_set_string(nlohmann::json("name"), data, true)) == ParseErrorType::INVALID_TYPE);
-        CHECK(test::to_error_code(info_set_string(nlohmann::json("name"), data, false)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_string(nlohmann::json("name"), data, true)), ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_string(nlohmann::json("name"), data, false)), ParseErrorType::INVALID_TYPE);
     }
 
     SUBCASE("the value of the language key is not a string")
@@ -547,11 +548,11 @@ TEST_CASE("info_set_string rejects a JSON of an invalid type")
         nlohmann::json json;
         json[LANG_KEY] = 100;
 
-        CHECK(test::to_error_code(info_set_string(json, data, true)) == ParseErrorType::INVALID_TYPE);
-        CHECK(test::to_error_code(info_set_string(json, data, false)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_string(json, data, true)), ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_set_string(json, data, false)), ParseErrorType::INVALID_TYPE);
     }
 
-    CHECK(data == "unchanged");
+    CHECK_EQ(data, "unchanged");
 }
 
 TEST_CASE("info_set_dice parses the dice string")
@@ -560,20 +561,20 @@ TEST_CASE("info_set_dice parses the dice string")
 
     SUBCASE("single digit")
     {
-        CHECK(info_set_dice(nlohmann::json("3d5"), dice, true).has_value());
-        CHECK(dice == Dice(3, 5));
+        CHECK_UNARY(info_set_dice(nlohmann::json("3d5"), dice, true).has_value());
+        CHECK_EQ(dice, Dice(3, 5));
     }
 
     SUBCASE("multiple digits")
     {
-        CHECK(info_set_dice(nlohmann::json("10d100"), dice, true).has_value());
-        CHECK(dice == Dice(10, 100));
+        CHECK_UNARY(info_set_dice(nlohmann::json("10d100"), dice, true).has_value());
+        CHECK_EQ(dice, Dice(10, 100));
     }
 
     SUBCASE("optional string is parsed as well")
     {
-        CHECK(info_set_dice(nlohmann::json("3d5"), dice, false).has_value());
-        CHECK(dice == Dice(3, 5));
+        CHECK_UNARY(info_set_dice(nlohmann::json("3d5"), dice, false).has_value());
+        CHECK_EQ(dice, Dice(3, 5));
     }
 }
 
@@ -586,16 +587,16 @@ TEST_CASE("info_set_dice applies the optional range to both the count and the si
     for (const auto *text : { "0d0", "255d255", "1d255" }) {
         CAPTURE(text);
         Dice dice(1, 1);
-        CHECK(info_set_dice(nlohmann::json(text), dice, false, Range(0, 255)).has_value());
-        CHECK(dice == Dice::parse(text));
+        CHECK_UNARY(info_set_dice(nlohmann::json(text), dice, false, Range(0, 255)).has_value());
+        CHECK_EQ(dice, Dice::parse(text));
     }
     for (const auto *text : { "256d1", "1d256", "-1d2", "2d-1" }) {
         CAPTURE(text);
         Dice dice(1, 1);
-        CHECK(test::to_error_code(info_set_dice(nlohmann::json(text), dice, false, Range(0, 255))) == ParseErrorType::INVALID_VALUE);
-        CHECK(dice == Dice(1, 1));
-        CHECK(info_set_dice(nlohmann::json(text), dice, false).has_value());
-        CHECK(dice == Dice::parse(text));
+        CHECK_EQ(test::to_error_code(info_set_dice(nlohmann::json(text), dice, false, Range(0, 255))), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(dice, Dice(1, 1));
+        CHECK_UNARY(info_set_dice(nlohmann::json(text), dice, false).has_value());
+        CHECK_EQ(dice, Dice::parse(text));
     }
 }
 
@@ -604,10 +605,10 @@ TEST_CASE("info_set_dice treats a null JSON as an unwritten key")
     Dice dice(1, 1);
     const nlohmann::json null_json;
 
-    CHECK(test::to_error_code(info_set_dice(null_json, dice, true)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(info_set_dice(null_json, dice, false).has_value());
+    CHECK_EQ(test::to_error_code(info_set_dice(null_json, dice, true)), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_UNARY(info_set_dice(null_json, dice, false).has_value());
 
-    CHECK(dice == Dice(1, 1));
+    CHECK_EQ(dice, Dice(1, 1));
 }
 
 TEST_CASE("info_set_dice rejects an invalid dice notation")
@@ -625,8 +626,8 @@ TEST_CASE("info_set_dice rejects an invalid dice notation")
         };
         for (const auto &json : invalid_values) {
             for (const auto is_required : { false, true }) {
-                CHECK(test::to_error_code(info_set_dice(json, dice, is_required)) == ParseErrorType::INVALID_TYPE);
-                CHECK(dice == Dice(1, 1));
+                CHECK_EQ(test::to_error_code(info_set_dice(json, dice, is_required)), ParseErrorType::INVALID_TYPE);
+                CHECK_EQ(dice, Dice(1, 1));
             }
         }
     }
@@ -637,12 +638,12 @@ TEST_CASE("info_set_dice rejects an invalid dice notation")
         for (const auto *const dice_str : { "3", "3d", "dice", "" }) {
             CAPTURE(dice_str);
 
-            CHECK(test::to_error_code(info_set_dice(nlohmann::json(dice_str), dice, true)) == ParseErrorType::INVALID_VALUE);
-            CHECK(test::to_error_code(info_set_dice(nlohmann::json(dice_str), dice, false)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(info_set_dice(nlohmann::json(dice_str), dice, true)), ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(info_set_dice(nlohmann::json(dice_str), dice, false)), ParseErrorType::INVALID_VALUE);
         }
     }
 
-    CHECK(dice == Dice(1, 1));
+    CHECK_EQ(dice, Dice(1, 1));
 }
 
 TEST_CASE("info_set_bool stores the value")
@@ -650,11 +651,11 @@ TEST_CASE("info_set_bool stores the value")
     for (const auto is_required : { false, true }) {
         auto data = false;
 
-        CHECK(info_set_bool(nlohmann::json(true), data, is_required).has_value());
-        CHECK(data);
+        CHECK_UNARY(info_set_bool(nlohmann::json(true), data, is_required).has_value());
+        CHECK_UNARY(data);
 
-        CHECK(info_set_bool(nlohmann::json(false), data, is_required).has_value());
-        CHECK_FALSE(data);
+        CHECK_UNARY(info_set_bool(nlohmann::json(false), data, is_required).has_value());
+        CHECK_UNARY_FALSE(data);
     }
 }
 
@@ -668,8 +669,8 @@ TEST_CASE("info_set_bool preserves null semantics and rejects other non-boolean 
     {
         const nlohmann::json null_json;
 
-        CHECK(test::to_error_code(info_set_bool(null_json, data, true)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        CHECK(info_set_bool(null_json, data, false).has_value());
+        CHECK_EQ(test::to_error_code(info_set_bool(null_json, data, true)), ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_UNARY(info_set_bool(null_json, data, false).has_value());
     }
 
     SUBCASE("JSON of another type")
@@ -686,14 +687,14 @@ TEST_CASE("info_set_bool preserves null semantics and rejects other non-boolean 
         for (const auto &json : invalid_values) {
             CAPTURE(json.type_name());
 
-            CHECK(test::to_error_code(info_set_bool(json, data, true)) == ParseErrorType::INVALID_TYPE);
-            CHECK(data);
-            CHECK(test::to_error_code(info_set_bool(json, data, false)) == ParseErrorType::INVALID_TYPE);
-            CHECK(data);
+            CHECK_EQ(test::to_error_code(info_set_bool(json, data, true)), ParseErrorType::INVALID_TYPE);
+            CHECK_UNARY(data);
+            CHECK_EQ(test::to_error_code(info_set_bool(json, data, false)), ParseErrorType::INVALID_TYPE);
+            CHECK_UNARY(data);
         }
     }
 
-    CHECK(data);
+    CHECK_UNARY(data);
 }
 
 TEST_CASE("Flag arrays preserve token order duplicates and stop at the first error")
@@ -707,40 +708,40 @@ TEST_CASE("Flag arrays preserve token order duplicates and stop at the first err
     const auto read = [&grab](const nlohmann::json &flags) {
         return test::to_error_code(info_read_flag_array(flags, grab));
     };
-    CHECK(read(nlohmann::json::array()) == ParseErrorType::NONE);
-    CHECK(seen.empty());
-    CHECK(read(1) == ParseErrorType::INVALID_TYPE);
-    CHECK(read(nullptr) == ParseErrorType::INVALID_TYPE);
-    CHECK(seen.empty());
+    CHECK_EQ(read(nlohmann::json::array()), ParseErrorType::NONE);
+    CHECK_UNARY(seen.empty());
+    CHECK_EQ(read(1), ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(read(nullptr), ParseErrorType::INVALID_TYPE);
+    CHECK_UNARY(seen.empty());
     const auto tokens = nlohmann::json::parse(R"(["A", "A", "", "UNKNOWN", 1])");
     const auto saved = tokens;
-    CHECK(read(tokens) == ParseErrorType::INVALID_FLAG);
+    CHECK_EQ(read(tokens), ParseErrorType::INVALID_FLAG);
     const std::vector<std::string> expected = { "A", "A", "", "UNKNOWN" };
-    CHECK(seen == expected);
-    CHECK(tokens == saved);
+    CHECK_EQ(seen, expected);
+    CHECK_EQ(tokens, saved);
     seen.clear();
-    CHECK(read(nlohmann::json::parse(R"(["A", 1, "UNKNOWN"])")) == ParseErrorType::INVALID_TYPE);
-    REQUIRE(seen.size() == 1);
-    CHECK(seen.front() == "A");
+    CHECK_EQ(read(nlohmann::json::parse(R"(["A", 1, "UNKNOWN"])")), ParseErrorType::INVALID_TYPE);
+    REQUIRE_EQ(seen.size(), 1);
+    CHECK_EQ(seen.front(), "A");
 }
 
 TEST_CASE("info_require_object separates a missing value from a wrong type")
 {
-    CHECK(test::to_error_code(info_require_object(nlohmann::json::object())) == ParseErrorType::NONE);
-    CHECK(test::to_error_code(info_require_object({ { "key", 1 } })) == ParseErrorType::NONE);
-    CHECK(test::to_error_code(info_require_object(nullptr)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(info_require_object(nlohmann::json::object())), ParseErrorType::NONE);
+    CHECK_EQ(test::to_error_code(info_require_object({ { "key", 1 } })), ParseErrorType::NONE);
+    CHECK_EQ(test::to_error_code(info_require_object(nullptr)), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json(1.5), nlohmann::json(true), nlohmann::json("text"), nlohmann::json::array() }) {
-        CHECK(test::to_error_code(info_require_object(value)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_require_object(value)), ParseErrorType::INVALID_TYPE);
     }
 }
 
 TEST_CASE("info_require_array separates a missing value from a wrong type")
 {
-    CHECK(test::to_error_code(info_require_array(nlohmann::json::array())) == ParseErrorType::NONE);
-    CHECK(test::to_error_code(info_require_array(nlohmann::json::parse("[1, null]"))) == ParseErrorType::NONE);
-    CHECK(test::to_error_code(info_require_array(nullptr)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(info_require_array(nlohmann::json::array())), ParseErrorType::NONE);
+    CHECK_EQ(test::to_error_code(info_require_array(nlohmann::json::parse("[1, null]"))), ParseErrorType::NONE);
+    CHECK_EQ(test::to_error_code(info_require_array(nullptr)), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json(1.5), nlohmann::json(true), nlohmann::json("text"), nlohmann::json::object() }) {
-        CHECK(test::to_error_code(info_require_array(value)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(info_require_array(value)), ParseErrorType::INVALID_TYPE);
     }
 }
 
@@ -761,37 +762,37 @@ TEST_CASE("info_read_object_array reads elements in order and stops at the first
 
     SUBCASE("every element is passed in order")
     {
-        CHECK(read(nlohmann::json::parse(R"([{"id": 2}, {"id": 1}, {"id": 2}])")) == ParseErrorType::NONE);
-        CHECK(seen == std::vector<int>{ 2, 1, 2 });
+        CHECK_EQ(read(nlohmann::json::parse(R"([{"id": 2}, {"id": 1}, {"id": 2}])")), ParseErrorType::NONE);
+        CHECK_EQ(seen, (std::vector<int>{ 2, 1, 2 }));
     }
 
     SUBCASE("an empty array succeeds without calling the reader")
     {
-        CHECK(read(nlohmann::json::array()) == ParseErrorType::NONE);
-        CHECK(seen.empty());
+        CHECK_EQ(read(nlohmann::json::array()), ParseErrorType::NONE);
+        CHECK_UNARY(seen.empty());
     }
 
     SUBCASE("a non-array value is classified without calling the reader")
     {
-        CHECK(read(nullptr) == ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_EQ(read(nullptr), ParseErrorType::TOO_FEW_ARGUMENTS);
         for (const auto &value : { nlohmann::json(1), nlohmann::json("text"), nlohmann::json::object() }) {
-            CHECK(read(value) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(read(value), ParseErrorType::INVALID_TYPE);
         }
-        CHECK(seen.empty());
+        CHECK_UNARY(seen.empty());
     }
 
     SUBCASE("a non-object element stops the reading at its position")
     {
-        CHECK(read(nlohmann::json::parse(R"([{"id": 1}, null, {"id": 3}])")) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        CHECK(seen == std::vector<int>{ 1 });
-        CHECK(read(nlohmann::json::parse(R"([{"id": 1}, 2, {"id": 3}])")) == ParseErrorType::INVALID_TYPE);
-        CHECK(seen == std::vector<int>{ 1 });
+        CHECK_EQ(read(nlohmann::json::parse(R"([{"id": 1}, null, {"id": 3}])")), ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_EQ(seen, std::vector<int>{ 1 });
+        CHECK_EQ(read(nlohmann::json::parse(R"([{"id": 1}, 2, {"id": 3}])")), ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(seen, std::vector<int>{ 1 });
     }
 
     SUBCASE("an error of the reader is returned as is and stops the reading")
     {
-        CHECK(read(nlohmann::json::parse(R"([{"id": 1}, {"id": -1}, {"id": 3}])")) == ParseErrorType::INVALID_VALUE);
-        CHECK(seen == std::vector<int>{ 1, -1 });
+        CHECK_EQ(read(nlohmann::json::parse(R"([{"id": 1}, {"id": -1}, {"id": 3}])")), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(seen, (std::vector<int>{ 1, -1 }));
     }
 }
 
@@ -833,9 +834,9 @@ TEST_CASE("info_read_symbol preserves baseitem validation errors")
         const auto input = nlohmann::json::parse(invalid.json);
         const auto saved = input;
         const auto result = info_read_symbol(input, SymbolReadPolicy::TYPE_AND_CHARACTER_FIRST);
-        REQUIRE_FALSE(result.has_value());
-        CHECK(result.error() == invalid.error);
-        CHECK(input == saved);
+        REQUIRE_UNARY_FALSE(result.has_value());
+        CHECK_EQ(result.error(), invalid.error);
+        CHECK_EQ(input, saved);
     }
 }
 
@@ -877,9 +878,9 @@ TEST_CASE("info_read_symbol preserves monster validation errors")
         const auto input = nlohmann::json::parse(invalid.json);
         const auto saved = input;
         const auto result = info_read_symbol(input, SymbolReadPolicy::MONSTER_COLOR_FIRST);
-        REQUIRE_FALSE(result.has_value());
-        CHECK(result.error() == invalid.error);
-        CHECK(input == saved);
+        REQUIRE_UNARY_FALSE(result.has_value());
+        CHECK_EQ(result.error(), invalid.error);
+        CHECK_EQ(input, saved);
     }
 }
 
@@ -887,7 +888,7 @@ TEST_CASE("info_read_symbol accepts every single byte and color token")
 {
     for (const auto policy : { SymbolReadPolicy::TYPE_AND_CHARACTER_FIRST, SymbolReadPolicy::MONSTER_COLOR_FIRST }) {
         for (const auto &[name, color] : color_list) {
-            CHECK(color <= 15);
+            CHECK_LE(color, 15);
             for (int byte = 0; byte <= 255; ++byte) {
                 CAPTURE(name);
                 CAPTURE(byte);
@@ -896,10 +897,10 @@ TEST_CASE("info_read_symbol accepts every single byte and color token")
                 input["color"] = std::string(name);
                 const auto saved = input;
                 const auto result = info_read_symbol(input, policy);
-                REQUIRE(result.has_value());
-                CHECK(result->character == static_cast<char>(byte));
-                CHECK(result->color == color);
-                CHECK(input == saved);
+                REQUIRE_UNARY(result.has_value());
+                CHECK_EQ(result->character, static_cast<char>(byte));
+                CHECK_EQ(result->color, color);
+                CHECK_EQ(input, saved);
             }
         }
     }
@@ -908,20 +909,20 @@ TEST_CASE("info_read_symbol accepts every single byte and color token")
 TEST_CASE("info_validate_version classifies missing type and unsupported versions")
 {
     for (const auto &version : { nlohmann::json(1), nlohmann::json(uint64_t{ 1 }) }) {
-        CHECK(info_validate_version({ { "version", version } }, 1).has_value());
+        CHECK_UNARY(info_validate_version({ { "version", version } }, 1).has_value());
     }
-    CHECK(info_validate_version({ { "version", 3 } }, 3).has_value());
+    CHECK_UNARY(info_validate_version({ { "version", 3 } }, 3).has_value());
     for (const auto &root : { nlohmann::json(nullptr), nlohmann::json::array(), nlohmann::json(1) }) {
-        CHECK(info_validate_version(root, 1).error() == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(info_validate_version(root, 1).error(), ParseErrorType::INVALID_TYPE);
     }
-    CHECK(info_validate_version(nlohmann::json::object(), 1).error() == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(info_validate_version({ { "version", nullptr } }, 1).error() == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(info_validate_version(nlohmann::json::object(), 1).error(), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(info_validate_version({ { "version", nullptr } }, 1).error(), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &version : { nlohmann::json(1.0), nlohmann::json("1"), nlohmann::json(true), nlohmann::json::object() }) {
-        CHECK(info_validate_version({ { "version", version } }, 1).error() == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(info_validate_version({ { "version", version } }, 1).error(), ParseErrorType::INVALID_TYPE);
     }
     for (const auto &version : { nlohmann::json(0), nlohmann::json(2), nlohmann::json(std::numeric_limits<uint64_t>::max()) }) {
         const nlohmann::json root{ { "version", version } };
-        CHECK(info_validate_version(root, 1).error() == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(info_validate_version(root, 1).error(), ParseErrorType::INVALID_VALUE);
     }
 }
 
@@ -940,9 +941,9 @@ TEST_CASE("info_validate_version_with_message returns the same result as info_va
     for (const auto &root : roots) {
         const auto expected = info_validate_version(root, 2);
         const auto result = info_validate_version_with_message(root, 2);
-        REQUIRE(result.has_value() == expected.has_value());
+        REQUIRE_EQ(result.has_value(), expected.has_value());
         if (!result) {
-            CHECK(result.error() == expected.error());
+            CHECK_EQ(result.error(), expected.error());
         }
     }
 }
@@ -950,20 +951,20 @@ TEST_CASE("info_validate_version_with_message returns the same result as info_va
 TEST_CASE("info_read_token distinguishes missing types unknown and known tokens")
 {
     const std::map<std::string, int> table{ { "ZERO", 0 }, { "ONE", 1 } };
-    CHECK(info_read_token(nullptr, table).error() == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(info_read_token(get_json_value(nlohmann::json::object(), "missing"), table).error() == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(info_read_token(nullptr, table).error(), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(info_read_token(get_json_value(nlohmann::json::object(), "missing"), table).error(), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json(true), nlohmann::json::array(), nlohmann::json::object() }) {
-        CHECK(info_read_token(value, table).error() == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(info_read_token(value, table).error(), ParseErrorType::INVALID_TYPE);
     }
-    CHECK(info_read_token("unknown", table).error() == ParseErrorType::INVALID_FLAG);
-    REQUIRE(info_read_token("ZERO", table).has_value());
-    CHECK(*info_read_token("ZERO", table) == 0);
-    CHECK(*info_read_token("ONE", table) == 1);
+    CHECK_EQ(info_read_token("unknown", table).error(), ParseErrorType::INVALID_FLAG);
+    REQUIRE_UNARY(info_read_token("ZERO", table).has_value());
+    CHECK_EQ(*info_read_token("ZERO", table), 0);
+    CHECK_EQ(*info_read_token("ONE", table), 1);
     const std::unordered_map<std::string_view, int> views{ { "ONE", 1 } };
-    CHECK(*info_read_token("ONE", views) == 1);
+    CHECK_EQ(*info_read_token("ONE", views), 1);
     const auto lookup = [](const std::string &name) -> tl::optional<int> {
         return name == "ZERO" ? tl::optional<int>(0) : tl::nullopt;
     };
-    CHECK(*info_read_token("ZERO", lookup) == 0);
-    CHECK(info_read_token("unknown", lookup).error() == ParseErrorType::INVALID_FLAG);
+    CHECK_EQ(*info_read_token("ZERO", lookup), 0);
+    CHECK_EQ(info_read_token("unknown", lookup).error(), ParseErrorType::INVALID_FLAG);
 }

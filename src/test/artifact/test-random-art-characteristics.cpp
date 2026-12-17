@@ -1,4 +1,5 @@
 /*!
+ * @file test-random-art-characteristics.cpp
  * @brief ランダムアーティファクトの特性の処理 (artifact/random-art-characteristics.cpp) のテスト
  *
  * 生成の途中で付いた祝福を、どちらの神の祝福にするか決め直す処理を確かめる。
@@ -32,13 +33,13 @@ TEST_CASE("decide_random_artifact_blessing does nothing to an item without a ble
     item.artifact_bias = RandomArtifactBias::NECROMANTIC;
 
     decide_random_artifact_blessing(item, tl::nullopt);
-    CHECK(item.art_flags.has_not(TR_BLESSED));
-    CHECK(item.art_flags.has_not(TR_BLESSED_EVIL));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED_EVIL));
 
     // 作り手がプリーストでも、祝福が付いていなければ足さない
     decide_random_artifact_blessing(item, TR_BLESSED_EVIL);
-    CHECK(item.art_flags.has_not(TR_BLESSED));
-    CHECK(item.art_flags.has_not(TR_BLESSED_EVIL));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED_EVIL));
 }
 
 TEST_CASE("decide_random_artifact_blessing keeps the blessing of the gods of good by default")
@@ -48,8 +49,8 @@ TEST_CASE("decide_random_artifact_blessing keeps the blessing of the gods of goo
     item.artifact_bias = RandomArtifactBias::PRIESTLY;
 
     decide_random_artifact_blessing(item, tl::nullopt);
-    CHECK(item.art_flags.has(TR_BLESSED));
-    CHECK(item.art_flags.has_not(TR_BLESSED_EVIL));
+    CHECK_UNARY(item.art_flags.has(TR_BLESSED));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED_EVIL));
 }
 
 TEST_CASE("decide_random_artifact_blessing turns the blessing evil for a weapon against the good")
@@ -60,8 +61,8 @@ TEST_CASE("decide_random_artifact_blessing turns the blessing evil for a weapon 
         item.art_flags.set(slay);
 
         decide_random_artifact_blessing(item, tl::nullopt);
-        CHECK(item.art_flags.has_not(TR_BLESSED));
-        CHECK(item.art_flags.has(TR_BLESSED_EVIL));
+        CHECK_UNARY(item.art_flags.has_not(TR_BLESSED));
+        CHECK_UNARY(item.art_flags.has(TR_BLESSED_EVIL));
     }
 }
 
@@ -71,8 +72,8 @@ TEST_CASE("decide_random_artifact_blessing turns the blessing evil for the necro
     item.artifact_bias = RandomArtifactBias::NECROMANTIC;
 
     decide_random_artifact_blessing(item, tl::nullopt);
-    CHECK(item.art_flags.has_not(TR_BLESSED));
-    CHECK(item.art_flags.has(TR_BLESSED_EVIL));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED));
+    CHECK_UNARY(item.art_flags.has(TR_BLESSED_EVIL));
 
     // ほかの偏りでは変えない
     for (const auto bias : { RandomArtifactBias::NONE, RandomArtifactBias::CHAOS, RandomArtifactBias::MAGE, RandomArtifactBias::WARRIOR }) {
@@ -81,8 +82,8 @@ TEST_CASE("decide_random_artifact_blessing turns the blessing evil for the necro
         other_item.artifact_bias = bias;
 
         decide_random_artifact_blessing(other_item, tl::nullopt);
-        CHECK(other_item.art_flags.has(TR_BLESSED));
-        CHECK(other_item.art_flags.has_not(TR_BLESSED_EVIL));
+        CHECK_UNARY(other_item.art_flags.has(TR_BLESSED));
+        CHECK_UNARY(other_item.art_flags.has_not(TR_BLESSED_EVIL));
     }
 }
 
@@ -94,8 +95,8 @@ TEST_CASE("decide_random_artifact_blessing follows the gods of the priest who ma
         item.artifact_bias = RandomArtifactBias::PRIESTLY;
 
         decide_random_artifact_blessing(item, TR_BLESSED_EVIL);
-        CHECK(item.art_flags.has_not(TR_BLESSED));
-        CHECK(item.art_flags.has(TR_BLESSED_EVIL));
+        CHECK_UNARY(item.art_flags.has_not(TR_BLESSED));
+        CHECK_UNARY(item.art_flags.has(TR_BLESSED_EVIL));
     }
 
     SUBCASE("a priest of the gods of good keeps the blessing of the gods of good even on a weapon against the good")
@@ -105,8 +106,8 @@ TEST_CASE("decide_random_artifact_blessing follows the gods of the priest who ma
         item.artifact_bias = RandomArtifactBias::NECROMANTIC;
 
         decide_random_artifact_blessing(item, TR_BLESSED);
-        CHECK(item.art_flags.has(TR_BLESSED));
-        CHECK(item.art_flags.has_not(TR_BLESSED_EVIL));
+        CHECK_UNARY(item.art_flags.has(TR_BLESSED));
+        CHECK_UNARY(item.art_flags.has_not(TR_BLESSED_EVIL));
     }
 }
 
@@ -117,6 +118,6 @@ TEST_CASE("decide_random_artifact_blessing never leaves both blessings")
     item.art_flags.set(TR_BLESSED_EVIL);
 
     decide_random_artifact_blessing(item, tl::nullopt);
-    CHECK(item.art_flags.has(TR_BLESSED));
-    CHECK(item.art_flags.has_not(TR_BLESSED_EVIL));
+    CHECK_UNARY(item.art_flags.has(TR_BLESSED));
+    CHECK_UNARY(item.art_flags.has_not(TR_BLESSED_EVIL));
 }

@@ -61,7 +61,7 @@ private:
 nlohmann::json parse_file_directly(const std::filesystem::path &path)
 {
     std::ifstream input(path);
-    REQUIRE(input);
+    REQUIRE_UNARY(input);
     return nlohmann::json::parse(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>(), nullptr, true, true, true);
 }
 }
@@ -70,8 +70,8 @@ TEST_CASE("JsoncDocumentLoader::load exposes missing files without creating them
 {
     JsoncFile file;
     CHECK_NOTHROW((void)JsoncDocumentLoader::load(file.path));
-    CHECK_FALSE(JsoncDocumentLoader::load(file.path).has_value());
-    CHECK_FALSE(std::filesystem::exists(file.path));
+    CHECK_UNARY_FALSE(JsoncDocumentLoader::load(file.path).has_value());
+    CHECK_UNARY_FALSE(std::filesystem::exists(file.path));
 }
 
 TEST_CASE("JsoncDocumentLoader::load parses documents without schema validation or localization")
@@ -79,12 +79,12 @@ TEST_CASE("JsoncDocumentLoader::load parses documents without schema validation 
     JsoncFile file;
     file.write(R"({"name":{"ja":"\u65e5\u672c","en":"Japan"},"values":[true,null,-2,3.5],"unknown":{}})");
     const auto loaded = JsoncDocumentLoader::load(file.path);
-    REQUIRE(loaded.has_value());
+    REQUIRE_UNARY(loaded.has_value());
     const auto &document = *loaded;
-    CHECK(document["name"]["ja"] == "\xe6\x97\xa5\xe6\x9c\xac");
-    CHECK(document["name"]["en"] == "Japan");
-    CHECK(document["values"] == nlohmann::json::array({ true, nullptr, -2, 3.5 }));
-    CHECK(document["unknown"].is_object());
+    CHECK_EQ(document["name"]["ja"], "\xe6\x97\xa5\xe6\x9c\xac");
+    CHECK_EQ(document["name"]["en"], "Japan");
+    CHECK_EQ(document["values"], nlohmann::json::array({ true, nullptr, -2, 3.5 }));
+    CHECK_UNARY(document["unknown"].is_object());
 }
 
 TEST_CASE("JsoncDocumentLoader::load allows comments and trailing commas with unchanged parsed dump")
@@ -97,8 +97,8 @@ TEST_CASE("JsoncDocumentLoader::load allows comments and trailing commas with un
 } // trailing comment
 )");
     const auto loaded = JsoncDocumentLoader::load(file.path);
-    REQUIRE(loaded.has_value());
-    CHECK(loaded->dump() == R"({"a":{"value":"// not a comment"},"z":[1,2]})");
+    REQUIRE_UNARY(loaded.has_value());
+    CHECK_EQ(loaded->dump(), R"({"a":{"value":"// not a comment"},"z":[1,2]})");
 }
 
 TEST_CASE("JsoncDocumentLoader::load distinguishes valid null and other JSON roots from missing files")
@@ -108,8 +108,8 @@ TEST_CASE("JsoncDocumentLoader::load distinguishes valid null and other JSON roo
         CAPTURE(text);
         file.write(text);
         const auto loaded = JsoncDocumentLoader::load(file.path);
-        REQUIRE(loaded.has_value());
-        CHECK(*loaded == nlohmann::json::parse(text));
+        REQUIRE_UNARY(loaded.has_value());
+        CHECK_EQ(*loaded, nlohmann::json::parse(text));
     }
 }
 
@@ -120,10 +120,10 @@ TEST_CASE("JsoncDocumentLoader::load reports empty and malformed files as parse_
         CAPTURE(text);
         file.write(text);
         const auto loaded = JsoncDocumentLoader::load(file.path);
-        REQUIRE_FALSE(loaded.has_value());
-        CHECK(loaded.error().kind == JsoncLoadErrorKind::PARSE_ERROR);
+        REQUIRE_UNARY_FALSE(loaded.has_value());
+        CHECK_EQ(loaded.error().kind, JsoncLoadErrorKind::PARSE_ERROR);
         // 解析器の例外の種類 (nlohmann::json::parse_error) は what() の先頭に出る
-        CHECK(loaded.error().message.starts_with("[json.exception.parse_error."));
+        CHECK_UNARY(loaded.error().message.starts_with("[json.exception.parse_error."));
     }
 }
 
@@ -131,9 +131,9 @@ TEST_CASE("JsoncDocumentLoader::load reports missing files as CANNOT_OPEN with e
 {
     JsoncFile file;
     const auto loaded = JsoncDocumentLoader::load(file.path);
-    REQUIRE_FALSE(loaded.has_value());
-    CHECK(loaded.error().kind == JsoncLoadErrorKind::CANNOT_OPEN);
-    CHECK(loaded.error().message.empty());
+    REQUIRE_UNARY_FALSE(loaded.has_value());
+    CHECK_EQ(loaded.error().kind, JsoncLoadErrorKind::CANNOT_OPEN);
+    CHECK_UNARY(loaded.error().message.empty());
 }
 
 TEST_CASE("JsoncDocumentLoader::load returns the same document for valid JSONC and every JSON root")
@@ -146,15 +146,15 @@ TEST_CASE("JsoncDocumentLoader::load returns the same document for valid JSONC a
 } // trailing comment
 )");
     const auto loaded = JsoncDocumentLoader::load(file.path);
-    REQUIRE(loaded.has_value());
-    CHECK(loaded->dump() == R"({"a":{"value":"// not a comment"},"z":[1,2]})");
+    REQUIRE_UNARY(loaded.has_value());
+    CHECK_EQ(loaded->dump(), R"({"a":{"value":"// not a comment"},"z":[1,2]})");
 
     for (const auto &text : { "null", "[]", "{}", "42", "true", "\"text\"" }) {
         CAPTURE(text);
         file.write(text);
         const auto root = JsoncDocumentLoader::load(file.path);
-        REQUIRE(root.has_value());
-        CHECK(*root == nlohmann::json::parse(text));
+        REQUIRE_UNARY(root.has_value());
+        CHECK_EQ(*root, nlohmann::json::parse(text));
     }
 }
 
@@ -173,9 +173,9 @@ TEST_CASE("JsoncDocumentLoader::load reports parse failures as PARSE_ERROR with 
             expected_message = e.what();
         }
         const auto loaded = JsoncDocumentLoader::load(file.path);
-        REQUIRE_FALSE(loaded.has_value());
-        CHECK(loaded.error().kind == JsoncLoadErrorKind::PARSE_ERROR);
-        CHECK_FALSE(loaded.error().message.empty());
-        CHECK(loaded.error().message == expected_message);
+        REQUIRE_UNARY_FALSE(loaded.has_value());
+        CHECK_EQ(loaded.error().kind, JsoncLoadErrorKind::PARSE_ERROR);
+        CHECK_UNARY_FALSE(loaded.error().message.empty());
+        CHECK_EQ(loaded.error().message, expected_message);
     }
 }

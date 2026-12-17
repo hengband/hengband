@@ -61,35 +61,35 @@ TEST_CASE("EgoReader loads bonuses, flags, activation, and probabilistic flags")
 {
     EgoStateGuard guard;
     const auto data = make_ego();
-    REQUIRE(test::read_record<EgoReader>(data).has_value());
-    REQUIRE(egos_info.size() == 1);
+    REQUIRE_UNARY(test::read_record<EgoReader>(data).has_value());
+    REQUIRE_EQ(egos_info.size(), 1);
     const auto &ego = egos_info.at(i2enum<EgoType>(4));
 #ifdef JP
     const auto name_utf8 = sys_to_utf8(ego.name);
-    REQUIRE(name_utf8.has_value());
-    CHECK(*name_utf8 == EGO_NAME_JA_UTF8);
+    REQUIRE_UNARY(name_utf8.has_value());
+    CHECK_EQ(*name_utf8, EGO_NAME_JA_UTF8);
 #else
-    CHECK(ego.name == "of Testing");
+    CHECK_EQ(ego.name, "of Testing");
 #endif
-    CHECK(ego.slot == 31);
-    CHECK(ego.rating == 30);
-    CHECK(ego.level == 10);
-    CHECK(ego.rarity == 20);
-    CHECK(ego.cost == 12345);
-    CHECK(ego.base_to_h == -3);
-    CHECK(ego.base_to_d == -2);
-    CHECK(ego.base_to_a == 1);
-    CHECK(ego.max_to_h == 5);
-    CHECK(ego.max_to_d == 6);
-    CHECK(ego.max_to_a == 7);
-    CHECK(ego.max_pval == 3);
-    CHECK(ego.act_idx == RandomArtActType::BA_FIRE_4);
-    CHECK(ego.flags.has(TR_STR));
-    CHECK(ego.gen_flags.has(ItemGenerationTraitType::XTRA_H_RES));
-    REQUIRE(ego.xtra_flags.size() == 1);
-    CHECK(ego.xtra_flags[0].chance == 33);
-    CHECK(ego.xtra_flags[0].tr_flags == std::vector<tr_type>{ TR_RES_FIRE });
-    CHECK(ego.xtra_flags[0].trg_flags == std::vector<ItemGenerationTraitType>{ ItemGenerationTraitType::HEAVY_CURSE });
+    CHECK_EQ(ego.slot, 31);
+    CHECK_EQ(ego.rating, 30);
+    CHECK_EQ(ego.level, 10);
+    CHECK_EQ(ego.rarity, 20);
+    CHECK_EQ(ego.cost, 12345);
+    CHECK_EQ(ego.base_to_h, -3);
+    CHECK_EQ(ego.base_to_d, -2);
+    CHECK_EQ(ego.base_to_a, 1);
+    CHECK_EQ(ego.max_to_h, 5);
+    CHECK_EQ(ego.max_to_d, 6);
+    CHECK_EQ(ego.max_to_a, 7);
+    CHECK_EQ(ego.max_pval, 3);
+    CHECK_EQ(ego.act_idx, RandomArtActType::BA_FIRE_4);
+    CHECK_UNARY(ego.flags.has(TR_STR));
+    CHECK_UNARY(ego.gen_flags.has(ItemGenerationTraitType::XTRA_H_RES));
+    REQUIRE_EQ(ego.xtra_flags.size(), 1);
+    CHECK_EQ(ego.xtra_flags[0].chance, 33);
+    CHECK_EQ(ego.xtra_flags[0].tr_flags, std::vector<tr_type>{ TR_RES_FIRE });
+    CHECK_EQ(ego.xtra_flags[0].trg_flags, std::vector<ItemGenerationTraitType>{ ItemGenerationTraitType::HEAVY_CURSE });
 }
 
 TEST_CASE("EgoReader rejects malformed records atomically")
@@ -99,9 +99,9 @@ TEST_CASE("EgoReader rejects malformed records atomically")
     session = EgoReader::create_session();
     const auto original = make_ego();
     auto check_invalid = [&](const nlohmann::json &data) {
-        CHECK_FALSE(test::read_and_commit(EgoReader(data, session), session).has_value());
-        CHECK(egos_info.empty());
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_UNARY_FALSE(test::read_and_commit(EgoReader(data, session), session).has_value());
+        CHECK_UNARY(egos_info.empty());
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     };
 
     auto data = original;
@@ -130,14 +130,14 @@ TEST_CASE("EgoReader requires unique IDs while preserving legacy ordering")
     EgoStateGuard guard;
     session = EgoReader::create_session();
     auto data = make_ego();
-    REQUIRE(test::read_and_commit(EgoReader(data, session), session).has_value());
-    CHECK(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    REQUIRE_UNARY(test::read_and_commit(EgoReader(data, session), session).has_value());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
     data["id"] = 3;
-    CHECK(test::read_and_commit(EgoReader(data, session), session).has_value());
+    CHECK_UNARY(test::read_and_commit(EgoReader(data, session), session).has_value());
     data["id"] = 5;
-    CHECK(test::read_and_commit(EgoReader(data, session), session).has_value());
-    CHECK(session.last_id().value_or(-1) == 5);
-    CHECK(egos_info.size() == 3);
+    CHECK_UNARY(test::read_and_commit(EgoReader(data, session), session).has_value());
+    CHECK_EQ(session.last_id().value_or(-1), 5);
+    CHECK_EQ(egos_info.size(), 3);
 }
 
 /*!
@@ -149,14 +149,14 @@ TEST_CASE("EgoReader limits the activation difficulty level like item levels")
         EgoStateGuard guard;
         auto data = make_ego();
         data["level"] = MAX_DEPTH;
-        CHECK(test::to_error_code(test::read_record<EgoReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK_FALSE(egos_info.contains(i2enum<EgoType>(4)));
+        CHECK_EQ(test::to_error_code(test::read_record<EgoReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY_FALSE(egos_info.contains(i2enum<EgoType>(4)));
     }
     EgoStateGuard guard;
     auto data = make_ego();
     data["level"] = MAX_DEPTH - 1;
-    REQUIRE(test::read_record<EgoReader>(data).has_value());
-    CHECK(egos_info.at(i2enum<EgoType>(4)).level == MAX_DEPTH - 1);
+    REQUIRE_UNARY(test::read_record<EgoReader>(data).has_value());
+    CHECK_EQ(egos_info.at(i2enum<EgoType>(4)).level, MAX_DEPTH - 1);
 }
 
 TEST_CASE("EgoReader accepts integer percent endpoints")
@@ -165,8 +165,8 @@ TEST_CASE("EgoReader accepts integer percent endpoints")
         EgoStateGuard guard;
         auto data = make_ego();
         data["extra_flags"][0]["chance"] = chance;
-        REQUIRE(test::read_record<EgoReader>(data).has_value());
-        CHECK(egos_info.at(i2enum<EgoType>(4)).xtra_flags.at(0).chance == chance);
+        REQUIRE_UNARY(test::read_record<EgoReader>(data).has_value());
+        CHECK_EQ(egos_info.at(i2enum<EgoType>(4)).xtra_flags.at(0).chance, chance);
     }
 }
 
@@ -176,17 +176,17 @@ TEST_CASE("EgoReader rejects invalid percentages and preserves published records
     EgoStateGuard guard;
     session = EgoReader::create_session();
     const auto original = make_ego();
-    REQUIRE(test::read_and_commit(EgoReader(original, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(EgoReader(original, session), session).has_value());
     const auto *published = &egos_info.at(i2enum<EgoType>(4));
     const auto check_invalid = [&](const nlohmann::json &extra) {
         auto data = original;
         data["id"] = 5;
         data["extra_flags"][0] = extra;
-        CHECK_FALSE(test::read_and_commit(EgoReader(data, session), session).has_value());
-        REQUIRE(egos_info.size() == 1);
-        CHECK(&egos_info.at(i2enum<EgoType>(4)) == published);
-        CHECK(published->xtra_flags.at(0).chance == 33);
-        CHECK(session.last_id().value_or(-1) == 4);
+        CHECK_UNARY_FALSE(test::read_and_commit(EgoReader(data, session), session).has_value());
+        REQUIRE_EQ(egos_info.size(), 1);
+        CHECK_EQ(&egos_info.at(i2enum<EgoType>(4)), published);
+        CHECK_EQ(published->xtra_flags.at(0).chance, 33);
+        CHECK_EQ(session.last_id().value_or(-1), 4);
     };
     for (const auto &chance : std::array<nlohmann::json, 4>{ { -1, uint64_t{ 2147483648 }, std::numeric_limits<uint64_t>::max(), 33.0 } }) {
         auto extra = original["extra_flags"][0];
@@ -203,16 +203,16 @@ TEST_CASE("EgoReader validates the percent document version")
     const test::ScopedReaderState reader_state;
     auto session = EgoReader::create_session();
     const nlohmann::json valid{ { "version", 2 } };
-    CHECK(EgoReader::validate_root(valid).has_value());
+    CHECK_UNARY(EgoReader::validate_root(valid).has_value());
     for (const auto &version : std::array<nlohmann::json, 8>{ { 1, 3, -1, 2.0, true, "2", nullptr, std::numeric_limits<uint64_t>::max() } }) {
         auto root = valid;
         root["version"] = version;
-        CHECK_FALSE(EgoReader::validate_root(root).has_value());
+        CHECK_UNARY_FALSE(EgoReader::validate_root(root).has_value());
     }
     auto root = valid;
     root.erase("version");
-    CHECK_FALSE(EgoReader::validate_root(root).has_value());
-    CHECK_FALSE(EgoReader::validate_root(nlohmann::json::array()).has_value());
+    CHECK_UNARY_FALSE(EgoReader::validate_root(root).has_value());
+    CHECK_UNARY_FALSE(EgoReader::validate_root(nlohmann::json::array()).has_value());
 }
 
 TEST_CASE("EgoReader restricts IDs to save format and slots to equipment or ammo")
@@ -225,8 +225,8 @@ TEST_CASE("EgoReader restricts IDs to save format and slots to equipment or ammo
             auto data = make_ego();
             data["id"] = id;
             data["slot"] = slot;
-            REQUIRE(test::read_and_commit(EgoReader(data, session), session).has_value());
-            CHECK(egos_info.at(i2enum<EgoType>(id)).slot == slot);
+            REQUIRE_UNARY(test::read_and_commit(EgoReader(data, session), session).has_value());
+            CHECK_EQ(egos_info.at(i2enum<EgoType>(id)).slot, slot);
         }
     }
     for (const auto &[key, value] : std::array{
@@ -236,9 +236,9 @@ TEST_CASE("EgoReader restricts IDs to save format and slots to equipment or ammo
         session = EgoReader::create_session();
         auto data = make_ego();
         data[key] = value;
-        CHECK_FALSE(test::read_and_commit(EgoReader(data, session), session).has_value());
-        CHECK(egos_info.empty());
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_UNARY_FALSE(test::read_and_commit(EgoReader(data, session), session).has_value());
+        CHECK_UNARY(egos_info.empty());
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     }
 }
 
@@ -258,7 +258,7 @@ TEST_CASE("EgoReader checks every scalar and signed bonus boundary")
             auto data = make_ego();
             data[nlohmann::json::json_pointer(path)] = value;
             const auto result = test::read_record<EgoReader>(data);
-            CHECK(result.has_value() == (value >= low && value <= high));
+            CHECK_EQ(result.has_value(), (value >= low && value <= high));
         }
     }
 }
@@ -272,20 +272,20 @@ TEST_CASE("EgoReader propagates helper errors without publishing partial records
     EgoStateGuard guard;
     session = EgoReader::create_session();
     const auto original = make_ego();
-    REQUIRE(test::read_and_commit(EgoReader(original, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(EgoReader(original, session), session).has_value());
     const auto *published = &egos_info.at(i2enum<EgoType>(4));
     const auto check_invalid = [&](const nlohmann::json &data, ParseErrorType expected) {
-        CHECK(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)) == expected);
-        REQUIRE(egos_info.size() == 1);
-        CHECK_FALSE(egos_info.contains(i2enum<EgoType>(5)));
-        CHECK(&egos_info.at(i2enum<EgoType>(4)) == published);
-        CHECK(published->cost == 12345);
-        CHECK(published->act_idx == RandomArtActType::BA_FIRE_4);
-        CHECK(published->flags.has(TR_STR));
-        CHECK(published->gen_flags.has(ItemGenerationTraitType::XTRA_H_RES));
-        REQUIRE(published->xtra_flags.size() == 1);
-        CHECK(published->xtra_flags[0].chance == 33);
-        CHECK(session.last_id().value_or(-1) == 4);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)), expected);
+        REQUIRE_EQ(egos_info.size(), 1);
+        CHECK_UNARY_FALSE(egos_info.contains(i2enum<EgoType>(5)));
+        CHECK_EQ(&egos_info.at(i2enum<EgoType>(4)), published);
+        CHECK_EQ(published->cost, 12345);
+        CHECK_EQ(published->act_idx, RandomArtActType::BA_FIRE_4);
+        CHECK_UNARY(published->flags.has(TR_STR));
+        CHECK_UNARY(published->gen_flags.has(ItemGenerationTraitType::XTRA_H_RES));
+        REQUIRE_EQ(published->xtra_flags.size(), 1);
+        CHECK_EQ(published->xtra_flags[0].chance, 33);
+        CHECK_EQ(session.last_id().value_or(-1), 4);
     };
     struct InvalidField {
         const char *path;
@@ -354,14 +354,14 @@ TEST_CASE("EgoReader accepts absent optional activation and flag groups")
                 data.erase(key);
             }
         }
-        REQUIRE(test::read_and_commit(EgoReader(data, session), session).has_value());
-        REQUIRE(egos_info.size() == 1);
+        REQUIRE_UNARY(test::read_and_commit(EgoReader(data, session), session).has_value());
+        REQUIRE_EQ(egos_info.size(), 1);
         const auto &ego = egos_info.at(i2enum<EgoType>(4));
-        CHECK(ego.act_idx == RandomArtActType::NONE);
-        CHECK_FALSE(ego.flags.has(TR_STR));
-        CHECK_FALSE(ego.gen_flags.has(ItemGenerationTraitType::XTRA_H_RES));
-        CHECK(ego.xtra_flags.empty());
-        CHECK(session.last_id().value_or(-1) == 4);
+        CHECK_EQ(ego.act_idx, RandomArtActType::NONE);
+        CHECK_UNARY_FALSE(ego.flags.has(TR_STR));
+        CHECK_UNARY_FALSE(ego.gen_flags.has(ItemGenerationTraitType::XTRA_H_RES));
+        CHECK_UNARY(ego.xtra_flags.empty());
+        CHECK_EQ(session.last_id().value_or(-1), 4);
     }
 }
 
@@ -370,11 +370,11 @@ TEST_CASE("EgoReader permits reloading the same ID in a new session")
     EgoStateGuard guard;
     auto session = EgoReader::create_session();
     auto data = make_ego();
-    REQUIRE(test::read_and_commit(EgoReader(data, session), session));
-    CHECK_FALSE(test::read_and_commit(EgoReader(data, session), session));
+    REQUIRE_UNARY(test::read_and_commit(EgoReader(data, session), session));
+    CHECK_UNARY_FALSE(test::read_and_commit(EgoReader(data, session), session));
     data["cost"] = 7;
-    REQUIRE(test::read_record<EgoReader>(data));
-    CHECK(egos_info.at(i2enum<EgoType>(4)).cost == 7);
+    REQUIRE_UNARY(test::read_record<EgoReader>(data));
+    CHECK_EQ(egos_info.at(i2enum<EgoType>(4)).cost, 7);
 }
 
 TEST_CASE("EgoReader pins flag array type errors and missing values")
@@ -401,7 +401,7 @@ TEST_CASE("EgoReader pins flag array type errors and missing values")
             if (std::string(path) == "/extra_flags/0/flags" && (input_text == "null" || input_text == "missing" || input_text == "[]")) {
                 expected = ParseErrorType::TOO_FEW_ARGUMENTS;
             }
-            CHECK(test::to_error_code(test::read_record<EgoReader>(data)) == expected);
+            CHECK_EQ(test::to_error_code(test::read_record<EgoReader>(data)), expected);
         }
     }
 }
@@ -413,11 +413,11 @@ TEST_CASE("EgoReader rejects an unknown flag without publishing the record")
     auto data = make_ego();
     data["flags"] = { "UNKNOWN_EGO_FLAG" };
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
-    CHECK(egos_info.empty());
-    CHECK_FALSE(session.last_id().has_value());
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages()[0] == _("未知のエゴ・フラグ 'UNKNOWN_EGO_FLAG'。", "Unknown ego flag 'UNKNOWN_EGO_FLAG'."));
+    CHECK_EQ(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)), ParseErrorType::INVALID_FLAG);
+    CHECK_UNARY(egos_info.empty());
+    CHECK_UNARY_FALSE(session.last_id().has_value());
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages()[0], _("未知のエゴ・フラグ 'UNKNOWN_EGO_FLAG'。", "Unknown ego flag 'UNKNOWN_EGO_FLAG'."));
 }
 
 TEST_CASE("EgoReader rejects an unknown extra flag without publishing the record")
@@ -427,9 +427,9 @@ TEST_CASE("EgoReader rejects an unknown extra flag without publishing the record
     auto data = make_ego();
     data["extra_flags"][0]["flags"] = { "RES_FIRE", "UNKNOWN_EXTRA_FLAG" };
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
-    CHECK(egos_info.empty());
-    CHECK_FALSE(session.last_id().has_value());
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages()[0] == _("未知のエゴ・フラグ 'UNKNOWN_EXTRA_FLAG'。", "Unknown ego flag 'UNKNOWN_EXTRA_FLAG'."));
+    CHECK_EQ(test::to_error_code(test::read_and_commit(EgoReader(data, session), session)), ParseErrorType::INVALID_FLAG);
+    CHECK_UNARY(egos_info.empty());
+    CHECK_UNARY_FALSE(session.last_id().has_value());
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages()[0], _("未知のエゴ・フラグ 'UNKNOWN_EXTRA_FLAG'。", "Unknown ego flag 'UNKNOWN_EXTRA_FLAG'."));
 }

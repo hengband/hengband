@@ -92,15 +92,15 @@ TEST_CASE("DungeonReader reads floor and wall probabilities")
 {
     DungeonReaderStateGuard guard;
     const auto data = make_dungeon();
-    REQUIRE(test::read_record<DungeonReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
     const auto &dungeons = DungeonList::get_instance();
-    REQUIRE(dungeons.size() == 1);
+    REQUIRE_EQ(dungeons.size(), 1);
     const auto &dungeon = dungeons.get_dungeon(DungeonId::WILDERNESS);
-    CHECK(dungeon.name == "test dungeon");
-    CHECK(dungeon.prob_table_floor.item_count() == 1);
-    CHECK(dungeon.prob_table_floor.total_prob() == 100);
-    CHECK(dungeon.prob_table_wall.item_count() == 1);
-    CHECK(dungeon.prob_table_wall.total_prob() == 100);
+    CHECK_EQ(dungeon.name, "test dungeon");
+    CHECK_EQ(dungeon.prob_table_floor.item_count(), 1);
+    CHECK_EQ(dungeon.prob_table_floor.total_prob(), 100);
+    CHECK_EQ(dungeon.prob_table_wall.item_count(), 1);
+    CHECK_EQ(dungeon.prob_table_wall.total_prob(), 100);
 }
 
 TEST_CASE("DungeonReader stores every supported aura token")
@@ -110,10 +110,10 @@ TEST_CASE("DungeonReader stores every supported aura token")
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["monsters"]["flags"] = { std::string(token) };
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.mon_aura_flags.has(aura));
-        CHECK(dungeon.mon_aura_flags.count() == 1);
+        CHECK_UNARY(dungeon.mon_aura_flags.has(aura));
+        CHECK_EQ(dungeon.mon_aura_flags.count(), 1);
     }
 }
 
@@ -122,8 +122,8 @@ TEST_CASE("DungeonReader rejects unknown aura tokens without publishing a dungeo
     DungeonReaderStateGuard guard;
     auto data = make_dungeon();
     data["monsters"]["flags"] = { "AURA_FIRE", "AURA_UNKNOWN" };
-    CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_FLAG);
-    CHECK(DungeonList::get_instance().empty());
+    CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_FLAG);
+    CHECK_UNARY(DungeonList::get_instance().empty());
 }
 
 TEST_CASE("DungeonReader aura restrictions participate in every monster filter mode")
@@ -150,7 +150,7 @@ TEST_CASE("DungeonReader aura restrictions participate in every monster filter m
                 data["monsters"]["normalMonsterRate"] = 0;
                 data["monsters"]["flagsMode"] = mode;
                 data["monsters"]["flags"] = { "AURA_FIRE", "AURA_COLD", "IM_FIRE" };
-                REQUIRE(test::read_record<DungeonReader>(data).has_value());
+                REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
                 const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
                 const auto all = aura_mask == 3 && resistant;
                 const auto any = aura_mask != 0 || resistant;
@@ -171,7 +171,7 @@ TEST_CASE("DungeonReader aura restrictions participate in every monster filter m
                     expected = !any;
                     break;
                 }
-                CHECK(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN) == expected);
+                CHECK_EQ(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN), expected);
             }
         }
     }
@@ -201,7 +201,7 @@ TEST_CASE("DungeonReader visual restrictions participate in every monster filter
                 data["monsters"]["normalMonsterRate"] = 0;
                 data["monsters"]["flagsMode"] = mode;
                 data["monsters"]["flags"] = { "CHAR_CLEAR", "ATTR_MULTI", "IM_FIRE" };
-                REQUIRE(test::read_record<DungeonReader>(data).has_value());
+                REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
                 const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
                 const auto all = visual_mask == 3 && resistant;
                 const auto any = visual_mask != 0 || resistant;
@@ -222,7 +222,7 @@ TEST_CASE("DungeonReader visual restrictions participate in every monster filter
                     expected = !any;
                     break;
                 }
-                CHECK(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN) == expected);
+                CHECK_EQ(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN), expected);
             }
         }
     }
@@ -249,7 +249,7 @@ TEST_CASE("DungeonReader special restrictions participate in every monster filte
                 data["monsters"]["normalMonsterRate"] = 0;
                 data["monsters"]["flagsMode"] = mode;
                 data["monsters"]["flags"] = { "DIMINISH_MAX_DAMAGE", "IM_FIRE" };
-                REQUIRE(test::read_record<DungeonReader>(data).has_value());
+                REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
                 const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
                 const auto all = special_mask == 1 && resistant;
                 const auto any = special_mask != 0 || resistant;
@@ -270,7 +270,7 @@ TEST_CASE("DungeonReader special restrictions participate in every monster filte
                     expected = !any;
                     break;
                 }
-                CHECK(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN) == expected);
+                CHECK_EQ(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN), expected);
             }
         }
     }
@@ -286,10 +286,10 @@ TEST_CASE("DungeonReader stores every supported sex token")
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["monsters"]["flags"] = { std::string(token) };
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.mon_sex.has(sex));
-        CHECK(dungeon.mon_sex.count() == 1);
+        CHECK_UNARY(dungeon.mon_sex.has(sex));
+        CHECK_EQ(dungeon.mon_sex.count(), 1);
     }
 }
 
@@ -299,11 +299,11 @@ TEST_CASE("DungeonReader accumulates sex tokens independently of order and dupli
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["monsters"]["flags"] = tokens;
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.mon_sex.has(MonsterSex::MALE));
-        CHECK(dungeon.mon_sex.has(MonsterSex::FEMALE));
-        CHECK(dungeon.mon_sex.count() == 2);
+        CHECK_UNARY(dungeon.mon_sex.has(MonsterSex::MALE));
+        CHECK_UNARY(dungeon.mon_sex.has(MonsterSex::FEMALE));
+        CHECK_EQ(dungeon.mon_sex.count(), 2);
     }
 }
 
@@ -314,8 +314,8 @@ TEST_CASE("DungeonReader rejects unknown sex tokens without publishing a dungeon
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["monsters"]["flags"] = { "MALE", token };
-        CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_FLAG);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_FLAG);
+        CHECK_UNARY(DungeonList::get_instance().empty());
     }
 }
 
@@ -351,9 +351,9 @@ TEST_CASE("DungeonReader sex restrictions participate in every monster filter mo
                         if (require_resistance) {
                             data["monsters"]["flags"].push_back("IM_FIRE");
                         }
-                        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+                        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
                         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-                        CHECK(dungeon.mon_sex.count() == static_cast<size_t>(((sex_mask & 1) != 0) + ((sex_mask & 2) != 0)));
+                        CHECK_EQ(dungeon.mon_sex.count(), static_cast<size_t>(((sex_mask & 1) != 0) + ((sex_mask & 2) != 0)));
                         const auto male_matches = sex == MonsterSex::MALE;
                         const auto female_matches = sex == MonsterSex::FEMALE;
                         const auto all = ((sex_mask & 1) == 0 || male_matches) && ((sex_mask & 2) == 0 || female_matches) && (!require_resistance || resistant);
@@ -375,7 +375,7 @@ TEST_CASE("DungeonReader sex restrictions participate in every monster filter mo
                             expected = !any;
                             break;
                         }
-                        CHECK(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN) == expected);
+                        CHECK_EQ(restrict_monster_to_dungeon(dungeon, 0, MonraceId::FILTHY_URCHIN), expected);
                     }
                 }
             }
@@ -390,8 +390,8 @@ TEST_CASE("DungeonReader rejects player levels outside their storage type")
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["generation"]["minPlayerLevel"] = value;
-        CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(DungeonList::get_instance().empty());
     }
 }
 
@@ -404,10 +404,10 @@ TEST_CASE("DungeonReader preserves item chance cap boundaries")
             DungeonReaderStateGuard guard;
             auto data = make_dungeon();
             data["generation"][field] = number;
-            REQUIRE(test::read_record<DungeonReader>(data).has_value());
+            REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
             const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-            CHECK(dungeon.obj_good == (std::string(field) == "objGood" ? number : 0));
-            CHECK(dungeon.obj_great == (std::string(field) == "objGreat" ? number : 0));
+            CHECK_EQ(dungeon.obj_good, (std::string(field) == "objGood" ? number : 0));
+            CHECK_EQ(dungeon.obj_great, (std::string(field) == "objGreat" ? number : 0));
         }
     }
 }
@@ -422,16 +422,16 @@ TEST_CASE("DungeonReader rejects item chance caps outside zero to one hundred be
             DungeonReaderStateGuard guard;
             session = DungeonReader::create_session();
             const auto original = make_dungeon();
-            REQUIRE(test::read_and_commit(DungeonReader(original, session), session).has_value());
+            REQUIRE_UNARY(test::read_and_commit(DungeonReader(original, session), session).has_value());
             auto data = make_dungeon(1);
             data["name"] = { { "ja", "changed" }, { "en", "changed" } };
             data["generation"][field] = number;
-            CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-            REQUIRE(DungeonList::get_instance().size() == 1);
+            CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+            REQUIRE_EQ(DungeonList::get_instance().size(), 1);
             const auto &previous = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-            CHECK(previous.name == "test dungeon");
-            CHECK(previous.obj_good == 0);
-            CHECK(previous.obj_great == 0);
+            CHECK_EQ(previous.name, "test dungeon");
+            CHECK_EQ(previous.obj_good, 0);
+            CHECK_EQ(previous.obj_great, 0);
         }
     }
 }
@@ -443,8 +443,8 @@ TEST_CASE("DungeonReader preserves monster count boundaries")
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["monsters"]["minCount"] = number;
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
-        CHECK(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).min_monster_count_on_floor == number);
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
+        CHECK_EQ(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).min_monster_count_on_floor, number);
     }
 }
 
@@ -456,12 +456,12 @@ TEST_CASE("DungeonReader rejects monster counts outside zero to one hundred befo
         DungeonReaderStateGuard guard;
         session = DungeonReader::create_session();
         const auto original = make_dungeon();
-        REQUIRE(test::read_and_commit(DungeonReader(original, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(DungeonReader(original, session), session).has_value());
         auto data = make_dungeon(1);
         data["monsters"]["minCount"] = number;
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-        REQUIRE(DungeonList::get_instance().size() == 1);
-        CHECK(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).min_monster_count_on_floor == 14);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+        REQUIRE_EQ(DungeonList::get_instance().size(), 1);
+        CHECK_EQ(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).min_monster_count_on_floor, 14);
     }
 }
 
@@ -473,10 +473,10 @@ TEST_CASE("DungeonReader preserves signed short depth bounds and deep dungeons")
         auto data = make_dungeon();
         data["generation"]["minDepth"] = depth;
         data["generation"]["maxDepth"] = depth;
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.mindepth == depth);
-        CHECK(dungeon.maxdepth == depth);
+        CHECK_EQ(dungeon.mindepth, depth);
+        CHECK_EQ(dungeon.maxdepth, depth);
     }
 }
 
@@ -490,10 +490,10 @@ TEST_CASE("DungeonReader rejects depths outside save range and inverted depths")
             auto data = make_dungeon();
             data["generation"][field] = depth;
             ScopedMessageCapture diagnostics;
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+            CHECK_UNARY(DungeonList::get_instance().empty());
             // 範囲外の深さは逆転の判定より前に拒否し、逆転の診断を出さない
-            CHECK(diagnostics.messages().empty());
+            CHECK_UNARY(diagnostics.messages().empty());
         }
     }
     DungeonReaderStateGuard guard;
@@ -501,9 +501,9 @@ TEST_CASE("DungeonReader rejects depths outside save range and inverted depths")
     data["generation"]["minDepth"] = 100;
     data["generation"]["maxDepth"] = 99;
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-    CHECK(DungeonList::get_instance().empty());
-    CHECK(diagnostics.messages().size() == 1);
+    CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(DungeonList::get_instance().empty());
+    CHECK_EQ(diagnostics.messages().size(), 1);
 }
 
 TEST_CASE("DungeonReader restricts required player level to playable levels")
@@ -516,11 +516,11 @@ TEST_CASE("DungeonReader restricts required player level to playable levels")
         auto data = make_dungeon();
         data["generation"]["minPlayerLevel"] = level;
         if (level >= 0 && level <= 50) {
-            REQUIRE(test::read_and_commit(DungeonReader(data, session), session).has_value());
-            CHECK(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).min_plev == level);
+            REQUIRE_UNARY(test::read_and_commit(DungeonReader(data, session), session).has_value());
+            CHECK_EQ(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).min_plev, level);
         } else {
-            CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+            CHECK_UNARY(DungeonList::get_instance().empty());
         }
     }
 }
@@ -534,16 +534,16 @@ TEST_CASE("DungeonReader rejects coordinates outside wilderness storage and IDs 
             DungeonReaderStateGuard guard;
             auto data = make_dungeon();
             data["position"][field] = coordinate;
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+            CHECK_UNARY(DungeonList::get_instance().empty());
         }
     }
     for (const auto id : { -1, 21, 9999 }) {
         CAPTURE(id);
         DungeonReaderStateGuard guard;
         const auto data = make_dungeon(id);
-        CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(DungeonList::get_instance().empty());
     }
 }
 
@@ -557,11 +557,11 @@ TEST_CASE("DungeonReader preserves nonpercentage tunnel thresholds within the de
         auto data = make_dungeon();
         data["floor"]["tunnelRate"] = threshold;
         if (threshold >= 0 && threshold <= 32767) {
-            REQUIRE(test::read_and_commit(DungeonReader(data, session), session).has_value());
-            CHECK(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).tunnel_percent == threshold);
+            REQUIRE_UNARY(test::read_and_commit(DungeonReader(data, session), session).has_value());
+            CHECK_EQ(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS).tunnel_percent, threshold);
         } else {
-            CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+            CHECK_UNARY(DungeonList::get_instance().empty());
         }
     }
 }
@@ -575,18 +575,18 @@ TEST_CASE("DungeonReader validates entrances against actual wilderness dimension
         DungeonReaderStateGuard guard;
         auto data = make_dungeon(1);
         data["position"] = { { "wild_y", y }, { "wild_x", x } };
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
         const auto previous = DungeonList::get_instance().get_dungeon_shared(DungeonId::ANGBAND);
         const auto inside = (y == 1) && (x == 1 || x == 2);
-        CHECK(test::to_error_code(DungeonReader::validate_wilderness_positions(3, 4)) == (inside ? ParseErrorType::NONE : ParseErrorType::OUT_OF_BOUNDS));
-        CHECK(DungeonList::get_instance().get_dungeon_shared(DungeonId::ANGBAND) == previous);
-        CHECK(previous->get_position() == Pos2D(y, x));
+        CHECK_EQ(test::to_error_code(DungeonReader::validate_wilderness_positions(3, 4)), (inside ? ParseErrorType::NONE : ParseErrorType::OUT_OF_BOUNDS));
+        CHECK_EQ(DungeonList::get_instance().get_dungeon_shared(DungeonId::ANGBAND), previous);
+        CHECK_EQ(previous->get_position(), Pos2D(y, x));
     }
     DungeonReaderStateGuard guard;
     auto data = make_dungeon();
     data["position"] = { { "wild_y", 32766 }, { "wild_x", 32766 } };
-    REQUIRE(test::read_record<DungeonReader>(data).has_value());
-    CHECK(DungeonReader::validate_wilderness_positions(3, 4).has_value());
+    REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
+    CHECK_UNARY(DungeonReader::validate_wilderness_positions(3, 4).has_value());
 }
 
 TEST_CASE("DungeonReader accepts percentage weight boundaries and excludes zero weight entries")
@@ -608,10 +608,10 @@ TEST_CASE("DungeonReader accepts percentage weight boundaries and excludes zero 
             DungeonReaderStateGuard guard;
             auto data = make_dungeon();
             data[section]["tiles"] = accepted.tiles;
-            REQUIRE(test::read_record<DungeonReader>(data).has_value());
+            REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
             const auto &table = terrain_table(DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS), section);
-            CHECK(table.item_count() == accepted.item_count);
-            CHECK(table.total_prob() == 100);
+            CHECK_EQ(table.item_count(), accepted.item_count);
+            CHECK_EQ(table.total_prob(), 100);
         }
     }
 }
@@ -647,7 +647,7 @@ TEST_CASE("DungeonReader rejects invalid weights without publishing a dungeon")
         ParseErrorType::INVALID_TYPE,
         ParseErrorType::TOO_FEW_ARGUMENTS,
     };
-    REQUIRE(invalid_rates.size() == expected_errors.size());
+    REQUIRE_EQ(invalid_rates.size(), expected_errors.size());
     for (const std::string section : { "floor", "wall" }) {
         for (size_t i = 0; i < invalid_rates.size(); ++i) {
             const auto &rate = invalid_rates[i];
@@ -658,12 +658,12 @@ TEST_CASE("DungeonReader rejects invalid weights without publishing a dungeon")
             auto data = make_dungeon();
             data[section]["tiles"][0]["rate"] = rate;
             ScopedMessageCapture diagnostics;
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == expected);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), expected);
+            CHECK_UNARY(DungeonList::get_instance().empty());
             if (expected == ParseErrorType::INVALID_VALUE) {
                 // 合計の検証を先に行っても同じ種類になるため、項目だけに出る診断を確かめる。
-                REQUIRE(diagnostics.messages().size() == 1);
-                CHECK(diagnostics.messages().front().find("rate '") != std::string::npos);
+                REQUIRE_EQ(diagnostics.messages().size(), 1);
+                CHECK_NE(diagnostics.messages().front().find("rate '"), std::string::npos);
             }
         }
     }
@@ -692,7 +692,7 @@ TEST_CASE("DungeonReader rejects unusable or malformed terrain tables")
         ParseErrorType::INVALID_TYPE,
         ParseErrorType::INVALID_TYPE,
     };
-    REQUIRE(invalid_tiles.size() == expected_errors.size());
+    REQUIRE_EQ(invalid_tiles.size(), expected_errors.size());
     for (const std::string section : { "floor", "wall" }) {
         for (size_t i = 0; i < invalid_tiles.size(); ++i) {
             const auto &tiles = invalid_tiles[i];
@@ -702,8 +702,8 @@ TEST_CASE("DungeonReader rejects unusable or malformed terrain tables")
             DungeonReaderStateGuard guard;
             auto data = make_dungeon();
             data[section]["tiles"] = tiles;
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == expected);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), expected);
+            CHECK_UNARY(DungeonList::get_instance().empty());
         }
     }
 }
@@ -727,14 +727,14 @@ TEST_CASE("DungeonReader distinguishes missing mistyped and unknown wall terrain
             DungeonReaderStateGuard guard;
             auto data = make_dungeon();
             data["wall"][key] = tag;
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == expected);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), expected);
+            CHECK_UNARY(DungeonList::get_instance().empty());
         }
         DungeonReaderStateGuard guard;
         auto data = make_dungeon();
         data["wall"].erase(key);
-        CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::TOO_FEW_ARGUMENTS);
+        CHECK_UNARY(DungeonList::get_instance().empty());
     }
 }
 
@@ -747,23 +747,23 @@ TEST_CASE("DungeonReader does not change published dungeons after a terrain tabl
         session = DungeonReader::create_session();
         auto &dungeons = DungeonList::get_instance();
         const auto original = make_dungeon();
-        REQUIRE(test::read_and_commit(DungeonReader(original, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(DungeonReader(original, session), session).has_value());
         const auto before = dungeons.get_dungeon_shared(DungeonId::WILDERNESS);
         auto data = make_dungeon(1);
         data["name"]["ja"] = "replacement";
         data["name"]["en"] = "replacement";
         data[section]["tiles"][0]["rate"] = 65537;
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
         // 合計の不一致ではなく、項目の範囲外で拒否したことを確かめる。
-        REQUIRE(diagnostics.messages().size() == 1);
-        CHECK(diagnostics.messages().front().find("rate '") != std::string::npos);
-        CHECK(dungeons.size() == 1);
-        CHECK_FALSE(dungeons.contains(DungeonId::ANGBAND));
-        CHECK(dungeons.get_dungeon_shared(DungeonId::WILDERNESS) == before);
-        CHECK(before->name == "test dungeon");
-        CHECK(before->prob_table_floor.total_prob() == 100);
-        CHECK(before->prob_table_wall.total_prob() == 100);
+        REQUIRE_EQ(diagnostics.messages().size(), 1);
+        CHECK_NE(diagnostics.messages().front().find("rate '"), std::string::npos);
+        CHECK_EQ(dungeons.size(), 1);
+        CHECK_UNARY_FALSE(dungeons.contains(DungeonId::ANGBAND));
+        CHECK_EQ(dungeons.get_dungeon_shared(DungeonId::WILDERNESS), before);
+        CHECK_EQ(before->name, "test dungeon");
+        CHECK_EQ(before->prob_table_floor.total_prob(), 100);
+        CHECK_EQ(before->prob_table_wall.total_prob(), 100);
     }
 }
 
@@ -788,14 +788,14 @@ TEST_CASE("DungeonReader rejects terrain weight totals other than one hundred wi
             session = DungeonReader::create_session();
             auto &dungeons = DungeonList::get_instance();
             const auto original = make_dungeon();
-            REQUIRE(test::read_and_commit(DungeonReader(original, session), session).has_value());
+            REQUIRE_UNARY(test::read_and_commit(DungeonReader(original, session), session).has_value());
             const auto before = dungeons.get_dungeon_shared(DungeonId::WILDERNESS);
             auto data = make_dungeon(1);
             data[section]["tiles"] = tiles;
-            CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-            CHECK(dungeons.size() == 1);
-            CHECK_FALSE(dungeons.contains(DungeonId::ANGBAND));
-            CHECK(dungeons.get_dungeon_shared(DungeonId::WILDERNESS) == before);
+            CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(dungeons.size(), 1);
+            CHECK_UNARY_FALSE(dungeons.contains(DungeonId::ANGBAND));
+            CHECK_EQ(dungeons.get_dungeon_shared(DungeonId::WILDERNESS), before);
         }
     }
 }
@@ -816,7 +816,7 @@ TEST_CASE("DungeonReader reports invalid terrain entries before the weight total
         ParseErrorType::INVALID_VALUE,
         ParseErrorType::TOO_FEW_ARGUMENTS,
     };
-    REQUIRE(invalid_tiles.size() == expected_errors.size());
+    REQUIRE_EQ(invalid_tiles.size(), expected_errors.size());
     for (const std::string section : { "floor", "wall" }) {
         for (size_t i = 0; i < invalid_tiles.size(); ++i) {
             const auto &tiles = invalid_tiles[i];
@@ -827,12 +827,12 @@ TEST_CASE("DungeonReader reports invalid terrain entries before the weight total
             auto data = make_dungeon();
             data[section]["tiles"] = tiles;
             ScopedMessageCapture diagnostics;
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == expected);
-            CHECK(DungeonList::get_instance().empty());
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), expected);
+            CHECK_UNARY(DungeonList::get_instance().empty());
             if (expected == ParseErrorType::INVALID_VALUE) {
                 // 重みの範囲外と合計の超過は同じ種類なので、合計ではなく項目の重みの診断であることを確かめる
-                REQUIRE(diagnostics.messages().size() == 1);
-                CHECK(diagnostics.messages().front().find("rate '101'") != std::string::npos);
+                REQUIRE_EQ(diagnostics.messages().size(), 1);
+                CHECK_NE(diagnostics.messages().front().find("rate '101'"), std::string::npos);
             }
         }
     }
@@ -864,22 +864,22 @@ TEST_CASE("DungeonReader rejects final-floor ID narrowing before reference looku
             const FinalFloorStateGuard state;
             session = DungeonReader::create_session();
             const auto original_data = make_dungeon();
-            REQUIRE(test::read_and_commit(DungeonReader(original_data, session), session).has_value());
+            REQUIRE_UNARY(test::read_and_commit(DungeonReader(original_data, session), session).has_value());
             auto &dungeons = DungeonList::get_instance();
             const auto original = dungeons.get_dungeon_shared(DungeonId::WILDERNESS);
             auto data = make_dungeon(1);
             data["final_floor"] = { { "guardian", 1 }, { "artifact", 1 } };
             data["final_floor"][field] = value;
             ScopedMessageCapture diagnostics;
-            CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_VALUE);
             // 参照の検証は狭めた後の値を表示するため、元の値が表示されていれば狭める前に範囲外として拒否している
-            REQUIRE(diagnostics.messages().size() == 1);
-            CHECK(diagnostics.messages().front().find(fmt::format("'{}'", value.dump())) != std::string::npos);
-            CHECK(dungeons.size() == 1);
-            CHECK_FALSE(dungeons.contains(DungeonId::ANGBAND));
-            CHECK(dungeons.get_dungeon_shared(DungeonId::WILDERNESS) == original);
-            CHECK(original->final_guardian == MonraceId::PLAYER);
-            CHECK(original->final_artifact == FixedArtifactId::NONE);
+            REQUIRE_EQ(diagnostics.messages().size(), 1);
+            CHECK_NE(diagnostics.messages().front().find(fmt::format("'{}'", value.dump())), std::string::npos);
+            CHECK_EQ(dungeons.size(), 1);
+            CHECK_UNARY_FALSE(dungeons.contains(DungeonId::ANGBAND));
+            CHECK_EQ(dungeons.get_dungeon_shared(DungeonId::WILDERNESS), original);
+            CHECK_EQ(original->final_guardian, MonraceId::PLAYER);
+            CHECK_EQ(original->final_artifact, FixedArtifactId::NONE);
         }
     }
 }
@@ -900,10 +900,10 @@ TEST_CASE("DungeonReader preserves representable final-floor IDs and the no-arti
         }
         auto data = make_dungeon();
         data["final_floor"] = { { "guardian", guardian }, { "artifact", artifact } };
-        REQUIRE(test::read_record<DungeonReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<DungeonReader>(data).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.final_guardian == guardian_id);
-        CHECK(dungeon.final_artifact == artifact_id);
+        CHECK_EQ(dungeon.final_guardian, guardian_id);
+        CHECK_EQ(dungeon.final_artifact, artifact_id);
     }
 }
 
@@ -915,8 +915,8 @@ TEST_CASE("DungeonReader still rejects undefined representable final-floor IDs")
         auto data = make_dungeon();
         data["final_floor"] = { { "guardian", 1 }, { "artifact", 1 } };
         data["final_floor"][field] = 2;
-        CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(DungeonList::get_instance().empty());
     }
 }
 
@@ -934,9 +934,9 @@ TEST_CASE("DungeonReader accepts final object IDs through the Baseitem reader li
                                            : id == 10000  ? 2
                                                           : 3);
         data["final_floor"] = { { "object", id } };
-        REQUIRE(test::read_and_commit(DungeonReader(data, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(DungeonReader(data, session), session).has_value());
         const auto dungeon_id = static_cast<DungeonId>(data["id"].get<int>());
-        CHECK(DungeonList::get_instance().get_dungeon(dungeon_id).final_object == id);
+        CHECK_EQ(DungeonList::get_instance().get_dungeon(dungeon_id).final_object, id);
     }
 }
 
@@ -950,10 +950,10 @@ TEST_CASE("DungeonReader rejects final objects outside the Baseitem limit and mi
         auto data = make_dungeon();
         data["final_floor"] = { { "object", id } };
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(DungeonList::get_instance().empty());
         // 範囲外の ID はベースアイテムを引く前に拒否し、範囲内で未定義の ID だけ参照の診断を出す
-        CHECK(diagnostics.messages().size() == (id == 1 ? 1U : 0U));
+        CHECK_EQ(diagnostics.messages().size(), (id == 1 ? 1U : 0U));
     }
 }
 
@@ -962,8 +962,8 @@ TEST_CASE("DungeonReader rejects guardian zero as below the schema minimum befor
     const FinalFloorStateGuard state;
     auto data = make_dungeon();
     data["final_floor"] = { { "guardian", 0 } };
-    CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == ParseErrorType::INVALID_VALUE);
-    CHECK(DungeonList::get_instance().empty());
+    CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(DungeonList::get_instance().empty());
 }
 
 TEST_CASE("DungeonReader propagates nested parse errors without publishing partial definitions")
@@ -1035,7 +1035,7 @@ TEST_CASE("DungeonReader propagates nested parse errors without publishing parti
         FinalFloorStateGuard guard;
         session = DungeonReader::create_session();
         const auto original = make_dungeon();
-        REQUIRE(test::read_and_commit(DungeonReader(original, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(DungeonReader(original, session), session).has_value());
         const auto &dungeons = DungeonList::get_instance();
         const auto before = dungeons.get_dungeon_shared(DungeonId::WILDERNESS);
         auto data = make_dungeon(1);
@@ -1047,20 +1047,20 @@ TEST_CASE("DungeonReader propagates nested parse errors without publishing parti
         data[nlohmann::json::json_pointer(field.path)] = field.value;
 
         ScopedMessageCapture diagnostics;
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == field.error);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), field.error);
         if ((std::string_view(field.path) == "/floor/tiles/0/rate" || std::string_view(field.path) == "/wall/tiles/0/rate") && field.value == 101) {
             // 範囲外の重みと合計の不一致を、項目だけに出る診断で区別する。
-            REQUIRE(diagnostics.messages().size() == 1);
-            CHECK(diagnostics.messages().front().find("rate '") != std::string::npos);
+            REQUIRE_EQ(diagnostics.messages().size(), 1);
+            CHECK_NE(diagnostics.messages().front().find("rate '"), std::string::npos);
         }
-        CHECK(session.last_id().value_or(-1) == 0);
-        CHECK(dungeons.size() == 1);
-        CHECK_FALSE(dungeons.contains(DungeonId::ANGBAND));
-        CHECK(dungeons.get_dungeon_shared(DungeonId::WILDERNESS) == before);
-        CHECK(before->name == "test dungeon");
-        CHECK(before->streams.empty());
-        CHECK(before->prob_table_floor.total_prob() == 100);
-        CHECK(before->prob_table_wall.total_prob() == 100);
+        CHECK_EQ(session.last_id().value_or(-1), 0);
+        CHECK_EQ(dungeons.size(), 1);
+        CHECK_UNARY_FALSE(dungeons.contains(DungeonId::ANGBAND));
+        CHECK_EQ(dungeons.get_dungeon_shared(DungeonId::WILDERNESS), before);
+        CHECK_EQ(before->name, "test dungeon");
+        CHECK_UNARY(before->streams.empty());
+        CHECK_EQ(before->prob_table_floor.total_prob(), 100);
+        CHECK_EQ(before->prob_table_wall.total_prob(), 100);
     }
 }
 
@@ -1076,27 +1076,27 @@ TEST_CASE("DungeonReader preserves error priority and the last committed ID")
     SUBCASE("an invalid ID does not change the last committed ID")
     {
         data["id"] = "id";
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_TYPE);
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     }
     SUBCASE("a nonsequential ID precedes field parsing")
     {
         session = DungeonReader::create_session(1);
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
-        CHECK(session.last_id().value_or(-1) == 1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
+        CHECK_EQ(session.last_id().value_or(-1), 1);
     }
     SUBCASE("name errors do not commit the ID")
     {
         data["name"] = 1;
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_TYPE);
-        CHECK_FALSE(session.last_id());
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_TYPE);
+        CHECK_UNARY_FALSE(session.last_id());
     }
     SUBCASE("generation errors precede later field errors")
     {
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
-        CHECK_FALSE(session.last_id());
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(data, session), session)), ParseErrorType::INVALID_FLAG);
+        CHECK_UNARY_FALSE(session.last_id());
     }
-    CHECK(DungeonList::get_instance().empty());
+    CHECK_UNARY(DungeonList::get_instance().empty());
 }
 
 TEST_CASE("DungeonReader publishes complete nested definitions and accepts optional nulls")
@@ -1123,29 +1123,29 @@ TEST_CASE("DungeonReader publishes complete nested definitions and accepts optio
         data["monsters"]["flags"] = { "", "UNIQUE", "IM_ACID" };
         data["monsters"]["symbols"] = { "", "D" };
         data["monsters"]["spells"] = { "", "HASTE" };
-        REQUIRE(test::read_and_commit(DungeonReader(data, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(DungeonReader(data, session), session).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.text == "description");
-        CHECK(dungeon.pit.has(PitKind::ORC));
-        CHECK(dungeon.nest.has(NestKind::UNDEAD));
-        REQUIRE(dungeon.streams.size() == 2);
-        CHECK(dungeon.streams[0].terrain_id == 0);
-        CHECK(dungeon.streams[0].count == 1);
-        CHECK(dungeon.streams[0].chance == 1);
-        CHECK(dungeon.streams[0].priority == 0);
-        CHECK(dungeon.streams[1].terrain_id == 1);
-        CHECK(dungeon.streams[1].count == 255);
-        CHECK(dungeon.streams[1].chance == 65535);
-        CHECK(dungeon.streams[1].priority == 255);
-        CHECK(dungeon.final_guardian == MonraceId::FILTHY_URCHIN);
-        CHECK(dungeon.final_artifact == FixedArtifactId::GALADRIEL_PHIAL);
-        CHECK(dungeon.final_object == 1);
-        CHECK(dungeon.flags.has(DungeonFeatureType::MAZE));
-        CHECK(dungeon.mode == DungeonMode::AND);
-        CHECK(dungeon.mon_kind_flags.has(MonsterKindType::UNIQUE));
-        CHECK(dungeon.mon_resistance_flags.has(MonsterResistanceType::IMMUNE_ACID));
-        CHECK(dungeon.mon_ability_flags.has(MonsterAbilityType::HASTE));
-        CHECK(dungeon.r_chars == std::vector<char>{ 'D' });
+        CHECK_EQ(dungeon.text, "description");
+        CHECK_UNARY(dungeon.pit.has(PitKind::ORC));
+        CHECK_UNARY(dungeon.nest.has(NestKind::UNDEAD));
+        REQUIRE_EQ(dungeon.streams.size(), 2);
+        CHECK_EQ(dungeon.streams[0].terrain_id, 0);
+        CHECK_EQ(dungeon.streams[0].count, 1);
+        CHECK_EQ(dungeon.streams[0].chance, 1);
+        CHECK_EQ(dungeon.streams[0].priority, 0);
+        CHECK_EQ(dungeon.streams[1].terrain_id, 1);
+        CHECK_EQ(dungeon.streams[1].count, 255);
+        CHECK_EQ(dungeon.streams[1].chance, 65535);
+        CHECK_EQ(dungeon.streams[1].priority, 255);
+        CHECK_EQ(dungeon.final_guardian, MonraceId::FILTHY_URCHIN);
+        CHECK_EQ(dungeon.final_artifact, FixedArtifactId::GALADRIEL_PHIAL);
+        CHECK_EQ(dungeon.final_object, 1);
+        CHECK_UNARY(dungeon.flags.has(DungeonFeatureType::MAZE));
+        CHECK_EQ(dungeon.mode, DungeonMode::AND);
+        CHECK_UNARY(dungeon.mon_kind_flags.has(MonsterKindType::UNIQUE));
+        CHECK_UNARY(dungeon.mon_resistance_flags.has(MonsterResistanceType::IMMUNE_ACID));
+        CHECK_UNARY(dungeon.mon_ability_flags.has(MonsterAbilityType::HASTE));
+        CHECK_EQ(dungeon.r_chars, std::vector<char>{ 'D' });
     }
     SUBCASE("optional null fields keep defaults")
     {
@@ -1156,19 +1156,19 @@ TEST_CASE("DungeonReader publishes complete nested definitions and accepts optio
         for (const auto *key : { "flags", "symbols", "spells" }) {
             data["monsters"][key] = nullptr;
         }
-        REQUIRE(test::read_and_commit(DungeonReader(data, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(DungeonReader(data, session), session).has_value());
         const auto &dungeon = DungeonList::get_instance().get_dungeon(DungeonId::WILDERNESS);
-        CHECK(dungeon.text.empty());
-        CHECK(dungeon.streams.empty());
-        CHECK(dungeon.flags.none());
-        CHECK(dungeon.r_chars.empty());
-        CHECK(dungeon.mon_kind_flags.none());
-        CHECK(dungeon.mon_ability_flags.none());
-        CHECK(dungeon.final_guardian == MonraceId{});
-        CHECK(dungeon.final_artifact == FixedArtifactId::NONE);
+        CHECK_UNARY(dungeon.text.empty());
+        CHECK_UNARY(dungeon.streams.empty());
+        CHECK_UNARY(dungeon.flags.none());
+        CHECK_UNARY(dungeon.r_chars.empty());
+        CHECK_UNARY(dungeon.mon_kind_flags.none());
+        CHECK_UNARY(dungeon.mon_ability_flags.none());
+        CHECK_EQ(dungeon.final_guardian, MonraceId{});
+        CHECK_EQ(dungeon.final_artifact, FixedArtifactId::NONE);
     }
-    CHECK(session.last_id().value_or(-1) == 0);
-    CHECK(DungeonList::get_instance().size() == 1);
+    CHECK_EQ(session.last_id().value_or(-1), 0);
+    CHECK_EQ(DungeonList::get_instance().size(), 1);
 }
 
 TEST_CASE("DungeonReader separates a missing record from a record of a wrong type")
@@ -1176,12 +1176,12 @@ TEST_CASE("DungeonReader separates a missing record from a record of a wrong typ
     DungeonReaderStateGuard guard;
     auto session = DungeonReader::create_session();
     const nlohmann::json missing;
-    CHECK(test::to_error_code(test::read_and_commit(DungeonReader(missing, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(missing, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json("dungeon"), nlohmann::json::array() }) {
         CAPTURE(value);
-        CHECK(test::to_error_code(test::read_and_commit(DungeonReader(value, session), session)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(DungeonReader(value, session), session)), ParseErrorType::INVALID_TYPE);
     }
-    CHECK(DungeonList::get_instance().empty());
+    CHECK_UNARY(DungeonList::get_instance().empty());
 }
 
 TEST_CASE("DungeonReader pins flag array type errors and missing values")
@@ -1206,7 +1206,7 @@ TEST_CASE("DungeonReader pins flag array type errors and missing values")
             if (std::string(path).starts_with("/generation/") && (input_text == "null" || input_text == "missing")) {
                 expected = ParseErrorType::TOO_FEW_ARGUMENTS;
             }
-            CHECK(test::to_error_code(test::read_record<DungeonReader>(data)) == expected);
+            CHECK_EQ(test::to_error_code(test::read_record<DungeonReader>(data)), expected);
         }
     }
 }
@@ -1218,7 +1218,7 @@ TEST_CASE("DungeonReader reports non-string flagsMode as an invalid type")
         auto data = make_dungeon();
         data["monsters"]["flagsMode"] = value;
         auto session = DungeonReader::create_session();
-        CHECK(test::to_error_code(DungeonReader(data, session).read()) == ParseErrorType::INVALID_TYPE);
-        CHECK(DungeonList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(DungeonReader(data, session).read()), ParseErrorType::INVALID_TYPE);
+        CHECK_UNARY(DungeonList::get_instance().empty());
     }
 }

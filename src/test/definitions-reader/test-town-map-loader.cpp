@@ -43,14 +43,14 @@ void check_town_load_failure(PlayerType *player, ParseErrorType error, std::stri
     } catch (const TownLoadFailure &failure) {
         const auto summary = fmt::format("Error {} ({}) loading '{}'.", enum2i(error), describe_parse_error(error), filename);
         const auto prefix = diagnostic.empty() ? summary : std::string(diagnostic) + "\n" + summary;
-        REQUIRE(failure.message.starts_with(prefix + "\n"));
-        CHECK(failure.message.size() > prefix.size() + 1);
-        CHECK(failure.message.find('\n', prefix.size() + 1) == std::string::npos);
+        REQUIRE_UNARY(failure.message.starts_with(prefix + "\n"));
+        CHECK_GT(failure.message.size(), prefix.size() + 1);
+        CHECK_EQ(failure.message.find('\n', prefix.size() + 1), std::string::npos);
 #ifndef JP
-        CHECK(failure.message == prefix + "\nFailed to load the town definition");
+        CHECK_EQ(failure.message, prefix + "\nFailed to load the town definition");
 #endif
     }
-    CHECK(message_num() == history_size);
+    CHECK_EQ(message_num(), history_size);
 }
 }
 
@@ -168,8 +168,8 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
     // 例外で終了経路を抜けても捕捉先が復元され、次のメッセージを受け取れる。
     ScopedMessageCapture after_load;
     msg_print("After town load");
-    REQUIRE(after_load.messages().size() == 1);
-    CHECK(after_load.messages().front() == "After town load");
+    REQUIRE_EQ(after_load.messages().size(), 1);
+    CHECK_EQ(after_load.messages().front(), "After town load");
 }
 
 TEST_CASE("Town load outside towns succeeds without loading a map or requesting input")

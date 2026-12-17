@@ -20,24 +20,24 @@ TEST_CASE("do_cmd_inven publishes the command context and passes the key to the 
     {
         term.expect({ InputKind::COMMAND, INVENTORY_PROMPT, CommandInputDetails{ .shopping = false, .item_list = ItemSelectionArea::INVENTORY } }, "q");
         do_cmd_inven(&term.player(), false);
-        CHECK(command_new == 'q');
-        CHECK(command_see);
+        CHECK_EQ(command_new, 'q');
+        CHECK_UNARY(command_see);
     }
 
     SUBCASE("in a store")
     {
         term.expect({ InputKind::COMMAND, INVENTORY_PROMPT, CommandInputDetails{ .shopping = true, .item_list = ItemSelectionArea::INVENTORY } }, "s");
         do_cmd_inven(&term.player(), true);
-        CHECK(command_new == 's');
-        CHECK(command_see);
+        CHECK_EQ(command_new, 's');
+        CHECK_UNARY(command_see);
     }
 
     SUBCASE("ESC closes the list")
     {
         term.expect({ InputKind::COMMAND, INVENTORY_PROMPT, CommandInputDetails{ .shopping = false, .item_list = ItemSelectionArea::INVENTORY } }, "\033");
         do_cmd_inven(&term.player(), false);
-        CHECK(command_new == 0);
-        CHECK_FALSE(command_see);
-        CHECK(command_gap == 80 - 30); // 端末の幅 - 30
+        CHECK_EQ(command_new, 0);
+        CHECK_UNARY_FALSE(command_see);
+        CHECK_EQ(command_gap, 80 - 30); // 端末の幅 - 30
     }
 }

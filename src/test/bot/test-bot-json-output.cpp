@@ -1,4 +1,5 @@
 /*!
+ * @file test-bot-json-output.cpp
  * @brief 制御サーバ・JSONL の出力のテスト
  */
 
@@ -31,115 +32,115 @@
 
 TEST_CASE("find_bot_knowledge_category maps knowledge menu keys to categories")
 {
-    CHECK(find_bot_knowledge_category('1') == BotKnowledgeCategory::ARTIFACTS_KNOWN);
-    CHECK(find_bot_knowledge_category('2') == BotKnowledgeCategory::ARTIFACTS_IDENTIFIED);
-    CHECK(find_bot_knowledge_category('3') == BotKnowledgeCategory::OBJECTS_KNOWN);
-    CHECK(find_bot_knowledge_category('4') == BotKnowledgeCategory::UNIQUES_ALIVE);
-    CHECK(find_bot_knowledge_category('5') == BotKnowledgeCategory::UNIQUES_DEAD);
-    CHECK(find_bot_knowledge_category('6') == BotKnowledgeCategory::MONSTERS);
-    CHECK(find_bot_knowledge_category('7') == BotKnowledgeCategory::KILL_COUNT);
-    CHECK(find_bot_knowledge_category('8') == BotKnowledgeCategory::BOUNTY);
-    CHECK(find_bot_knowledge_category('9') == BotKnowledgeCategory::HOME);
-    CHECK(find_bot_knowledge_category('0') == BotKnowledgeCategory::EQUIP_RESISTANCES);
-    CHECK(find_bot_knowledge_category('a') == BotKnowledgeCategory::FEATURES);
-    CHECK(find_bot_knowledge_category('b') == BotKnowledgeCategory::SELF_INFO);
-    CHECK(find_bot_knowledge_category('c') == BotKnowledgeCategory::MUTATIONS);
-    CHECK(find_bot_knowledge_category('d') == BotKnowledgeCategory::WEAPON_EXP);
-    CHECK(find_bot_knowledge_category('e') == BotKnowledgeCategory::SPELL_EXP);
-    CHECK(find_bot_knowledge_category('f') == BotKnowledgeCategory::SKILL_EXP);
-    CHECK(find_bot_knowledge_category('g') == BotKnowledgeCategory::VIRTUES);
-    CHECK(find_bot_knowledge_category('h') == BotKnowledgeCategory::DUNGEONS);
-    CHECK(find_bot_knowledge_category('i') == BotKnowledgeCategory::QUESTS);
-    CHECK(find_bot_knowledge_category('j') == BotKnowledgeCategory::PETS);
-    CHECK(find_bot_knowledge_category('k') == BotKnowledgeCategory::AUTOPICK);
+    CHECK_EQ(find_bot_knowledge_category('1'), BotKnowledgeCategory::ARTIFACTS_KNOWN);
+    CHECK_EQ(find_bot_knowledge_category('2'), BotKnowledgeCategory::ARTIFACTS_IDENTIFIED);
+    CHECK_EQ(find_bot_knowledge_category('3'), BotKnowledgeCategory::OBJECTS_KNOWN);
+    CHECK_EQ(find_bot_knowledge_category('4'), BotKnowledgeCategory::UNIQUES_ALIVE);
+    CHECK_EQ(find_bot_knowledge_category('5'), BotKnowledgeCategory::UNIQUES_DEAD);
+    CHECK_EQ(find_bot_knowledge_category('6'), BotKnowledgeCategory::MONSTERS);
+    CHECK_EQ(find_bot_knowledge_category('7'), BotKnowledgeCategory::KILL_COUNT);
+    CHECK_EQ(find_bot_knowledge_category('8'), BotKnowledgeCategory::BOUNTY);
+    CHECK_EQ(find_bot_knowledge_category('9'), BotKnowledgeCategory::HOME);
+    CHECK_EQ(find_bot_knowledge_category('0'), BotKnowledgeCategory::EQUIP_RESISTANCES);
+    CHECK_EQ(find_bot_knowledge_category('a'), BotKnowledgeCategory::FEATURES);
+    CHECK_EQ(find_bot_knowledge_category('b'), BotKnowledgeCategory::SELF_INFO);
+    CHECK_EQ(find_bot_knowledge_category('c'), BotKnowledgeCategory::MUTATIONS);
+    CHECK_EQ(find_bot_knowledge_category('d'), BotKnowledgeCategory::WEAPON_EXP);
+    CHECK_EQ(find_bot_knowledge_category('e'), BotKnowledgeCategory::SPELL_EXP);
+    CHECK_EQ(find_bot_knowledge_category('f'), BotKnowledgeCategory::SKILL_EXP);
+    CHECK_EQ(find_bot_knowledge_category('g'), BotKnowledgeCategory::VIRTUES);
+    CHECK_EQ(find_bot_knowledge_category('h'), BotKnowledgeCategory::DUNGEONS);
+    CHECK_EQ(find_bot_knowledge_category('i'), BotKnowledgeCategory::QUESTS);
+    CHECK_EQ(find_bot_knowledge_category('j'), BotKnowledgeCategory::PETS);
+    CHECK_EQ(find_bot_knowledge_category('k'), BotKnowledgeCategory::AUTOPICK);
 }
 
 TEST_CASE("find_bot_knowledge_category returns nullopt for keys without a list")
 {
-    CHECK_FALSE(find_bot_knowledge_category(' ').has_value());
-    CHECK_FALSE(find_bot_knowledge_category('l').has_value());
-    CHECK_FALSE(find_bot_knowledge_category('A').has_value());
+    CHECK_UNARY_FALSE(find_bot_knowledge_category(' ').has_value());
+    CHECK_UNARY_FALSE(find_bot_knowledge_category('l').has_value());
+    CHECK_UNARY_FALSE(find_bot_knowledge_category('A').has_value());
 }
 
 TEST_CASE("find_bot_snapshot_field maps the snapshot keys to fields")
 {
-    CHECK(find_bot_snapshot_field("turn") == BotSnapshotField::TURN);
-    CHECK(find_bot_snapshot_field("clock") == BotSnapshotField::CLOCK);
-    CHECK(find_bot_snapshot_field("player") == BotSnapshotField::PLAYER);
-    CHECK(find_bot_snapshot_field("floor") == BotSnapshotField::FLOOR);
-    CHECK(find_bot_snapshot_field("progress") == BotSnapshotField::PROGRESS);
-    CHECK(find_bot_snapshot_field("health_bar") == BotSnapshotField::HEALTH_BAR);
-    CHECK(find_bot_snapshot_field("riding_health_bar") == BotSnapshotField::RIDING_HEALTH_BAR);
-    CHECK(find_bot_snapshot_field("visible_monsters") == BotSnapshotField::VISIBLE_MONSTERS);
-    CHECK(find_bot_snapshot_field("detected_monsters") == BotSnapshotField::DETECTED_MONSTERS);
-    CHECK(find_bot_snapshot_field("messages") == BotSnapshotField::MESSAGES);
-    CHECK(find_bot_snapshot_field("inventory") == BotSnapshotField::INVENTORY);
-    CHECK(find_bot_snapshot_field("equipment") == BotSnapshotField::EQUIPMENT);
+    CHECK_EQ(find_bot_snapshot_field("turn"), BotSnapshotField::TURN);
+    CHECK_EQ(find_bot_snapshot_field("clock"), BotSnapshotField::CLOCK);
+    CHECK_EQ(find_bot_snapshot_field("player"), BotSnapshotField::PLAYER);
+    CHECK_EQ(find_bot_snapshot_field("floor"), BotSnapshotField::FLOOR);
+    CHECK_EQ(find_bot_snapshot_field("progress"), BotSnapshotField::PROGRESS);
+    CHECK_EQ(find_bot_snapshot_field("health_bar"), BotSnapshotField::HEALTH_BAR);
+    CHECK_EQ(find_bot_snapshot_field("riding_health_bar"), BotSnapshotField::RIDING_HEALTH_BAR);
+    CHECK_EQ(find_bot_snapshot_field("visible_monsters"), BotSnapshotField::VISIBLE_MONSTERS);
+    CHECK_EQ(find_bot_snapshot_field("detected_monsters"), BotSnapshotField::DETECTED_MONSTERS);
+    CHECK_EQ(find_bot_snapshot_field("messages"), BotSnapshotField::MESSAGES);
+    CHECK_EQ(find_bot_snapshot_field("inventory"), BotSnapshotField::INVENTORY);
+    CHECK_EQ(find_bot_snapshot_field("equipment"), BotSnapshotField::EQUIPMENT);
 }
 
 TEST_CASE("find_bot_snapshot_field rejects keys that are always or separately included")
 {
     // 常に載せる項目と、map で決める grid_map は選べない
-    CHECK_FALSE(find_bot_snapshot_field("type").has_value());
-    CHECK_FALSE(find_bot_snapshot_field("protocol_version").has_value());
-    CHECK_FALSE(find_bot_snapshot_field("input_context").has_value());
-    CHECK_FALSE(find_bot_snapshot_field("grid_map").has_value());
-    CHECK_FALSE(find_bot_snapshot_field("store").has_value());
-    CHECK_FALSE(find_bot_snapshot_field("Player").has_value());
-    CHECK_FALSE(find_bot_snapshot_field("").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("type").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("protocol_version").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("input_context").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("grid_map").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("store").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("Player").has_value());
+    CHECK_UNARY_FALSE(find_bot_snapshot_field("").has_value());
 }
 
 TEST_CASE("make_bot_snapshot_field_names_json lists every field once")
 {
     const auto names = make_bot_snapshot_field_names_json();
-    REQUIRE(names.is_array());
-    CHECK(names.size() == static_cast<size_t>(enum2i(BotSnapshotField::MAX)));
+    REQUIRE_UNARY(names.is_array());
+    CHECK_EQ(names.size(), static_cast<size_t>(enum2i(BotSnapshotField::MAX)));
     BotSnapshotFields found;
     for (const auto &name : names) {
         const auto field = find_bot_snapshot_field(name.get<std::string>());
-        REQUIRE(field.has_value());
-        CHECK_FALSE(found.has(*field));
+        REQUIRE_UNARY(field.has_value());
+        CHECK_UNARY_FALSE(found.has(*field));
         found.set(*field);
     }
 
-    CHECK(found == make_all_bot_snapshot_fields());
+    CHECK_EQ(found, make_all_bot_snapshot_fields());
 }
 
 TEST_CASE("parse_bot_snapshot_fields selects all fields for null")
 {
     const auto fields = parse_bot_snapshot_fields(nullptr);
-    REQUIRE(fields.has_value());
-    CHECK(*fields == make_all_bot_snapshot_fields());
+    REQUIRE_UNARY(fields.has_value());
+    CHECK_EQ(*fields, make_all_bot_snapshot_fields());
 }
 
 TEST_CASE("parse_bot_snapshot_fields selects only the listed fields")
 {
     const auto fields = parse_bot_snapshot_fields(nlohmann::json{ "player", "floor", "player" });
-    REQUIRE(fields.has_value());
-    CHECK(*fields == BotSnapshotFields({ BotSnapshotField::PLAYER, BotSnapshotField::FLOOR }));
+    REQUIRE_UNARY(fields.has_value());
+    CHECK_EQ(*fields, BotSnapshotFields({ BotSnapshotField::PLAYER, BotSnapshotField::FLOOR }));
 
     const auto empty = parse_bot_snapshot_fields(nlohmann::json::array());
-    REQUIRE(empty.has_value());
-    CHECK(empty->none());
+    REQUIRE_UNARY(empty.has_value());
+    CHECK_UNARY(empty->none());
 }
 
 TEST_CASE("parse_bot_snapshot_fields rejects malformed or unknown fields")
 {
     const auto not_array = parse_bot_snapshot_fields("player");
-    REQUIRE_FALSE(not_array.has_value());
-    CHECK(not_array.error() == R"("fields" must be an array of strings)");
+    REQUIRE_UNARY_FALSE(not_array.has_value());
+    CHECK_EQ(not_array.error(), R"("fields" must be an array of strings)");
 
     const auto not_string = parse_bot_snapshot_fields(nlohmann::json{ "player", 1 });
-    REQUIRE_FALSE(not_string.has_value());
-    CHECK(not_string.error() == R"("fields"[1] must be a string)");
+    REQUIRE_UNARY_FALSE(not_string.has_value());
+    CHECK_EQ(not_string.error(), R"("fields"[1] must be a string)");
 
     const auto unknown = parse_bot_snapshot_fields(nlohmann::json{ "player", "grid_map" });
-    REQUIRE_FALSE(unknown.has_value());
-    CHECK(unknown.error() == R"(unknown field "grid_map" in "fields")");
+    REQUIRE_UNARY_FALSE(unknown.has_value());
+    CHECK_EQ(unknown.error(), R"(unknown field "grid_map" in "fields")");
 
     const auto empty_name = parse_bot_snapshot_fields(nlohmann::json{ "player", "" });
-    REQUIRE_FALSE(empty_name.has_value());
-    CHECK(empty_name.error() == R"(unknown field "" in "fields")");
+    REQUIRE_UNARY_FALSE(empty_name.has_value());
+    CHECK_EQ(empty_name.error(), R"(unknown field "" in "fields")");
 }
 
 namespace {
@@ -186,7 +187,7 @@ TEST_CASE("make_bot_item_identity_json shows only the flavor of an unaware item"
     const ItemEntity item(POTION_A_ID);
     const auto ids = make_bot_item_identity_json(item, false);
     // 名前に出る見た目 (薬 B の flavor_name) の行を指し、中身 (薬 A) の ID や sval は出さない
-    CHECK(ids == nlohmann::json{ { "flavor_id", POTION_B_ID } });
+    CHECK_EQ(ids, (nlohmann::json{ { "flavor_id", POTION_B_ID } }));
 }
 
 TEST_CASE("make_bot_item_identity_json follows the flavor shuffle except for a fixed flavor")
@@ -212,12 +213,12 @@ TEST_CASE("make_bot_item_identity_json follows the flavor shuffle except for a f
     std::vector<short> flavor_ids;
     for (short bi_id = 1; bi_id < FIXED_ID; ++bi_id) {
         const auto ids = make_bot_item_identity_json(ItemEntity(bi_id), false);
-        REQUIRE(ids.contains("flavor_id"));
+        REQUIRE_UNARY(ids.contains("flavor_id"));
         flavor_ids.push_back(ids["flavor_id"].get<short>());
     }
     std::ranges::sort(flavor_ids);
-    CHECK(flavor_ids == std::vector<short>{ 1, 2, 3, 4, 5, 6, 7, 8 });
-    CHECK(make_bot_item_identity_json(ItemEntity(FIXED_ID), false) == nlohmann::json{ { "flavor_id", FIXED_ID } });
+    CHECK_EQ(flavor_ids, (std::vector<short>{ 1, 2, 3, 4, 5, 6, 7, 8 }));
+    CHECK_EQ(make_bot_item_identity_json(ItemEntity(FIXED_ID), false), (nlohmann::json{ { "flavor_id", FIXED_ID } }));
 }
 
 TEST_CASE("make_bot_item_identity_json shows nothing for an unaware item without a flavor")
@@ -225,7 +226,7 @@ TEST_CASE("make_bot_item_identity_json shows nothing for an unaware item without
     const ScopedIdentityBaseitems baseitems;
     BaseitemRecords::get_instance().get_record(SWORD_ID).mark_awareness(false);
     const ItemEntity item(SWORD_ID);
-    CHECK(make_bot_item_identity_json(item, false) == nlohmann::json::object());
+    CHECK_EQ(make_bot_item_identity_json(item, false), nlohmann::json::object());
 }
 
 TEST_CASE("make_bot_item_identity_json shows the sval instead of the flavor once aware")
@@ -233,7 +234,7 @@ TEST_CASE("make_bot_item_identity_json shows the sval instead of the flavor once
     const ScopedIdentityBaseitems baseitems;
     BaseitemRecords::get_instance().get_record(POTION_A_ID).mark_awareness(true);
     const ItemEntity item(POTION_A_ID);
-    CHECK(make_bot_item_identity_json(item, false) == nlohmann::json{ { "sval", 10 } });
+    CHECK_EQ(make_bot_item_identity_json(item, false), (nlohmann::json{ { "sval", 10 } }));
 }
 
 TEST_CASE("make_bot_item_identity_json hides the ego and the artifact until known")
@@ -246,16 +247,16 @@ TEST_CASE("make_bot_item_identity_json hides the ego and the artifact until know
 
     SUBCASE("unidentified")
     {
-        CHECK(make_bot_item_identity_json(ego, false) == nlohmann::json{ { "sval", 5 } });
-        CHECK(make_bot_item_identity_json(artifact, false) == nlohmann::json{ { "sval", 5 } });
+        CHECK_EQ(make_bot_item_identity_json(ego, false), (nlohmann::json{ { "sval", 5 } }));
+        CHECK_EQ(make_bot_item_identity_json(artifact, false), (nlohmann::json{ { "sval", 5 } }));
     }
 
     SUBCASE("identified")
     {
         ego.mark_as_known();
         artifact.mark_as_known();
-        CHECK(make_bot_item_identity_json(ego, false) == nlohmann::json{ { "sval", 5 }, { "ego_id", enum2i(EgoType::HA) } });
-        CHECK(make_bot_item_identity_json(artifact, false) == nlohmann::json{ { "sval", 5 }, { "artifact_id", enum2i(FixedArtifactId::JUDGE) } });
+        CHECK_EQ(make_bot_item_identity_json(ego, false), (nlohmann::json{ { "sval", 5 }, { "ego_id", enum2i(EgoType::HA) } }));
+        CHECK_EQ(make_bot_item_identity_json(artifact, false), (nlohmann::json{ { "sval", 5 }, { "artifact_id", enum2i(FixedArtifactId::JUDGE) } }));
     }
 }
 
@@ -265,7 +266,7 @@ TEST_CASE("make_bot_item_identity_json omits the artifact id of a random artifac
     ItemEntity item(SWORD_ID);
     item.randart_name = "of Test";
     item.mark_as_known();
-    CHECK(make_bot_item_identity_json(item, false) == nlohmann::json{ { "sval", 5 } });
+    CHECK_EQ(make_bot_item_identity_json(item, false), (nlohmann::json{ { "sval", 5 } }));
 }
 
 TEST_CASE("make_bot_item_identity_json treats store stock as identified")
@@ -273,10 +274,10 @@ TEST_CASE("make_bot_item_identity_json treats store stock as identified")
     const ScopedIdentityBaseitems baseitems;
     // 店の商品は、プレイヤーが未判明の種類でも中身を表示し、見た目を出さない
     const ItemEntity potion(POTION_A_ID);
-    CHECK(make_bot_item_identity_json(potion, true) == nlohmann::json{ { "sval", 10 } });
+    CHECK_EQ(make_bot_item_identity_json(potion, true), (nlohmann::json{ { "sval", 10 } }));
     ItemEntity ego(SWORD_ID);
     ego.ego_idx = EgoType::HA;
-    CHECK(make_bot_item_identity_json(ego, true) == nlohmann::json{ { "sval", 5 }, { "ego_id", enum2i(EgoType::HA) } });
+    CHECK_EQ(make_bot_item_identity_json(ego, true), (nlohmann::json{ { "sval", 5 }, { "ego_id", enum2i(EgoType::HA) } }));
 }
 
 TEST_CASE("make_bot_found_item_identity_json hides the ids while hallucinating")
@@ -285,11 +286,11 @@ TEST_CASE("make_bot_found_item_identity_json hides the ids while hallucinating")
     ItemEntity item(SWORD_ID);
     item.ego_idx = EgoType::HA;
     item.mark_as_known();
-    CHECK(make_bot_found_item_identity_json(item, true).is_null());
-    CHECK(make_bot_found_item_identity_json(item, false) == make_bot_item_identity_json(item, false));
+    CHECK_UNARY(make_bot_found_item_identity_json(item, true).is_null());
+    CHECK_EQ(make_bot_found_item_identity_json(item, false), make_bot_item_identity_json(item, false));
     const ItemEntity potion(POTION_A_ID);
-    CHECK(make_bot_found_item_identity_json(potion, true).is_null());
-    CHECK(make_bot_found_item_identity_json(potion, false) == nlohmann::json{ { "flavor_id", POTION_B_ID } });
+    CHECK_UNARY(make_bot_found_item_identity_json(potion, true).is_null());
+    CHECK_EQ(make_bot_found_item_identity_json(potion, false), (nlohmann::json{ { "flavor_id", POTION_B_ID } }));
 }
 
 TEST_CASE("make_bot_pet_row_json hides the race while hallucinating")
@@ -299,8 +300,8 @@ TEST_CASE("make_bot_pet_row_json hides the race while hallucinating")
     monrace.name = LocalizedString("Test pet", "Test pet");
     MonsterEntity monster;
     monster.r_idx = static_cast<MonraceId>(1);
-    CHECK(make_bot_pet_row_json(5, monster, false) == nlohmann::json{ { "index", 5 }, { "race_id", 1 }, { "name", "Test pet" } });
-    CHECK(make_bot_pet_row_json(5, monster, true) == nlohmann::json{ { "index", 5 }, { "hallucinated", true } });
+    CHECK_EQ(make_bot_pet_row_json(5, monster, false), (nlohmann::json{ { "index", 5 }, { "race_id", 1 }, { "name", "Test pet" } }));
+    CHECK_EQ(make_bot_pet_row_json(5, monster, true), (nlohmann::json{ { "index", 5 }, { "hallucinated", true } }));
 }
 
 TEST_CASE("make_bot_player_ability_sources_json reports each source of the character sheet abilities")
@@ -332,14 +333,14 @@ TEST_CASE("make_bot_player_ability_sources_json reports each source of the chara
             PlayerKnownFlags flags;
             (flags.*member).set(flag);
             const auto sources = make_bot_player_ability_sources_json(flags);
-            REQUIRE(sources.contains(key));
+            REQUIRE_UNARY(sources.contains(key));
             for (const auto &other : source_members) {
-                CHECK(sources.at(key).at(other.first) == (other.first == source));
+                CHECK_EQ(sources.at(key).at(other.first), (other.first == source));
             }
         }
 
         // 乗馬の分を持つのは浮遊だけ
-        CHECK(make_bot_player_ability_sources_json({}).at(key).contains("riding") == (key == "levitation"));
+        CHECK_EQ(make_bot_player_ability_sources_json({}).at(key).contains("riding"), (key == "levitation"));
     }
 }
 
@@ -351,23 +352,23 @@ TEST_CASE("make_bot_player_ability_sources_json reports the levitation from the 
     const auto riding_only_sources = make_bot_player_ability_sources_json(riding_only);
     for (const auto &[key, value] : riding_only_sources.items()) {
         CAPTURE(key);
-        CHECK(value.at("equipment") == false);
-        CHECK(value.at("permanent") == false);
-        CHECK(value.at("temporary") == false);
+        CHECK_EQ(value.at("equipment"), false);
+        CHECK_EQ(value.at("permanent"), false);
+        CHECK_EQ(value.at("temporary"), false);
     }
 
     PlayerKnownFlags flags;
     flags.equipment.set(TR_LEVITATION);
-    CHECK(make_bot_player_ability_sources_json(flags).at("levitation").at("riding").is_null());
+    CHECK_UNARY(make_bot_player_ability_sources_json(flags).at("levitation").at("riding").is_null());
 
     // 浮遊する馬に乗っている
     flags.riding.set(TR_LEVITATION);
-    CHECK(make_bot_player_ability_sources_json(flags).at("levitation").at("riding") == true);
+    CHECK_EQ(make_bot_player_ability_sources_json(flags).at("levitation").at("riding"), true);
 
     // 浮遊しない馬に乗っていて、装備の浮遊があっても浮遊しない
     flags.riding.reset(TR_LEVITATION);
     flags.riding_negative.set(TR_LEVITATION);
     const auto sources = make_bot_player_ability_sources_json(flags);
-    CHECK(sources.at("levitation").at("riding") == false);
-    CHECK(sources.at("levitation").at("equipment") == true);
+    CHECK_EQ(sources.at("levitation").at("riding"), false);
+    CHECK_EQ(sources.at("levitation").at("equipment"), true);
 }

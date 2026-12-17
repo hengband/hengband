@@ -1,4 +1,5 @@
 /*!
+ * @file test-shoot.cpp
  * @brief 打撃のダメージの期待値のテスト
  */
 
@@ -8,6 +9,7 @@
 #include "system/player-type-definition.h"
 #include "util/enum-converter.h"
 #include <doctest/doctest.h>
+#include <memory>
 
 namespace {
 
@@ -26,17 +28,17 @@ int expect_crit_at(PlayerType &player, int power, bool impact)
 TEST_CASE("calc_expect_crit stops growing once a critical hit is certain")
 {
     // 強度が乱数の範囲以上なら必ずクリティカルになるので、期待値もそれ以上は増えない
-    PlayerType player;
+    auto player_ptr = std::make_unique<PlayerType>();
     for (const auto pclass : { PlayerClassType::WARRIOR, PlayerClassType::NINJA }) {
-        player.pclass = pclass;
+        player_ptr->pclass = pclass;
         for (const auto impact : { false, true }) {
             CAPTURE(enum2i(pclass));
             CAPTURE(impact);
-            const auto denominator = calc_critical_norm_denominator(&player, impact);
-            const auto certain = expect_crit_at(player, denominator, impact);
-            CHECK_LT(expect_crit_at(player, denominator - 1000, impact), certain);
-            CHECK_EQ(expect_crit_at(player, denominator + 1000, impact), certain);
-            CHECK_EQ(expect_crit_at(player, denominator * 4, impact), certain);
+            const auto denominator = calc_critical_norm_denominator(player_ptr.get(), impact);
+            const auto certain = expect_crit_at(*player_ptr, denominator, impact);
+            CHECK_LT(expect_crit_at(*player_ptr, denominator - 1000, impact), certain);
+            CHECK_EQ(expect_crit_at(*player_ptr, denominator + 1000, impact), certain);
+            CHECK_EQ(expect_crit_at(*player_ptr, denominator * 4, impact), certain);
         }
     }
 }

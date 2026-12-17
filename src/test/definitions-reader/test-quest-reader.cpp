@@ -1,4 +1,5 @@
 /*!
+ * @file test-quest-reader.cpp
  * @brief 固定クエスト JSONC 読み込みのテスト
  */
 
@@ -40,8 +41,8 @@ namespace {
 void check_same_legend_cell(const QuestLegendCell &actual, const QuestLegendCell &expected)
 {
     test::check_same_grid(actual.grid, expected.grid);
-    CHECK(actual.object_is_quest_reward == expected.object_is_quest_reward);
-    CHECK(actual.artifact_is_quest_reward == expected.artifact_is_quest_reward);
+    CHECK_EQ(actual.object_is_quest_reward, expected.object_is_quest_reward);
+    CHECK_EQ(actual.artifact_is_quest_reward, expected.artifact_is_quest_reward);
 }
 
 /*!
@@ -196,32 +197,32 @@ void set_existing_output(QuestType &quest, QuestFixedMap &fixed_map)
  */
 void check_existing_output(const QuestType &quest, const QuestFixedMap &fixed_map)
 {
-    CHECK(quest.name == "Previous quest");
-    CHECK(quest.status == QuestStatusType::TAKEN);
-    CHECK(quest.type == QuestKindType::KILL_NUMBER);
-    CHECK(quest.cur_num == 3);
-    CHECK(quest.level == 99);
-    CHECK_FALSE(fixed_map.metadata.present);
-    CHECK(fixed_map.metadata.type == 3);
-    CHECK(fixed_map.metadata.level == 90);
-    CHECK(fixed_map.metadata.num_mon == 4);
-    CHECK(fixed_map.metadata.max_num == 9);
-    CHECK(fixed_map.metadata.r_idx == 12);
-    CHECK(fixed_map.metadata.dungeon == 7);
-    CHECK(fixed_map.metadata.flags == QUEST_FLAG_ONCE);
-    CHECK(fixed_map.metadata.reward_artifact == 14);
-    REQUIRE(fixed_map.legend.size() == 1);
-    CHECK(fixed_map.legend.at('?').grid.special == 42);
-    CHECK(fixed_map.maps == std::vector<std::vector<std::string>>{ { "previous map" } });
-    REQUIRE(fixed_map.descriptions.size() == 1);
-    CHECK(fixed_map.descriptions[0].status_equals == QuestStatusType::TAKEN);
-    CHECK(fixed_map.descriptions[0].lines_ja == std::vector<std::string>{ "Previous description ja" });
-    CHECK(fixed_map.descriptions[0].lines_en == std::vector<std::string>{ "Previous description en" });
-    REQUIRE(fixed_map.starts.size() == 1);
-    CHECK(fixed_map.starts[0].leaving_quest == 77);
-    CHECK(fixed_map.starts[0].y == 5);
-    CHECK(fixed_map.starts[0].x == 4);
-    CHECK(fixed_map.reward_artifact_candidates == std::vector<int>{ 41, 42 });
+    CHECK_EQ(quest.name, "Previous quest");
+    CHECK_EQ(quest.status, QuestStatusType::TAKEN);
+    CHECK_EQ(quest.type, QuestKindType::KILL_NUMBER);
+    CHECK_EQ(quest.cur_num, 3);
+    CHECK_EQ(quest.level, 99);
+    CHECK_UNARY_FALSE(fixed_map.metadata.present);
+    CHECK_EQ(fixed_map.metadata.type, 3);
+    CHECK_EQ(fixed_map.metadata.level, 90);
+    CHECK_EQ(fixed_map.metadata.num_mon, 4);
+    CHECK_EQ(fixed_map.metadata.max_num, 9);
+    CHECK_EQ(fixed_map.metadata.r_idx, 12);
+    CHECK_EQ(fixed_map.metadata.dungeon, 7);
+    CHECK_EQ(fixed_map.metadata.flags, QUEST_FLAG_ONCE);
+    CHECK_EQ(fixed_map.metadata.reward_artifact, 14);
+    REQUIRE_EQ(fixed_map.legend.size(), 1);
+    CHECK_EQ(fixed_map.legend.at('?').grid.special, 42);
+    CHECK_EQ(fixed_map.maps, std::vector<std::vector<std::string>>{ { "previous map" } });
+    REQUIRE_EQ(fixed_map.descriptions.size(), 1);
+    CHECK_EQ(fixed_map.descriptions[0].status_equals, QuestStatusType::TAKEN);
+    CHECK_EQ(fixed_map.descriptions[0].lines_ja, std::vector<std::string>{ "Previous description ja" });
+    CHECK_EQ(fixed_map.descriptions[0].lines_en, std::vector<std::string>{ "Previous description en" });
+    REQUIRE_EQ(fixed_map.starts.size(), 1);
+    CHECK_EQ(fixed_map.starts[0].leaving_quest, 77);
+    CHECK_EQ(fixed_map.starts[0].y, 5);
+    CHECK_EQ(fixed_map.starts[0].x, 4);
+    CHECK_EQ(fixed_map.reward_artifact_candidates, (std::vector<int>{ 41, 42 }));
 }
 }
 
@@ -231,7 +232,7 @@ TEST_CASE("Quest legend deferred parsing keeps unresolved tags with an empty ter
     test::ScopedVectorWrapper<TerrainList> terrain_state(TerrainList::get_instance());
     // NONEの初期化もID解決を通らないことを、通常では使えない値への対応で確認する。
     const test::TerrainListTestAccess none_tag(TerrainTag::NONE, 73);
-    REQUIRE(TerrainList::get_instance().empty());
+    REQUIRE_UNARY(TerrainList::get_instance().empty());
     const std::vector<nlohmann::json> inputs = {
         nlohmann::json::object(),
         { { "terrain", nullptr }, { "trap", nullptr } },
@@ -246,9 +247,9 @@ TEST_CASE("Quest legend deferred parsing keeps unresolved tags with an empty ter
     DeferredQuestLegendCell parsed;
     for (size_t i = 0; i < inputs.size(); ++i) {
         CAPTURE(i);
-        REQUIRE(parse_quest_legend_cell_deferred(inputs[i], parsed).has_value());
-        CHECK(parsed.terrain_tag == terrain_tags[i]);
-        CHECK(parsed.trap_tag == trap_tags[i]);
+        REQUIRE_UNARY(parse_quest_legend_cell_deferred(inputs[i], parsed).has_value());
+        CHECK_EQ(parsed.terrain_tag, terrain_tags[i]);
+        CHECK_EQ(parsed.trap_tag, trap_tags[i]);
         check_same_legend_cell(parsed.cell, QuestLegendCell{});
     }
 }
@@ -274,25 +275,25 @@ TEST_CASE("Quest legend deferred parsing preserves common values and random bits
         CAPTURE(data.dump());
         QuestLegendCell immediate;
         DeferredQuestLegendCell deferred;
-        REQUIRE(parse_quest_legend_cell(data, immediate).has_value());
-        REQUIRE(parse_quest_legend_cell_deferred(data, deferred).has_value());
-        CHECK(deferred.terrain_tag == "*");
-        CHECK(deferred.trap_tag == "*");
-        CHECK(immediate.grid.feature == 73);
-        CHECK(immediate.grid.trap == 73);
-        CHECK((immediate.grid.random & (RANDOM_FEATURE | RANDOM_TRAP)) == (RANDOM_FEATURE | RANDOM_TRAP));
+        REQUIRE_UNARY(parse_quest_legend_cell(data, immediate).has_value());
+        REQUIRE_UNARY(parse_quest_legend_cell_deferred(data, deferred).has_value());
+        CHECK_EQ(deferred.terrain_tag, "*");
+        CHECK_EQ(deferred.trap_tag, "*");
+        CHECK_EQ(immediate.grid.feature, 73);
+        CHECK_EQ(immediate.grid.trap, 73);
+        CHECK_EQ((immediate.grid.random & (RANDOM_FEATURE | RANDOM_TRAP)), (RANDOM_FEATURE | RANDOM_TRAP));
         immediate.grid.feature = 0;
         immediate.grid.trap = 0;
         immediate.grid.random &= ~(RANDOM_FEATURE | RANDOM_TRAP);
         check_same_legend_cell(deferred.cell, immediate);
-        CHECK(deferred.cell.grid.cave_info == (CAVE_MARK | CAVE_GLOW | CAVE_NO_TELEPORT_DEST | CAVE_ROOM | CAVE_LITE));
-        CHECK(deferred.cell.grid.special == -32768);
+        CHECK_EQ(deferred.cell.grid.cave_info, (CAVE_MARK | CAVE_GLOW | CAVE_NO_TELEPORT_DEST | CAVE_ROOM | CAVE_LITE));
+        CHECK_EQ(deferred.cell.grid.special, -32768);
         if (data["monster"].is_object() && data["monster"].value("random", false)) {
-            CHECK(deferred.cell.grid.random == (RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_EGO | RANDOM_ARTIFACT));
-            CHECK(deferred.cell.grid.monster == -2);
-            CHECK(deferred.cell.grid.object == 3);
-            CHECK(deferred.cell.grid.ego == EgoType::NONE);
-            CHECK(enum2i(deferred.cell.grid.artifact) == 5);
+            CHECK_EQ(deferred.cell.grid.random, (RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_EGO | RANDOM_ARTIFACT));
+            CHECK_EQ(deferred.cell.grid.monster, -2);
+            CHECK_EQ(deferred.cell.grid.object, 3);
+            CHECK_EQ(deferred.cell.grid.ego, EgoType::NONE);
+            CHECK_EQ(enum2i(deferred.cell.grid.artifact), 5);
         }
     }
 }
@@ -343,12 +344,12 @@ TEST_CASE("Quest legend deferred parsing preserves output and shared error codes
         auto deferred = previous;
         QuestLegendCell immediate;
         const auto expected = parse_quest_legend_cell(data, immediate);
-        REQUIRE_FALSE(expected.has_value());
+        REQUIRE_UNARY_FALSE(expected.has_value());
         const auto actual = parse_quest_legend_cell_deferred(data, deferred);
-        REQUIRE_FALSE(actual.has_value());
-        CHECK(actual.error() == expected.error());
-        CHECK(deferred.terrain_tag == previous.terrain_tag);
-        CHECK(deferred.trap_tag == previous.trap_tag);
+        REQUIRE_UNARY_FALSE(actual.has_value());
+        CHECK_EQ(actual.error(), expected.error());
+        CHECK_EQ(deferred.terrain_tag, previous.terrain_tag);
+        CHECK_EQ(deferred.trap_tag, previous.trap_tag);
         check_same_legend_cell(deferred.cell, previous.cell);
     }
 }
@@ -382,8 +383,8 @@ TEST_CASE("Quest legend caveInfo reports type errors and unknown flags")
         data["caveInfo"] = nlohmann::json::parse(invalid.json);
         QuestLegendCell cell;
         const auto result = parse_quest_legend_cell(data, cell);
-        REQUIRE_FALSE(result.has_value());
-        CHECK(result.error() == invalid.error);
+        REQUIRE_UNARY_FALSE(result.has_value());
+        CHECK_EQ(result.error(), invalid.error);
     }
 }
 
@@ -423,25 +424,25 @@ TEST_CASE("Quest legend immediate callers retain terrain resolution and undefine
         const nlohmann::json town_data = { { "version", 1 }, { "legend", legend } };
         const auto town_result = TownPreferencesReader(town_data).read(town_legend, parse_quest_legend_cell);
         if (cell["terrain"] == "UNDEFINED" || cell.value("trap", nlohmann::json()) == "UNDEFINED") {
-            CHECK(test::to_error_code(quest_result) == ParseErrorType::UNDEFINED_TERRAIN_TAG);
-            CHECK(test::to_error_code(town_result) == ParseErrorType::UNDEFINED_TERRAIN_TAG);
+            CHECK_EQ(test::to_error_code(quest_result), ParseErrorType::UNDEFINED_TERRAIN_TAG);
+            CHECK_EQ(test::to_error_code(town_result), ParseErrorType::UNDEFINED_TERRAIN_TAG);
             CHECK_THROWS_AS(quests.load_base_legend(), std::runtime_error);
             continue;
         }
-        REQUIRE(quest_result.has_value());
-        REQUIRE(town_result.has_value());
+        REQUIRE_UNARY(quest_result.has_value());
+        REQUIRE_UNARY(town_result.has_value());
         REQUIRE_NOTHROW(quests.load_base_legend());
         const auto &parsed = fixed_map.legend.at('.');
         check_same_legend_cell(QuestFixedMapList::get_instance().get_base_legend().at('.'), parsed);
-        REQUIRE(town_legend.size() == 1);
+        REQUIRE_EQ(town_legend.size(), 1);
         QuestLegendCell town_cell;
         town_cell.grid = town_legend.front().second;
         check_same_legend_cell(town_cell, parsed);
-        CHECK(parsed.grid.feature == (cell["terrain"] == "FLOOR" ? 2 : 1));
-        CHECK(parsed.grid.trap == (cell.value("trap", nlohmann::json()) == "TRAP" ? 3 : 1));
-        CHECK(parsed.grid.random == (cell["terrain"] == "*" ? (RANDOM_FEATURE | RANDOM_TRAP) : RANDOM_NONE));
-        CHECK(parsed.grid.cave_info == (CAVE_MARK | CAVE_GLOW));
-        CHECK(parsed.grid.special == 17);
+        CHECK_EQ(parsed.grid.feature, (cell["terrain"] == "FLOOR" ? 2 : 1));
+        CHECK_EQ(parsed.grid.trap, (cell.value("trap", nlohmann::json()) == "TRAP" ? 3 : 1));
+        CHECK_EQ(parsed.grid.random, (cell["terrain"] == "*" ? (RANDOM_FEATURE | RANDOM_TRAP) : RANDOM_NONE));
+        CHECK_EQ(parsed.grid.cave_info, (CAVE_MARK | CAVE_GLOW));
+        CHECK_EQ(parsed.grid.special, 17);
     }
 }
 
@@ -450,10 +451,10 @@ TEST_CASE("QuestReader reads description lines")
     const auto data = make_quest_with_description("Kill them all.");
     QuestType quest;
     QuestFixedMap fixed_map;
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    REQUIRE(fixed_map.descriptions.size() == 1);
-    CHECK(fixed_map.descriptions[0].lines_ja == std::vector<std::string>{ "Kill them all." });
-    CHECK(fixed_map.descriptions[0].lines_en == std::vector<std::string>{ "Kill them all." });
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    REQUIRE_EQ(fixed_map.descriptions.size(), 1);
+    CHECK_EQ(fixed_map.descriptions[0].lines_ja, std::vector<std::string>{ "Kill them all." });
+    CHECK_EQ(fixed_map.descriptions[0].lines_en, std::vector<std::string>{ "Kill them all." });
 }
 
 TEST_CASE("QuestReader metadata reward and start integers retain representable boundaries")
@@ -469,8 +470,8 @@ TEST_CASE("QuestReader metadata reward and start integers retain representable b
             const auto data = make_quest_with_integer(path, value);
             QuestType quest;
             QuestFixedMap fixed_map;
-            REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-            CHECK(get_quest_integer(fixed_map, path) == value.get<int>());
+            REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+            CHECK_EQ(get_quest_integer(fixed_map, path), value.get<int>());
         }
     }
 }
@@ -495,7 +496,7 @@ TEST_CASE("QuestReader rejects metadata reward and start integer overflow withou
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
             check_existing_output(quest, fixed_map);
         }
     }
@@ -522,13 +523,13 @@ TEST_CASE("QuestReader metadata reward and start integers reject non-integer val
             const auto expected_error = !value.is_null() ? ParseErrorType::INVALID_TYPE
                                         : required       ? ParseErrorType::TOO_FEW_ARGUMENTS
                                                          : ParseErrorType::NONE;
-            REQUIRE(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == expected_error);
+            REQUIRE_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), expected_error);
             if (expected_error != ParseErrorType::NONE) {
                 check_existing_output(quest, fixed_map);
             } else if (path.ends_with("/leavingQuest")) {
-                CHECK_FALSE(fixed_map.starts.at(1).leaving_quest);
+                CHECK_UNARY_FALSE(fixed_map.starts.at(1).leaving_quest);
             } else {
-                CHECK(get_quest_integer(fixed_map, path) == 0);
+                CHECK_EQ(get_quest_integer(fixed_map, path), 0);
             }
         }
     }
@@ -548,7 +549,7 @@ TEST_CASE("QuestReader rejects non-object rewards")
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        REQUIRE(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+        REQUIRE_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
         check_existing_output(quest, fixed_map);
     }
 
@@ -559,9 +560,9 @@ TEST_CASE("QuestReader rejects non-object rewards")
         data["definition"]["reward"] = reward;
         QuestType quest;
         QuestFixedMap fixed_map;
-        REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-        CHECK(fixed_map.metadata.reward_artifact == 0);
-        CHECK(fixed_map.reward_artifact_candidates.empty());
+        REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+        CHECK_EQ(fixed_map.metadata.reward_artifact, 0);
+        CHECK_UNARY(fixed_map.reward_artifact_candidates.empty());
     }
 }
 
@@ -577,10 +578,10 @@ TEST_CASE("QuestReader separates a missing definition from a definition of a wro
         check_existing_output(quest, fixed_map);
         return error;
     };
-    CHECK(read_with(nullptr) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(read_with(nullptr), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json("text"), nlohmann::json(true), nlohmann::json::array() }) {
         CAPTURE(value);
-        CHECK(read_with(value) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(read_with(value), ParseErrorType::INVALID_TYPE);
     }
 }
 
@@ -594,10 +595,10 @@ TEST_CASE("QuestReader separates a missing record from a record of a wrong type"
         check_existing_output(quest, fixed_map);
         return error;
     };
-    CHECK(read_with(nlohmann::json(nullptr)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(read_with(nlohmann::json(nullptr)), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json("text"), nlohmann::json::array() }) {
         CAPTURE(value);
-        CHECK(read_with(value) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(read_with(value), ParseErrorType::INVALID_TYPE);
     }
 }
 
@@ -608,11 +609,11 @@ TEST_CASE("QuestReader start retains precedence over unused start variants")
     data["start"] = { { "y", 3 }, { "x", 4 } };
     QuestType quest;
     QuestFixedMap fixed_map;
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    REQUIRE(fixed_map.starts.size() == 1);
-    CHECK(fixed_map.starts[0].y == 3);
-    CHECK(fixed_map.starts[0].x == 4);
-    CHECK_FALSE(fixed_map.starts[0].leaving_quest);
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    REQUIRE_EQ(fixed_map.starts.size(), 1);
+    CHECK_EQ(fixed_map.starts[0].y, 3);
+    CHECK_EQ(fixed_map.starts[0].x, 4);
+    CHECK_UNARY_FALSE(fixed_map.starts[0].leaving_quest);
 }
 
 TEST_CASE("QuestReader preserves previous output on parse errors at every stage")
@@ -667,7 +668,7 @@ TEST_CASE("QuestReader preserves previous output on parse errors at every stage"
     QuestType quest;
     QuestFixedMap fixed_map;
     set_existing_output(quest, fixed_map);
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == expected_error);
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), expected_error);
     check_existing_output(quest, fixed_map);
 }
 
@@ -692,22 +693,22 @@ TEST_CASE("QuestReader reports the first failing stage in declaration order")
         return QuestReader(data, quest, fixed_map).read();
     };
 
-    CHECK(test::to_error_code(read()) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(read()), ParseErrorType::TOO_FEW_ARGUMENTS);
     data["name"] = name;
-    CHECK(test::to_error_code(read()) == ParseErrorType::INVALID_FLAG);
+    CHECK_EQ(test::to_error_code(read()), ParseErrorType::INVALID_FLAG);
     data["definition"]["type"] = "KILL_ALL";
-    CHECK(test::to_error_code(read()) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(read()), ParseErrorType::INVALID_TYPE);
     data["descriptions"] = descriptions;
-    CHECK(test::to_error_code(read()) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(read()), ParseErrorType::INVALID_VALUE);
     data["legend"] = nlohmann::json::object();
-    CHECK(test::to_error_code(read()) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(read()), ParseErrorType::INVALID_TYPE);
     data["map"] = { "..." };
-    CHECK(test::to_error_code(read()) == ParseErrorType::OUT_OF_BOUNDS);
+    CHECK_EQ(test::to_error_code(read()), ParseErrorType::OUT_OF_BOUNDS);
     data["start"]["y"] = 0;
     QuestType quest;
     QuestFixedMap fixed_map;
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    CHECK(fixed_map.starts.size() == 1);
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    CHECK_EQ(fixed_map.starts.size(), 1);
 }
 
 TEST_CASE("QuestReader rejects non-string flags without changing previous output")
@@ -725,7 +726,7 @@ TEST_CASE("QuestReader rejects non-string flags without changing previous output
     QuestType quest;
     QuestFixedMap fixed_map;
     set_existing_output(quest, fixed_map);
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
     check_existing_output(quest, fixed_map);
 }
 
@@ -743,12 +744,12 @@ TEST_CASE("QuestReader copies valid caveInfo flags into legend grids")
     QuestType quest;
     QuestFixedMap fixed_map;
     set_existing_output(quest, fixed_map);
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    REQUIRE(fixed_map.legend.size() == 2);
-    CHECK(fixed_map.legend.at('.').grid.cave_info == (CAVE_GLOW | CAVE_ROOM));
-    CHECK(fixed_map.legend.at('#').grid.cave_info == CAVE_MARK);
-    CHECK(fixed_map.legend.count('?') == 0);
-    CHECK(fixed_map.maps == std::vector<std::vector<std::string>>{ { ".#" } });
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    REQUIRE_EQ(fixed_map.legend.size(), 2);
+    CHECK_EQ(fixed_map.legend.at('.').grid.cave_info, (CAVE_GLOW | CAVE_ROOM));
+    CHECK_EQ(fixed_map.legend.at('#').grid.cave_info, CAVE_MARK);
+    CHECK_EQ(fixed_map.legend.count('?'), 0);
+    CHECK_EQ(fixed_map.maps, std::vector<std::vector<std::string>>{ { ".#" } });
 }
 
 TEST_CASE("TerrainList test tag access restores tags after scope and exception")
@@ -757,16 +758,16 @@ TEST_CASE("TerrainList test tag access restores tags after scope and exception")
     const auto original_tags = test::TerrainListTestAccess::current_tags();
     {
         test::TerrainListTestAccess terrain_tag(TerrainTag::NONE, 0);
-        CHECK(terrains.get_terrain_id(TerrainTag::NONE) == 0);
+        CHECK_EQ(terrains.get_terrain_id(TerrainTag::NONE), 0);
     }
-    CHECK(test::TerrainListTestAccess::current_tags() == original_tags);
+    CHECK_EQ(test::TerrainListTestAccess::current_tags(), original_tags);
 
     const auto throw_with_tag = [] {
         test::TerrainListTestAccess terrain_tag(TerrainTag::NONE, 0);
         throw std::runtime_error("test exception");
     };
     CHECK_THROWS_AS(throw_with_tag(), std::runtime_error);
-    CHECK(test::TerrainListTestAccess::current_tags() == original_tags);
+    CHECK_EQ(test::TerrainListTestAccess::current_tags(), original_tags);
 }
 
 TEST_CASE("Quest legend integers retain representable signed and unsigned boundaries")
@@ -797,22 +798,22 @@ TEST_CASE("Quest legend integers retain representable signed and unsigned bounda
             CAPTURE(value);
             const auto cell_data = make_legend_integer_cell(path, value);
             QuestLegendCell cell;
-            REQUIRE(parse_quest_legend_cell(cell_data, cell).has_value());
+            REQUIRE_UNARY(parse_quest_legend_cell(cell_data, cell).has_value());
             const auto expected_random = path.ends_with("/oodLevel") ? (path.starts_with("/monster") ? RANDOM_MONSTER : RANDOM_OBJECT)
                                          : path.ends_with("/id")     ? (is_ego ? RANDOM_EGO : RANDOM_ARTIFACT)
                                                                      : RANDOM_NONE;
-            CHECK(cell.grid.random == expected_random);
+            CHECK_EQ(cell.grid.random, expected_random);
             const auto expected = value.get<int>();
             if (path.starts_with("/monster")) {
-                CHECK(cell.grid.monster == (path == "/monster/cloneOf" ? -expected : expected));
+                CHECK_EQ(cell.grid.monster, (path == "/monster/cloneOf" ? -expected : expected));
             } else if (path.starts_with("/object")) {
-                CHECK(cell.grid.object == expected);
+                CHECK_EQ(cell.grid.object, expected);
             } else if (is_ego) {
-                CHECK(static_cast<int>(cell.grid.ego) == expected);
+                CHECK_EQ(static_cast<int>(cell.grid.ego), expected);
             } else if (path.starts_with("/artifact")) {
-                CHECK(static_cast<int>(cell.grid.artifact) == expected);
+                CHECK_EQ(static_cast<int>(cell.grid.artifact), expected);
             } else {
-                CHECK(cell.grid.special == expected);
+                CHECK_EQ(cell.grid.special, expected);
             }
         }
     }
@@ -862,7 +863,7 @@ TEST_CASE("QuestReader rejects legend integer overflow without publishing output
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
             check_existing_output(quest, fixed_map);
         }
     }
@@ -892,14 +893,14 @@ TEST_CASE("Quest legend treats null as omitted and rejects non-integer values")
             const auto data = make_legend_integer_cell(path, value);
             QuestLegendCell cell;
             if (!value.is_null()) {
-                CHECK(test::to_error_code(parse_quest_legend_cell(data, cell)) == ParseErrorType::INVALID_TYPE);
+                CHECK_EQ(test::to_error_code(parse_quest_legend_cell(data, cell)), ParseErrorType::INVALID_TYPE);
                 continue;
             }
-            REQUIRE(parse_quest_legend_cell(data, cell).has_value());
-            CHECK(cell.grid.monster == 0);
-            CHECK(cell.grid.object == 0);
-            CHECK(cell.grid.ego == EgoType::NONE);
-            CHECK(cell.grid.artifact == FixedArtifactId::NONE);
+            REQUIRE_UNARY(parse_quest_legend_cell(data, cell).has_value());
+            CHECK_EQ(cell.grid.monster, 0);
+            CHECK_EQ(cell.grid.object, 0);
+            CHECK_EQ(cell.grid.ego, EgoType::NONE);
+            CHECK_EQ(cell.grid.artifact, FixedArtifactId::NONE);
         }
     }
     const nlohmann::json rewards = {
@@ -907,9 +908,9 @@ TEST_CASE("Quest legend treats null as omitted and rejects non-integer values")
         { "artifact", { { "questReward", true } } },
     };
     QuestLegendCell cell;
-    REQUIRE(parse_quest_legend_cell(rewards, cell).has_value());
-    CHECK(cell.object_is_quest_reward);
-    CHECK(cell.artifact_is_quest_reward);
+    REQUIRE_UNARY(parse_quest_legend_cell(rewards, cell).has_value());
+    CHECK_UNARY(cell.object_is_quest_reward);
+    CHECK_UNARY(cell.artifact_is_quest_reward);
 }
 
 TEST_CASE("Quest legend random forms preserve precedence over clone and reward markers")
@@ -922,14 +923,14 @@ TEST_CASE("Quest legend random forms preserve precedence over clone and reward m
         { "artifact", { { "random", true }, { "id", 10 }, { "questReward", true } } },
     };
     QuestLegendCell cell;
-    REQUIRE(parse_quest_legend_cell(data, cell).has_value());
-    CHECK(cell.grid.random == (RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_EGO | RANDOM_ARTIFACT));
-    CHECK(cell.grid.monster == 7);
-    CHECK(cell.grid.object == 8);
-    CHECK(cell.grid.ego == EgoType::NONE);
-    CHECK(static_cast<int>(cell.grid.artifact) == 10);
-    CHECK_FALSE(cell.object_is_quest_reward);
-    CHECK_FALSE(cell.artifact_is_quest_reward);
+    REQUIRE_UNARY(parse_quest_legend_cell(data, cell).has_value());
+    CHECK_EQ(cell.grid.random, (RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_EGO | RANDOM_ARTIFACT));
+    CHECK_EQ(cell.grid.monster, 7);
+    CHECK_EQ(cell.grid.object, 8);
+    CHECK_EQ(cell.grid.ego, EgoType::NONE);
+    CHECK_EQ(static_cast<int>(cell.grid.artifact), 10);
+    CHECK_UNARY_FALSE(cell.object_is_quest_reward);
+    CHECK_UNARY_FALSE(cell.artifact_is_quest_reward);
 }
 
 TEST_CASE("Quest legend special retains optional and invalid-type behavior")
@@ -937,10 +938,10 @@ TEST_CASE("Quest legend special retains optional and invalid-type behavior")
     test::TerrainListTestAccess terrain_tag(TerrainTag::NONE, 0);
     const nlohmann::json null_special = { { "special", nullptr } };
     QuestLegendCell cell;
-    REQUIRE(parse_quest_legend_cell(null_special, cell).has_value());
-    CHECK(cell.grid.special == 0);
+    REQUIRE_UNARY(parse_quest_legend_cell(null_special, cell).has_value());
+    CHECK_EQ(cell.grid.special, 0);
     const nlohmann::json invalid_special = { { "special", "invalid" } };
-    CHECK(test::to_error_code(parse_quest_legend_cell(invalid_special, cell)) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(parse_quest_legend_cell(invalid_special, cell)), ParseErrorType::INVALID_TYPE);
 }
 
 TEST_CASE("QuestReader replaces output on success without duplicating collections or resetting quest progress")
@@ -956,27 +957,27 @@ TEST_CASE("QuestReader replaces output on success without duplicating collection
     const QuestReader reader(data, quest, fixed_map);
     for (int attempt = 0; attempt < 2; ++attempt) {
         CAPTURE(attempt);
-        REQUIRE(reader.read().has_value());
-        CHECK(quest.name == "Test");
-        CHECK(quest.status == QuestStatusType::TAKEN);
-        CHECK(quest.type == QuestKindType::KILL_NUMBER);
-        CHECK(quest.cur_num == 3);
-        CHECK(quest.level == 99);
-        CHECK(fixed_map.metadata.present);
-        CHECK(fixed_map.metadata.type == static_cast<int>(QuestKindType::KILL_ALL));
-        CHECK(fixed_map.metadata.level == 5);
-        CHECK(fixed_map.metadata.flags == QUEST_FLAG_SILENT);
-        CHECK(fixed_map.metadata.reward_artifact == 0);
-        CHECK(fixed_map.legend.empty());
-        CHECK(fixed_map.maps == std::vector<std::vector<std::string>>{ { "..." } });
-        REQUIRE(fixed_map.descriptions.size() == 1);
-        CHECK(fixed_map.descriptions[0].lines_ja == std::vector<std::string>{ "New description" });
-        CHECK(fixed_map.descriptions[0].lines_en == std::vector<std::string>{ "New description" });
-        REQUIRE(fixed_map.starts.size() == 1);
-        CHECK(fixed_map.starts[0].y == 0);
-        CHECK(fixed_map.starts[0].x == 0);
-        CHECK_FALSE(fixed_map.starts[0].leaving_quest.has_value());
-        CHECK(fixed_map.reward_artifact_candidates == std::vector<int>{ 1, 2 });
+        REQUIRE_UNARY(reader.read().has_value());
+        CHECK_EQ(quest.name, "Test");
+        CHECK_EQ(quest.status, QuestStatusType::TAKEN);
+        CHECK_EQ(quest.type, QuestKindType::KILL_NUMBER);
+        CHECK_EQ(quest.cur_num, 3);
+        CHECK_EQ(quest.level, 99);
+        CHECK_UNARY(fixed_map.metadata.present);
+        CHECK_EQ(fixed_map.metadata.type, static_cast<int>(QuestKindType::KILL_ALL));
+        CHECK_EQ(fixed_map.metadata.level, 5);
+        CHECK_EQ(fixed_map.metadata.flags, QUEST_FLAG_SILENT);
+        CHECK_EQ(fixed_map.metadata.reward_artifact, 0);
+        CHECK_UNARY(fixed_map.legend.empty());
+        CHECK_EQ(fixed_map.maps, std::vector<std::vector<std::string>>{ { "..." } });
+        REQUIRE_EQ(fixed_map.descriptions.size(), 1);
+        CHECK_EQ(fixed_map.descriptions[0].lines_ja, std::vector<std::string>{ "New description" });
+        CHECK_EQ(fixed_map.descriptions[0].lines_en, std::vector<std::string>{ "New description" });
+        REQUIRE_EQ(fixed_map.starts.size(), 1);
+        CHECK_EQ(fixed_map.starts[0].y, 0);
+        CHECK_EQ(fixed_map.starts[0].x, 0);
+        CHECK_UNARY_FALSE(fixed_map.starts[0].leaving_quest.has_value());
+        CHECK_EQ(fixed_map.reward_artifact_candidates, (std::vector<int>{ 1, 2 }));
     }
 
     data = make_quest_with_description("Another quest");
@@ -984,26 +985,26 @@ TEST_CASE("QuestReader replaces output on success without duplicating collection
     data["definition"]["level"] = 17;
     data["definition"]["reward"]["artifact"] = 7;
     data.erase("descriptions");
-    REQUIRE(reader.read().has_value());
-    CHECK(quest.name == "Another quest");
-    CHECK(quest.status == QuestStatusType::TAKEN);
-    CHECK(quest.type == QuestKindType::KILL_NUMBER);
-    CHECK(quest.cur_num == 3);
-    CHECK(quest.level == 99);
-    CHECK(fixed_map.metadata.present);
-    CHECK(fixed_map.metadata.type == static_cast<int>(QuestKindType::KILL_ALL));
-    CHECK(fixed_map.metadata.level == 17);
-    CHECK(fixed_map.metadata.reward_artifact == 7);
-    CHECK(fixed_map.metadata.num_mon == 0);
-    CHECK(fixed_map.metadata.max_num == 0);
-    CHECK(fixed_map.metadata.r_idx == 0);
-    CHECK(fixed_map.metadata.dungeon == 0);
-    CHECK(fixed_map.metadata.flags == 0);
-    CHECK(fixed_map.legend.empty());
-    CHECK(fixed_map.maps.empty());
-    CHECK(fixed_map.descriptions.empty());
-    CHECK(fixed_map.starts.empty());
-    CHECK(fixed_map.reward_artifact_candidates.empty());
+    REQUIRE_UNARY(reader.read().has_value());
+    CHECK_EQ(quest.name, "Another quest");
+    CHECK_EQ(quest.status, QuestStatusType::TAKEN);
+    CHECK_EQ(quest.type, QuestKindType::KILL_NUMBER);
+    CHECK_EQ(quest.cur_num, 3);
+    CHECK_EQ(quest.level, 99);
+    CHECK_UNARY(fixed_map.metadata.present);
+    CHECK_EQ(fixed_map.metadata.type, static_cast<int>(QuestKindType::KILL_ALL));
+    CHECK_EQ(fixed_map.metadata.level, 17);
+    CHECK_EQ(fixed_map.metadata.reward_artifact, 7);
+    CHECK_EQ(fixed_map.metadata.num_mon, 0);
+    CHECK_EQ(fixed_map.metadata.max_num, 0);
+    CHECK_EQ(fixed_map.metadata.r_idx, 0);
+    CHECK_EQ(fixed_map.metadata.dungeon, 0);
+    CHECK_EQ(fixed_map.metadata.flags, 0);
+    CHECK_UNARY(fixed_map.legend.empty());
+    CHECK_UNARY(fixed_map.maps.empty());
+    CHECK_UNARY(fixed_map.descriptions.empty());
+    CHECK_UNARY(fixed_map.starts.empty());
+    CHECK_UNARY(fixed_map.reward_artifact_candidates.empty());
 }
 
 TEST_CASE("QuestReader rejects map extent overflow without publishing output")
@@ -1024,7 +1025,7 @@ TEST_CASE("QuestReader rejects map extent overflow without publishing output")
         for (int i = 0; i <= MAX_WID / 2; ++i) {
             row += "\xc3\xa9";
         }
-        REQUIRE(row.size() == MAX_WID + 2);
+        REQUIRE_EQ(row.size(), MAX_WID + 2);
         rows = { std::move(row) };
     }
     for (const auto use_variants : { false, true }) {
@@ -1038,7 +1039,7 @@ TEST_CASE("QuestReader rejects map extent overflow without publishing output")
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::OUT_OF_BOUNDS);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::OUT_OF_BOUNDS);
         check_existing_output(quest, fixed_map);
     }
 }
@@ -1052,7 +1053,7 @@ TEST_CASE("QuestReader rejects non ASCII legend symbols without publishing outpu
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
         check_existing_output(quest, fixed_map);
     }
 }
@@ -1073,7 +1074,7 @@ TEST_CASE("QuestReader rejects non ASCII map bytes including embedded null witho
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
             check_existing_output(quest, fixed_map);
         }
     }
@@ -1092,9 +1093,9 @@ TEST_CASE("QuestReader accepts every printable ASCII legend and map symbol")
     data["map"] = { row };
     QuestType quest;
     QuestFixedMap fixed_map;
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    CHECK(fixed_map.legend.size() == 95);
-    CHECK(fixed_map.maps == std::vector<std::vector<std::string>>{ { row } });
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    CHECK_EQ(fixed_map.legend.size(), 95);
+    CHECK_EQ(fixed_map.maps, std::vector<std::vector<std::string>>{ { row } });
 }
 
 TEST_CASE("QuestReader accepts map extents at the floor boundary")
@@ -1110,9 +1111,9 @@ TEST_CASE("QuestReader accepts map extents at the floor boundary")
         }
         QuestType quest;
         QuestFixedMap fixed_map;
-        REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-        REQUIRE(fixed_map.maps.size() == (use_variants ? 2 : 1));
-        CHECK(fixed_map.maps.back() == rows);
+        REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+        REQUIRE_EQ(fixed_map.maps.size(), (use_variants ? 2 : 1));
+        CHECK_EQ(fixed_map.maps.back(), rows);
     }
 }
 
@@ -1122,24 +1123,24 @@ TEST_CASE("QuestReader rejects ragged and non-string map rows and preserves empt
     data["mapVariants"] = { nlohmann::json::array(), { "...", "." } };
     QuestType quest;
     QuestFixedMap fixed_map;
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
-    CHECK(fixed_map.maps.empty());
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(fixed_map.maps.empty());
 
     data["mapVariants"] = { nlohmann::json::array(), { "...", nullptr, "...", 7 } };
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
-    CHECK(fixed_map.maps.empty());
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
+    CHECK_UNARY(fixed_map.maps.empty());
 
     // map が存在すれば mapVariants は読まない。空の map も従来どおり保持する。
     data["map"] = nlohmann::json::array();
     data["mapVariants"] = { { std::string(MAX_WID + 1, '.') } };
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    CHECK(fixed_map.maps == std::vector<std::vector<std::string>>{ {} });
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    CHECK_EQ(fixed_map.maps, std::vector<std::vector<std::string>>{ {} });
 
     // 行数の上限に達した後でも、非文字列行は型不一致として拒否する。
     data["map"] = std::vector<std::string>(MAX_HGT, ".");
     data["map"].push_back(nullptr);
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
-    CHECK(fixed_map.maps == std::vector<std::vector<std::string>>{ {} });
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(fixed_map.maps, std::vector<std::vector<std::string>>{ {} });
 }
 
 TEST_CASE("QuestReader checks every declared start against every map before publishing")
@@ -1158,7 +1159,7 @@ TEST_CASE("QuestReader checks every declared start against every map before publ
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::OUT_OF_BOUNDS);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::OUT_OF_BOUNDS);
         check_existing_output(quest, fixed_map);
     }
 }
@@ -1171,7 +1172,7 @@ TEST_CASE("QuestReader rejects a long first row with a short final row")
     QuestType quest;
     QuestFixedMap fixed_map;
     set_existing_output(quest, fixed_map);
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
     check_existing_output(quest, fixed_map);
 }
 
@@ -1183,7 +1184,7 @@ TEST_CASE("QuestReader rejects a description line which cannot be converted to t
     QuestType quest;
     QuestFixedMap fixed_map;
     set_existing_output(quest, fixed_map);
-    CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_VALUE);
     check_existing_output(quest, fixed_map);
 }
 #endif
@@ -1223,7 +1224,7 @@ TEST_CASE("QuestReader rejects malformed map text and predicates without publish
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
             check_existing_output(quest, fixed_map);
         }
     }
@@ -1233,7 +1234,7 @@ TEST_CASE("QuestReader rejects malformed map text and predicates without publish
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
         check_existing_output(quest, fixed_map);
     }
 }
@@ -1259,7 +1260,7 @@ TEST_CASE("QuestReader rejects malformed legend booleans and trap shapes without
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
             check_existing_output(quest, fixed_map);
         }
     }
@@ -1269,7 +1270,7 @@ TEST_CASE("QuestReader rejects malformed legend booleans and trap shapes without
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
         check_existing_output(quest, fixed_map);
     }
 }
@@ -1288,7 +1289,7 @@ TEST_CASE("QuestReader rejects malformed description containers and legend terra
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
             check_existing_output(quest, fixed_map);
         }
 
@@ -1298,7 +1299,7 @@ TEST_CASE("QuestReader rejects malformed description containers and legend terra
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
             check_existing_output(quest, fixed_map);
         }
 
@@ -1308,7 +1309,7 @@ TEST_CASE("QuestReader rejects malformed description containers and legend terra
             QuestType quest;
             QuestFixedMap fixed_map;
             set_existing_output(quest, fixed_map);
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
             check_existing_output(quest, fixed_map);
         }
     }
@@ -1329,16 +1330,16 @@ TEST_CASE("QuestReader preserves optional null values and boolean legend values"
         data["legend"] = { { ".", cell } };
         QuestType quest;
         QuestFixedMap fixed_map;
-        REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
+        REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
         const auto &parsed = fixed_map.legend.at('.');
-        CHECK(parsed.grid.random == (value == true ? RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_EGO | RANDOM_ARTIFACT | RANDOM_TRAP : RANDOM_NONE));
+        CHECK_EQ(parsed.grid.random, (value == true ? RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_EGO | RANDOM_ARTIFACT | RANDOM_TRAP : RANDOM_NONE));
         data["legend"]["."].erase("trap");
         for (const auto *field : { "object", "artifact" }) {
             data["legend"]["."][field] = { { "questReward", value } };
         }
-        REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-        CHECK(fixed_map.legend.at('.').object_is_quest_reward == (value == true));
-        CHECK(fixed_map.legend.at('.').artifact_is_quest_reward == (value == true));
+        REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+        CHECK_EQ(fixed_map.legend.at('.').object_is_quest_reward, (value == true));
+        CHECK_EQ(fixed_map.legend.at('.').artifact_is_quest_reward, (value == true));
     }
 }
 
@@ -1351,15 +1352,15 @@ TEST_CASE("Quest legend rejects ego id keys regardless of random value")
         QuestLegendCell cell;
         cell.grid.object = 42;
         const auto result = parse_quest_legend_cell(data, cell);
-        REQUIRE_FALSE(result.has_value());
-        CHECK(result.error() == ParseErrorType::INVALID_VALUE);
+        REQUIRE_UNARY_FALSE(result.has_value());
+        CHECK_EQ(result.error(), ParseErrorType::INVALID_VALUE);
         // 即時解析は途中まで出力を更新し、遅延解析は失敗時に出力を保持する。
         DeferredQuestLegendCell deferred;
         deferred.cell.grid.object = 42;
         const auto deferred_result = parse_quest_legend_cell_deferred(data, deferred);
-        REQUIRE_FALSE(deferred_result.has_value());
-        CHECK(deferred_result.error() == ParseErrorType::INVALID_VALUE);
-        CHECK(deferred.cell.grid.object == 42);
+        REQUIRE_UNARY_FALSE(deferred_result.has_value());
+        CHECK_EQ(deferred_result.error(), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(deferred.cell.grid.object, 42);
     }
 }
 
@@ -1373,7 +1374,7 @@ TEST_CASE("QuestReader metadata flags retain type errors and error precedence")
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
         check_existing_output(quest, fixed_map);
     }
     const auto unknown_values = nlohmann::json::parse(R"([["UNKNOWN"], [""], ["SILENT", "UNKNOWN"], ["UNKNOWN", 1]])");
@@ -1384,7 +1385,7 @@ TEST_CASE("QuestReader metadata flags retain type errors and error precedence")
         QuestType quest;
         QuestFixedMap fixed_map;
         set_existing_output(quest, fixed_map);
-        CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_FLAG);
+        CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_FLAG);
         check_existing_output(quest, fixed_map);
     }
 }
@@ -1410,8 +1411,8 @@ TEST_CASE("QuestReader metadata flags accept missing null empty and duplicate to
     QuestType quest;
     QuestFixedMap fixed_map;
     set_existing_output(quest, fixed_map);
-    REQUIRE(QuestReader(data, quest, fixed_map).read().has_value());
-    CHECK(fixed_map.metadata.flags == expected_flags);
+    REQUIRE_UNARY(QuestReader(data, quest, fixed_map).read().has_value());
+    CHECK_EQ(fixed_map.metadata.flags, expected_flags);
 }
 
 TEST_CASE("resolve_legend_terrain resolves tags and preserves random policies")
@@ -1421,22 +1422,22 @@ TEST_CASE("resolve_legend_terrain resolves tags and preserves random policies")
     TerrainList::get_instance().get_terrain(0).tag = "FLOOR";
     short id = 77;
     int random = RANDOM_OBJECT;
-    REQUIRE(resolve_legend_terrain("FLOOR", id, random, RANDOM_FEATURE).has_value());
-    CHECK(id == 0);
-    CHECK(random == RANDOM_OBJECT);
+    REQUIRE_UNARY(resolve_legend_terrain("FLOOR", id, random, RANDOM_FEATURE).has_value());
+    CHECK_EQ(id, 0);
+    CHECK_EQ(random, RANDOM_OBJECT);
     for (const int flag : { RANDOM_FEATURE, RANDOM_TRAP }) {
         id = 77;
         random = RANDOM_OBJECT;
-        REQUIRE(resolve_legend_terrain("*", id, random, flag).has_value());
-        CHECK(id == 77);
-        CHECK(random == (RANDOM_OBJECT | flag));
+        REQUIRE_UNARY(resolve_legend_terrain("*", id, random, flag).has_value());
+        CHECK_EQ(id, 77);
+        CHECK_EQ(random, (RANDOM_OBJECT | flag));
     }
     for (const auto *tag : { "UNKNOWN", "*" }) {
         id = 77;
         random = RANDOM_OBJECT;
-        CHECK(resolve_legend_terrain(tag, id, random, RANDOM_NONE).error() == ParseErrorType::UNDEFINED_TERRAIN_TAG);
-        CHECK(id == 77);
-        CHECK(random == RANDOM_OBJECT);
+        CHECK_EQ(resolve_legend_terrain(tag, id, random, RANDOM_NONE).error(), ParseErrorType::UNDEFINED_TERRAIN_TAG);
+        CHECK_EQ(id, 77);
+        CHECK_EQ(random, RANDOM_OBJECT);
     }
 }
 
@@ -1448,13 +1449,13 @@ TEST_CASE("resolve_legend_reward preserves object without reward and clears arti
     grid.object = 77;
     grid.artifact = FixedArtifactId::GALADRIEL_PHIAL;
     resolve_legend_reward(grid, cell, quest);
-    CHECK(grid.object == 77);
-    CHECK(grid.artifact == FixedArtifactId::GALADRIEL_PHIAL);
+    CHECK_EQ(grid.object, 77);
+    CHECK_EQ(grid.artifact, FixedArtifactId::GALADRIEL_PHIAL);
     cell.object_is_quest_reward = true;
     cell.artifact_is_quest_reward = true;
     resolve_legend_reward(grid, cell, quest);
-    CHECK(grid.object == 77);
-    CHECK(grid.artifact == FixedArtifactId::NONE);
+    CHECK_EQ(grid.object, 77);
+    CHECK_EQ(grid.artifact, FixedArtifactId::NONE);
 }
 
 TEST_CASE("QuestReader reports non-string type and status tokens as invalid types")
@@ -1467,8 +1468,8 @@ TEST_CASE("QuestReader reports non-string type and status tokens as invalid type
             data[nlohmann::json::json_pointer(path)] = value;
             QuestType quest;
             QuestFixedMap fixed_map;
-            CHECK(test::to_error_code(QuestReader(data, quest, fixed_map).read()) == ParseErrorType::INVALID_TYPE);
-            CHECK_FALSE(fixed_map.metadata.present);
+            CHECK_EQ(test::to_error_code(QuestReader(data, quest, fixed_map).read()), ParseErrorType::INVALID_TYPE);
+            CHECK_UNARY_FALSE(fixed_map.metadata.present);
         }
     }
 }

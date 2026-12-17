@@ -1,4 +1,5 @@
 /*!
+ * @file test-score-file.cpp
  * @brief スコアファイル (scores.json) の中身の変換と、記録の順位のテスト
  */
 
@@ -110,26 +111,26 @@ TEST_CASE("scores_from_json reads back what scores_to_json wrote")
 {
     const std::vector<HighScore> scores{ make_score(200), make_score(100, "hoge") };
     const auto read = scores_from_json(scores_to_json(scores));
-    REQUIRE(read.has_value());
-    REQUIRE(read->size() == 2);
+    REQUIRE_UNARY(read.has_value());
+    REQUIRE_EQ(read->size(), 2);
     const auto &score = read->front();
-    CHECK(score.version == "3.1.0");
-    CHECK(score.points == 200);
-    CHECK(score.gold == 11823427);
-    CHECK(score.turns == 6496289);
-    CHECK(score.date == "2026-11-17");
-    CHECK(score.name == "Henkma");
-    CHECK(score.uid == 508);
-    CHECK(score.sex == "f");
-    CHECK(score.race == 8);
-    CHECK(score.pclass == 12);
-    CHECK(score.personality == 3);
-    CHECK(score.level == 50);
-    CHECK(score.dungeon_level == 0);
-    CHECK(score.max_level == 50);
-    CHECK(score.max_dungeon_level == 100);
-    CHECK(score.died_from == "ripe");
-    CHECK(read->back().name == "hoge");
+    CHECK_EQ(score.version, "3.1.0");
+    CHECK_EQ(score.points, 200);
+    CHECK_EQ(score.gold, 11823427);
+    CHECK_EQ(score.turns, 6496289);
+    CHECK_EQ(score.date, "2026-11-17");
+    CHECK_EQ(score.name, "Henkma");
+    CHECK_EQ(score.uid, 508);
+    CHECK_EQ(score.sex, "f");
+    CHECK_EQ(score.race, 8);
+    CHECK_EQ(score.pclass, 12);
+    CHECK_EQ(score.personality, 3);
+    CHECK_EQ(score.level, 50);
+    CHECK_EQ(score.dungeon_level, 0);
+    CHECK_EQ(score.max_level, 50);
+    CHECK_EQ(score.max_dungeon_level, 100);
+    CHECK_EQ(score.died_from, "ripe");
+    CHECK_EQ(read->back().name, "hoge");
 }
 
 TEST_CASE("HighScore converts strings between the system encoding and UTF-8")
@@ -140,8 +141,8 @@ TEST_CASE("HighScore converts strings between the system encoding and UTF-8")
 #else
     constexpr std::string_view kanji = "\xe6\xbc\xa2";
 #endif
-    CHECK(HighScore::from_sys(kanji) == "\xe6\xbc\xa2");
-    CHECK(HighScore::to_sys("\xe6\xbc\xa2") == kanji);
+    CHECK_EQ(HighScore::from_sys(kanji), "\xe6\xbc\xa2");
+    CHECK_EQ(HighScore::to_sys("\xe6\xbc\xa2"), kanji);
 }
 
 TEST_CASE("scores_to_json keeps UTF-8 strings that the system encoding cannot represent")
@@ -151,125 +152,125 @@ TEST_CASE("scores_to_json keeps UTF-8 strings that the system encoding cannot re
     auto score = make_score(100, grinning_face);
     score.died_from = grinning_face;
     const auto json = scores_to_json({ score });
-    CHECK(json.find(fmt::format("\"name\": \"{}\"", grinning_face)) != std::string::npos);
+    CHECK_NE(json.find(fmt::format("\"name\": \"{}\"", grinning_face)), std::string::npos);
 
     const auto read = scores_from_json(json);
-    REQUIRE(read.has_value());
-    REQUIRE(read->size() == 1);
-    CHECK(read->front().name == grinning_face);
-    CHECK(read->front().died_from == grinning_face);
-    CHECK(scores_to_json(*read) == json);
+    REQUIRE_UNARY(read.has_value());
+    REQUIRE_EQ(read->size(), 1);
+    CHECK_EQ(read->front().name, grinning_face);
+    CHECK_EQ(read->front().died_from, grinning_face);
+    CHECK_EQ(scores_to_json(*read), json);
 }
 
 TEST_CASE("scores_from_json treats blank text as no records")
 {
     for (const auto text : { "", " \n" }) {
         const auto read = scores_from_json(text);
-        REQUIRE(read.has_value());
-        CHECK(read->empty());
+        REQUIRE_UNARY(read.has_value());
+        CHECK_UNARY(read->empty());
     }
 }
 
 TEST_CASE("scores_from_json ignores unknown fields and fills missing fields with defaults")
 {
     const auto read = scores_from_json(R"({"version": 1, "scores": [{"points": 10, "unknown": true}]})");
-    REQUIRE(read.has_value());
-    REQUIRE(read->size() == 1);
-    CHECK(read->front().points == 10);
-    CHECK(read->front().name.empty());
-    CHECK(read->front().level == 0);
+    REQUIRE_UNARY(read.has_value());
+    REQUIRE_EQ(read->size(), 1);
+    CHECK_EQ(read->front().points, 10);
+    CHECK_UNARY(read->front().name.empty());
+    CHECK_EQ(read->front().level, 0);
 }
 
 TEST_CASE("scores_from_json rejects broken text, newer versions and wrong field types")
 {
-    CHECK_FALSE(scores_from_json("{").has_value());
-    CHECK_FALSE(scores_from_json("[]").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": null})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": {}})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 2, "scores": []})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1.5, "scores": []})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": "1", "scores": []})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": [{"points": "10"}]})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json("{").has_value());
+    CHECK_UNARY_FALSE(scores_from_json("[]").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": null})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": {}})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 2, "scores": []})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1.5, "scores": []})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": "1", "scores": []})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": [{"points": "10"}]})").has_value());
 }
 
 TEST_CASE("scores_from_json rejects races, classes and personalities out of range")
 {
-    CHECK(scores_from_json(R"({"version": 1, "scores": [{"race": 0, "class": 0, "personality": 0}]})").has_value());
+    CHECK_UNARY(scores_from_json(R"({"version": 1, "scores": [{"race": 0, "class": 0, "personality": 0}]})").has_value());
     for (const auto record : { R"({"race": -1})", R"({"race": 999})", R"({"class": 999})", R"({"personality": 999})" }) {
-        CHECK_FALSE(scores_from_json(fmt::format(R"({{"version": 1, "scores": [{}]}})", record)).has_value());
+        CHECK_UNARY_FALSE(scores_from_json(fmt::format(R"({{"version": 1, "scores": [{}]}})", record)).has_value());
     }
 }
 
 TEST_CASE("scores_from_json rejects numbers that are not integers or do not fit the fields")
 {
     // int に丸めると 8 (範囲内の種族) になる値
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": [{"race": 4294967304}]})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": [{"points": 1e30}]})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": [{"points": 18446744073709551615}]})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": [{"level": 1.5}]})").has_value());
-    CHECK_FALSE(scores_from_json(R"({"version": 1, "scores": [1]})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": [{"race": 4294967304}]})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": [{"points": 1e30}]})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": [{"points": 18446744073709551615}]})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": [{"level": 1.5}]})").has_value());
+    CHECK_UNARY_FALSE(scores_from_json(R"({"version": 1, "scores": [1]})").has_value());
 
     const auto read = scores_from_json(R"({"version": 1, "scores": [{"points": 9223372036854775807, "level": -1}]})");
-    REQUIRE(read.has_value());
-    CHECK((*read)[0].points == std::numeric_limits<int64_t>::max());
-    CHECK((*read)[0].level == -1);
+    REQUIRE_UNARY(read.has_value());
+    CHECK_EQ((*read)[0].points, std::numeric_limits<int64_t>::max());
+    CHECK_EQ((*read)[0].level, -1);
 }
 
 TEST_CASE("scores_from_json sorts records by points keeping the order of ties")
 {
     const auto read = scores_from_json(R"({"version": 1, "scores": [{"points": 100, "name": "a"}, {"points": 300}, {"points": 100, "name": "b"}]})");
-    REQUIRE(read.has_value());
-    CHECK(points_of(*read) == std::vector<int64_t>{ 300, 100, 100 });
-    CHECK((*read)[1].name == "a");
-    CHECK((*read)[2].name == "b");
+    REQUIRE_UNARY(read.has_value());
+    CHECK_EQ(points_of(*read), (std::vector<int64_t>{ 300, 100, 100 }));
+    CHECK_EQ((*read)[1].name, "a");
+    CHECK_EQ((*read)[2].name, "b");
 }
 
 TEST_CASE("find_score_rank places a new score after the scores that are not lower")
 {
     const std::vector<HighScore> scores{ make_score(300), make_score(200), make_score(200), make_score(100) };
-    CHECK(find_score_rank(scores, 400) == 0);
-    CHECK(find_score_rank(scores, 200) == 3);
-    CHECK(find_score_rank(scores, 150) == 3);
-    CHECK(find_score_rank(scores, 50) == 4);
-    CHECK(find_score_rank({}, 50) == 0);
+    CHECK_EQ(find_score_rank(scores, 400), 0);
+    CHECK_EQ(find_score_rank(scores, 200), 3);
+    CHECK_EQ(find_score_rank(scores, 150), 3);
+    CHECK_EQ(find_score_rank(scores, 50), 4);
+    CHECK_EQ(find_score_rank({}, 50), 0);
 }
 
 TEST_CASE("insert_score keeps the records sorted and within MAX_HISCORES")
 {
     std::vector<HighScore> scores{ make_score(300), make_score(100) };
-    CHECK(insert_score(scores, make_score(200)) == 1);
-    CHECK(points_of(scores) == std::vector<int64_t>{ 300, 200, 100 });
+    CHECK_EQ(insert_score(scores, make_score(200)), 1);
+    CHECK_EQ(points_of(scores), (std::vector<int64_t>{ 300, 200, 100 }));
 
     std::vector<HighScore> full(MAX_HISCORES, make_score(100));
-    CHECK(insert_score(full, make_score(200)) == 0);
-    CHECK(std::ssize(full) == MAX_HISCORES);
-    CHECK(full.front().points == 200);
+    CHECK_EQ(insert_score(full, make_score(200)), 0);
+    CHECK_EQ(std::ssize(full), MAX_HISCORES);
+    CHECK_EQ(full.front().points, 200);
 
     // 上限まであり、どれよりも低い記録は最下位と入れ替わる
     std::vector<HighScore> lowest(MAX_HISCORES, make_score(100));
-    CHECK(insert_score(lowest, make_score(50)) == MAX_HISCORES - 1);
-    CHECK(std::ssize(lowest) == MAX_HISCORES);
-    CHECK(lowest.back().points == 50);
+    CHECK_EQ(insert_score(lowest, make_score(50)), MAX_HISCORES - 1);
+    CHECK_EQ(std::ssize(lowest), MAX_HISCORES);
+    CHECK_EQ(lowest.back().points, 50);
 }
 
 TEST_CASE("migrate_raw_score converts the date of scores.raw")
 {
     high_score raw{};
     set_field(raw.day, "@20261117");
-    CHECK(migrate_raw_score(raw).date == "2026-11-17");
+    CHECK_EQ(migrate_raw_score(raw).date, "2026-11-17");
 
     // 古い版の日付はそのまま残し、表示のときに読む
     raw = {};
     set_field(raw.day, "06/03/00");
-    CHECK(migrate_raw_score(raw).date == "06/03/00");
+    CHECK_EQ(migrate_raw_score(raw).date, "06/03/00");
 
     raw = {};
-    CHECK(migrate_raw_score(raw).date.empty());
+    CHECK_UNARY(migrate_raw_score(raw).date.empty());
 
     // 前の版の表示と同じく、先頭の空白を除く
     set_field(raw.day, " @20261117");
-    CHECK(migrate_raw_score(raw).date == "2026-11-17");
+    CHECK_EQ(migrate_raw_score(raw).date, "2026-11-17");
 }
 
 TEST_CASE("prepare_score_file migrates scores.raw and keeps it")
@@ -283,17 +284,17 @@ TEST_CASE("prepare_score_file migrates scores.raw and keeps it")
     set_field(raws[1].who, "second");
     files.write_raw("scores.raw", std::string_view(reinterpret_cast<const char *>(raws), sizeof(raws)));
 
-    REQUIRE(prepare_score_file());
-    CHECK(std::filesystem::exists(files.directory / "scores.raw"));
+    REQUIRE_UNARY(prepare_score_file());
+    CHECK_UNARY(std::filesystem::exists(files.directory / "scores.raw"));
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(points_of(*scores) == std::vector<int64_t>{ 200, 100 });
-    CHECK(scores->front().name == "first");
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_EQ(points_of(*scores), (std::vector<int64_t>{ 200, 100 }));
+    CHECK_EQ(scores->front().name, "first");
 
     // scores.json があれば、scores.raw を読み直さない
     files.write_raw("scores.raw", "");
-    REQUIRE(prepare_score_file());
-    CHECK(read_score_file()->size() == 2);
+    REQUIRE_UNARY(prepare_score_file());
+    CHECK_EQ(read_score_file()->size(), 2);
 }
 
 TEST_CASE("prepare_score_file ignores the bytes after the last whole record of scores.raw")
@@ -306,10 +307,10 @@ TEST_CASE("prepare_score_file ignores the bytes after the last whole record of s
     // 前の版と同じく、末尾の 1 件に満たないバイトは記録として読まない
     files.write_raw("scores.raw", std::string(reinterpret_cast<const char *>(&raw), sizeof(raw)).append(10, 'x'));
 
-    REQUIRE(prepare_score_file());
+    REQUIRE_UNARY(prepare_score_file());
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(points_of(*scores) == std::vector<int64_t>{ 200 });
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_EQ(points_of(*scores), std::vector<int64_t>{ 200 });
 }
 
 TEST_CASE("prepare_score_file skips records of scores.raw out of range")
@@ -322,10 +323,10 @@ TEST_CASE("prepare_score_file skips records of scores.raw out of range")
     set_field(raws[1].pts, "      100");
     files.write_raw("scores.raw", std::string_view(reinterpret_cast<const char *>(raws), sizeof(raws)));
 
-    REQUIRE(prepare_score_file());
+    REQUIRE_UNARY(prepare_score_file());
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(points_of(*scores) == std::vector<int64_t>{ 100 });
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_EQ(points_of(*scores), std::vector<int64_t>{ 100 });
 }
 
 #ifdef SET_UID
@@ -341,13 +342,13 @@ TEST_CASE("prepare_score_file does not migrate an empty record set when scores.r
     files.write_raw("scores.raw", std::string(sizeof(high_score), '\0'));
     std::filesystem::permissions(files.directory / "scores.raw", std::filesystem::perms::none);
 
-    CHECK_FALSE(prepare_score_file());
-    CHECK(std::filesystem::file_size(files.directory / "scores.json") == 0);
+    CHECK_UNARY_FALSE(prepare_score_file());
+    CHECK_EQ(std::filesystem::file_size(files.directory / "scores.json"), 0);
 
     // 読めるようになれば、空の scores.json に記録を移す
     std::filesystem::permissions(files.directory / "scores.raw", std::filesystem::perms::owner_read);
-    CHECK(prepare_score_file());
-    CHECK(read_score_file()->size() == 1);
+    CHECK_UNARY(prepare_score_file());
+    CHECK_EQ(read_score_file()->size(), 1);
 }
 
 TEST_CASE("prepare_score_file accepts a score file that can be read but not written")
@@ -362,11 +363,11 @@ TEST_CASE("prepare_score_file accepts a score file that can be read but not writ
     files.write_raw("scores.json", scores_to_json({ make_score(100) }));
     std::filesystem::permissions(files.directory / "scores.json", std::filesystem::perms::owner_read);
 
-    CHECK(prepare_score_file());
-    CHECK(points_of(*read_score_file()) == std::vector<int64_t>{ 100 });
-    CHECK_FALSE(can_add_score_to_file());
+    CHECK_UNARY(prepare_score_file());
+    CHECK_EQ(points_of(*read_score_file()), std::vector<int64_t>{ 100 });
+    CHECK_UNARY_FALSE(can_add_score_to_file());
     auto rank = -1;
-    CHECK_FALSE(add_score_to_file(make_score(200), rank).has_value());
+    CHECK_UNARY_FALSE(add_score_to_file(make_score(200), rank).has_value());
 }
 
 TEST_CASE("prepare_score_file accepts a blank score file that can be read but not written")
@@ -381,8 +382,8 @@ TEST_CASE("prepare_score_file accepts a blank score file that can be read but no
     files.write_raw("scores.json", "");
     std::filesystem::permissions(files.directory / "scores.json", std::filesystem::perms::owner_read);
 
-    CHECK(prepare_score_file());
-    CHECK(read_score_file()->empty());
+    CHECK_UNARY(prepare_score_file());
+    CHECK_UNARY(read_score_file()->empty());
 }
 
 TEST_CASE("prepare_score_file shares the score file regardless of umask")
@@ -392,26 +393,26 @@ TEST_CASE("prepare_score_file shares the score file regardless of umask")
     const auto old_umask = umask(077);
     const auto prepared = prepare_score_file();
     umask(old_umask);
-    REQUIRE(prepared);
+    REQUIRE_UNARY(prepared);
 
     using std::filesystem::perms;
     const auto permission = std::filesystem::status(files.directory / "scores.json").permissions();
-    CHECK((permission & (perms::group_read | perms::group_write)) == (perms::group_read | perms::group_write));
+    CHECK_EQ((permission & (perms::group_read | perms::group_write)), (perms::group_read | perms::group_write));
 }
 #endif
 
 TEST_CASE("prepare_score_file writes an empty record set without scores.raw")
 {
     ScopedScoreDirectory directory;
-    REQUIRE(prepare_score_file());
+    REQUIRE_UNARY(prepare_score_file());
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(scores->empty());
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_UNARY(scores->empty());
 
     // 起動するたびに移し替えを確かめ直さないよう、記録 0 件を書いておく
     std::ifstream ifs(directory.files.directory / "scores.json", std::ios::binary);
     const std::string text(std::istreambuf_iterator<char>(ifs), {});
-    CHECK(text == scores_to_json({}));
+    CHECK_EQ(text, scores_to_json({}));
 }
 
 TEST_CASE("add_score_to_file inserts the score and rewrites the score file")
@@ -420,17 +421,17 @@ TEST_CASE("add_score_to_file inserts the score and rewrites the score file")
     const auto &files = directory.files;
     files.write_raw("scores.json", scores_to_json({ make_score(300), make_score(100) }));
 
-    CHECK(can_add_score_to_file());
+    CHECK_UNARY(can_add_score_to_file());
     auto rank = -1;
     const auto added = add_score_to_file(make_score(200, "new"), rank);
-    REQUIRE(added.has_value());
-    CHECK(rank == 1);
-    CHECK(points_of(*added) == std::vector<int64_t>{ 300, 200, 100 });
+    REQUIRE_UNARY(added.has_value());
+    CHECK_EQ(rank, 1);
+    CHECK_EQ(points_of(*added), (std::vector<int64_t>{ 300, 200, 100 }));
 
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(points_of(*scores) == std::vector<int64_t>{ 300, 200, 100 });
-    CHECK((*scores)[1].name == "new");
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_EQ(points_of(*scores), (std::vector<int64_t>{ 300, 200, 100 }));
+    CHECK_EQ((*scores)[1].name, "new");
 }
 
 TEST_CASE("add_score_to_file pads what remains of a longer score file with spaces")
@@ -441,17 +442,17 @@ TEST_CASE("add_score_to_file pads what remains of a longer score file with space
     files.write_raw("scores.json", fmt::format(R"({{"version": 1, "scores": [{{"points": 100, "note": "{}"}}]}})", std::string(1000, 'x')));
 
     auto rank = -1;
-    REQUIRE(add_score_to_file(make_score(200), rank).has_value());
+    REQUIRE_UNARY(add_score_to_file(make_score(200), rank).has_value());
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(points_of(*scores) == std::vector<int64_t>{ 200, 100 });
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_EQ(points_of(*scores), (std::vector<int64_t>{ 200, 100 }));
 
     // 古い中身は残らず、末尾の改行の前が空白で埋まる
     std::ifstream ifs(files.directory / "scores.json", std::ios::binary);
     const std::string text(std::istreambuf_iterator<char>(ifs), {});
-    CHECK(text.find("xxxx") == std::string::npos);
-    CHECK(text.ends_with(" \n"));
-    CHECK(text.starts_with(scores_to_json(*scores).substr(0, scores_to_json(*scores).length() - 1)));
+    CHECK_EQ(text.find("xxxx"), std::string::npos);
+    CHECK_UNARY(text.ends_with(" \n"));
+    CHECK_UNARY(text.starts_with(scores_to_json(*scores).substr(0, scores_to_json(*scores).length() - 1)));
 }
 
 TEST_CASE("prepare_score_file migrates scores.raw into an empty score file made by the installer")
@@ -461,10 +462,10 @@ TEST_CASE("prepare_score_file migrates scores.raw into an empty score file made 
     files.write_raw("scores.raw", std::string(sizeof(high_score), '\0'));
     files.write_raw("scores.json", "");
 
-    REQUIRE(prepare_score_file());
+    REQUIRE_UNARY(prepare_score_file());
     const auto scores = read_score_file();
-    REQUIRE(scores.has_value());
-    CHECK(scores->size() == 1);
+    REQUIRE_UNARY(scores.has_value());
+    CHECK_EQ(scores->size(), 1);
 }
 
 TEST_CASE("prepare_score_file writes an empty record set so that scores.raw is migrated only once")
@@ -473,10 +474,10 @@ TEST_CASE("prepare_score_file writes an empty record set so that scores.raw is m
     const auto &files = directory.files;
     files.write_raw("scores.raw", "");
 
-    REQUIRE(prepare_score_file());
+    REQUIRE_UNARY(prepare_score_file());
     std::ifstream ifs(files.directory / "scores.json", std::ios::binary);
     const std::string text(std::istreambuf_iterator<char>(ifs), {});
-    CHECK(text == scores_to_json({}));
+    CHECK_EQ(text, scores_to_json({}));
 }
 
 TEST_CASE("prepare_score_file keeps a score file that has records")
@@ -486,8 +487,8 @@ TEST_CASE("prepare_score_file keeps a score file that has records")
     files.write_raw("scores.raw", std::string(sizeof(high_score), '\0'));
     files.write_raw("scores.json", scores_to_json({ make_score(300), make_score(100) }));
 
-    REQUIRE(prepare_score_file());
-    CHECK(points_of(*read_score_file()) == std::vector<int64_t>{ 300, 100 });
+    REQUIRE_UNARY(prepare_score_file());
+    CHECK_EQ(points_of(*read_score_file()), (std::vector<int64_t>{ 300, 100 }));
 }
 
 TEST_CASE("add_score_to_file does not overwrite a score file that cannot be read")
@@ -497,9 +498,9 @@ TEST_CASE("add_score_to_file does not overwrite a score file that cannot be read
     files.write_raw("scores.json", "{");
 
     auto rank = -1;
-    CHECK_FALSE(add_score_to_file(make_score(200), rank).has_value());
+    CHECK_UNARY_FALSE(add_score_to_file(make_score(200), rank).has_value());
     std::ifstream ifs(files.directory / "scores.json", std::ios::binary);
-    CHECK(std::string(std::istreambuf_iterator<char>(ifs), {}) == "{");
+    CHECK_EQ(std::string(std::istreambuf_iterator<char>(ifs), {}), "{");
 }
 
 #ifdef JP
@@ -523,12 +524,12 @@ TEST_CASE("migrate_raw_score converts names and causes of death to UTF-8")
     for (const auto bytes : { LEGACY_KAN, OTHER_KAN }) {
         high_score raw{};
         set_field(raw.how, bytes);
-        CHECK(migrate_raw_score(raw).died_from == UTF8_KAN);
+        CHECK_EQ(migrate_raw_score(raw).died_from, UTF8_KAN);
     }
 
     high_score raw{};
     set_field(raw.who, LEGACY_KAN);
-    CHECK(migrate_raw_score(raw).name == UTF8_KAN);
+    CHECK_EQ(migrate_raw_score(raw).name, UTF8_KAN);
 }
 
 // 旧版の内部の文字コードが Shift_JIS なら、EUC-JP の「漢」(B4 C1) は Shift_JIS の半角カナ 2 文字として読めるので、確かめない
@@ -537,7 +538,7 @@ TEST_CASE("migrate_raw_score converts a name that cannot be read in the encoding
 {
     high_score raw{};
     set_field(raw.who, OTHER_KAN);
-    CHECK(migrate_raw_score(raw).name == UTF8_KAN);
+    CHECK_EQ(migrate_raw_score(raw).name, UTF8_KAN);
 }
 #endif
 
@@ -546,7 +547,7 @@ TEST_CASE("migrate_raw_score converts a Shift_JIS name which is also a cut EUC-J
     // 「将」の Shift_JIS (8F AB) は、EUC-JP の 3 バイトの文字の先頭の 2 バイトとも読める
     high_score raw{};
     set_field(raw.who, "\x8f\xab");
-    CHECK(migrate_raw_score(raw).name == "\xe5\xb0\x86");
+    CHECK_EQ(migrate_raw_score(raw).name, "\xe5\xb0\x86");
 }
 
 TEST_CASE("migrate_raw_score converts a name that can be read in the encoding of the old versions without guessing")
@@ -554,7 +555,7 @@ TEST_CASE("migrate_raw_score converts a name that can be read in the encoding of
     // 半角カナの並びは、guess_legacy_encoding() が別の文字コードの漢字と取り違えることがある
     high_score raw{};
     set_field(raw.who, HANKAKU_AI);
-    CHECK(migrate_raw_score(raw).name == "\xef\xbd\xb1\xef\xbd\xb2");
+    CHECK_EQ(migrate_raw_score(raw).name, "\xef\xbd\xb1\xef\xbd\xb2");
 }
 
 TEST_CASE("migrate_raw_score drops a character cut in the middle at the end")
@@ -565,15 +566,15 @@ TEST_CASE("migrate_raw_score drops a character cut in the middle at the end")
     for (const auto bytes : { LEGACY_KAN, OTHER_KAN }) {
         high_score raw{};
         set_field(raw.how, test::cat(bytes, bytes, bytes.substr(0, 1)));
-        CHECK(migrate_raw_score(raw).died_from == utf8_kan_kan);
+        CHECK_EQ(migrate_raw_score(raw).died_from, utf8_kan_kan);
     }
 
     high_score raw{};
     set_field(raw.who, test::cat(LEGACY_KAN, LEGACY_KAN, lead));
-    CHECK(migrate_raw_score(raw).name == utf8_kan_kan);
+    CHECK_EQ(migrate_raw_score(raw).name, utf8_kan_kan);
 
     // 文字コードを推定できない文字列でも、欠けた文字は落とす
     set_field(raw.how, test::cat("abc", lead));
-    CHECK(migrate_raw_score(raw).died_from == "abc");
+    CHECK_EQ(migrate_raw_score(raw).died_from, "abc");
 }
 #endif

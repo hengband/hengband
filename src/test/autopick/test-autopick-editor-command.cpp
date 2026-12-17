@@ -1,4 +1,5 @@
 /*!
+ * @file test-autopick-editor-command.cpp
  * @brief 自動拾いエディタのコマンドのテスト
  */
 
@@ -46,9 +47,9 @@ TEST_CASE("EditorCommandId::BACKSPACE at the beginning of a line joins it to the
     atb.set_lines({ "ab", "cd", "ef" });
 
     do_editor_command(nullptr, atb, EditorCommandId::BACKSPACE);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "abcd", "ef" });
-    CHECK(atb.cx == 2);
-    CHECK(atb.cy == 0);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "abcd", "ef" }));
+    CHECK_EQ(atb.cx, 2);
+    CHECK_EQ(atb.cy, 0);
 }
 
 TEST_CASE("EditorCommandId::DOWN on the last line appends an empty line")
@@ -57,8 +58,8 @@ TEST_CASE("EditorCommandId::DOWN on the last line appends an empty line")
     atb.set_lines({ "a" });
 
     do_editor_command(nullptr, atb, EditorCommandId::DOWN);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "" });
-    CHECK(atb.cy == 1);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "a", "" }));
+    CHECK_EQ(atb.cy, 1);
 }
 
 TEST_CASE("EditorCommandId::DOWN on an empty last line stays there")
@@ -67,8 +68,8 @@ TEST_CASE("EditorCommandId::DOWN on an empty last line stays there")
     atb.set_lines({ "a", "" });
 
     do_editor_command(nullptr, atb, EditorCommandId::DOWN);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "" });
-    CHECK(atb.cy == 1);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "a", "" }));
+    CHECK_EQ(atb.cy, 1);
 }
 
 TEST_CASE("EditorCommandId::BOTTOM appends an empty line after a non-empty last line and moves there")
@@ -77,9 +78,9 @@ TEST_CASE("EditorCommandId::BOTTOM appends an empty line after a non-empty last 
     atb.set_lines({ "a", "b" });
 
     do_editor_command(nullptr, atb, EditorCommandId::BOTTOM);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "b", "" });
-    CHECK(atb.cy == 2);
-    CHECK(atb.cx == 0);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "a", "b", "" }));
+    CHECK_EQ(atb.cy, 2);
+    CHECK_EQ(atb.cx, 0);
 }
 
 TEST_CASE("EditorCommandId::BOTTOM moves to an empty last line without appending a line")
@@ -88,9 +89,9 @@ TEST_CASE("EditorCommandId::BOTTOM moves to an empty last line without appending
     atb.set_lines({ "a", "" });
 
     do_editor_command(nullptr, atb, EditorCommandId::BOTTOM);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "" });
-    CHECK(atb.cy == 1);
-    CHECK(atb.cx == 0);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "a", "" }));
+    CHECK_EQ(atb.cy, 1);
+    CHECK_EQ(atb.cx, 0);
 }
 
 TEST_CASE("EditorCommandId::CUT of lines up to the last line removes them and empties the last line")
@@ -102,9 +103,9 @@ TEST_CASE("EditorCommandId::CUT of lines up to the last line removes them and em
     atb.mx = 0;
 
     do_editor_command(nullptr, atb, EditorCommandId::CUT);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "" });
-    CHECK(atb.cy == 1);
-    CHECK(atb.cx == 0);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "a", "" }));
+    CHECK_EQ(atb.cy, 1);
+    CHECK_EQ(atb.cx, 0);
 }
 
 TEST_CASE("EditorCommandId::CUT of lines followed by PASTE restores them and leaves an empty line")
@@ -119,9 +120,9 @@ TEST_CASE("EditorCommandId::CUT of lines followed by PASTE restores them and lea
 
     do_editor_command(nullptr, atb, EditorCommandId::CUT);
     do_editor_command(nullptr, atb, EditorCommandId::PASTE);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "a", "b", "c", "" });
-    CHECK(atb.cy == 3);
-    CHECK(atb.cx == 0);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "a", "b", "c", "" }));
+    CHECK_EQ(atb.cy, 3);
+    CHECK_EQ(atb.cx, 0);
 }
 
 TEST_CASE("EditorCommandId::PASTE of whole lines inserts them before the rest of the line")
@@ -132,9 +133,9 @@ TEST_CASE("EditorCommandId::PASTE of whole lines inserts them before the rest of
     atb.yank_eol = true;
 
     do_editor_command(nullptr, atb, EditorCommandId::PASTE);
-    CHECK(atb.get_entry_lines() == std::vector<std::string>{ "ax", "y", "b" });
-    CHECK(atb.cy == 2);
-    CHECK(atb.cx == 0);
+    CHECK_EQ(atb.get_entry_lines(), (std::vector<std::string>{ "ax", "y", "b" }));
+    CHECK_EQ(atb.cy, 2);
+    CHECK_EQ(atb.cx, 0);
 }
 
 #ifdef JP
@@ -143,9 +144,9 @@ TEST_CASE("EditorCommandId::LEFT moves back one double-byte character at a time"
     auto atb = make_text_body_with_line(cat(KANJI_KAN, KANJI_JI), static_cast<int>(KANJI_KAN.length() + KANJI_JI.length()));
 
     do_editor_command(nullptr, atb, EditorCommandId::LEFT);
-    CHECK(atb.cx == static_cast<int>(KANJI_KAN.length()));
+    CHECK_EQ(atb.cx, static_cast<int>(KANJI_KAN.length()));
     do_editor_command(nullptr, atb, EditorCommandId::LEFT);
-    CHECK(atb.cx == 0);
+    CHECK_EQ(atb.cx, 0);
 }
 
 TEST_CASE("EditorCommandId::PASTE does not split a double-byte character pushed past the line limit")
@@ -153,13 +154,13 @@ TEST_CASE("EditorCommandId::PASTE does not split a double-byte character pushed 
     const int count = (MAX_LINELEN - 4) / static_cast<int>(KANJI_KAN.length());
     const std::string padding(MAX_LINELEN - 3 - count * KANJI_KAN.length(), 'a');
     const auto line = padding + repeat(KANJI_KAN, count);
-    REQUIRE(line.length() == MAX_LINELEN - 3);
+    REQUIRE_EQ(line.length(), MAX_LINELEN - 3);
     auto atb = make_text_body_with_line(line, 0);
     atb.yank = { "xyz" };
 
     do_editor_command(nullptr, atb, EditorCommandId::PASTE);
-    CHECK(atb.lines[0].line == "xyz" + padding + repeat(KANJI_KAN, count - 1));
-    CHECK(atb.cx == 3);
+    CHECK_EQ(atb.lines[0].line, "xyz" + padding + repeat(KANJI_KAN, count - 1));
+    CHECK_EQ(atb.cx, 3);
 }
 
 TEST_CASE("EditorCommandId::LEFT moves back one byte over a lone lead byte at the end of a line")
@@ -167,6 +168,6 @@ TEST_CASE("EditorCommandId::LEFT moves back one byte over a lone lead byte at th
     auto atb = make_text_body_with_line(LINE_WITH_LONE_LEAD_BYTE, 3);
 
     do_editor_command(nullptr, atb, EditorCommandId::LEFT);
-    CHECK(atb.cx == 2);
+    CHECK_EQ(atb.cx, 2);
 }
 #endif

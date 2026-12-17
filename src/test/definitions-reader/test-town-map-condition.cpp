@@ -1,3 +1,9 @@
+/*!
+ * @file test-town-map-condition.cpp
+ * @date 2026/12/12
+ * @author Hourier
+ * @brief 町マップの出現条件のテスト
+ */
 #include "definitions-reader/town-map-condition.h"
 #include "io/condition-expression.h"
 #include "system/angband-system.h"
@@ -20,17 +26,17 @@ void check_condition(PlayerType &player, const std::string &expression, bool exp
 {
     CAPTURE(expression);
     const auto result = is_town_map_condition_met(&player, expression);
-    REQUIRE(result);
-    CHECK(*result == expected);
+    REQUIRE_UNARY(result);
+    CHECK_EQ(*result, expected);
 }
 
 void check_invalid(PlayerType &player, const std::string &expression)
 {
     CAPTURE(expression);
     const auto result = is_town_map_condition_met(&player, expression);
-    REQUIRE_FALSE(result);
-    CHECK(result.error().cause == ConditionExpressionError::INVALID_VARIABLE);
-    CHECK_FALSE(result.error().variable.empty());
+    REQUIRE_UNARY_FALSE(result);
+    CHECK_EQ(result.error().cause, ConditionExpressionError::INVALID_VARIABLE);
+    CHECK_UNARY_FALSE(result.error().variable.empty());
 }
 }
 
@@ -38,8 +44,8 @@ TEST_CASE("TownMapCondition preserves absent conditions and ordinary evaluation"
 {
     PlayerType player;
     const auto absent = is_town_map_condition_met(&player, tl::nullopt);
-    REQUIRE(absent);
-    CHECK(*absent);
+    REQUIRE_UNARY(absent);
+    CHECK_UNARY(*absent);
     player.lev = 17;
     check_condition(player, "[EQU $LEVEL 17]", true);
     check_condition(player, "[EQU $LEVEL 18]", false);
@@ -104,8 +110,8 @@ TEST_CASE("TownMapCondition validates quest IDs before narrowing or lookup")
             check_condition(player, "[EQU $" + std::string(prefix) + suffix + " " + expected + "]", true);
         }
     }
-    CHECK(QuestList::get_instance().size() == 1);
-    CHECK(QuestList::get_instance().get_quest(QuestId::THIEF).status == quest.status);
+    CHECK_EQ(QuestList::get_instance().size(), 1);
+    CHECK_EQ(QuestList::get_instance().get_quest(QuestId::THIEF).status, quest.status);
 }
 
 TEST_CASE("TownMapCondition accepts existing quest IDs at representable boundaries")
@@ -142,10 +148,10 @@ TEST_CASE("TownMapCondition unsigned seed selects exactly one random variant")
         auto selected = 0;
         for (const auto value : { 0, 1, 2 }) {
             const auto result = is_town_map_condition_met(&player, "[EQU $RANDOM3 " + std::to_string(value) + "]");
-            REQUIRE(result);
+            REQUIRE_UNARY(result);
             selected += *result ? 1 : 0;
         }
-        CHECK(selected == 1);
+        CHECK_EQ(selected, 1);
     }
 }
 
@@ -155,14 +161,14 @@ TEST_CASE("TownMapCondition diagnostics identify file field expression and inval
     const test::QuestListTestAccess quests;
     const std::string expression = "[EQU $QUEST2O 1]";
     const auto result = is_town_map_condition_met(&player, expression);
-    REQUIRE_FALSE(result);
-    CHECK(result.error().variable == "QUEST2O");
+    REQUIRE_UNARY_FALSE(result);
+    CHECK_EQ(result.error().variable, "QUEST2O");
     for (const auto *array : { "featureRules", "buildingRules", "mapVariants", "startingPositions" }) {
         const auto field = std::string(array) + "[30].when";
         const auto message = format_town_map_condition_error("03_Morivant.jsonc", field, expression, result.error().variable);
-        CHECK(message.find("03_Morivant.jsonc") != std::string::npos);
-        CHECK(message.find(field) != std::string::npos);
-        CHECK(message.find(expression) != std::string::npos);
-        CHECK(message.find("variable '$QUEST2O'") != std::string::npos);
+        CHECK_NE(message.find("03_Morivant.jsonc"), std::string::npos);
+        CHECK_NE(message.find(field), std::string::npos);
+        CHECK_NE(message.find(expression), std::string::npos);
+        CHECK_NE(message.find("variable '$QUEST2O'"), std::string::npos);
     }
 }

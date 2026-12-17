@@ -39,13 +39,13 @@ TEST_CASE("get_item_floor publishes the item selection context")
     SUBCASE("select an item by its label")
     {
         term.expect(item_context(details), "c");
-        CHECK(get_item_floor(&player, PROMPT, "", USE_INVEN, AllMatchItemTester()) == 2);
+        CHECK_EQ(get_item_floor(&player, PROMPT, "", USE_INVEN, AllMatchItemTester()), 2);
     }
 
     SUBCASE("cancel")
     {
         term.expect(item_context(details), "\033");
-        CHECK_FALSE(get_item_floor(&player, PROMPT, "", USE_INVEN, AllMatchItemTester()));
+        CHECK_UNARY_FALSE(get_item_floor(&player, PROMPT, "", USE_INVEN, AllMatchItemTester()));
     }
 
     SUBCASE("select the Force")
@@ -53,7 +53,7 @@ TEST_CASE("get_item_floor publishes the item selection context")
         auto force_details = details;
         force_details.force = true;
         term.expect(item_context(force_details), "w");
-        CHECK(get_item_floor(&player, PROMPT, "", USE_INVEN | USE_FORCE, AllMatchItemTester()) == INVEN_FORCE);
+        CHECK_EQ(get_item_floor(&player, PROMPT, "", USE_INVEN | USE_FORCE, AllMatchItemTester()), INVEN_FORCE);
     }
 }
 
@@ -66,7 +66,7 @@ TEST_CASE("get_item_floor publishes the area switched to")
     put_item(player, INVEN_BODY);
     term.expect(item_context({ .area = ItemSelectionArea::INVENTORY, .inventory = true, .equipment = true, .floor = false, .first_label = 'a', .last_label = 'a', .force = false, .menu = false }), "/");
     term.then_expect(item_context({ .area = ItemSelectionArea::EQUIPMENT, .inventory = true, .equipment = true, .floor = false, .first_label = 'h', .last_label = 'h', .force = false, .menu = false }), "h");
-    CHECK(get_item_floor(&player, PROMPT, "", USE_INVEN | USE_EQUIP, AllMatchItemTester()) == INVEN_BODY);
+    CHECK_EQ(get_item_floor(&player, PROMPT, "", USE_INVEN | USE_EQUIP, AllMatchItemTester()), INVEN_BODY);
 }
 
 TEST_CASE("get_item_floor does not wait when no item can be selected")
@@ -75,12 +75,12 @@ TEST_CASE("get_item_floor does not wait when no item can be selected")
 
     SUBCASE("nothing is selected")
     {
-        CHECK_FALSE(get_item_floor(&term.player(), PROMPT, "", USE_INVEN | USE_EQUIP, AllMatchItemTester()));
+        CHECK_UNARY_FALSE(get_item_floor(&term.player(), PROMPT, "", USE_INVEN | USE_EQUIP, AllMatchItemTester()));
     }
 
     // 練気術を選べるときは、選べるアイテムが無ければ待たずに練気術を選ぶ
     SUBCASE("the Force is selected")
     {
-        CHECK(get_item_floor(&term.player(), PROMPT, "", USE_INVEN | USE_EQUIP | USE_FORCE, AllMatchItemTester()) == INVEN_FORCE);
+        CHECK_EQ(get_item_floor(&term.player(), PROMPT, "", USE_INVEN | USE_EQUIP | USE_FORCE, AllMatchItemTester()), INVEN_FORCE);
     }
 }

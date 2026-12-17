@@ -1,4 +1,5 @@
 /*!
+ * @file test-building-craft-fix.cpp
  * @brief 武器の修復 (market/building-craft-fix.cpp) のテスト
  *
  * 修復材料から修復対象へ移植できる特性の候補の集め方を確かめる。
@@ -50,7 +51,7 @@ TEST_CASE("collect_transplantable_abilities picks abilities only the material ha
     from_item.art_flags.set({ TR_SLAY_EVIL, TR_VORPAL });
 
     const auto candidates = collect_transplantable_abilities(to_item, from_item);
-    CHECK(candidates == std::vector<tr_type>{ TR_VORPAL });
+    CHECK_EQ(candidates, std::vector<tr_type>{ TR_VORPAL });
 }
 
 TEST_CASE("collect_transplantable_abilities skips the abilities that are never transplanted")
@@ -60,7 +61,7 @@ TEST_CASE("collect_transplantable_abilities skips the abilities that are never t
     auto from_item = make_plain_sword();
     from_item.art_flags.set({ TR_IGNORE_FIRE, TR_ACTIVATE, TR_RIDING, TR_THROW, TR_SHOW_MODS });
 
-    CHECK(collect_transplantable_abilities(to_item, from_item).empty());
+    CHECK_UNARY(collect_transplantable_abilities(to_item, from_item).empty());
 }
 
 TEST_CASE("collect_transplantable_abilities needs a positive pval for the abilities tied to pval")
@@ -71,13 +72,13 @@ TEST_CASE("collect_transplantable_abilities needs a positive pval for the abilit
     from_item.art_flags.set({ TR_STR, TR_VORPAL });
 
     from_item.pval = 0;
-    CHECK(collect_transplantable_abilities(to_item, from_item) == std::vector<tr_type>{ TR_VORPAL });
+    CHECK_EQ(collect_transplantable_abilities(to_item, from_item), std::vector<tr_type>{ TR_VORPAL });
 
     from_item.pval = 1;
     const auto candidates = collect_transplantable_abilities(to_item, from_item);
-    CHECK(candidates.size() == 2);
-    CHECK(contains(candidates, TR_STR));
-    CHECK(contains(candidates, TR_VORPAL));
+    CHECK_EQ(candidates.size(), 2);
+    CHECK_UNARY(contains(candidates, TR_STR));
+    CHECK_UNARY(contains(candidates, TR_VORPAL));
 }
 
 TEST_CASE("collect_transplantable_abilities transplants a blessing unless the target has the other one")
@@ -89,33 +90,33 @@ TEST_CASE("collect_transplantable_abilities transplants a blessing unless the ta
     SUBCASE("the blessing of the gods of good goes to a weapon without a blessing")
     {
         from_item.art_flags.set(TR_BLESSED);
-        CHECK(collect_transplantable_abilities(to_item, from_item) == std::vector<tr_type>{ TR_BLESSED });
+        CHECK_EQ(collect_transplantable_abilities(to_item, from_item), std::vector<tr_type>{ TR_BLESSED });
     }
 
     SUBCASE("the blessing of the gods of evil goes to a weapon without a blessing")
     {
         from_item.art_flags.set(TR_BLESSED_EVIL);
-        CHECK(collect_transplantable_abilities(to_item, from_item) == std::vector<tr_type>{ TR_BLESSED_EVIL });
+        CHECK_EQ(collect_transplantable_abilities(to_item, from_item), std::vector<tr_type>{ TR_BLESSED_EVIL });
     }
 
     SUBCASE("the blessing of the gods of evil does not go to a weapon blessed by the gods of good")
     {
         to_item.art_flags.set(TR_BLESSED);
         from_item.art_flags.set({ TR_BLESSED_EVIL, TR_VORPAL });
-        CHECK(collect_transplantable_abilities(to_item, from_item) == std::vector<tr_type>{ TR_VORPAL });
+        CHECK_EQ(collect_transplantable_abilities(to_item, from_item), std::vector<tr_type>{ TR_VORPAL });
     }
 
     SUBCASE("the blessing of the gods of good does not go to a weapon blessed by the gods of evil")
     {
         to_item.art_flags.set(TR_BLESSED_EVIL);
         from_item.art_flags.set({ TR_BLESSED, TR_VORPAL });
-        CHECK(collect_transplantable_abilities(to_item, from_item) == std::vector<tr_type>{ TR_VORPAL });
+        CHECK_EQ(collect_transplantable_abilities(to_item, from_item), std::vector<tr_type>{ TR_VORPAL });
     }
 
     SUBCASE("the same blessing is not a candidate again")
     {
         to_item.art_flags.set(TR_BLESSED_EVIL);
         from_item.art_flags.set(TR_BLESSED_EVIL);
-        CHECK(collect_transplantable_abilities(to_item, from_item).empty());
+        CHECK_UNARY(collect_transplantable_abilities(to_item, from_item).empty());
     }
 }

@@ -1,4 +1,5 @@
 /*!
+ * @file test-japanese.cpp
  * @brief 日本語の処理のテスト
  *
  * 多バイト文字のテストデータは16進エスケープで書く (src/test/README.md を参照)。
@@ -94,40 +95,40 @@ TEST_CASE("is_line_start_kinsoku returns true for characters prohibited at the h
 {
     for (auto i = 0U; i < LINE_START_KINSOKU_CHARS.size(); i++) {
         CAPTURE(i);
-        CHECK(is_line_start_kinsoku(LINE_START_KINSOKU_CHARS[i]));
+        CHECK_UNARY(is_line_start_kinsoku(LINE_START_KINSOKU_CHARS[i]));
     }
 }
 
 TEST_CASE("is_line_start_kinsoku returns false for other characters")
 {
-    CHECK_FALSE(is_line_start_kinsoku(KANJI_KAN));
+    CHECK_UNARY_FALSE(is_line_start_kinsoku(KANJI_KAN));
     for (auto i = 0U; i < LINE_END_KINSOKU_CHARS.size(); i++) {
         CAPTURE(i);
-        CHECK_FALSE(is_line_start_kinsoku(LINE_END_KINSOKU_CHARS[i]));
+        CHECK_UNARY_FALSE(is_line_start_kinsoku(LINE_END_KINSOKU_CHARS[i]));
     }
 
-    CHECK_FALSE(is_line_start_kinsoku("a"));
-    CHECK_FALSE(is_line_start_kinsoku(LINE_START_KINSOKU_CHARS[0].substr(0, 1)));
+    CHECK_UNARY_FALSE(is_line_start_kinsoku("a"));
+    CHECK_UNARY_FALSE(is_line_start_kinsoku(LINE_START_KINSOKU_CHARS[0].substr(0, 1)));
 }
 
 TEST_CASE("is_line_end_kinsoku returns true for characters prohibited at the end of a line")
 {
     for (auto i = 0U; i < LINE_END_KINSOKU_CHARS.size(); i++) {
         CAPTURE(i);
-        CHECK(is_line_end_kinsoku(LINE_END_KINSOKU_CHARS[i]));
+        CHECK_UNARY(is_line_end_kinsoku(LINE_END_KINSOKU_CHARS[i]));
     }
 }
 
 TEST_CASE("is_line_end_kinsoku returns false for other characters")
 {
-    CHECK_FALSE(is_line_end_kinsoku(KANJI_KAN));
+    CHECK_UNARY_FALSE(is_line_end_kinsoku(KANJI_KAN));
     for (auto i = 0U; i < LINE_START_KINSOKU_CHARS.size(); i++) {
         CAPTURE(i);
-        CHECK_FALSE(is_line_end_kinsoku(LINE_START_KINSOKU_CHARS[i]));
+        CHECK_UNARY_FALSE(is_line_end_kinsoku(LINE_START_KINSOKU_CHARS[i]));
     }
 
-    CHECK_FALSE(is_line_end_kinsoku("a"));
-    CHECK_FALSE(is_line_end_kinsoku(")"));
+    CHECK_UNARY_FALSE(is_line_end_kinsoku("a"));
+    CHECK_UNARY_FALSE(is_line_end_kinsoku(")"));
 }
 
 #endif
