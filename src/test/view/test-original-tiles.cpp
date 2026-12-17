@@ -15,6 +15,7 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/system-variables.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/gameterm.h"
@@ -1070,13 +1071,15 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
     terrains.resize(old_size + 2);
     const auto floor_id = static_cast<short>(old_size);
     const auto pit_id = static_cast<short>(old_size + 1);
+    auto &terrain_configs = TerrainConfigs::get_instance();
     for (const auto id : { floor_id, pit_id }) {
         auto &terrain = terrains.get_terrain(id);
         terrain.idx = id;
         terrain.mimic = id;
         terrain.tag = id == pit_id ? "DARK_PIT" : "FLOOR";
         terrain.flags.set(TerrainCharacteristics::REMEMBER);
-        for (auto &symbol : terrain.symbol_configs) {
+        auto &symbols = terrain_configs.get_symbols(terrain.idx);
+        for (auto &symbol : symbols) {
             symbol = { 1, id == pit_id ? ' ' : '.' };
         }
     }

@@ -90,7 +90,6 @@ public:
     Dice gold_drop{}; /*!< 財宝地形から生成する財宝数 */
     std::vector<TerrainGenerationChange> generation_changes; /*!< 生成時の変化候補 */
     TerrainSymbols symbol_definitions; //!< デフォルトの地形シンボル (色/文字).
-    TerrainSymbols symbol_configs; //!< 設定変更後の地形シンボル (色/文字).
 
     static bool has(TerrainCharacteristics tc, TerrainAction ta);
 
@@ -104,10 +103,4 @@ public:
     bool init_store_sale_type(StoreSaleType type);
     bool init_building_type(BuildingType type);
     bool init_conversion_type(TerrainConversionType type, int index_stream);
-
-    void reset_lighting(bool is_config = true);
-
-private:
-    void reset_lighting_ascii(TerrainSymbols &symbols);
-    void reset_lighting_graphics(TerrainSymbols &symbols);
 };

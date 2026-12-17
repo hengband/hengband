@@ -65,7 +65,6 @@ void check_existing_terrain(const TerrainType &after, const TerrainType &before)
     CHECK_EQ(after.stream_index, before.stream_index);
     CHECK_EQ(after.gold_drop, before.gold_drop);
     CHECK_EQ(after.symbol_definitions, before.symbol_definitions);
-    CHECK_EQ(after.symbol_configs, before.symbol_configs);
     for (int i = 0; i < MAX_FEAT_STATES; ++i) {
         CHECK_EQ(after.state[i].action, before.state[i].action);
         CHECK_EQ(after.state[i].result_tag, before.state[i].result_tag);

@@ -23,8 +23,10 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
+#include "system/terrain/terrain-service.h"
 #include "term/gameterm.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -137,8 +139,10 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
     }
 
     auto &terrain = TerrainList::get_instance().get_terrain(static_cast<short>(i));
-    const auto update_symbol = [&terrain](int lighting, const DisplaySymbol &symbol) {
-        auto &symbol_config = terrain.symbol_configs[lighting];
+    auto &terrain_configs = TerrainConfigs::get_instance();
+    auto &configured = terrain_configs.get_symbols(terrain.idx);
+    const auto update_symbol = [&configured](int lighting, const DisplaySymbol &symbol) {
+        auto &symbol_config = configured[lighting];
         const auto has_character = symbol.character != '\0';
 
         /* Allow TERM_DARK text */
@@ -155,15 +159,15 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
     switch (num) {
     case 3: {
         /* No lighting support */
-        const auto &symbol = terrain.symbol_configs.at(F_LIT_STANDARD);
+        const auto &symbol = configured.at(F_LIT_STANDARD);
         for (auto j = F_LIT_NS_BEGIN; j < F_LIT_MAX; j++) {
-            terrain.symbol_configs[j] = symbol;
+            configured[j] = symbol;
         }
 
         return;
     }
     case 4:
-        terrain.reset_lighting();
+        TerrainService::apply_lighting(terrain_configs.get_symbols(terrain.idx));
         return;
     case F_LIT_MAX * 2 + 1:
         /* Use desired lighting */

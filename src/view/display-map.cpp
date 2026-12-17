@@ -21,6 +21,7 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/z-rand.h"
@@ -270,7 +271,7 @@ int decide_visible_map_terrain_lighting(const MapVisibilityContext &context, con
     if (original_tiles::is_enabled()) {
         return lighting;
     }
-    const auto &symbols = terrain.symbol_configs;
+    const auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
     const auto &displayed = symbols.at(lighting);
     for (auto candidate = F_LIT_STANDARD; candidate < lighting; ++candidate) {
         const auto &other = symbols.at(candidate);
@@ -331,7 +332,7 @@ static DisplaySymbolPair map_info_impl(PlayerType *player_ptr, const MapVisibili
     const auto is_visible = is_map_terrain_visible(context, grid, terrain_mimic, pos);
     const auto &terrain_shown = is_visible ? terrain_mimic : terrains.get_terrain(tag_unsafe);
     const auto lighting = is_visible ? decide_visible_terrain_lighting(context, grid, terrain_mimic, pos) : F_LIT_STANDARD;
-    auto symbol_config = terrain_shown.symbol_configs.at(lighting);
+    auto symbol_config = TerrainConfigs::get_instance().get_symbols(terrain_shown.idx).at(lighting);
     symbol_config = original_tiles::terrain_symbol(context, pos, terrain_shown, lighting, symbol_config);
     if (feat_priority == -1) {
         feat_priority = terrain_shown.priority;

@@ -2878,10 +2878,19 @@
     <ClCompile Include="..\..\src\system\system-variables.cpp">
       <Filter>system</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\system\terrain\terrain-config.cpp">
+      <Filter>system\terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\system\terrain\terrain-configs.cpp">
+      <Filter>system\terrain</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\system\terrain\terrain-definition.cpp">
       <Filter>system\terrain</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\system\terrain\terrain-list.cpp">
+      <Filter>system\terrain</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\system\terrain\terrain-service.cpp">
       <Filter>system\terrain</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\target\grid-selector.cpp">
@@ -6127,10 +6136,19 @@
     <ClInclude Include="..\..\src\system\system-variables.h">
       <Filter>system</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\system\terrain\terrain-config.h">
+      <Filter>system\terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\system\terrain\terrain-configs.h">
+      <Filter>system\terrain</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\system\terrain\terrain-definition.h">
       <Filter>system\terrain</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\system\terrain\terrain-list.h">
+      <Filter>system\terrain</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\system\terrain\terrain-service.h">
       <Filter>system\terrain</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\target\grid-selector.h">

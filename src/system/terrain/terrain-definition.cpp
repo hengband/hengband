@@ -1,9 +1,9 @@
 /*
+ * @file terrain-definition.cpp
  * @brief 地形特性定義
  */
 
 #include "system/terrain/terrain-definition.h"
-#include "grid/lighting-colors-table.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/enums/terrain/terrain-tag.h"
 #include "util/flag-group.h"
@@ -130,42 +130,4 @@ bool TerrainType::init_conversion_type(TerrainConversionType type, int index)
     this->conversion_type = type;
 
     return true;
-}
-
-/*!
- * @brief 地形のライティング状況をリセットする
- * @param is_config 設定値ならばtrue、定義値ならばfalse (定義値が入るのは初期化時のみ)
- */
-void TerrainType::reset_lighting(bool is_config)
-{
-    auto &symbols = is_config ? this->symbol_configs : this->symbol_definitions;
-    if (symbols[F_LIT_STANDARD].is_ascii_graphics()) {
-        this->reset_lighting_ascii(symbols);
-        return;
-    }
-
-    this->reset_lighting_graphics(symbols);
-}
-
-void TerrainType::reset_lighting_ascii(TerrainSymbols &symbols)
-{
-    const auto color_standard = symbols[F_LIT_STANDARD].color;
-    const auto character_standard = symbols[F_LIT_STANDARD].character;
-    symbols[F_LIT_LITE].color = lighting_colours[color_standard & 0x0f][0];
-    symbols[F_LIT_DARK].color = lighting_colours[color_standard & 0x0f][1];
-    for (int i = F_LIT_NS_BEGIN; i < F_LIT_MAX; i++) {
-        symbols[i].character = character_standard;
-    }
-}
-
-void TerrainType::reset_lighting_graphics(TerrainSymbols &symbols)
-{
-    const auto color_standard = symbols[F_LIT_STANDARD].color;
-    const auto character_standard = symbols[F_LIT_STANDARD].character;
-    for (auto i = F_LIT_NS_BEGIN; i < F_LIT_MAX; i++) {
-        symbols[i].color = color_standard;
-    }
-
-    symbols[F_LIT_LITE].character = character_standard + 2;
-    symbols[F_LIT_DARK].character = character_standard + 1;
 }

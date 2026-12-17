@@ -3,6 +3,7 @@
 #include "room/door-definition.h"
 #include "system/angband-system.h"
 #include "system/enums/terrain/terrain-tag.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "util/bit-flags-calculator.h"
@@ -192,7 +193,7 @@ bool Grid::has(TerrainCharacteristics tc) const
  */
 bool Grid::is_symbol(const int ch) const
 {
-    return this->get_terrain().symbol_configs.at(F_LIT_STANDARD).character == ch;
+    return TerrainConfigs::get_instance().get_symbols(this->get_terrain().idx).at(F_LIT_STANDARD).character == ch;
 }
 
 /*!

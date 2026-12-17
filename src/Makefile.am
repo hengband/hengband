@@ -1086,8 +1086,11 @@ libhengband_a_SOURCES = \
 	system/services/dungeon-service.cpp system/services/dungeon-service.h \
 	system/services/dungeon-monrace-service.cpp system/services/dungeon-monrace-service.h \
 	\
+	system/terrain/terrain-config.cpp system/terrain/terrain-config.h \
+	system/terrain/terrain-configs.cpp system/terrain/terrain-configs.h \
 	system/terrain/terrain-definition.cpp system/terrain/terrain-definition.h \
 	system/terrain/terrain-list.cpp system/terrain/terrain-list.h \
+	system/terrain/terrain-service.cpp system/terrain/terrain-service.h \
 	\
 	target/grid-selector.cpp target/grid-selector.h \
 	target/projection-path-calculator.cpp target/projection-path-calculator.h \
@@ -1426,6 +1429,7 @@ hengband_test_SOURCES = \
 	test/system/monrace/test-monrace-record.cpp \
 	test/system/monrace/test-monrace-service.cpp \
 	test/system/player/test-player-level.cpp \
+	test/system/terrain/test-terrain-config.cpp \
 	test/system/test-quest-list.cpp \
 	test/system/test-dungeon-record.cpp \
 	test/system/test-monster-entity.cpp \

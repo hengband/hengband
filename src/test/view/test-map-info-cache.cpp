@@ -5,6 +5,7 @@
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/term-color-types.h"
@@ -47,8 +48,9 @@ TEST_CASE("MapInfoCache recomputes only the grids invalidated")
         terrain.mimic = id;
         terrain.flags.clear();
         terrain.flags.set(characteristic).set(TerrainCharacteristics::REMEMBER);
+        auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
         for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            terrain.symbol_configs[lighting] = { TERM_WHITE, character };
+            symbols[lighting] = { TERM_WHITE, character };
         }
     };
     define_terrain(floor_id, TerrainCharacteristics::LOS, '.');

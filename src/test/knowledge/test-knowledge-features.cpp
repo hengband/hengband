@@ -7,6 +7,7 @@
 #include "io-dump/dump-util.h"
 #include "io/input-context.h"
 #include "knowledge/knowledge-features.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/z-term.h"
@@ -131,7 +132,8 @@ TEST_CASE("do_cmd_knowledge_features restores every lighting level when cancelli
     const auto restore = replace_terrains({ { "floor", 0 } });
     auto &terrain = TerrainList::get_instance().get_terrain(0);
     const TerrainSymbols symbols{ { { 1, '.' }, { 11, '*' }, { 2, '#' } } };
-    terrain.symbol_configs = symbols;
+    auto &configured = TerrainConfigs::get_instance().get_symbols(terrain.idx);
+    configured = symbols;
     // キーの案内はクリップボードにシンボルがあるかで変わるので、空にしておく
     auto &clipboard = DisplaySymbolsClipboard::get_instance();
     const auto restore_clipboard = test::scoped_restore(clipboard.symbol, clipboard.symbols);
@@ -146,14 +148,14 @@ TEST_CASE("do_cmd_knowledge_features restores every lighting level when cancelli
     IDX lighting_level = F_LIT_LITE;
     do_cmd_knowledge_features(&need_redraw, true, 0, &lighting_level);
 
-    CHECK_EQ(terrain.symbol_configs, symbols);
+    CHECK_EQ(configured, symbols);
 }
 
 TEST_CASE("do_cmd_knowledge_features scrolls the visual list within the terminal width")
 {
     const auto restore = replace_terrains({ { "floor", 0 } });
     auto &terrain = TerrainList::get_instance().get_terrain(0);
-    terrain.symbol_configs = { { { 1, '.' }, { 11, '.' }, { 2, '.' } } };
+    TerrainConfigs::get_instance().get_symbols(terrain.idx) = { { { 1, '.' }, { 11, '.' }, { 2, '.' } } };
     // 表の幅は 2 マスのタイルかで変わるので、1 マスにしておく
     const auto restore_bigtile = test::scoped_restore(use_bigtile);
     use_bigtile = false;
@@ -179,7 +181,7 @@ TEST_CASE("do_cmd_knowledge_features scrolls the visual list back when 'd' reset
 {
     const auto restore = replace_terrains({ { "floor", 0 } });
     auto &terrain = TerrainList::get_instance().get_terrain(0);
-    terrain.symbol_configs = { { { 1, '.' }, { 11, '.' }, { 2, '.' } } };
+    TerrainConfigs::get_instance().get_symbols(terrain.idx) = { { { 1, '.' }, { 11, '.' }, { 2, '.' } } };
     // 表とカーソルの桁は 2 マスのタイルかで変わるので、1 マスにしておく
     const auto restore_bigtile = test::scoped_restore(use_bigtile);
     use_bigtile = false;

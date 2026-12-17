@@ -5,6 +5,7 @@
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/term-color-types.h"
@@ -45,8 +46,9 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         terrain.mimic = id;
         terrain.flags.clear();
         terrain.flags.set(characteristic).set(TerrainCharacteristics::REMEMBER);
+        auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
         for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            terrain.symbol_configs[lighting] = { TERM_WHITE, character };
+            symbols[lighting] = { TERM_WHITE, character };
         }
     };
     define_terrain(floor_id, TerrainCharacteristics::LOS, '.');
@@ -125,7 +127,7 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
     SUBCASE("A priority change alone is a change")
     {
         // 記号は同じで優先度だけ違う地形にする (縮小するときに選ばれる記号が変わる)
-        terrains.get_terrain(wall_id).symbol_configs = terrains.get_terrain(floor_id).symbol_configs;
+        TerrainConfigs::get_instance().get_symbols(wall_id) = TerrainConfigs::get_instance().get_symbols(floor_id);
         terrains.get_terrain(wall_id).priority = static_cast<int16_t>(terrains.get_terrain(floor_id).priority + 1);
         floor_ptr->get_grid({ 1, 2 }).feat = wall_id;
         cache.mark_dirty({ 1, 2 });
@@ -138,10 +140,10 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
     {
         // 照明による記号の変化を使うと、記憶する地形 (view_granite_lite) と記憶しない地形 (view_special_lite) の
         // どちらも暗い記号になるようにする
-        terrains.get_terrain(floor_id).symbol_configs[F_LIT_DARK] = { TERM_L_DARK, '.' };
+        TerrainConfigs::get_instance().get_symbols(floor_id)[F_LIT_DARK] = { TERM_L_DARK, '.' };
         auto &unremembered = terrains.get_terrain(wall_id);
         unremembered.flags.reset(TerrainCharacteristics::REMEMBER);
-        unremembered.symbol_configs[F_LIT_DARK] = { TERM_L_DARK, '#' };
+        TerrainConfigs::get_instance().get_symbols(unremembered.idx)[F_LIT_DARK] = { TERM_L_DARK, '#' };
         floor_ptr->get_grid({ 2, 3 }).feat = wall_id;
         view_special_lite = true;
         view_granite_lite = true;

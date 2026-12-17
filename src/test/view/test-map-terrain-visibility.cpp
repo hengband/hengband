@@ -5,6 +5,7 @@
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/term-color-types.h"
@@ -38,6 +39,11 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
     wall.mimic = wall_id;
     wall.flags.clear();
     wall.flags.set(TerrainCharacteristics::WALL).set(TerrainCharacteristics::REMEMBER);
+    // 大きい ID を先に確保する。後から ensure するとベクタが再確保され、先の参照が無効になる。
+    auto &terrain_configs = TerrainConfigs::get_instance();
+    terrain_configs.get_symbols(wall_id);
+    auto &plain_symbols = terrain_configs.get_symbols(floor_id);
+    auto &wall_symbols = terrain_configs.get_symbols(wall_id);
     world.set_wild_mode(false);
     view_hidden_walls = false;
     auto floor_unique = std::make_unique<FloorType>();
@@ -157,9 +163,9 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
     }
     SUBCASE("Terrain lighting follows the map's lit / torch-lit / dark variants")
     {
-        plain.symbol_configs[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain.symbol_configs[F_LIT_LITE] = { TERM_YELLOW, '.' };
-        plain.symbol_configs[F_LIT_DARK] = { TERM_SLATE, '.' };
+        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
+        plain_symbols[F_LIT_LITE] = { TERM_YELLOW, '.' };
+        plain_symbols[F_LIT_DARK] = { TERM_SLATE, '.' };
         view_special_lite = true;
         view_yellow_lite = true;
         view_bright_lite = true;
@@ -187,10 +193,10 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
     SUBCASE("Wilderness lighting follows the time of day and blindness")
     {
         const auto restore_turn = test::scoped_restore(world.game_turn);
-        plain.symbol_configs[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain.symbol_configs[F_LIT_DARK] = { TERM_SLATE, '.' };
-        wall.symbol_configs[F_LIT_STANDARD] = { TERM_WHITE, '#' };
-        wall.symbol_configs[F_LIT_DARK] = { TERM_SLATE, '#' };
+        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
+        plain_symbols[F_LIT_DARK] = { TERM_SLATE, '.' };
+        wall_symbols[F_LIT_STANDARD] = { TERM_WHITE, '#' };
+        wall_symbols[F_LIT_DARK] = { TERM_SLATE, '#' };
         view_special_lite = true;
         view_granite_lite = true;
         world.set_wild_mode(true);
@@ -215,7 +221,7 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
         view_yellow_lite = true;
         view_bright_lite = true;
         for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            plain.symbol_configs[lighting] = { TERM_L_BLUE, '~' };
+            plain_symbols[lighting] = { TERM_L_BLUE, '~' };
         }
         for (const auto info : { CAVE_MARK | CAVE_VIEW | CAVE_GLOW, CAVE_MARK | CAVE_VIEW | CAVE_LITE, CAVE_MARK }) {
             grid.info = info;
@@ -223,7 +229,7 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
             CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
         }
 
-        plain.symbol_configs[F_LIT_STANDARD] = { TERM_WHITE, '.' };
+        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
         grid.info = CAVE_MARK;
         CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_LITE);
         grid.info = CAVE_MARK | CAVE_VIEW | CAVE_LITE;
@@ -234,19 +240,19 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
         view_special_lite = true;
         view_yellow_lite = true;
         grid.info = CAVE_MARK | CAVE_VIEW | CAVE_LITE;
-        plain.symbol_configs[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain.symbol_configs[F_LIT_LITE] = { TERM_YELLOW, '.' };
+        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
+        plain_symbols[F_LIT_LITE] = { TERM_YELLOW, '.' };
         CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_LITE);
         CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_WHITE), F_LIT_STANDARD);
-        plain.symbol_configs[F_LIT_LITE].character = '*';
+        plain_symbols[F_LIT_LITE].character = '*';
         CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_WHITE), F_LIT_LITE);
         CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_DARK), F_LIT_STANDARD);
     }
     SUBCASE("Lighting of a grid known to be visible matches the full lighting decision")
     {
-        plain.symbol_configs[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain.symbol_configs[F_LIT_LITE] = { TERM_YELLOW, '.' };
-        plain.symbol_configs[F_LIT_DARK] = { TERM_SLATE, '.' };
+        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
+        plain_symbols[F_LIT_LITE] = { TERM_YELLOW, '.' };
+        plain_symbols[F_LIT_DARK] = { TERM_SLATE, '.' };
         view_special_lite = true;
         view_yellow_lite = true;
         view_bright_lite = true;
