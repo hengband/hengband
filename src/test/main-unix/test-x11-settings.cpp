@@ -133,8 +133,9 @@ TEST_CASE("X11 settings file writes what it reads")
     settings.use_truetype = false;
     settings.term_count = 2;
     settings.terms[0] = { .truetype_font = "monospace-24", .cols = 90, .rows = 30, .x = 0, .y = 5, .inner_border_x = 1, .inner_border_y = 1 };
-    settings.terms[1] = { .bitmap_font = "8x16", .rows = 10, .visible = false };
-    settings.terms[2] = { .visible = true };
+    settings.terms[1] = { .bitmap_font = "8x16", .rows = 10, .visible = false, .use_common_font = false };
+    settings.terms[2] = { .visible = true, .use_common_font = true };
+    settings.common_font = { .truetype_font = "sans-12", .bitmap_font = "6x13" };
     const auto text = X11SettingsFile::dump(settings);
     CHECK_UNARY(text.ends_with('\n'));
     CHECK_EQ(text.find("\"cols\": 80"), std::string::npos);
@@ -142,6 +143,8 @@ TEST_CASE("X11 settings file writes what it reads")
     REQUIRE_UNARY(read.has_value());
     CHECK_EQ(read->use_truetype, settings.use_truetype);
     CHECK_EQ(read->term_count, settings.term_count);
+    CHECK_EQ(read->common_font.truetype_font, settings.common_font.truetype_font);
+    CHECK_EQ(read->common_font.bitmap_font, settings.common_font.bitmap_font);
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         CAPTURE(i);
         const auto &expected = settings.terms[i];
@@ -155,6 +158,7 @@ TEST_CASE("X11 settings file writes what it reads")
         CHECK_EQ(actual.inner_border_x, expected.inner_border_x);
         CHECK_EQ(actual.inner_border_y, expected.inner_border_y);
         CHECK_EQ(actual.visible, expected.visible);
+        CHECK_EQ(actual.use_common_font, expected.use_common_font);
     }
 }
 
@@ -493,6 +497,45 @@ TEST_CASE("X11 settings layout fills the defaults and keeps the main window larg
     CHECK_EQ(sub.x, tl::make_optional(3));
     CHECK_EQ(sub.y, tl::make_optional(4));
     CHECK_EQ(sub.inner_border_y, 2);
+}
+
+TEST_CASE("X11 settings file reads the common font and writes it only when it is given")
+{
+    const auto read = X11SettingsFile::parse(R"({ "common_font": { "truetype_font": "sans-12", "bitmap_font": 1 }, "terms": [ { "use_common_font": "yes" }, { "use_common_font": true } ] })");
+    REQUIRE_UNARY(read.has_value());
+    CHECK_EQ(read->common_font.truetype_font, tl::make_optional<std::string>("sans-12"));
+    CHECK_UNARY_FALSE(read->common_font.bitmap_font.has_value());
+    CHECK_UNARY_FALSE(read->terms[0].use_common_font.has_value());
+    CHECK_EQ(read->terms[1].use_common_font, tl::make_optional(true));
+    CHECK_EQ(X11SettingsFile::dump(X11Settings{}).find("common_font"), std::string::npos);
+}
+
+TEST_CASE("X11 settings overlay takes the common font from the upper layer")
+{
+    X11Settings lower;
+    lower.common_font = { .truetype_font = "sans-12", .bitmap_font = "6x13" };
+    lower.terms[1].use_common_font = true;
+    X11Settings upper;
+    upper.common_font.bitmap_font = "8x16";
+    upper.terms[1].use_common_font = false;
+    const auto overlaid = X11SettingsResolver::overlay(lower, upper);
+    CHECK_EQ(overlaid.common_font.truetype_font, tl::make_optional<std::string>("sans-12"));
+    CHECK_EQ(overlaid.common_font.bitmap_font, tl::make_optional<std::string>("8x16"));
+    CHECK_EQ(overlaid.terms[1].use_common_font, tl::make_optional(false));
+}
+
+TEST_CASE("X11 settings decide which terminals use the common font")
+{
+    const X11TermSettings none;
+    const X11TermSettings own_font{ .bitmap_font = "8x16" };
+    const X11TermSettings uses_common{ .truetype_font = "sans-12", .use_common_font = true };
+    const X11TermSettings not_common{ .use_common_font = false };
+    CHECK_UNARY(X11SettingsResolver::uses_common_font(none, none, false));
+    CHECK_UNARY_FALSE(X11SettingsResolver::uses_common_font(none, none, true));
+    CHECK_UNARY_FALSE(X11SettingsResolver::uses_common_font(own_font, none, false));
+    CHECK_UNARY(X11SettingsResolver::uses_common_font(uses_common, none, true));
+    CHECK_UNARY_FALSE(X11SettingsResolver::uses_common_font(not_common, none, false));
+    CHECK_UNARY_FALSE(X11SettingsResolver::uses_common_font(uses_common, own_font, false));
 }
 
 #endif

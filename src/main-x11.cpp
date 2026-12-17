@@ -1330,6 +1330,8 @@ struct term_data {
     std::map<Original32TileKey, Original32Tile> original32_tiles; //!< これまでに使った Original32 のタイル
     bool keeps_saved_font; //!< 設定ファイルのフォントや隠すウィンドウのフォントを開けずに、別のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
     bool visible; //!< ウィンドウを表示しているか。隠したウィンドウもターミナルは残し、描画だけを止める
+    bool uses_common_font; //!< 共通のフォントを使うか。使うときはフォントの大きさや書体を変えると、共通のフォントを使うすべてのターミナルが変わる
+    bool awaits_common_font; //!< 共通のフォントを使う設定だが、隠すウィンドウで開けずに代わりのフォントにしたか。フォントの種類を替えたら共通のフォントを使う
     tl::optional<std::pair<int, int>> restore_position; //!< 出し直すときに置く枠の左上の位置。起動時の設定の位置から始め、一時的でない間の画面の中の位置を覚え直す
     std::pair<int, int> normal_size; //!< 一時的でない最後の列数と行数。起動時の大きさから始め、ウィンドウの大きさが変わるたびに覚え直す。出し直すときにこの大きさにする
 };
@@ -3179,6 +3181,35 @@ X11Settings fonts_without_settings_file;
 bool saves_font_type = true;
 #endif
 
+//! 設定ファイルのフォントを使うか、既定のフォントにするかを決めた結果
+struct ChosenFont {
+    std::string name{}; //!< フォントの名前
+    bool keeps_saved_font = false; //!< 設定ファイルのフォントを開けずに既定のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
+};
+
+/*!
+ * @brief 設定ファイルのフォントを開けるならそれを、開けなければ既定のフォントを使う
+ * @param saved_font 設定ファイルのフォント
+ * @param default_name 既定のフォントの名前
+ * @return 決めたフォント
+ * @details 設定ファイルのフォントを一時的に開けない (フォントのディレクトリがまだ無いなど) ときは、次のために設定ファイルの値を残す
+ */
+ChosenFont saved_font_or_default(const tl::optional<std::string> &saved_font, const std::string &default_name)
+{
+    if (!saved_font) {
+        return { .name = default_name, .keeps_saved_font = false };
+    }
+
+    if (can_open_font(*saved_font)) {
+        return { .name = *saved_font, .keeps_saved_font = false };
+    }
+
+    return { .name = default_name, .keeps_saved_font = true };
+}
+
+//! 共通のフォントを使うターミナルが使うフォント
+ChosenFont common_font;
+
 /*!
  * @brief 設定ファイルのパスを求める
  * @return ユーザーディレクトリの x11.json のパス
@@ -3223,6 +3254,32 @@ std::string default_font(int term_index)
     }
 #endif
     return (term_index == 0) ? DEFAULT_X11_FONT_BMP : DEFAULT_X11_FONT_BMP_SUB;
+}
+
+/*!
+ * @brief 共通のフォントの既定値を返す
+ * @return ビルドのサブウィンドウの既定のフォント。共通のフォントを使うのは、既定ではサブウィンドウだけなので
+ * @details ANGBAND_X11_DEFAULT_FONT_1 はターミナル 1 だけの既定なので、共通のフォントの既定には使わない
+ */
+std::string default_common_font()
+{
+#ifdef USE_XFT
+    if (use_xft_runtime) {
+        return DEFAULT_X11_FONT_TRUETYPE_SUB;
+    }
+#endif
+    return DEFAULT_X11_FONT_BMP_SUB;
+}
+
+/*!
+ * @brief ターミナルが共通のフォントと違う既定のフォントを持つかを調べる
+ * @param term_index ターミナルの番号
+ * @return メインのウィンドウか、既定のフォントが共通のフォントの既定と違うサブウィンドウ (ANGBAND_X11_DEFAULT_FONT_<番号> で別のフォントを指定したもの) なら true
+ * @details そのようなターミナルは、指定が無ければ共通のフォントを使わず、自分の既定のフォントを使う
+ */
+bool has_own_default_font(int term_index)
+{
+    return (term_index == 0) || (default_font(term_index) != default_common_font());
 }
 
 /*!
@@ -3465,7 +3522,27 @@ void write_back_font(const term_data &td, int i, X11TermSettings &term)
         return;
     }
 
+    // 共通のフォントを使うターミナルは、使わなくしたときのために、個別のフォントの欄を残す
+    term.use_common_font = td.uses_common_font;
+    if (td.uses_common_font) {
+        return;
+    }
+
     write_back_font_name(font_slot(term, use_xft_runtime), td.fnt->name, default_font(i));
+}
+
+/*!
+ * @brief 今の共通のフォントを、設定の今の種類の共通のフォントに書き戻す
+ * @param settings 書き戻す先の設定
+ * @details ターミナルのフォントと同じく、既定のフォントと UTF-8 でない名前は書かず、開けなかった設定ファイルのフォントは残す
+ */
+void write_back_common_font(X11Settings &settings)
+{
+    if (common_font.keeps_saved_font) {
+        return;
+    }
+
+    write_back_font_name(font_slot(settings.common_font, use_xft_runtime), common_font.name, default_common_font());
 }
 
 /*!
@@ -3525,6 +3602,7 @@ X11Settings collect_settings(X11Settings settings)
     }
 
     settings.term_count = term_count;
+    write_back_common_font(settings);
     // TrueType フォントを使えないビルドは、使えるビルドとユーザーディレクトリを共有したときに種類を書き換えないよう、読んだ値を残す
 #ifdef USE_XFT
     if (saves_font_type) {
@@ -3989,15 +4067,74 @@ tl::optional<PreparedFont> prepare_font(std::string_view name)
  * @brief 開いたフォントにターミナルを替え、ウィンドウの大きさを合わせる
  * @param td ターミナルのデータ
  * @param prepared 開いたフォントとタイルの画像。この関数が td へ移す
+ * @details フォントを替えたので、起動時に開けなかった設定ファイルのフォントや共通のフォントを待つ印は下ろす
  */
 void replace_font(term_data &td, PreparedFont &&prepared)
 {
     Infofnt_close(*td.fnt);
     td.fnt = std::move(prepared.fnt);
     td.keeps_saved_font = false;
+    td.awaits_common_font = false;
     replace_tiles(td, prepared.tiles);
     set_size_hints(td);
     refit_window(td);
+}
+
+#ifdef USE_XFT
+/*!
+ * @brief ウィンドウの TrueType フォントの描画の準備を、今のフォントの種類に合わせて作る・片付ける
+ * @param iwin ウィンドウ
+ */
+void update_xft_draw(infowin &iwin)
+{
+    if (use_xft_runtime && !iwin.draw) {
+        iwin.draw = XftDrawCreate(Metadpy->dpy, iwin.drawable, DefaultVisualOfScreen(Metadpy->screen), Metadpy->cmap);
+    } else if (!use_xft_runtime && iwin.draw) {
+        XftDrawDestroy(iwin.draw);
+        iwin.draw = nullptr;
+    }
+}
+#endif
+
+/*!
+ * @brief いくつかのターミナルのフォントを、まとめて替える
+ * @param names ターミナルごとの新しいフォントの名前。替えないターミナルは tl::nullopt
+ * @param checks_main_minimum メインのウィンドウの最小の大きさが収まるかを見るか
+ * @return 替えたら true。1 つでもフォントを開けない、タイルを作れない、収まらないときは、どれも替えずに false
+ */
+bool replace_fonts(const std::array<tl::optional<std::string>, MAX_TERM_DATA> &names, bool checks_main_minimum)
+{
+    std::array<tl::optional<PreparedFont>, MAX_TERM_DATA> prepared{};
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (!names[i] || !data[i].fnt) {
+            continue;
+        }
+
+        prepared[i] = prepare_font(*names[i]);
+        const auto fits = prepared[i] && (!checks_main_minimum || (i != 0) || fits_main_minimum(data[0], *prepared[i]->fnt));
+        if (fits) {
+            continue;
+        }
+
+        for (auto &opened : prepared) {
+            if (opened) {
+                discard_prepared_font(*opened);
+            }
+        }
+
+        return false;
+    }
+
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (prepared[i]) {
+#ifdef USE_XFT
+            update_xft_draw(*data[i].win);
+#endif
+            replace_font(data[i], std::move(*prepared[i]));
+        }
+    }
+
+    return true;
 }
 
 /*!
@@ -4010,18 +4147,77 @@ void replace_font(term_data &td, PreparedFont &&prepared)
  */
 bool apply_font(term_data &td, std::string_view name)
 {
-    auto prepared = prepare_font(name);
-    if (!prepared) {
+    std::array<tl::optional<std::string>, MAX_TERM_DATA> names{};
+    names[std::distance(std::begin(data), &td)] = std::string(name);
+    return replace_fonts(names, true);
+}
+
+/*!
+ * @brief 共通のフォントを替え、共通のフォントを使うすべてのターミナルに使う
+ * @param name 新しいフォントの名前
+ * @return 替えたら true。どれかのターミナルで替えられないときは、どれも替えずに false
+ * @details 起動時に共通のフォントを開けず代わりのフォントにしていた隠すウィンドウも、新しい共通のフォントにする
+ */
+bool apply_common_font(std::string_view name)
+{
+    std::array<tl::optional<std::string>, MAX_TERM_DATA> names{};
+    std::array<bool, MAX_TERM_DATA> awaits_common_fonts{};
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        awaits_common_fonts[i] = data[i].awaits_common_font;
+        if (data[i].uses_common_font || awaits_common_fonts[i]) {
+            names[i] = std::string(name);
+        }
+    }
+
+    // 共通のフォントを使うターミナルが無いときも、開けないフォントにはしない
+    const auto is_used = std::ranges::any_of(names, [](const tl::optional<std::string> &font) { return font.has_value(); });
+    if (!is_used && !can_open_font(name)) {
         return false;
     }
 
-    if ((&td == &data[0]) && !fits_main_minimum(td, *prepared->fnt)) {
-        discard_prepared_font(*prepared);
+    if (!replace_fonts(names, true)) {
         return false;
     }
 
-    replace_font(td, std::move(*prepared));
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (awaits_common_fonts[i]) {
+            data[i].uses_common_font = true;
+        }
+    }
+
+    common_font = { .name = std::string(name), .keeps_saved_font = false };
     return true;
+}
+
+/*!
+ * @brief ターミナルのフォントを替える。共通のフォントを使うターミナルでは、共通のフォントを替える
+ * @param td ターミナルのデータ
+ * @param name 新しいフォントの名前
+ * @return 替えたら true
+ */
+bool apply_term_font(term_data &td, std::string_view name)
+{
+    return td.uses_common_font ? apply_common_font(name) : apply_font(td, name);
+}
+
+/*!
+ * @brief ターミナルが共通のフォントを使うようにする
+ * @param term_index ターミナルの番号
+ * @details 共通のフォントに替える。替えられなければベルを鳴らして何もしない
+ */
+void use_common_font_in(int term_index)
+{
+    auto &td = data[term_index];
+    if (td.uses_common_font) {
+        return;
+    }
+
+    if (!apply_font(td, common_font.name)) {
+        Metadpy_do_beep();
+        return;
+    }
+
+    td.uses_common_font = true;
 }
 
 #ifdef USE_XFT
@@ -4368,27 +4564,68 @@ tl::optional<std::string> normalized_font_name(std::string_view name)
 }
 
 /*!
+ * @brief フォントを一段大きく・小さくした名前を求める
+ * @param fnt 今のフォント
+ * @param step 大きくするなら正、小さくするなら負
+ * @param default_name 既定のフォントの名前
+ * @return 新しい名前。既定のフォントの大きさに戻ったときは既定の名前。それ以上大きく・小さくできないときは tl::nullopt
+ * @details 既定のフォントの大きさに戻ったときは既定の名前で開き、終了時に設定ファイルへ書かないようにする。
+ * 書くと、同じユーザーディレクトリを使う日本語版と英語版の間で既定のフォントが入れ替わらなくなる
+ */
+tl::optional<std::string> resized_font_name(const infofnt &fnt, int step, const std::string &default_name)
+{
+    const auto name = next_font_name(fnt, step);
+    if (!name) {
+        return tl::nullopt;
+    }
+
+    if (const auto normalized = normalized_font_name(default_name); normalized && (str_tolower(*normalized) == str_tolower(*name))) {
+        return default_name;
+    }
+
+    return name;
+}
+
+/*!
  * @brief ターミナルのフォントを一段大きく・小さくする
  * @param td ターミナルのデータ
  * @param step 大きくするなら正、小さくするなら負
- * @details それ以上大きく・小さくできないときや、フォントを開けないときは、ベルを鳴らして何もしない
+ * @details それ以上大きく・小さくできないときや、フォントを開けないときは、ベルを鳴らして何もしない。
+ * 共通のフォントを使うターミナルでは、共通のフォントを変える
  */
 void change_font_size(term_data &td, int step)
 {
-    auto name = next_font_name(*td.fnt, step);
-    if (!name) {
+    const auto default_name = td.uses_common_font ? default_common_font() : default_font(static_cast<int>(&td - data));
+    const auto name = resized_font_name(*td.fnt, step, default_name);
+    if (!name || !apply_term_font(td, *name)) {
+        Metadpy_do_beep();
+    }
+}
+
+/*!
+ * @brief 共通のフォントを一段大きく・小さくする
+ * @param step 大きくするなら正、小さくするなら負
+ * @details 共通のフォントを使うターミナルが無いときは、共通のフォントを一時的に開いて大きさを求める。
+ * それ以上大きく・小さくできないときや、フォントを開けないときは、ベルを鳴らして何もしない
+ */
+void change_common_font_size(int step)
+{
+    const auto it = std::ranges::find_if(data, [](const term_data &td) { return td.fnt && td.uses_common_font; });
+    if (it != std::end(data)) {
+        change_font_size(*it, step);
+        return;
+    }
+
+    auto prepared = prepare_font(common_font.name);
+    if (!prepared) {
         Metadpy_do_beep();
         return;
     }
 
-    // 既定のフォントの大きさに戻ったときは既定の名前で開き、終了時に設定ファイルへ書かないようにする。
-    // 書くと、同じユーザーディレクトリを使う日本語版と英語版の間で既定のフォントが入れ替わらなくなる
-    auto default_name = default_font(static_cast<int>(&td - data));
-    if (const auto normalized = normalized_font_name(default_name); normalized && (str_tolower(*normalized) == str_tolower(*name))) {
-        name = std::move(default_name);
-    }
-
-    if (!apply_font(td, *name)) {
+    auto &opened = *prepared;
+    const auto name = resized_font_name(*opened.fnt, step, default_common_font());
+    discard_prepared_font(opened);
+    if (!name || !apply_common_font(*name)) {
         Metadpy_do_beep();
     }
 }
@@ -4432,7 +4669,7 @@ std::array<X11MenuTermState, MAX_TERM_DATA> collect_menu_terms()
     std::array<X11MenuTermState, MAX_TERM_DATA> terms{};
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         const auto &td = data[i];
-        terms[i] = { .title = angband_term_name[i], .font = td.fnt ? td.fnt->name : std::string(), .visible = td.visible };
+        terms[i] = { .title = angband_term_name[i], .font = td.fnt ? td.fnt->name : std::string(), .visible = td.visible, .uses_common_font = td.uses_common_font };
     }
 
     return terms;
@@ -4569,6 +4806,7 @@ void sync_settings_menu()
 {
     auto &menu_window = settings_menu;
     menu_window.shown_terms = collect_menu_terms();
+    menu_window.menu.set_common_font(common_font.name);
     menu_window.menu.update(menu_window.shown_terms);
     draw_settings_menu();
 }
@@ -4986,55 +5224,94 @@ const std::vector<std::string> &list_font_families()
  * @brief 設定のメニューに、ターミナルのフォントの一覧を見せる
  * @param term_index ターミナルの番号
  */
-void show_font_choices(int term_index)
+void show_font_choices(const X11MenuCommand &command)
 {
-    const auto &name = data[term_index].fnt->name;
-    settings_menu.menu.show_font_list(term_index, list_font_families(), current_font_family(name).value_or(""));
+    const auto &name = command.is_common_font ? common_font.name : data[command.term_index].fnt->name;
+    const auto current = current_font_family(name).value_or("");
+    auto &menu = settings_menu.menu;
+    if (command.is_common_font) {
+        menu.show_common_font_list(list_font_families(), current);
+        return;
+    }
+
+    menu.show_font_list(command.term_index, list_font_families(), current);
+}
+
+/*!
+ * @brief フォントが指定の書体かを調べる
+ * @param name フォントの名前
+ * @param family 書体
+ * @return 同じ書体なら true (大文字と小文字は区別しない)
+ */
+bool has_font_family(std::string_view name, std::string_view family)
+{
+    const auto current_family = current_font_family(name);
+    return current_family && (str_tolower(*current_family) == str_tolower(family));
+}
+
+/*!
+ * @brief フォントの書体だけを替えた名前を求める
+ * @param name 今のフォントの名前
+ * @param family 書体
+ * @return 新しい名前。作れないときは tl::nullopt
+ */
+tl::optional<std::string> font_with_family(std::string_view name, std::string_view family)
+{
+#ifdef USE_XFT
+    return use_xft_runtime ? truetype_font_with_family(name, family) : bitmap_font_with_family(name, family);
+#else
+    return bitmap_font_with_family(name, family);
+#endif
 }
 
 /*!
  * @brief 設定のメニューで選んだ書体のフォントにする
  * @param term_index ターミナルの番号
  * @param family 一覧で選んだファミリまたは書体
- * @details 大きさは今のフォントに合わせる。今と同じ書体なら何もしない。替えられないときはベルを鳴らして知らせる
+ * @details 大きさは今のフォントに合わせる。共通のフォントを使っていたターミナルは、個別のフォントにする。
+ * 今と同じ書体なら、フォントは替えない。替えられないときはベルを鳴らして知らせ、共通のフォントを使っていたならそのままにする
  */
 void choose_font_family(int term_index, std::string_view family)
 {
     auto &td = data[term_index];
-    const auto current_family = current_font_family(td.fnt->name);
-    // 今と同じ書体を選んだときは、既定のフォントの名前を書き換えないようフォントを替えない。
-    // 選んだのは今のフォントなので、開けずに残していた設定ファイルのフォントは、終了時に今のフォントで書き換える
-    if (current_family && (str_tolower(*current_family) == str_tolower(family))) {
-        td.keeps_saved_font = false;
+    // 今と同じ書体のときは、既定のフォントの名前を書き換えないようフォントを替えない
+    if (!has_font_family(td.fnt->name, family)) {
+        const auto name = font_with_family(td.fnt->name, family);
+        if (!name || !apply_font(td, *name)) {
+            Metadpy_do_beep();
+            settings_menu.menu.set_message(_("そのフォントにできません", "Cannot use that font"));
+            return;
+        }
+    }
+
+    // 書体を選んだので、共通のフォントを使っていたターミナルも個別のフォントにする。
+    // 同じ書体でフォントを替えなかったときも、開けずに残していた設定ファイルのフォントは、終了時に今のフォントで書き換える
+    td.uses_common_font = false;
+    td.awaits_common_font = false;
+    td.keeps_saved_font = false;
+}
+
+/*!
+ * @brief 共通のフォントの書体を替える
+ * @param family 書体
+ */
+void choose_common_font_family(std::string_view family)
+{
+    // 今と同じ書体のときは、既定のフォントの名前を書き換えないようフォントを替えない。
+    // 選んだのは今のフォントなので、開けずに残していた設定ファイルの共通のフォントは、終了時に今のフォントで書き換える
+    if (has_font_family(common_font.name, family)) {
+        common_font.keeps_saved_font = false;
         return;
     }
 
-#ifdef USE_XFT
-    const auto name = use_xft_runtime ? truetype_font_with_family(td.fnt->name, family) : bitmap_font_with_family(td.fnt->name, family);
-#else
-    const auto name = bitmap_font_with_family(td.fnt->name, family);
-#endif
-    if (!name || !apply_font(td, *name)) {
+    const auto name = font_with_family(common_font.name, family);
+    if (!name || !apply_common_font(*name)) {
         Metadpy_do_beep();
         settings_menu.menu.set_message(_("そのフォントにできません", "Cannot use that font"));
     }
 }
 
 #ifdef USE_XFT
-/*!
- * @brief ウィンドウの TrueType フォントの描画の準備を、今のフォントの種類に合わせて作る・片付ける
- * @param iwin ウィンドウ
- */
-void update_xft_draw(infowin &iwin)
-{
-    if (use_xft_runtime && !iwin.draw) {
-        iwin.draw = XftDrawCreate(Metadpy->dpy, iwin.drawable, DefaultVisualOfScreen(Metadpy->screen), Metadpy->cmap);
-    } else if (!use_xft_runtime && iwin.draw) {
-        XftDrawDestroy(iwin.draw);
-        iwin.draw = nullptr;
-    }
-}
-
 /*!
  * @brief フォントの種類ごとのフォントを覚えておく先を返す
  * @return 設定ファイルを書き戻すときはその設定。書き戻さないときは、それとは別の覚え先
@@ -5043,32 +5320,6 @@ void update_xft_draw(infowin &iwin)
 X11Settings &fonts_by_type()
 {
     return settings_to_save ? *settings_to_save : fonts_without_settings_file;
-}
-
-//! 設定ファイルのフォントを使うか、既定のフォントにするかを決めた結果
-struct ChosenFont {
-    std::string name{}; //!< フォントの名前
-    bool keeps_saved_font = false; //!< 設定ファイルのフォントを開けずに既定のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
-};
-
-/*!
- * @brief 設定ファイルのフォントを開けるならそれを、開けなければ既定のフォントを使う
- * @param saved_font 設定ファイルのフォント
- * @param default_name 既定のフォントの名前
- * @return 決めたフォント
- * @details 設定ファイルのフォントを一時的に開けない (フォントのディレクトリがまだ無いなど) ときは、次のために設定ファイルの値を残す
- */
-ChosenFont saved_font_or_default(const tl::optional<std::string> &saved_font, const std::string &default_name)
-{
-    if (!saved_font) {
-        return { .name = default_name, .keeps_saved_font = false };
-    }
-
-    if (can_open_font(*saved_font)) {
-        return { .name = *saved_font, .keeps_saved_font = false };
-    }
-
-    return { .name = default_name, .keeps_saved_font = true };
 }
 
 /*!
@@ -5083,10 +5334,22 @@ ChosenFont font_after_type_switch(int term_index)
 }
 
 /*!
+ * @brief フォントの種類を替えたあとの、共通のフォントを決める
+ * @return 新しい種類で前に使っていた共通のフォント。開けなければ既定のフォント
+ * @details 前に使っていたフォントを一時的に開けないときは、次のために設定ファイルの値を残す
+ */
+ChosenFont common_font_after_type_switch()
+{
+    return saved_font_or_default(font_slot(fonts_by_type().common_font, use_xft_runtime), default_common_font());
+}
+
+/*!
  * @brief フォントの種類 (TrueType かビットマップか) を切り替える
  * @return 切り替えたら空、切り替えなかったらその理由
  * @details 新しい種類で、開いているターミナルのフォントとメニューのフォントを開けて、メインのウィンドウの最小の大きさが画面に収まるときだけ切り替える。
  * そうでなければ何も変えない。隠しているウィンドウでフォントを開けないときは、起動時と同じくメインのウィンドウのフォントにし、設定ファイルの値は残す。
+ * 共通のフォントを使うターミナルは、新しい種類の共通のフォントにする。隠しているウィンドウで共通のフォントを開けないときは、
+ * メインのウィンドウのフォントにし、次に共通のフォントを替えたときに共通のフォントを使う。
  * 切り替えた種類は終了時に設定ファイルへ書く
  */
 tl::expected<void, std::string> switch_font_type()
@@ -5098,6 +5361,7 @@ tl::expected<void, std::string> switch_font_type()
 
     // 元の種類に戻したときに今のフォントを使えるよう、今の種類のフォントを覚えておく
     auto &fonts = fonts_by_type();
+    write_back_common_font(fonts);
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         if (data[i].fnt) {
             write_back_font(data[i], i, fonts.terms[i]);
@@ -5111,45 +5375,39 @@ tl::expected<void, std::string> switch_font_type()
         return tl::make_unexpected(_("メニューのフォントを開けないので、切り替えません", "Cannot open the font of the menu, so the font type is not switched"));
     }
 
-    std::array<tl::optional<PreparedFont>, MAX_TERM_DATA> prepared{};
-    std::array<bool, MAX_TERM_DATA> keeps_saved_fonts{};
-    const auto main_font = font_after_type_switch(0).name;
+    const auto new_common_font = common_font_after_type_switch();
+    std::array<ChosenFont, MAX_TERM_DATA> new_fonts{};
+    std::array<bool, MAX_TERM_DATA> uses_common_fonts{};
+    std::array<bool, MAX_TERM_DATA> awaits_common_fonts{};
+    std::array<tl::optional<std::string>, MAX_TERM_DATA> names{};
     for (int i = 0; i < MAX_TERM_DATA; i++) {
-        if (!data[i].fnt) {
-            continue;
-        }
-
-        const auto new_font = font_after_type_switch(i);
-        keeps_saved_fonts[i] = new_font.keeps_saved_font;
-        prepared[i] = prepare_font(new_font.name);
+        // 隠すウィンドウで共通のフォントを開けずに代わりのフォントにしていたターミナルも、新しい種類では共通のフォントを使う
+        uses_common_fonts[i] = data[i].uses_common_font || data[i].awaits_common_font;
+        new_fonts[i] = uses_common_fonts[i] ? new_common_font : font_after_type_switch(i);
+        names[i] = new_fonts[i].name;
         // 起動時と同じく、隠しているウィンドウでフォントを開けないときはメインのウィンドウのフォントにし、設定ファイルの値は残す
-        if (!prepared[i] && (i != 0) && !data[i].visible) {
-            prepared[i] = prepare_font(main_font);
-            keeps_saved_fonts[i] = true;
+        if ((i != 0) && data[i].fnt && !data[i].visible && !can_open_font(*names[i])) {
+            names[i] = names[0];
+            new_fonts[i].keeps_saved_font = true;
+            awaits_common_fonts[i] = uses_common_fonts[i];
+            uses_common_fonts[i] = false;
         }
+    }
 
-        if (prepared[i] && ((i != 0) || fits_main_minimum(data[0], *prepared[i]->fnt))) {
-            continue;
-        }
-
-        for (auto &opened : prepared) {
-            if (opened) {
-                discard_prepared_font(*opened);
-            }
-        }
-
+    if (!replace_fonts(names, true)) {
         use_xft_runtime = !to_truetype;
         return tl::make_unexpected(_("フォントを開けないか、メインのウィンドウが画面に収まらないので、切り替えません", "Cannot open the fonts, or the main window does not fit on the screen, so the font type is not switched"));
     }
 
     for (int i = 0; i < MAX_TERM_DATA; i++) {
-        if (prepared[i]) {
-            update_xft_draw(*data[i].win);
-            replace_font(data[i], std::move(*prepared[i]));
-            data[i].keeps_saved_font = keeps_saved_fonts[i];
+        data[i].uses_common_font = uses_common_fonts[i];
+        data[i].awaits_common_font = awaits_common_fonts[i];
+        if (!uses_common_fonts[i]) {
+            data[i].keeps_saved_font = new_fonts[i].keeps_saved_font;
         }
     }
 
+    common_font = new_common_font;
     saves_font_type = true;
     return {};
 }
@@ -5227,10 +5485,15 @@ void run_settings_menu_command(const X11MenuCommand &command, Time time)
         close_settings_menu();
         return;
     case X11MenuAction::LIST_FONTS:
-        show_font_choices(command.term_index);
+        show_font_choices(command);
         break;
     case X11MenuAction::RESIZE_FONT:
-        change_font_size(data[command.term_index], command.step);
+        if (command.is_common_font) {
+            change_common_font_size(command.step);
+        } else {
+            change_font_size(data[command.term_index], command.step);
+        }
+
         break;
     case X11MenuAction::TOGGLE_WINDOW: {
         toggle_subwindow(command.term_index);
@@ -5240,8 +5503,16 @@ void run_settings_menu_command(const X11MenuCommand &command, Time time)
         activate_settings_menu(time);
         break;
     }
+    case X11MenuAction::USE_COMMON_FONT:
+        use_common_font_in(command.term_index);
+        break;
     case X11MenuAction::CHOOSE_FONT:
-        choose_font_family(command.term_index, command.font_name);
+        if (command.is_common_font) {
+            choose_common_font_family(command.font_name);
+        } else {
+            choose_font_family(command.term_index, command.font_name);
+        }
+
         break;
     case X11MenuAction::SAVE: {
         const auto saved = save_settings_now();
@@ -5802,6 +6073,55 @@ std::pair<std::string, bool> choose_font(int term_index, const X11TermSettings &
 }
 
 /*!
+ * @brief 共通のフォントを決める
+ * @param file_fonts 設定ファイルの共通のフォント
+ * @return 共通のフォント。設定ファイルのフォントを開けないときは、警告して既定のフォントにし、設定ファイルのフォントを書き換えない
+ */
+ChosenFont choose_common_font(const X11FontNames &file_fonts)
+{
+    const auto &file_font = font_slot(file_fonts, use_xft_runtime);
+    auto chosen = saved_font_or_default(file_font, default_common_font());
+    if (chosen.keeps_saved_font) {
+        fmt::println(stderr, "Cannot open the common font \"{}\" in the X11 settings file. Using the default font.", *file_font);
+    }
+
+    return chosen;
+}
+
+//! ターミナルのフォントを決めた結果
+struct TermFontChoice {
+    std::string font; //!< フォントの名前
+    bool keeps_saved_font; //!< 設定ファイルのフォントと、共通のフォントを使うかを書き換えないか
+    bool uses_common_font; //!< 共通のフォントを使うか
+    bool awaits_common_font = false; //!< 共通のフォントを使う設定だが、開けずに代わりのフォントにしたか
+};
+
+/*!
+ * @brief ターミナルのフォントを、共通のフォントを使うかも含めて決める
+ * @param term_index ターミナルの番号
+ * @param file_term 設定ファイルのターミナルの設定
+ * @param environment_term 環境変数のターミナルの設定
+ * @param visible ウィンドウを表示するか
+ * @param fallback_font 隠すウィンドウのフォントを開けないときに使うフォント (メインのウィンドウのフォント)
+ * @return 決めた結果。共通のフォントを使わないターミナルは choose_font() で決める
+ * @details 隠すウィンドウで共通のフォントを開けないときは fallback_font にし、共通のフォントを使う設定は書き換えない
+ */
+TermFontChoice choose_term_font(int term_index, const X11TermSettings &file_term, const X11TermSettings &environment_term, bool visible, std::string_view fallback_font)
+{
+    if (!X11SettingsResolver::uses_common_font(file_term, environment_term, has_own_default_font(term_index))) {
+        auto [font, keeps_saved_font] = choose_font(term_index, file_term, environment_term, visible, fallback_font);
+        return { .font = std::move(font), .keeps_saved_font = keeps_saved_font, .uses_common_font = false };
+    }
+
+    if (visible || can_open_font(common_font.name)) {
+        return { .font = common_font.name, .keeps_saved_font = false, .uses_common_font = true };
+    }
+
+    fmt::println(stderr, "Cannot open the common font \"{}\" for the hidden window {}. Using the font of the main window.", common_font.name, term_index);
+    return { .font = std::string(fallback_font), .keeps_saved_font = true, .uses_common_font = false, .awaits_common_font = true };
+}
+
+/*!
  * @brief 設定ファイルの位置のうち、画面の外のものを取り消す
  * @param settings 設定ファイルの設定
  * @details 左上が画面 (ルートウィンドウ) の外なら、位置を指定しないものとする。モニタを外したときなどに、見えない位置へ置かないため。
@@ -5973,15 +6293,18 @@ errr init_x11(int argc, char *argv[])
     }
 
     set_atoms();
+    common_font = choose_common_font(file_settings.common_font);
     // サブウィンドウは隠すものも作っておき、起動した後に出し直せるようにする
     for (i = 0; i < MAX_TERM_DATA; i++) {
         auto &td = data[i];
         // メインのウィンドウは常に表示するので、代わりのフォントは使わない
         const auto fallback_font = (i == 0) ? std::string_view{} : std::string_view(data[0].fnt->name);
-        const auto [font, keeps_saved_font] = choose_font(i, file_settings.terms[i], environment_settings.terms[i], visible[i], fallback_font);
+        const auto choice = choose_term_font(i, file_settings.terms[i], environment_settings.terms[i], visible[i], fallback_font);
 
-        term_data_init(td, i, font, X11SettingsResolver::layout(settings.terms[i], i == 0), visible[i]);
-        td.keeps_saved_font = keeps_saved_font;
+        term_data_init(td, i, choice.font, X11SettingsResolver::layout(settings.terms[i], i == 0), visible[i]);
+        td.keeps_saved_font = choice.keeps_saved_font;
+        td.uses_common_font = choice.uses_common_font;
+        td.awaits_common_font = choice.awaits_common_font;
         set_wm_protocols(td.win->win);
         angband_terms[i] = game_term;
     }

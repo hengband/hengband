@@ -40,12 +40,14 @@ enum class X11MenuAction : uint8_t {
     CHOOSE_FONT, //!< 一覧で選んだフォントにする
     SAVE, //!< 今の状態を設定ファイルに保存する
     SWITCH_FONT_TYPE, //!< フォントの種類 (TrueType かビットマップか) を切り替える
+    USE_COMMON_FONT, //!< フォントの一覧で「共通のフォントを使う」を選んだ
 };
 
 //! メニューの操作の結果
 struct X11MenuCommand {
     X11MenuAction action = X11MenuAction::NONE;
     int term_index = 0; //!< 対象のターミナルの番号
+    bool is_common_font = false; //!< 共通のフォントが対象か (RESIZE_FONT・LIST_FONTS・CHOOSE_FONT)。true なら term_index は使わない
     int step = 0; //!< RESIZE_FONT のとき、大きくするなら 1、小さくするなら -1
     std::string font_name{}; //!< CHOOSE_FONT のとき、一覧で選んだ項目
 };
@@ -55,6 +57,7 @@ struct X11MenuTermState {
     std::string title; //!< ウィンドウの名前
     std::string font; //!< 今のフォントの名前
     bool visible = false; //!< 表示しているか
+    bool uses_common_font = false; //!< 共通のフォントを使っているか
 
     bool operator==(const X11MenuTermState &) const = default;
 };
@@ -67,8 +70,9 @@ struct X11MenuLine {
 
 /*!
  * @brief 設定のメニューの項目とカーソルを持ち、キー操作を呼び出し側への指示に変える
- * @details 項目は、フォントの種類 (切り替えられるビルドのとき)・ターミナルごとのフォント (Enter で一覧から選ぶ、←→ で大きさを変える)・
- * サブウィンドウの表示と非表示・今の状態の保存・閉じる。フォントの一覧のページでは、一覧から 1 つ選ぶ
+ * @details 項目は、フォントの種類 (切り替えられるビルドのとき)・共通のフォント・ターミナルごとのフォント
+ * (Enter で一覧から選ぶ、←→ で大きさを変える)・サブウィンドウの表示と非表示・今の状態の保存・閉じる。
+ * フォントの一覧のページでは、一覧から 1 つ選ぶ。ターミナルのフォントの一覧では、先頭で共通のフォントを使うことも選べる
  */
 class X11SettingsMenu {
 public:
@@ -79,7 +83,9 @@ public:
 
     void update(const std::array<X11MenuTermState, MAX_TERM_DATA> &term_states);
     void set_font_type(bool use_truetype);
+    void set_common_font(std::string_view name);
     void show_font_list(int term_index, std::vector<std::string> font_names, std::string_view current);
+    void show_common_font_list(std::vector<std::string> font_names, std::string_view current);
     void set_message(std::string_view text);
     void reset();
     X11MenuCommand handle_key(X11MenuKey key);
@@ -89,6 +95,7 @@ private:
     //! メインのページの項目の種類
     enum class ItemKind : uint8_t {
         FONT_TYPE,
+        COMMON_FONT,
         FONT,
         VISIBILITY,
         SAVE,
@@ -103,9 +110,11 @@ private:
 
     std::array<X11MenuTermState, MAX_TERM_DATA> terms{};
     tl::optional<bool> uses_truetype{}; //!< TrueType フォントを使っているか。種類を切り替えられないビルドでは空
+    std::string common_font{}; //!< 共通のフォントの名前
     int cursor = 0; //!< メインのページのカーソルの位置
     bool is_listing = false; //!< フォントの一覧のページを見せているか
     int list_term_index = 0; //!< 一覧で選ぶフォントのターミナル
+    bool is_listing_common_font = false; //!< 一覧で共通のフォントを選んでいるか
     std::vector<std::string> fonts{}; //!< 一覧の項目
     int list_cursor = 0; //!< 一覧のカーソルの位置
     int list_top = 0; //!< 一覧の先頭に見せる項目
@@ -115,6 +124,10 @@ private:
     std::string item_text(const Item &item) const;
     X11MenuCommand handle_main_key(X11MenuKey key);
     X11MenuCommand handle_list_key(X11MenuKey key);
+    X11MenuCommand chosen_font() const;
+    void open_list(std::vector<std::string> font_names, std::string_view current);
+    int list_count() const;
+    int list_offset() const;
     void move_list_cursor(int position);
     std::vector<X11MenuLine> render_main() const;
     std::vector<X11MenuLine> render_list() const;

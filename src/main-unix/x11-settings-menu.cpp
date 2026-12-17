@@ -34,20 +34,74 @@ void X11SettingsMenu::set_font_type(bool use_truetype)
 }
 
 /*!
- * @brief フォントの一覧のページを見せる
+ * @brief 共通のフォントを受け取る
+ * @param name 共通のフォントの名前
+ */
+void X11SettingsMenu::set_common_font(std::string_view name)
+{
+    this->common_font = name;
+}
+
+/*!
+ * @brief ターミナルのフォントの一覧のページを見せる
  * @param term_index フォントを選ぶターミナルの番号
  * @param font_names 一覧の項目
  * @param current 今のフォントにあたる項目。一覧にあれば (大文字と小文字は区別しない)、カーソルをそこに置く
+ * @details 一覧の先頭には「共通のフォントを使う」を置く。ターミナルが共通のフォントを使っているときは、カーソルをそこに置く
  */
 void X11SettingsMenu::show_font_list(int term_index, std::vector<std::string> font_names, std::string_view current)
 {
-    this->is_listing = true;
     this->list_term_index = term_index;
+    this->is_listing_common_font = false;
+    this->open_list(std::move(font_names), current);
+    if (this->terms[term_index].uses_common_font) {
+        this->move_list_cursor(0);
+    }
+}
+
+/*!
+ * @brief 共通のフォントの一覧のページを見せる
+ * @param font_names 一覧の項目
+ * @param current 今のフォントにあたる項目。一覧にあれば (大文字と小文字は区別しない)、カーソルをそこに置く
+ */
+void X11SettingsMenu::show_common_font_list(std::vector<std::string> font_names, std::string_view current)
+{
+    this->is_listing_common_font = true;
+    this->open_list(std::move(font_names), current);
+}
+
+/*!
+ * @brief 一覧のページを開く
+ * @param font_names 一覧の項目
+ * @param current 今のフォントにあたる項目。一覧にあれば (大文字と小文字は区別しない)、カーソルをそこに置く
+ */
+void X11SettingsMenu::open_list(std::vector<std::string> font_names, std::string_view current)
+{
+    this->is_listing = true;
     this->fonts = std::move(font_names);
     this->list_top = 0;
+    const auto offset = this->list_offset();
     const auto current_lower = str_tolower(current);
     const auto it = std::ranges::find_if(this->fonts, [&current_lower](const std::string &font) { return str_tolower(font) == current_lower; });
-    this->move_list_cursor((it == this->fonts.end()) ? 0 : static_cast<int>(std::distance(this->fonts.begin(), it)));
+    this->move_list_cursor((it == this->fonts.end()) ? offset : static_cast<int>(std::distance(this->fonts.begin(), it)) + offset);
+}
+
+/*!
+ * @brief 一覧のページの項目の数を返す
+ * @return フォントの数。先頭に「共通のフォントを使う」を置くときは、それも数える
+ */
+int X11SettingsMenu::list_count() const
+{
+    return static_cast<int>(this->fonts.size()) + this->list_offset();
+}
+
+/*!
+ * @brief 一覧のページで、フォントの前に置く項目の数を返す
+ * @return ターミナルのフォントの一覧なら、先頭の「共通のフォントを使う」の 1。共通のフォントの一覧なら 0
+ */
+int X11SettingsMenu::list_offset() const
+{
+    return this->is_listing_common_font ? 0 : 1;
 }
 
 /*!
@@ -66,6 +120,7 @@ void X11SettingsMenu::reset()
 {
     this->cursor = 0;
     this->is_listing = false;
+    this->is_listing_common_font = false;
     this->fonts.clear();
     this->message.clear();
 }
@@ -93,7 +148,7 @@ std::vector<X11MenuLine> X11SettingsMenu::render() const
 
 /*!
  * @brief メインのページの項目を並べる
- * @return 上から順の項目。フォントの種類 (受け取ったとき)、メインのウィンドウのフォント、サブウィンドウの表示の有無とフォント
+ * @return 上から順の項目。フォントの種類 (受け取ったとき)、共通のフォント、メインのウィンドウのフォント、サブウィンドウの表示の有無とフォント
  */
 std::vector<X11SettingsMenu::Item> X11SettingsMenu::items() const
 {
@@ -101,6 +156,8 @@ std::vector<X11SettingsMenu::Item> X11SettingsMenu::items() const
     if (this->uses_truetype) {
         list.push_back({ ItemKind::FONT_TYPE, 0 });
     }
+
+    list.push_back({ ItemKind::COMMON_FONT, 0 });
 
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         if (i > 0) {
@@ -127,8 +184,10 @@ std::string X11SettingsMenu::item_text(const Item &item) const
         return fmt::format(_("フォントの種類: {}", "Font type: {}"), *this->uses_truetype ? "TrueType" : _("ビットマップ", "bitmap"));
     case ItemKind::FONT: {
         const auto &term = this->terms[item.term_index];
-        return fmt::format(_("{:<10} フォント: {}", "{:<10} Font: {}"), term.title, term.font);
+        return fmt::format(_("{:<10} フォント: {}{}", "{:<10} Font: {}{}"), term.title, term.uses_common_font ? _("(共通) ", "(common) ") : "", term.font);
     }
+    case ItemKind::COMMON_FONT:
+        return fmt::format(_("共通のフォント: {}", "Common font: {}"), this->common_font);
     case ItemKind::VISIBILITY: {
         const auto &term = this->terms[item.term_index];
         return fmt::format(_("{:<10} 表示: {}", "{:<10} Show: {}"), term.title, term.visible ? _("する", "yes") : _("しない", "no"));
@@ -185,6 +244,12 @@ X11MenuCommand X11SettingsMenu::handle_main_key(X11MenuKey key)
         }
 
         return { .action = X11MenuAction::RESIZE_FONT, .term_index = item.term_index, .step = step };
+    case ItemKind::COMMON_FONT:
+        if (key == X11MenuKey::ENTER) {
+            return { .action = X11MenuAction::LIST_FONTS, .is_common_font = true };
+        }
+
+        return { .action = X11MenuAction::RESIZE_FONT, .is_common_font = true, .step = step };
     case ItemKind::VISIBILITY:
         return { .action = X11MenuAction::TOGGLE_WINDOW, .term_index = item.term_index };
     case ItemKind::SAVE:
@@ -220,19 +285,14 @@ X11MenuCommand X11SettingsMenu::handle_list_key(X11MenuKey key)
         this->move_list_cursor(0);
         return {};
     case X11MenuKey::END:
-        this->move_list_cursor(static_cast<int>(this->fonts.size()) - 1);
+        this->move_list_cursor(this->list_count() - 1);
         return {};
     case X11MenuKey::ESCAPE:
         this->is_listing = false;
         return {};
-    case X11MenuKey::ENTER: {
+    case X11MenuKey::ENTER:
         this->is_listing = false;
-        if (this->fonts.empty()) {
-            return {};
-        }
-
-        return { .action = X11MenuAction::CHOOSE_FONT, .term_index = this->list_term_index, .font_name = this->fonts[this->list_cursor] };
-    }
+        return this->chosen_font();
     case X11MenuKey::LEFT:
     case X11MenuKey::RIGHT:
         return {};
@@ -242,12 +302,30 @@ X11MenuCommand X11SettingsMenu::handle_list_key(X11MenuKey key)
 }
 
 /*!
+ * @brief 一覧のカーソルのある項目を選んだときの指示を作る
+ * @return 「共通のフォントを使う」なら USE_COMMON_FONT、フォントなら CHOOSE_FONT。一覧が空なら何もしない
+ */
+X11MenuCommand X11SettingsMenu::chosen_font() const
+{
+    if ((this->list_offset() > 0) && (this->list_cursor == 0)) {
+        return { .action = X11MenuAction::USE_COMMON_FONT, .term_index = this->list_term_index };
+    }
+
+    const auto index = this->list_cursor - this->list_offset();
+    if ((index < 0) || (index >= static_cast<int>(this->fonts.size()))) {
+        return {};
+    }
+
+    return { .action = X11MenuAction::CHOOSE_FONT, .term_index = this->list_term_index, .is_common_font = this->is_listing_common_font, .font_name = this->fonts[index] };
+}
+
+/*!
  * @brief 一覧のカーソルを動かし、カーソルが見える位置まで一覧を送る
  * @param position 動かす先。一覧の範囲に収める
  */
 void X11SettingsMenu::move_list_cursor(int position)
 {
-    const auto last = std::max(static_cast<int>(this->fonts.size()) - 1, 0);
+    const auto last = std::max(this->list_count() - 1, 0);
     this->list_cursor = std::clamp(position, 0, last);
     if (this->list_cursor < this->list_top) {
         this->list_top = this->list_cursor;
@@ -282,15 +360,19 @@ std::vector<X11MenuLine> X11SettingsMenu::render_main() const
 std::vector<X11MenuLine> X11SettingsMenu::render_list() const
 {
     std::vector<X11MenuLine> lines;
-    lines.push_back({ fmt::format(_("{} のフォント  ↑↓: 選ぶ  Enter: 決める  Esc: 戻る", "Font of {}  Up/Down: select  Enter: choose  Esc: back"), this->terms[this->list_term_index].title) });
+    const auto title = this->is_listing_common_font ? std::string(_("共通", "common")) : this->terms[this->list_term_index].title;
+    lines.push_back({ fmt::format(_("{} のフォント  ↑↓: 選ぶ  Enter: 決める  Esc: 戻る", "Font of {}  Up/Down: select  Enter: choose  Esc: back"), title) });
     lines.push_back({});
-    const auto count = static_cast<int>(this->fonts.size());
+    const auto count = this->list_count();
+    const auto offset = this->list_offset();
     for (int i = this->list_top; i < this->list_top + LIST_ROWS; i++) {
-        if (i < count) {
-            lines.push_back({ this->fonts[i], i == this->list_cursor });
-        } else {
+        if (i >= count) {
             lines.push_back({});
+            continue;
         }
+
+        auto text = ((offset == 1) && (i == 0)) ? fmt::format(_("共通のフォントを使う ({})", "Use the common font ({})"), this->common_font) : this->fonts[i - offset];
+        lines.push_back({ std::move(text), i == this->list_cursor });
     }
 
     lines.push_back({});

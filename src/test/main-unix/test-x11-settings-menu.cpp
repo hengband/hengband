@@ -46,30 +46,41 @@ int selected_line(const std::vector<X11MenuLine> &lines)
 }
 }
 
-TEST_CASE("X11 settings menu starts at the font of the main window")
+TEST_CASE("X11 settings menu starts at the common font")
 {
     X11SettingsMenu menu;
     menu.update(make_terms());
     const auto command = menu.handle_key(X11MenuKey::ENTER);
     CHECK_EQ(command.action, X11MenuAction::LIST_FONTS);
-    CHECK_EQ(command.term_index, 0);
+    CHECK_UNARY(command.is_common_font);
+    menu.handle_key(X11MenuKey::DOWN);
+    const auto main_font = menu.handle_key(X11MenuKey::ENTER);
+    CHECK_EQ(main_font.action, X11MenuAction::LIST_FONTS);
+    CHECK_UNARY_FALSE(main_font.is_common_font);
+    CHECK_EQ(main_font.term_index, 0);
 }
 
 TEST_CASE("X11 settings menu resizes the font with the left and right keys")
 {
     X11SettingsMenu menu;
     menu.update(make_terms());
-    const auto larger = menu.handle_key(X11MenuKey::RIGHT);
-    CHECK_EQ(larger.action, X11MenuAction::RESIZE_FONT);
-    CHECK_EQ(larger.term_index, 0);
-    CHECK_EQ(larger.step, 1);
-    CHECK_EQ(menu.handle_key(X11MenuKey::LEFT).step, -1);
+    const auto common = menu.handle_key(X11MenuKey::RIGHT);
+    CHECK_EQ(common.action, X11MenuAction::RESIZE_FONT);
+    CHECK_UNARY(common.is_common_font);
+    CHECK_EQ(common.step, 1);
+    menu.handle_key(X11MenuKey::DOWN);
+    const auto smaller = menu.handle_key(X11MenuKey::LEFT);
+    CHECK_EQ(smaller.action, X11MenuAction::RESIZE_FONT);
+    CHECK_UNARY_FALSE(smaller.is_common_font);
+    CHECK_EQ(smaller.term_index, 0);
+    CHECK_EQ(smaller.step, -1);
 }
 
 TEST_CASE("X11 settings menu toggles a sub window and then reaches its font")
 {
     X11SettingsMenu menu;
     menu.update(make_terms());
+    menu.handle_key(X11MenuKey::DOWN);
     menu.handle_key(X11MenuKey::DOWN);
     const auto toggle = menu.handle_key(X11MenuKey::ENTER);
     CHECK_EQ(toggle.action, X11MenuAction::TOGGLE_WINDOW);
@@ -92,6 +103,38 @@ TEST_CASE("X11 settings menu wraps the cursor and ends with save and close")
     menu.handle_key(X11MenuKey::DOWN);
     menu.handle_key(X11MenuKey::DOWN);
     CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::LIST_FONTS);
+}
+
+TEST_CASE("X11 settings menu offers the common font at the top of the font list of a terminal")
+{
+    X11SettingsMenu menu;
+    auto terms = make_terms();
+    terms[1].uses_common_font = true;
+    menu.update(terms);
+    menu.set_common_font("sans-12");
+    menu.show_font_list(1, { "a", "b" }, "b");
+    const auto lines = menu.render();
+    CHECK_NE(lines[selected_line(lines)].text.find("sans-12"), std::string::npos);
+    const auto use_common = menu.handle_key(X11MenuKey::ENTER);
+    CHECK_EQ(use_common.action, X11MenuAction::USE_COMMON_FONT);
+    CHECK_EQ(use_common.term_index, 1);
+    menu.show_font_list(2, { "a", "b" }, "b");
+    const auto chosen = menu.handle_key(X11MenuKey::ENTER);
+    CHECK_EQ(chosen.action, X11MenuAction::CHOOSE_FONT);
+    CHECK_EQ(chosen.term_index, 2);
+    CHECK_EQ(chosen.font_name, "b");
+}
+
+TEST_CASE("X11 settings menu chooses the common font from its list")
+{
+    X11SettingsMenu menu;
+    menu.update(make_terms());
+    menu.show_common_font_list({ "a", "b" }, "a");
+    menu.handle_key(X11MenuKey::DOWN);
+    const auto chosen = menu.handle_key(X11MenuKey::ENTER);
+    CHECK_EQ(chosen.action, X11MenuAction::CHOOSE_FONT);
+    CHECK_UNARY(chosen.is_common_font);
+    CHECK_EQ(chosen.font_name, "b");
 }
 
 TEST_CASE("X11 settings menu puts the font type first when it is given")
@@ -145,11 +188,11 @@ TEST_CASE("X11 settings menu goes back from the list with escape")
     CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::LIST_FONTS);
 }
 
-TEST_CASE("X11 settings menu chooses nothing from an empty list")
+TEST_CASE("X11 settings menu chooses nothing from an empty list of the common font")
 {
     X11SettingsMenu menu;
     menu.update(make_terms());
-    menu.show_font_list(0, {}, "z");
+    menu.show_common_font_list({}, "z");
     CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::NONE);
 }
 

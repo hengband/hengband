@@ -140,6 +140,24 @@ X11TermSettings read_term(const nlohmann::json &object)
         .inner_border_x = read_int(object, "inner_border_x", 1, MAX_INNER_BORDER),
         .inner_border_y = read_int(object, "inner_border_y", 1, MAX_INNER_BORDER),
         .visible = read_bool(object, "visible"),
+        .use_common_font = read_bool(object, "use_common_font"),
+    };
+}
+
+/*!
+ * @brief 共通のフォントの設定を JSON から読む
+ * @param object 共通のフォントの設定のオブジェクト
+ * @return 設定。オブジェクトでなければ何も指定しない設定
+ */
+X11FontNames read_font_names(const nlohmann::json &object)
+{
+    if (!object.is_object()) {
+        return {};
+    }
+
+    return {
+        .truetype_font = read_string(object, "truetype_font"),
+        .bitmap_font = read_string(object, "bitmap_font"),
     };
 }
 
@@ -295,6 +313,10 @@ tl::optional<X11Settings> X11SettingsFile::parse(std::string_view text)
         X11Settings settings;
         settings.use_truetype = read_font_type(json);
         settings.term_count = read_int(json, "term_count", 1, MAX_TERM_DATA);
+        if (const auto it = json.find("common_font"); it != json.end()) {
+            settings.common_font = read_font_names(*it);
+        }
+
         if (const auto it = json.find("terms"); (it != json.end()) && it->is_array()) {
             const auto count = std::min(it->size(), settings.terms.size());
             for (size_t i = 0; i < count; i++) {
@@ -321,6 +343,13 @@ std::string X11SettingsFile::dump(const X11Settings &settings)
     }
 
     write_if_present(json, "term_count", settings.term_count);
+    auto common_font = nlohmann::ordered_json::object();
+    write_if_present(common_font, "truetype_font", settings.common_font.truetype_font);
+    write_if_present(common_font, "bitmap_font", settings.common_font.bitmap_font);
+    if (!common_font.empty()) {
+        json["common_font"] = std::move(common_font);
+    }
+
     auto terms = nlohmann::ordered_json::array();
     for (const auto &term : settings.terms) {
         auto object = nlohmann::ordered_json::object();
@@ -333,6 +362,7 @@ std::string X11SettingsFile::dump(const X11Settings &settings)
         write_if_present(object, "inner_border_x", term.inner_border_x);
         write_if_present(object, "inner_border_y", term.inner_border_y);
         write_if_present(object, "visible", term.visible);
+        write_if_present(object, "use_common_font", term.use_common_font);
         terms.push_back(std::move(object));
     }
 
@@ -553,6 +583,10 @@ X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Sett
     X11Settings settings{
         .use_truetype = pick(lower.use_truetype, upper.use_truetype),
         .term_count = pick(lower.term_count, upper.term_count),
+        .common_font = {
+            .truetype_font = pick(lower.common_font.truetype_font, upper.common_font.truetype_font),
+            .bitmap_font = pick(lower.common_font.bitmap_font, upper.common_font.bitmap_font),
+        },
     };
     for (size_t i = 0; i < settings.terms.size(); i++) {
         const auto &low = lower.terms[i];
@@ -570,6 +604,7 @@ X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Sett
             .inner_border_y = pick(low.inner_border_y, up.inner_border_y),
             // 上の層がターミナルの数を指定したとき (コマンドラインの -n) は、それで表示を決め直すので、下の層の表示の有無を使わない
             .visible = upper.term_count ? up.visible : pick(low.visible, up.visible),
+            .use_common_font = pick(low.use_common_font, up.use_common_font),
         };
     }
 
@@ -612,4 +647,27 @@ std::array<bool, MAX_TERM_DATA> X11SettingsResolver::visibility(const X11Setting
     }
 
     return visible;
+}
+
+/*!
+ * @brief ターミナルが共通のフォントを使うかを決める
+ * @param file_term 設定ファイルのターミナルの設定
+ * @param environment_term 環境変数のターミナルの設定
+ * @param has_own_default_font 共通のフォントと違う既定のフォントを持つか (メインのウィンドウなど)
+ * @return 共通のフォントを使うなら true
+ * @details 環境変数でフォントを指定したターミナルは、その指定を使うよう共通のフォントを使わない。
+ * 設定ファイルに使うかの指定があればそれに従う。無ければ、個別のフォントを保存しておらず、自分の既定のフォントも持たないターミナルは共通のフォントを使う。
+ * メインのウィンドウは既定のフォントの大きさがサブウィンドウと違うので、指定が無ければ使わない
+ */
+bool X11SettingsResolver::uses_common_font(const X11TermSettings &file_term, const X11TermSettings &environment_term, bool has_own_default_font)
+{
+    if (environment_term.truetype_font || environment_term.bitmap_font) {
+        return false;
+    }
+
+    if (file_term.use_common_font) {
+        return *file_term.use_common_font;
+    }
+
+    return !has_own_default_font && !file_term.truetype_font && !file_term.bitmap_font;
 }
