@@ -10,24 +10,24 @@
 ## ファイル先頭
 
 新しく作るファイルの先頭は、次の Doxygen にする。
-既存ファイルを編集したときは、日付と `@author` を、作業日と `git config user.name` に更新する。`@author` は最終更新者である。先頭がこの形と違うときも、その編集で書き直す。
-- file: そのファイルの名前 (拡張子つき)
-- date: 作業日で `yyyy/mm/dd`
-- author: 最終更新者。タグは `@author`。名前は `git config user.name`
-  - 次のファイルは「Hengband Dev Team」のままにする
-    - main.cpp
-    - main-cap.cpp
-    - main-gcu.cpp
-    - main-x11.cpp
-    - main-win.cpp
-- brief: ファイルの簡単な概要
-- `@details` は特記事項があるときだけ書く
+既存ファイルを編集したときも、先頭がこの形と違うときは、その編集で書き直す。
+次のファイルは著作権表記のため、ファイル先頭に書かれている日付と著作権者の情報を残す。
+
+- main-win.cpp
+- main.cpp
+- main-cap.cpp
+- main-gcu.cpp
+- main-x11.cpp
+
+書く項目は次のとおり。
+
+- `@file`: そのファイルの名前 (拡張子つき)
+- `@brief`: ファイルの簡単な概要
+- `@details`: 特記事項があるときだけ書く
 
 ```cpp
 /*!
  * @file hoge.cpp
- * @date 2026/12/06
- * @author Fuga
  * @brief Homu が Mado を Mami するクラスの実装
  */
 ```
@@ -38,3 +38,20 @@
 - 型、構造体、定数、ファイル全体の説明はヘッダに書いてよい。
 - ヘッダ内で inline 定義する関数は、その定義にコメントを書く。
 - 関数を追加したとき、または 1 行でも変更したときに、コメントが無い、または今の動作を表していないなら足す。
+
+```cpp
+/*!
+ * @brief クエスト内で生成しても良いモンスターか否かのフィルタ処理
+ * @param level 生成基準階
+ * @return 生成許可ならばtrue、禁止ならばfalse
+ * @details RES_ALL、または生成標準階未満でのダメージ低減フラグ持ちは生成禁止
+ */
+bool MonraceAllocationEntry::is_defeatable(int threshold_level) const
+{
+    const auto &monrace = this->get_monrace();
+    const auto has_resist_all = monrace.resistance_flags.has(MonsterResistanceType::RESIST_ALL);
+    const auto can_diminish = monrace.special_flags.has(MonsterSpecialType::DIMINISH_MAX_DAMAGE);
+    const auto is_shallow = monrace.level > threshold_level;
+    return !has_resist_all && !(can_diminish && is_shallow);
+}
+```
