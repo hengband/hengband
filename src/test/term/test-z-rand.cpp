@@ -1,7 +1,5 @@
 /*!
  * @file test-z-rand.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 乱数ユーティリティのテスト
  *
  * term/z-rand.h で宣言されている乱数関数を検証する。
@@ -65,6 +63,36 @@ auto get_rng_state(const xso::rng32 &rng = get_game_rng())
     std::array<uint32_t, xso::rng32::word_count()> state{};
     rng.get_state(state.begin());
     return state;
+}
+
+//! カイ二乗分布の上側 0.1% 点。自由度 1 は成否の 2 区分、自由度 9 は 10 区分の一様分布。
+constexpr auto chi_square_upper_0_1_percent_df1 = 10.8275661706627;
+constexpr auto chi_square_upper_0_1_percent_df9 = 27.8771648712556;
+
+/*!
+ * @brief ピアソンのカイ二乗統計量を返す
+ * @param observed 観測度数
+ * @param expected 期待度数
+ * @return 統計量
+ * @details 期待度数が 0 の区分は、観測も 0 なら寄与しない。観測が正なら、棄却できる大きさにして返す。
+ * 0% と 100% は片方の期待度数が 0 になる。0 割る 0 を 0 とみなすと、実装が外れたときだけ統計量が増える。
+ */
+double pearson_chi_square(const std::vector<int> &observed, const std::vector<double> &expected)
+{
+    auto statistic = 0.0;
+    for (size_t index = 0; index < observed.size(); ++index) {
+        const auto mean = expected[index];
+        const auto count = observed[index];
+        if (mean == 0.0) {
+            statistic += count == 0 ? 0.0 : 1.0e9;
+            continue;
+        }
+
+        const auto difference = count - mean;
+        statistic += difference * difference / mean;
+    }
+
+    return statistic;
 }
 
 enum class TestEnum {
@@ -170,6 +198,44 @@ TEST_CASE("rand_range returns a uniformly distributed value in [a, b]")
             CHECK_LE(std::abs(frequency - count / 6.0), allowable_error);
         }
     }
+
+    // 第1象限の単位円の面積は π/4 である。一様な点が円内に入る割合の 4 倍が π の推定になる。
+    // 標準誤差は、その割合の二項分布の標準誤差を 4 倍したもの。許容誤差は他の分布テストと同じ 6σ。
+    SUBCASE("Monte Carlo integration estimates pi")
+    {
+        constexpr auto trials = 200000;
+        auto inside = 0;
+        for (auto i = 0; i < trials; ++i) {
+            const auto x = (rand_range(0, 999999) + 0.5) / 1000000.0;
+            const auto y = (rand_range(0, 999999) + 0.5) / 1000000.0;
+            if (x * x + y * y <= 1.0) {
+                ++inside;
+            }
+        }
+
+        constexpr auto quarter_disk_area = 0.7853981633974483;
+        const auto standard_error = 4.0 * std::sqrt(quarter_disk_area * (1.0 - quarter_disk_area) / trials);
+        const auto estimate = 4.0 * static_cast<double>(inside) / trials;
+        CAPTURE(estimate);
+        CHECK_LE(std::abs(estimate - 4.0 * quarter_disk_area), 6.0 * standard_error);
+    }
+
+    // 区分ごとの許容誤差は、区分の間の食い違いを見ない。10 区分をまとめたピアソンのカイ二乗を、
+    // 自由度 9 の上側 0.1% 点と比べる。
+    SUBCASE("a chi-square test accepts the uniform frequencies")
+    {
+        constexpr auto count = 100000;
+        constexpr auto bins = 10;
+        std::vector<int> observed(bins);
+        for (auto i = 0; i < count; ++i) {
+            observed.at(rand_range(0, bins - 1))++;
+        }
+
+        const std::vector<double> expected(bins, count / static_cast<double>(bins));
+        const auto statistic = pearson_chi_square(observed, expected);
+        CAPTURE(statistic);
+        CHECK_LE(statistic, chi_square_upper_0_1_percent_df9);
+    }
 }
 
 TEST_CASE("randnum0, randnum1 and their variants return values in the documented range")
@@ -259,6 +325,89 @@ TEST_CASE("randnor returns a value approximately following the normal distributi
         CHECK_UNARY(has_max);
         CHECK_UNARY(has_min);
     }
+
+    // 16bit の一様乱数 12 個の和で正規分布を近似している。連続一様分布の過剰尖度は -1.2 なので、
+    // 独立な 12 個の和では -0.1 になり、歪度は 0 である。正規分布の過剰尖度 0 を期待すると、正しい実装を棄却する。
+    SUBCASE("skewness and excess kurtosis match the Irwin-Hall approximation")
+    {
+        constexpr auto count = 200000;
+        constexpr auto mean = 50;
+        constexpr auto stand = 1000;
+        constexpr auto expected_skewness = 0.0;
+        constexpr auto expected_excess_kurtosis = -0.1;
+        std::vector<double> samples;
+        samples.reserve(count);
+        auto sum = 0.0;
+        for (auto i = 0; i < count; ++i) {
+            const auto standardized = (randnor(mean, stand) - mean) / static_cast<double>(stand);
+            samples.push_back(standardized);
+            sum += standardized;
+        }
+
+        const auto sample_mean = sum / count;
+        auto second_moment = 0.0;
+        auto third_moment = 0.0;
+        auto fourth_moment = 0.0;
+        for (const auto value : samples) {
+            const auto delta = value - sample_mean;
+            const auto square = delta * delta;
+            second_moment += square;
+            third_moment += square * delta;
+            fourth_moment += square * square;
+        }
+
+        second_moment /= count;
+        third_moment /= count;
+        fourth_moment /= count;
+        const auto skewness = third_moment / (second_moment * std::sqrt(second_moment));
+        const auto excess_kurtosis = fourth_moment / (second_moment * second_moment) - 3.0;
+        CAPTURE(skewness);
+        CAPTURE(excess_kurtosis);
+        // 標本歪度の標準誤差は sqrt(6/n)、標本過剰尖度の標準誤差は sqrt(24/n)。許容誤差は 6σ。
+        CHECK_LE(std::abs(skewness - expected_skewness), 6.0 * std::sqrt(6.0 / count));
+        CHECK_LE(std::abs(excess_kurtosis - expected_excess_kurtosis), 6.0 * std::sqrt(24.0 / count));
+    }
+}
+
+TEST_CASE("evaluate_percent follows the requested percentage")
+{
+    const auto restore_rng = test::scoped_rng();
+
+    // randint0(100) は 0 以上 99 以下なので、10% 刻みはちょうどその割合になる。
+    // 0% と 100% は比較だけで結果が決まる。ここでは割合のカイ二乗だけを見る。
+    constexpr auto trials = 20000;
+    for (auto percent = 10; percent <= 90; percent += 10) {
+        CAPTURE(percent);
+        auto successes = 0;
+        for (auto i = 0; i < trials; ++i) {
+            if (evaluate_percent(percent)) {
+                ++successes;
+            }
+        }
+
+        const auto expected_successes = static_cast<double>(trials * percent) / 100.0;
+        const std::vector<int> observed{ successes, trials - successes };
+        const std::vector<double> expected{ expected_successes, trials - expected_successes };
+        const auto statistic = pearson_chi_square(observed, expected);
+        CAPTURE(statistic);
+        CHECK_LE(statistic, chi_square_upper_0_1_percent_df1);
+    }
+}
+
+TEST_CASE("evaluate_percent is always false at 0% and always true at 100%")
+{
+    const auto restore_rng = test::scoped_rng();
+
+    // 出目は 100 通りなので、同じ判定を 1000 回繰り返す。抜けたときだけ合格とし、途中で違えばその回数で止める。
+    constexpr auto trials = 1000;
+    for (auto trial = 1; trial <= trials; ++trial) {
+        CAPTURE(trial);
+        REQUIRE_UNARY_FALSE(evaluate_percent(0));
+    }
+    for (auto trial = 1; trial <= trials; ++trial) {
+        CAPTURE(trial);
+        REQUIRE_UNARY(evaluate_percent(100));
+    }
 }
 
 TEST_CASE("rand_shuffle permutes the elements")
@@ -299,10 +448,14 @@ TEST_CASE("rand_choice chooses an element of the range")
 
     SUBCASE("borrowed range")
     {
+        // 1回では先頭の要素を返す実装も通る。範囲内の値だけが繰り返されることを確かめる。
         constexpr int values[]{ 1, 2, 3 };
-        const auto value = rand_choice(std::span(values));
-        CHECK_GE(value, 1);
-        CHECK_LE(value, 3);
+        for (auto i = 0; i < 100; ++i) {
+            const auto value = rand_choice(std::span(values));
+            CAPTURE(value);
+            REQUIRE_GE(value, 1);
+            REQUIRE_LE(value, 3);
+        }
     }
 
     SUBCASE("EnumRange")
@@ -317,9 +470,13 @@ TEST_CASE("rand_choice chooses an element of the range")
 
     SUBCASE("initializer_list")
     {
-        const auto value = rand_choice({ 10, 20, 30 });
-        CAPTURE(value);
-        CHECK_UNARY(value == 10 || value == 20 || value == 30);
+        // 1回では先頭の要素を返す実装も通る。候補のどれかが繰り返されることを確かめる。
+        constexpr std::array<int, 3> values{ 10, 20, 30 };
+        for (auto i = 0; i < 100; ++i) {
+            const auto value = rand_choice({ 10, 20, 30 });
+            CAPTURE(value);
+            REQUIRE_NE(std::ranges::find(values, value), values.end());
+        }
     }
 
     SUBCASE("empty range throws an exception")
