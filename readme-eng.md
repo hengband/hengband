@@ -105,6 +105,8 @@ You can also change other window properties:
 
 A sub-window can be hidden with its close button (closing the main window quits the game). Ctrl+Alt+1 to Ctrl+Alt+7 show or hide sub-windows 1 to 7. A hidden sub-window is shown again at its last position and size while it was not maximized (if that position is now off the screen, the window manager places it). The `-n` option gives the number of windows shown, counted from the first.
 
+Ctrl+Alt+`+` (with or without Shift) and Ctrl+Alt+`-`, or Ctrl with the mouse wheel, make the font of that window larger or smaller. A TrueType font changes by one point, and a bitmap font changes to the next size that has fonts, between 6 and 72. The main window allows only sizes at which 80 columns and 24 rows fit on the screen. The window keeps its columns and rows and changes its size. The changed font is saved in `x11.json` when the game exits.
+
 Which windows are shown, the fonts, and the size and position of each window are saved in `x11.json` in the user directory (`~/.angband/Hengband` by default) when the game exits, and are used the next time. The environment variables above and the `-n` option take precedence over `x11.json`, and the values in use are saved when the game exits. The font type (`-ft` or `-fb`) is not saved, so give it each time. The TrueType and bitmap font names are saved separately. For a window that is maximized, full-screen, minimized, or shaded, the size and position are not saved, and the earlier values (from the start of the game, or from when the window was last hidden) are kept. For a window entirely off the screen, the size is saved, but the earlier position is kept.
 
 ### Other notes
