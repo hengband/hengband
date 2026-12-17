@@ -1,5 +1,7 @@
 /*!
  * @file main-win-term.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief Windows版固有実装(ターミナル)
  */
 
@@ -7,10 +9,15 @@
 #include "game-option/special-options.h"
 #include "locale/multibyte-char.h"
 #include "main-win/graphics-win.h"
+#include "main-win/main-win-bg.h"
+#include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-draw.h"
 #include "main-win/main-win-term-layout.h"
 #include "main-win/main-win-utils.h"
+#include "term/gameterm.h"
+#include "term/term-color-types.h"
 #include "term/tile-layout.h"
 #include "view/original-monster-catalog.h"
 #include "view/original-symbol-tiles.h"
@@ -20,6 +27,71 @@
 #include <string_view>
 
 #pragma comment(lib, "Msimg32.lib")
+
+AngbandTermColors AngbandTermColors::instance;
+
+/*!
+ * @brief プロセスで唯一の描画色を返す
+ * @return 色テーブルとカーソルのブラシ
+ */
+AngbandTermColors &AngbandTermColors::get_instance()
+{
+    return instance;
+}
+
+/*!
+ * @brief 描画に使う色を返す
+ * @param index 色番号
+ * @return COLORREF
+ */
+COLORREF AngbandTermColors::color_at(int index) const
+{
+    return this->colors[static_cast<size_t>(index)];
+}
+
+/*!
+ * @brief カーソルの黄色いブラシを返す
+ * @return ブラシ。未作成なら nullptr
+ */
+HBRUSH AngbandTermColors::cursor_brush() const
+{
+    return this->yellow_brush;
+}
+
+/*!
+ * @brief ゲームの色テーブルから、描画に使う色を作る
+ */
+void AngbandTermColors::refresh()
+{
+    for (size_t i = 0; i < this->colors.size(); i++) {
+        const uint8_t rv = angband_color_table[i][1];
+        const uint8_t gv = angband_color_table[i][2];
+        const uint8_t bv = angband_color_table[i][3];
+        this->colors[i] = RGB(rv, gv, bv);
+    }
+}
+
+/*!
+ * @brief カーソルの黄色いブラシを作る
+ * @details 色を作ったあと、メインウィンドウの表示時に一度呼ぶ。
+ */
+void AngbandTermColors::create_cursor_brush()
+{
+    this->yellow_brush = CreateSolidBrush(this->color_at(TERM_YELLOW));
+}
+
+/*!
+ * @brief カーソルのブラシを破棄する
+ */
+void AngbandTermColors::finalize()
+{
+    if (this->yellow_brush == nullptr) {
+        return;
+    }
+
+    DeleteObject(this->yellow_brush);
+    this->yellow_brush = nullptr;
+}
 
 /*!
  * @brief オフスクリーンのデバイスコンテキストを取得する
@@ -118,7 +190,7 @@ int term_curs_win(int column, int row)
     RECT rc{ area.left, area.top, area.right, area.bottom };
 
     HDC hdc = td->get_hdc();
-    FrameRect(hdc, &rc, hbrYellow);
+    FrameRect(hdc, &rc, AngbandTermColors::get_instance().cursor_brush());
     td->refresh(&rc);
     return 0;
 }
@@ -138,7 +210,7 @@ int term_bigcurs_win(int column, int row)
     RECT rc{ area.left, area.top, area.right, area.bottom };
 
     HDC hdc = td->get_hdc();
-    FrameRect(hdc, &rc, hbrYellow);
+    FrameRect(hdc, &rc, AngbandTermColors::get_instance().cursor_brush());
     td->refresh(&rc);
     return 0;
 }
@@ -157,8 +229,9 @@ int term_wipe_win(int column, int row, int cell_count)
     HDC hdc = td->get_hdc();
     SetBkColor(hdc, RGB(0, 0, 0));
     SelectObject(hdc, td->font_id);
-    if (current_bg_mode != bg_mode::BG_NONE) {
-        draw_bg(hdc, &rc);
+    auto &wallpaper = AngbandWallpaper::get_instance();
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
+        wallpaper.draw(hdc, rc);
     } else {
         ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &rc, NULL, 0, NULL);
     }
@@ -187,7 +260,7 @@ int term_text_win(int column, int row, int cell_count, uint8_t color, std::strin
     static bool init_done = false;
 
     if (!init_done) {
-        WALL = LoadBitmapW(hInstance, APPLICATION_NAME.data());
+        WALL = LoadBitmapW(AngbandProcess::get_instance().handle(), APPLICATION_NAME.data());
         myBrush = CreatePatternBrush(WALL);
         init_done = true;
     }
@@ -198,16 +271,17 @@ int term_text_win(int column, int row, int cell_count, uint8_t color, std::strin
 
     HDC hdc = td->get_hdc();
     SetBkColor(hdc, RGB(0, 0, 0));
-    SetTextColor(hdc, win_clr[color]);
+    SetTextColor(hdc, AngbandTermColors::get_instance().color_at(color));
 
     SelectObject(hdc, td->font_id);
-    if (current_bg_mode != bg_mode::BG_NONE) {
+    auto &wallpaper = AngbandWallpaper::get_instance();
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
         SetBkMode(hdc, TRANSPARENT);
     }
 
     ExtTextOut(hdc, 0, 0, ETO_OPAQUE, &rc, NULL, 0, NULL);
-    if (current_bg_mode != bg_mode::BG_NONE) {
-        draw_bg(hdc, &rc);
+    if (wallpaper.get_mode() != BackgroundMode::NONE) {
+        wallpaper.draw(hdc, rc);
     }
 
     // text は cell_count マスの文字を並べた文字列で、2 マスの文字は文字全体が 1 度だけ現れる。
@@ -303,7 +377,8 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         return term_wipe_win(column, row, cell_count);
     }
 
-    const tile_info &infGraph = graphic.get_tile_info();
+    const auto &tiles = Graphics::get_instance();
+    const tile_info &infGraph = tiles.get_tile_info();
     const bool has_mask = (infGraph.hBitmapMask != NULL);
     int source_cell_width = infGraph.CellWidth;
     int source_cell_height = infGraph.CellHeight;
@@ -329,7 +404,7 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
         SelectObject(hdcMask, infGraph.hBitmapMask);
     }
 
-    if (graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
+    if (tiles.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
         SetStretchBltMode(hdc, COLORONCOLOR);
         const auto base_height = destination_cell_height;
         static std::map<term_data *, OriginalTileFonts> font_cache;
@@ -380,7 +455,7 @@ int term_pict_win(int column, int row, const std::vector<uint8_t> &foreground_at
                     OffsetRect(&shadow, offset.x, offset.y);
                     DrawTextA(hdc, &character, 1, &shadow, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
                 }
-                SetTextColor(hdc, win_clr[*glyph_color]);
+                SetTextColor(hdc, AngbandTermColors::get_instance().color_at(*glyph_color));
                 DrawTextA(hdc, &character, 1, &cell, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
                 break;
             }

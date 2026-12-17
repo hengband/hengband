@@ -7,11 +7,14 @@
 #include "bot/bot-control-server.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
+#include "main-win/main-win-define.h"
+#include "main-win/main-win-game-main.h"
 #include "main-win/main-win-initialization.h"
 #include "main-win/main-win-plog-quit-plan.h"
 #include "main-win/main-win-sound.h"
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
+#include "main-win/main-win-term.h"
 #include "main-win/main-win-utils.h"
 #include "main-win/main-win-wndclass.h"
 #include <cstdlib>
@@ -63,7 +66,7 @@ void hook_quit(std::string_view str)
     }
 
     shutdown_bot_control_server();
-    save_prefs();
+    AngbandIni::get_instance().save_prefs();
     const auto order = TerminalShutdownOrder::indices();
     const auto actions = TerminalShutdownOrder::actions();
     for (const auto index : order) {
@@ -88,12 +91,12 @@ void hook_quit(std::string_view str)
         }
     }
 
-    DeleteObject(hbrYellow);
-    finalize_bg();
-    graphic.finalize();
-    finalize_sound();
+    AngbandTermColors::get_instance().finalize();
+    AngbandWallpaper::get_instance().finalize();
+    Graphics::get_instance().finalize();
+    AngbandSound::get_instance().finalize();
 
-    UnregisterClassW(APPLICATION_NAME.data(), hInstance);
+    UnregisterClassW(APPLICATION_NAME.data(), AngbandProcess::get_instance().handle());
     if (hIcon != nullptr) {
         DestroyIcon(hIcon);
     }

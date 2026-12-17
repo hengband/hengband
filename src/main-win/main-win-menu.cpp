@@ -1,5 +1,7 @@
 /*!
  * @file main-win-menu.cpp
+ * @date 2026/12/12
+ * @author Hourier
  * @brief Windows版のメニュー表示とメニューコマンド
  */
 
@@ -17,6 +19,8 @@
 #include "io/screen-util.h"
 #include "main-win/graphics-win.h"
 #include "main-win/main-win-bg.h"
+#include "main-win/main-win-define.h"
+#include "main-win/main-win-game-start.h"
 #include "main-win/main-win-menu-policy.h"
 #include "main-win/main-win-menuitem.h"
 #include "main-win/main-win-music.h"
@@ -24,6 +28,7 @@
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-utils.h"
+#include "main-win/main-win-window-frame.h"
 #include "main/sound-of-music.h"
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
@@ -73,24 +78,25 @@ void set_menu_checked(HMENU menu, UINT command_id, bool checked)
 MenuSnapshot current_menu_snapshot()
 {
     MenuSnapshot snapshot;
-    snapshot.game_in_progress = game_in_progress;
-    snapshot.movie_in_progress = movie_in_progress;
+    const auto &session = AngbandSession::get_instance();
+    snapshot.game_in_progress = session.game_in_progress();
+    snapshot.movie_in_progress = session.movie_in_progress();
     snapshot.character_generated = AngbandWorld::get_instance().character_generated;
     snapshot.can_save = can_save;
     for (int i = 0; i < MAX_TERM_DATA; ++i) {
         snapshot.terms[i].visible = data[i].visible;
         snapshot.terms[i].position_fixed = data[i].posfix;
     }
-    snapshot.keep_subwindows = keep_subwindows;
+    snapshot.keep_subwindows = SubwindowVisibility::get_instance().keeps_subwindows();
     snapshot.graphics_mode = i2enum<GraphicsMode>(arg_graphics);
     snapshot.original_terrain_double_size = original_tiles::double_map_size;
     snapshot.big_tile = arg_bigtile;
     snapshot.music = arg_music;
     snapshot.music_volume_index = arg_music_volume_table_index;
-    snapshot.pause_music_when_inactive = use_pause_music_inactive;
+    snapshot.pause_music_when_inactive = AngbandMusic::get_instance().pauses_when_inactive();
     snapshot.sound = arg_sound;
     snapshot.sound_volume_index = arg_sound_volume_table_index;
-    snapshot.background_mode = enum2i(current_bg_mode);
+    snapshot.background_mode = enum2i(AngbandWallpaper::get_instance().get_mode());
     return snapshot;
 }
 
@@ -101,9 +107,9 @@ MenuSnapshot current_menu_snapshot()
  */
 void setup_menus()
 {
-    static_assert(MENU_BACKGROUND_NONE == enum2i(bg_mode::BG_NONE));
-    static_assert(MENU_BACKGROUND_ONE == enum2i(bg_mode::BG_ONE));
-    static_assert(MENU_BACKGROUND_PRESET == enum2i(bg_mode::BG_PRESET));
+    static_assert(MENU_BACKGROUND_NONE == enum2i(BackgroundMode::NONE));
+    static_assert(MENU_BACKGROUND_ONE == enum2i(BackgroundMode::ONE));
+    static_assert(MENU_BACKGROUND_PRESET == enum2i(BackgroundMode::PRESET));
     HMENU hm = GetMenu(data[0].w);
     const auto appearance = current_menu_snapshot().appearance();
 
@@ -153,7 +159,8 @@ void setup_menus()
  */
 void process_menus(PlayerType *player_ptr, int wCmd)
 {
-    if (!initialized) {
+    auto &session = AngbandSession::get_instance();
+    if (!session.accepts_commands()) {
         plog(_("まだ初期化中です...", "You cannot do that yet..."));
         return;
     }
@@ -170,7 +177,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         if (decision.action == MenuFileNew::Busy) {
             plog(decision.message());
         } else {
-            game_in_progress = true;
+            session.start_game();
             savefile = "";
         }
 
@@ -190,7 +197,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             if (filename) {
                 savefile = *filename;
                 validate_file(savefile);
-                game_in_progress = true;
+                session.start_game();
             }
         }
 
@@ -258,7 +265,7 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             if (filename) {
                 savefile = *filename;
                 prepare_browse_movie_without_path_build(savefile);
-                movie_in_progress = true;
+                session.start_movie();
             }
         }
 
@@ -328,13 +335,13 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         break;
     }
     case MenuCommandKind::ToggleKeepSubwindows: {
-        keep_subwindows = !keep_subwindows;
+        SubwindowVisibility::get_instance().toggle_subwindows();
         break;
     }
     case MenuCommandKind::SetGraphics: {
         if (snapshot.changes_graphics_to(i2enum<GraphicsMode>(command.index))) {
             arg_graphics = static_cast<byte>(command.index);
-            if (game_in_progress) {
+            if (session.game_in_progress()) {
                 do_cmd_redraw(player_ptr);
             }
         }
@@ -354,12 +361,12 @@ void process_menus(PlayerType *player_ptr, int wCmd)
             break;
         }
         original_tiles::double_map_size = !original_tiles::double_map_size;
-        if (original_tiles::double_map_size && graphic.get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
+        if (original_tiles::double_map_size && Graphics::get_instance().get_mode() == GraphicsMode::ORIGINAL_TERRAIN) {
             arg_bigtile = use_bigtile = true;
         }
         auto *previous = game_term;
         term_activate(&data[0].t);
-        if (game_in_progress) {
+        if (session.game_in_progress()) {
             resize_map();
             do_cmd_redraw(player_ptr);
         }
@@ -370,12 +377,12 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         arg_music = !arg_music;
         use_music = arg_music;
         if (!use_music) {
-            main_win_music::stop_music();
+            AngbandMusic::get_instance().stop();
             break;
         }
 
-        init_music();
-        if (game_in_progress) {
+        AngbandMusic::get_instance().init();
+        if (session.game_in_progress()) {
             select_floor_music(player_ptr);
         }
 
@@ -384,22 +391,23 @@ void process_menus(PlayerType *player_ptr, int wCmd)
     case MenuCommandKind::SetMusicVolume: {
         arg_music_volume_table_index = command.index;
         if (use_music) {
-            main_win_music::set_music_volume(main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
+            AngbandMusic::get_instance().set_volume(main_win_music::VOLUME_TABLE[arg_music_volume_table_index]);
         }
         break;
     }
     case MenuCommandKind::TogglePauseMusic: {
-        use_pause_music_inactive = !use_pause_music_inactive;
+        auto &music = AngbandMusic::get_instance();
+        music.set_pauses_when_inactive(!music.pauses_when_inactive());
         break;
     }
     case MenuCommandKind::OpenMusicDir: {
-        const auto path = path_build(ANGBAND_DIR_XTRA_MUSIC, "music.cfg");
+        const auto path = path_build(AngbandMusic::get_instance().get_directory(), "music.cfg");
         open_dir_in_explorer(path);
         break;
     }
     case MenuCommandKind::ToggleSound: {
         arg_sound = !arg_sound;
-        change_sound_mode(arg_sound);
+        AngbandSound::get_instance().change_mode(arg_sound);
         break;
     }
     case MenuCommandKind::SetSoundVolume: {
@@ -407,36 +415,37 @@ void process_menus(PlayerType *player_ptr, int wCmd)
         break;
     }
     case MenuCommandKind::OpenSoundDir: {
-        const auto path = path_build(ANGBAND_DIR_XTRA_SOUND, "sound.cfg");
+        const auto path = path_build(AngbandSound::get_instance().get_directory(), "sound.cfg");
         open_dir_in_explorer(path);
         break;
     }
     case MenuCommandKind::SetBackgroundNone: {
-        change_bg_mode(bg_mode::BG_NONE);
+        AngbandWallpaper::get_instance().change_mode(BackgroundMode::NONE);
         break;
     }
-    case MenuCommandKind::SetBackgroundPreset: {
-        change_bg_mode(bg_mode::BG_PRESET);
+    case MenuCommandKind::SetBackgroundPreset:
+        // プリセットの画像は無く、項目は無効なので、表示は変えない
         break;
-    }
-    case MenuCommandKind::SetBackgroundOne: {
-        if (change_bg_mode(bg_mode::BG_ONE)) {
-            break;
-        }
-        // 壁紙の設定に失敗した（ファイルが存在しない等）場合、壁紙に使うファイルを選択させる
-    }
-        [[fallthrough]];
+    case MenuCommandKind::SetBackgroundOne:
     case MenuCommandKind::OpenBackground: {
+        auto &wallpaper = AngbandWallpaper::get_instance();
+        if (command.kind == MenuCommandKind::SetBackgroundOne) {
+            if (wallpaper.change_mode(BackgroundMode::ONE)) {
+                break;
+            }
+            // 壁紙の設定に失敗した（ファイルが存在しない等）場合、壁紙に使うファイルを選択させる
+        }
+
         ofn.lStructSize = sizeof(ofn);
         ofn.hwndOwner = data[0].w;
         ofn.lpstrFilter = L"Image Files (*.bmp;*.png;*.jpg;*.jpeg;)\0*.bmp;*.png;*.jpg;*.jpeg;\0";
         ofn.nFilterIndex = 1;
         ofn.lpstrTitle = _(L"壁紙を選んでね。", L"Choose wall paper.");
         ofn.Flags = OFN_FILEMUSTEXIST | OFN_HIDEREADONLY;
-        const auto &filename = get_open_filename(&ofn, "", wallpaper_path, MAIN_WIN_MAX_PATH);
+        const auto &filename = get_open_filename(&ofn, "", wallpaper.get_path(), MAIN_WIN_MAX_PATH);
         if (filename) {
-            wallpaper_path = *filename;
-            change_bg_mode(bg_mode::BG_ONE, true, true);
+            wallpaper.set_path(*filename);
+            wallpaper.change_mode(BackgroundMode::ONE, true, true);
         }
         break;
     }

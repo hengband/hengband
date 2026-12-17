@@ -1,7 +1,7 @@
 #pragma once
 /*!
  * @file main-win-wndproc-decision.h
- * @date 2026/12/10
+ * @date 2026/12/12
  * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定
  * @details
@@ -164,6 +164,9 @@ struct WindowResize {
     unsigned position_flags = 0;
 
     WindowResizeStep step() const;
+
+private:
+    WindowResizeStep step_for_size() const;
 };
 
 //! 非アクティブのときに BGM を止めるか
