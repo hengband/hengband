@@ -459,3 +459,8 @@ build-flatpak/
 build-appimage/
 *.AppImage
 *.flatpak
+
+# Per-developer agent instructions. These stay out of history.
+/.agent.local/
+/CLAUDE.local.md
+/AGENTS.override.md

@@ -1175,7 +1175,7 @@ static void Infofnt_text_std_xft(int x, int y, int len, const XftColor &fg, cons
     const auto py = (y * Infofnt->hgt) + Infofnt->asc + Infowin->oy;
     const auto px = (x * Infofnt->wid) + Infowin->ox;
 
-    XRectangle r{ 0, 0, static_cast<unsigned short>(Infofnt->wid * len), static_cast<unsigned short>(Infofnt->hgt) };
+    XRectangle r{ 0, 0, static_cast<uint16_t>(Infofnt->wid * len), static_cast<uint16_t>(Infofnt->hgt) };
     XftDrawSetClipRectangles(draw, px, py - Infofnt->asc, &r, 1);
     XftDrawRect(draw, &bg, px, py - Infofnt->asc, r.width, r.height);
     Infowin_mark_dirty(px, py - Infofnt->asc, r.width, r.height);
