@@ -1346,6 +1346,7 @@ void hide_subwindow(int i);
 void remember_normal_geometry(term_data &td);
 void change_font_size(term_data &td, int step);
 bool is_settings_menu_window(Window win);
+bool can_open_font(std::string_view name);
 void handle_settings_menu_event(const XEvent &ev);
 void toggle_settings_menu();
 void refresh_settings_menu();
@@ -3170,8 +3171,11 @@ namespace {
 //! 終了時に書き戻す設定 (起動時に読んだ設定ファイルの中身)。ターミナルを作り終えるまでと、設定ファイルを読めなかったときは書き戻さない
 tl::optional<X11Settings> settings_to_save;
 
+//! 設定ファイルを読めず書き戻さないときに、フォントの種類を替える前のフォントを覚えておく先
+X11Settings fonts_without_settings_file;
+
 #ifdef USE_XFT
-//! 終了時にフォントの種類を設定ファイルへ書くか。フォントの環境変数で種類を決めたときは書かない
+//! 終了時にフォントの種類を設定ファイルへ書くか。フォントの環境変数で種類を決めたときは、メニューで切り替えるまで書かない
 bool saves_font_type = true;
 #endif
 
@@ -3934,36 +3938,89 @@ bool fits_main_minimum(const term_data &td, const infofnt &fnt)
  * フォントの大きさのタイルを作れないときは、何も変えずに false
  * @details 替えたフォントは終了時に設定ファイルへ書く
  */
-bool apply_font(term_data &td, std::string_view name)
+/*!
+ * @brief 替える前に開いたフォントと、その大きさのタイルの画像
+ * @details 替えずに捨てるときは discard_prepared_font() で片付ける
+ */
+struct PreparedFont {
+    std::unique_ptr<infofnt> fnt; //!< 開いたフォント
+    ResizedTiles tiles; //!< フォントの大きさに合わせたタイルの画像
+};
+
+/*!
+ * @brief 使わなかったフォントとタイルの画像を片付ける
+ * @param prepared 開いたフォントとタイルの画像
+ */
+void discard_prepared_font(PreparedFont &prepared)
+{
+    Infofnt_close(*prepared.fnt);
+    if (prepared.tiles.tiles != nullptr) {
+        XDestroyImage(prepared.tiles.tiles);
+    }
+
+    if (prepared.tiles.original32_canvas != nullptr) {
+        XDestroyImage(prepared.tiles.original32_canvas);
+    }
+}
+
+/*!
+ * @brief フォントを開き、その大きさのタイルの画像を作る
+ * @param name フォントの名前
+ * @return 開いたフォントとタイルの画像。フォントを開けないとき、タイルを作れないときは tl::nullopt
+ */
+tl::optional<PreparedFont> prepare_font(std::string_view name)
 {
     auto fnt = open_infofnt(name);
     if (!fnt) {
-        return false;
+        return tl::nullopt;
     }
 
-    // 替えずに戻るときは新しいフォントを閉じる。替えたあとは td へ移して空になるので閉じない
-    const auto close_unused_font = util::make_finalizer([&fnt] {
-        if (fnt) {
-            Infofnt_close(*fnt);
-        }
-    });
-
-    if ((&td == &data[0]) && !fits_main_minimum(td, *fnt)) {
-        return false;
-    }
-
-    const auto resized = create_tiles_for_font(*fnt);
+    auto resized = create_tiles_for_font(*fnt);
     if (!resized) {
         fmt::println(stderr, "Cannot prepare the tiles for the font \"{}\".", name);
+        Infofnt_close(*fnt);
+        return tl::nullopt;
+    }
+
+    return PreparedFont{ .fnt = std::move(fnt), .tiles = *resized };
+}
+
+/*!
+ * @brief 開いたフォントにターミナルを替え、ウィンドウの大きさを合わせる
+ * @param td ターミナルのデータ
+ * @param prepared 開いたフォントとタイルの画像。この関数が td へ移す
+ */
+void replace_font(term_data &td, PreparedFont &&prepared)
+{
+    Infofnt_close(*td.fnt);
+    td.fnt = std::move(prepared.fnt);
+    td.keeps_saved_font = false;
+    replace_tiles(td, prepared.tiles);
+    set_size_hints(td);
+    refit_window(td);
+}
+
+/*!
+ * @brief ターミナルのフォントを替える
+ * @param td ターミナルのデータ
+ * @param name 新しいフォントの名前
+ * @return 替えたら true。フォントを開けないとき、メインのウィンドウの最小の大きさが収まらないとき、
+ * フォントの大きさのタイルを作れないときは、何も変えずに false
+ * @details 替えたフォントは終了時に設定ファイルへ書く
+ */
+bool apply_font(term_data &td, std::string_view name)
+{
+    auto prepared = prepare_font(name);
+    if (!prepared) {
         return false;
     }
 
-    Infofnt_close(*td.fnt);
-    td.fnt = std::move(fnt);
-    td.keeps_saved_font = false;
-    replace_tiles(td, *resized);
-    set_size_hints(td);
-    refit_window(td);
+    if ((&td == &data[0]) && !fits_main_minimum(td, *prepared->fnt)) {
+        discard_prepared_font(*prepared);
+        return false;
+    }
+
+    replace_font(td, std::move(*prepared));
     return true;
 }
 
@@ -4529,6 +4586,9 @@ void open_settings_menu()
     }
 
     menu_window.menu.reset();
+#ifdef USE_XFT
+    menu_window.menu.set_font_type(use_xft_runtime);
+#endif
     menu_window.is_open = true;
     sync_settings_menu();
     XMapRaised(Metadpy->dpy, menu_window.win->win);
@@ -4548,6 +4608,34 @@ void close_settings_menu()
     menu_window.shown_subwindow = None;
     withdraw_window(menu_window.win->win);
 }
+
+#ifdef USE_XFT
+/*!
+ * @brief 設定のメニューのウィンドウを壊す
+ * @details フォントの種類を替えたときに、メニューのフォントと描画の準備を作り直すために使う。次に開くときに作り直す
+ */
+void destroy_settings_menu_window()
+{
+    auto &menu_window = settings_menu;
+    if (!menu_window.win) {
+        return;
+    }
+
+    close_settings_menu();
+    Infofnt_close(*menu_window.fnt);
+    XFreeGC(Metadpy->dpy, menu_window.selected_clr->gc);
+    auto &iwin = *menu_window.win;
+    if (iwin.draw) {
+        XftDrawDestroy(iwin.draw);
+    }
+
+    XFreePixmap(Metadpy->dpy, iwin.drawable);
+    XDestroyWindow(Metadpy->dpy, iwin.win);
+    menu_window.win.reset();
+    menu_window.fnt.reset();
+    menu_window.selected_clr.reset();
+}
+#endif
 
 /*!
  * @brief 設定のメニューを開く・閉じる
@@ -4932,6 +5020,141 @@ void choose_font_family(int term_index, std::string_view family)
     }
 }
 
+#ifdef USE_XFT
+/*!
+ * @brief ウィンドウの TrueType フォントの描画の準備を、今のフォントの種類に合わせて作る・片付ける
+ * @param iwin ウィンドウ
+ */
+void update_xft_draw(infowin &iwin)
+{
+    if (use_xft_runtime && !iwin.draw) {
+        iwin.draw = XftDrawCreate(Metadpy->dpy, iwin.drawable, DefaultVisualOfScreen(Metadpy->screen), Metadpy->cmap);
+    } else if (!use_xft_runtime && iwin.draw) {
+        XftDrawDestroy(iwin.draw);
+        iwin.draw = nullptr;
+    }
+}
+
+/*!
+ * @brief フォントの種類ごとのフォントを覚えておく先を返す
+ * @return 設定ファイルを書き戻すときはその設定。書き戻さないときは、それとは別の覚え先
+ * @details 設定ファイルを読めなかったときも、種類を往復したときに前のフォントへ戻せるようにする
+ */
+X11Settings &fonts_by_type()
+{
+    return settings_to_save ? *settings_to_save : fonts_without_settings_file;
+}
+
+//! 設定ファイルのフォントを使うか、既定のフォントにするかを決めた結果
+struct ChosenFont {
+    std::string name{}; //!< フォントの名前
+    bool keeps_saved_font = false; //!< 設定ファイルのフォントを開けずに既定のフォントにしたか。終了時に設定ファイルのフォントを書き換えない
+};
+
+/*!
+ * @brief 設定ファイルのフォントを開けるならそれを、開けなければ既定のフォントを使う
+ * @param saved_font 設定ファイルのフォント
+ * @param default_name 既定のフォントの名前
+ * @return 決めたフォント
+ * @details 設定ファイルのフォントを一時的に開けない (フォントのディレクトリがまだ無いなど) ときは、次のために設定ファイルの値を残す
+ */
+ChosenFont saved_font_or_default(const tl::optional<std::string> &saved_font, const std::string &default_name)
+{
+    if (!saved_font) {
+        return { .name = default_name, .keeps_saved_font = false };
+    }
+
+    if (can_open_font(*saved_font)) {
+        return { .name = *saved_font, .keeps_saved_font = false };
+    }
+
+    return { .name = default_name, .keeps_saved_font = true };
+}
+
+/*!
+ * @brief フォントの種類を替えたあとの、ターミナルのフォントを決める
+ * @param term_index ターミナルの番号
+ * @return 新しい種類で前に使っていたフォント (起動時に読んだ設定か、前に種類を替えたときに覚えたもの)。開けなければ既定のフォント
+ * @details 前に使っていたフォントを一時的に開けない (フォントのディレクトリがまだ無いなど) ときは、起動時と同じく、次のために設定ファイルの値を残す
+ */
+ChosenFont font_after_type_switch(int term_index)
+{
+    return saved_font_or_default(font_slot(fonts_by_type().terms[term_index], use_xft_runtime), default_font(term_index));
+}
+
+/*!
+ * @brief フォントの種類 (TrueType かビットマップか) を切り替える
+ * @return 切り替えたら空、切り替えなかったらその理由
+ * @details 新しい種類で、開いているターミナルのフォントとメニューのフォントを開けて、メインのウィンドウの最小の大きさが画面に収まるときだけ切り替える。
+ * そうでなければ何も変えない。隠しているウィンドウでフォントを開けないときは、起動時と同じくメインのウィンドウのフォントにし、設定ファイルの値は残す。
+ * 切り替えた種類は終了時に設定ファイルへ書く
+ */
+tl::expected<void, std::string> switch_font_type()
+{
+    const auto to_truetype = !use_xft_runtime;
+    if (to_truetype && (DefaultVisualOfScreen(Metadpy->screen)->c_class != TrueColor)) {
+        return tl::make_unexpected(_("この画面では TrueType フォントを使えません", "TrueType fonts need a TrueColor display"));
+    }
+
+    // 元の種類に戻したときに今のフォントを使えるよう、今の種類のフォントを覚えておく
+    auto &fonts = fonts_by_type();
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (data[i].fnt) {
+            write_back_font(data[i], i, fonts.terms[i]);
+        }
+    }
+
+    use_xft_runtime = to_truetype;
+    // メニューは新しい種類のフォントで開き直すので、そのフォントを開けないときは切り替えない
+    if (!can_open_font(settings_menu_font())) {
+        use_xft_runtime = !to_truetype;
+        return tl::make_unexpected(_("メニューのフォントを開けないので、切り替えません", "Cannot open the font of the menu, so the font type is not switched"));
+    }
+
+    std::array<tl::optional<PreparedFont>, MAX_TERM_DATA> prepared{};
+    std::array<bool, MAX_TERM_DATA> keeps_saved_fonts{};
+    const auto main_font = font_after_type_switch(0).name;
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (!data[i].fnt) {
+            continue;
+        }
+
+        const auto new_font = font_after_type_switch(i);
+        keeps_saved_fonts[i] = new_font.keeps_saved_font;
+        prepared[i] = prepare_font(new_font.name);
+        // 起動時と同じく、隠しているウィンドウでフォントを開けないときはメインのウィンドウのフォントにし、設定ファイルの値は残す
+        if (!prepared[i] && (i != 0) && !data[i].visible) {
+            prepared[i] = prepare_font(main_font);
+            keeps_saved_fonts[i] = true;
+        }
+
+        if (prepared[i] && ((i != 0) || fits_main_minimum(data[0], *prepared[i]->fnt))) {
+            continue;
+        }
+
+        for (auto &opened : prepared) {
+            if (opened) {
+                discard_prepared_font(*opened);
+            }
+        }
+
+        use_xft_runtime = !to_truetype;
+        return tl::make_unexpected(_("フォントを開けないか、メインのウィンドウが画面に収まらないので、切り替えません", "Cannot open the fonts, or the main window does not fit on the screen, so the font type is not switched"));
+    }
+
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (prepared[i]) {
+            update_xft_draw(*data[i].win);
+            replace_font(data[i], std::move(*prepared[i]));
+            data[i].keeps_saved_font = keeps_saved_fonts[i];
+        }
+    }
+
+    saves_font_type = true;
+    return {};
+}
+#endif
+
 /*!
  * @brief 設定のメニューのウィンドウに入力を戻す
  * @param time 操作したキーのイベントの時刻
@@ -5025,6 +5248,29 @@ void run_settings_menu_command(const X11MenuCommand &command, Time time)
         settings_menu.menu.set_message(saved ? _("保存しました", "Saved") : saved.error());
         break;
     }
+    case X11MenuAction::SWITCH_FONT_TYPE: {
+#ifdef USE_XFT
+        const auto switched = switch_font_type();
+        if (!switched) {
+            Metadpy_do_beep();
+            settings_menu.menu.set_message(switched.error());
+            break;
+        }
+
+        // メニューも新しい種類のフォントで描くよう、ウィンドウを作り直す。
+        // 閉じたときに入力はメインのウィンドウへ移るので、作り直したメニューで操作を続けられるよう入力を頼む。
+        // 作り直せなかったときはウィンドウが無いので頼まない
+        destroy_settings_menu_window();
+        open_settings_menu();
+        if (settings_menu.is_open) {
+            activate_settings_menu(time);
+        }
+
+        return;
+#else
+        break;
+#endif
+    }
     }
 
     sync_settings_menu();
@@ -5100,8 +5346,8 @@ void handle_settings_menu_key(XKeyEvent key_event)
     }
 
     const auto command = settings_menu.menu.handle_key(*key);
-    // ←→ でも表示を切り替えるので、押したままで往復しないよう、自動リピートでは切り替えない。大きさは続けて変える
-    if (is_repeated && (command.action == X11MenuAction::TOGGLE_WINDOW)) {
+    // ←→ でも表示やフォントの種類を切り替えるので、押したままで往復しないよう、自動リピートでは切り替えない。大きさは続けて変える
+    if (is_repeated && ((command.action == X11MenuAction::TOGGLE_WINDOW) || (command.action == X11MenuAction::SWITCH_FONT_TYPE))) {
         return;
     }
 

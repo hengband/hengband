@@ -94,6 +94,20 @@ TEST_CASE("X11 settings menu wraps the cursor and ends with save and close")
     CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::LIST_FONTS);
 }
 
+TEST_CASE("X11 settings menu puts the font type first when it is given")
+{
+    X11SettingsMenu menu;
+    menu.update(make_terms());
+    menu.set_font_type(true);
+    CHECK_NE(menu.render()[2].text.find("TrueType"), std::string::npos);
+    CHECK_EQ(menu.handle_key(X11MenuKey::RIGHT).action, X11MenuAction::SWITCH_FONT_TYPE);
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::SWITCH_FONT_TYPE);
+    menu.set_font_type(false);
+    CHECK_EQ(menu.render()[2].text.find("TrueType"), std::string::npos);
+    menu.handle_key(X11MenuKey::DOWN);
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::LIST_FONTS);
+}
+
 TEST_CASE("X11 settings menu closes with escape")
 {
     X11SettingsMenu menu;

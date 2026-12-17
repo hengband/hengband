@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <tl/optional.hpp>
 #include <vector>
 
 //! メニューで扱うキー
@@ -38,6 +39,7 @@ enum class X11MenuAction : uint8_t {
     TOGGLE_WINDOW, //!< サブウィンドウの表示と非表示を切り替える
     CHOOSE_FONT, //!< 一覧で選んだフォントにする
     SAVE, //!< 今の状態を設定ファイルに保存する
+    SWITCH_FONT_TYPE, //!< フォントの種類 (TrueType かビットマップか) を切り替える
 };
 
 //! メニューの操作の結果
@@ -65,7 +67,7 @@ struct X11MenuLine {
 
 /*!
  * @brief 設定のメニューの項目とカーソルを持ち、キー操作を呼び出し側への指示に変える
- * @details 項目は、ターミナルごとのフォント (Enter で一覧から選ぶ、←→ で大きさを変える)・
+ * @details 項目は、フォントの種類 (切り替えられるビルドのとき)・ターミナルごとのフォント (Enter で一覧から選ぶ、←→ で大きさを変える)・
  * サブウィンドウの表示と非表示・今の状態の保存・閉じる。フォントの一覧のページでは、一覧から 1 つ選ぶ
  */
 class X11SettingsMenu {
@@ -76,6 +78,7 @@ public:
     X11SettingsMenu() = default;
 
     void update(const std::array<X11MenuTermState, MAX_TERM_DATA> &term_states);
+    void set_font_type(bool use_truetype);
     void show_font_list(int term_index, std::vector<std::string> font_names, std::string_view current);
     void set_message(std::string_view text);
     void reset();
@@ -85,6 +88,7 @@ public:
 private:
     //! メインのページの項目の種類
     enum class ItemKind : uint8_t {
+        FONT_TYPE,
         FONT,
         VISIBILITY,
         SAVE,
@@ -98,6 +102,7 @@ private:
     };
 
     std::array<X11MenuTermState, MAX_TERM_DATA> terms{};
+    tl::optional<bool> uses_truetype{}; //!< TrueType フォントを使っているか。種類を切り替えられないビルドでは空
     int cursor = 0; //!< メインのページのカーソルの位置
     bool is_listing = false; //!< フォントの一覧のページを見せているか
     int list_term_index = 0; //!< 一覧で選ぶフォントのターミナル

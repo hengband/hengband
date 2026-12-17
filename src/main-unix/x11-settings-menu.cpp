@@ -24,6 +24,16 @@ void X11SettingsMenu::update(const std::array<X11MenuTermState, MAX_TERM_DATA> &
 }
 
 /*!
+ * @brief フォントの種類を受け取る
+ * @param use_truetype TrueType フォントを使っているなら true
+ * @details 呼ぶと、フォントの種類を切り替える項目を先頭に見せる。種類を切り替えられないビルドでは呼ばない
+ */
+void X11SettingsMenu::set_font_type(bool use_truetype)
+{
+    this->uses_truetype = use_truetype;
+}
+
+/*!
  * @brief フォントの一覧のページを見せる
  * @param term_index フォントを選ぶターミナルの番号
  * @param font_names 一覧の項目
@@ -83,11 +93,15 @@ std::vector<X11MenuLine> X11SettingsMenu::render() const
 
 /*!
  * @brief メインのページの項目を並べる
- * @return 上から順の項目。メインのウィンドウはフォントだけ、サブウィンドウは表示の有無とフォント
+ * @return 上から順の項目。フォントの種類 (受け取ったとき)、メインのウィンドウのフォント、サブウィンドウの表示の有無とフォント
  */
 std::vector<X11SettingsMenu::Item> X11SettingsMenu::items() const
 {
     std::vector<Item> list;
+    if (this->uses_truetype) {
+        list.push_back({ ItemKind::FONT_TYPE, 0 });
+    }
+
     for (int i = 0; i < MAX_TERM_DATA; i++) {
         if (i > 0) {
             list.push_back({ ItemKind::VISIBILITY, i });
@@ -109,6 +123,8 @@ std::vector<X11SettingsMenu::Item> X11SettingsMenu::items() const
 std::string X11SettingsMenu::item_text(const Item &item) const
 {
     switch (item.kind) {
+    case ItemKind::FONT_TYPE:
+        return fmt::format(_("フォントの種類: {}", "Font type: {}"), *this->uses_truetype ? "TrueType" : _("ビットマップ", "bitmap"));
     case ItemKind::FONT: {
         const auto &term = this->terms[item.term_index];
         return fmt::format(_("{:<10} フォント: {}", "{:<10} Font: {}"), term.title, term.font);
@@ -161,6 +177,8 @@ X11MenuCommand X11SettingsMenu::handle_main_key(X11MenuKey key)
 
     const auto step = (key == X11MenuKey::LEFT) ? -1 : 1;
     switch (item.kind) {
+    case ItemKind::FONT_TYPE:
+        return { .action = X11MenuAction::SWITCH_FONT_TYPE };
     case ItemKind::FONT:
         if (key == X11MenuKey::ENTER) {
             return { .action = X11MenuAction::LIST_FONTS, .term_index = item.term_index };
@@ -245,7 +263,7 @@ void X11SettingsMenu::move_list_cursor(int position)
 std::vector<X11MenuLine> X11SettingsMenu::render_main() const
 {
     std::vector<X11MenuLine> lines;
-    lines.push_back({ _("↑↓: 選ぶ  ←→: 大きさ・表示を変える  Enter: 決める  Esc: 閉じる", "Up/Down: select  Left/Right: change size or visibility  Enter: choose  Esc: close") });
+    lines.push_back({ _("↑↓: 選ぶ  ←→: 変える  Enter: 決める  Esc: 閉じる", "Up/Down: select  Left/Right: change  Enter: choose  Esc: close") });
     lines.push_back({});
     const auto list = this->items();
     for (int i = 0; i < static_cast<int>(list.size()); i++) {
