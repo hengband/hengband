@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.h
- * @date 2026/12/12
+ * @date 2026/12/17
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせ
  * @details X には依存しない。Windows では使わない
@@ -28,6 +28,13 @@ struct X11TermSettings {
     tl::optional<int> inner_border_x{}; //!< 文字の左右の余白 (画素)
     tl::optional<int> inner_border_y{}; //!< 文字の上下の余白 (画素)
     tl::optional<bool> visible{}; //!< ウィンドウを表示するか (メインのウィンドウは常に表示する)
+    tl::optional<bool> use_common_font{}; //!< 共通のフォント (X11Settings::common_font) を使うか
+};
+
+//! 共通のフォントの設定。指定の無い種類は tl::nullopt
+struct X11FontNames {
+    tl::optional<std::string> truetype_font{}; //!< TrueType フォント (Xft) の名前
+    tl::optional<std::string> bitmap_font{}; //!< ビットマップフォント (フォントセット) の名前
 };
 
 /*!
@@ -52,9 +59,33 @@ inline const tl::optional<std::string> &font_slot(const X11TermSettings &term, b
     return use_truetype ? term.truetype_font : term.bitmap_font;
 }
 
+/*!
+ * @brief 使う種類の共通のフォントの欄を返す
+ * @param fonts 共通のフォントの設定
+ * @param use_truetype TrueType フォントを使うか
+ * @return TrueType なら truetype_font、ビットマップなら bitmap_font の欄
+ */
+inline tl::optional<std::string> &font_slot(X11FontNames &fonts, bool use_truetype)
+{
+    return use_truetype ? fonts.truetype_font : fonts.bitmap_font;
+}
+
+/*!
+ * @brief 使う種類の共通のフォントの欄を返す (読むだけ)
+ * @param fonts 共通のフォントの設定
+ * @param use_truetype TrueType フォントを使うか
+ * @return TrueType なら truetype_font、ビットマップなら bitmap_font の欄
+ */
+inline const tl::optional<std::string> &font_slot(const X11FontNames &fonts, bool use_truetype)
+{
+    return use_truetype ? fonts.truetype_font : fonts.bitmap_font;
+}
+
 //! X11 版の設定。指定の無い項目は tl::nullopt
 struct X11Settings {
+    tl::optional<bool> use_truetype{}; //!< フォントの種類。TrueType フォントなら true、ビットマップフォントなら false
     tl::optional<int> term_count{}; //!< 表示するターミナルの数 (先頭から数える)。ターミナルごとの visible が無いときに使う
+    X11FontNames common_font{}; //!< 共通のフォント。use_common_font のターミナルが使う
     std::array<X11TermSettings, MAX_TERM_DATA> terms{};
 };
 
@@ -106,7 +137,10 @@ public:
 class X11SettingsResolver {
 public:
     static X11Settings read_environment(const X11EnvironmentLookup &lookup, bool use_truetype);
+    static bool has_environment_font(const X11EnvironmentLookup &lookup);
+    static bool resolve_use_truetype(const X11Settings &file_settings, const X11Settings &command_line_settings, bool has_environment_font, bool default_use_truetype);
     static X11Settings overlay(const X11Settings &lower, const X11Settings &upper);
     static X11WindowLayout layout(const X11TermSettings &term, bool is_main);
     static std::array<bool, MAX_TERM_DATA> visibility(const X11Settings &settings, int default_term_count);
+    static bool uses_common_font(const X11TermSettings &file_term, const X11TermSettings &environment_term, bool has_own_default_font);
 };

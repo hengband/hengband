@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.cpp
- * @date 2026/12/12
+ * @date 2026/12/17
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせの実装
  * @details X には依存しない。Windows では使わない
@@ -26,7 +26,7 @@
 
 namespace {
 //! 設定ファイルの形式の版。読めない項目は保存のときに消えるので、項目を足したら上げる。古い版は新しい版のファイルを読まず、上書きもしない
-constexpr auto SETTINGS_FILE_VERSION = 2;
+constexpr auto SETTINGS_FILE_VERSION = 3;
 
 //! 余白の上限 (画素)
 constexpr auto MAX_INNER_BORDER = 255;
@@ -101,6 +101,25 @@ tl::optional<std::string> read_string(const nlohmann::json &object, std::string_
 }
 
 /*!
+ * @brief JSON のオブジェクトからフォントの種類を読む
+ * @param object オブジェクト
+ * @return TrueType フォントなら true、ビットマップフォントなら false。無い、"truetype" でも "bitmap" でもないときは tl::nullopt
+ */
+tl::optional<bool> read_font_type(const nlohmann::json &object)
+{
+    const auto font_type = read_string(object, "font_type");
+    if (font_type == "truetype") {
+        return true;
+    }
+
+    if (font_type == "bitmap") {
+        return false;
+    }
+
+    return tl::nullopt;
+}
+
+/*!
  * @brief ターミナルの設定を JSON から読む
  * @param object ターミナルの設定のオブジェクト
  * @return 設定。オブジェクトでなければ何も指定しない設定
@@ -121,6 +140,24 @@ X11TermSettings read_term(const nlohmann::json &object)
         .inner_border_x = read_int(object, "inner_border_x", 1, MAX_INNER_BORDER),
         .inner_border_y = read_int(object, "inner_border_y", 1, MAX_INNER_BORDER),
         .visible = read_bool(object, "visible"),
+        .use_common_font = read_bool(object, "use_common_font"),
+    };
+}
+
+/*!
+ * @brief 共通のフォントの設定を JSON から読む
+ * @param object 共通のフォントの設定のオブジェクト
+ * @return 設定。オブジェクトでなければ何も指定しない設定
+ */
+X11FontNames read_font_names(const nlohmann::json &object)
+{
+    if (!object.is_object()) {
+        return {};
+    }
+
+    return {
+        .truetype_font = read_string(object, "truetype_font"),
+        .bitmap_font = read_string(object, "bitmap_font"),
     };
 }
 
@@ -274,7 +311,12 @@ tl::optional<X11Settings> X11SettingsFile::parse(std::string_view text)
         }
 
         X11Settings settings;
+        settings.use_truetype = read_font_type(json);
         settings.term_count = read_int(json, "term_count", 1, MAX_TERM_DATA);
+        if (const auto it = json.find("common_font"); it != json.end()) {
+            settings.common_font = read_font_names(*it);
+        }
+
         if (const auto it = json.find("terms"); (it != json.end()) && it->is_array()) {
             const auto count = std::min(it->size(), settings.terms.size());
             for (size_t i = 0; i < count; i++) {
@@ -296,7 +338,18 @@ tl::optional<X11Settings> X11SettingsFile::parse(std::string_view text)
 std::string X11SettingsFile::dump(const X11Settings &settings)
 {
     nlohmann::ordered_json json = { { "version", SETTINGS_FILE_VERSION } };
+    if (settings.use_truetype) {
+        json["font_type"] = *settings.use_truetype ? "truetype" : "bitmap";
+    }
+
     write_if_present(json, "term_count", settings.term_count);
+    auto common_font = nlohmann::ordered_json::object();
+    write_if_present(common_font, "truetype_font", settings.common_font.truetype_font);
+    write_if_present(common_font, "bitmap_font", settings.common_font.bitmap_font);
+    if (!common_font.empty()) {
+        json["common_font"] = std::move(common_font);
+    }
+
     auto terms = nlohmann::ordered_json::array();
     for (const auto &term : settings.terms) {
         auto object = nlohmann::ordered_json::object();
@@ -309,6 +362,7 @@ std::string X11SettingsFile::dump(const X11Settings &settings)
         write_if_present(object, "inner_border_x", term.inner_border_x);
         write_if_present(object, "inner_border_y", term.inner_border_y);
         write_if_present(object, "visible", term.visible);
+        write_if_present(object, "use_common_font", term.use_common_font);
         terms.push_back(std::move(object));
     }
 
@@ -475,6 +529,50 @@ X11Settings X11SettingsResolver::read_environment(const X11EnvironmentLookup &lo
 }
 
 /*!
+ * @brief フォントを指定する環境変数があるかを調べる
+ * @param lookup 環境変数を読む関数
+ * @return ANGBAND_X11_FONT か ANGBAND_X11_FONT_<番号> のどれかに空でない値があれば true
+ */
+bool X11SettingsResolver::has_environment_font(const X11EnvironmentLookup &lookup)
+{
+    if (read_env_string(lookup, "ANGBAND_X11_FONT")) {
+        return true;
+    }
+
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (read_env_string(lookup, fmt::format("ANGBAND_X11_FONT_{}", i))) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/*!
+ * @brief フォントの種類を決める
+ * @param file_settings 設定ファイルの設定
+ * @param command_line_settings コマンドラインの設定 (-ft・-fb)
+ * @param has_environment_font フォントを指定する環境変数があるか
+ * @param default_use_truetype 指定が無いときの種類 (ビルドの既定)。TrueType フォントなら true
+ * @return TrueType フォントを使うなら true
+ * @details コマンドラインの指定を優先し、無ければ設定ファイルの種類を使う。
+ * ただしフォントの環境変数があるときは、設定ファイルの種類を使わずビルドの既定にする。
+ * 環境変数のフォントの名前は種類を持たないので、保存した種類と食い違うと開けず、起動できなくなるため
+ */
+bool X11SettingsResolver::resolve_use_truetype(const X11Settings &file_settings, const X11Settings &command_line_settings, bool has_environment_font, bool default_use_truetype)
+{
+    if (command_line_settings.use_truetype) {
+        return *command_line_settings.use_truetype;
+    }
+
+    if (has_environment_font) {
+        return default_use_truetype;
+    }
+
+    return file_settings.use_truetype.value_or(default_use_truetype);
+}
+
+/*!
  * @brief 設定を重ねる
  * @param lower 下の層の設定
  * @param upper 上の層の設定
@@ -483,7 +581,12 @@ X11Settings X11SettingsResolver::read_environment(const X11EnvironmentLookup &lo
 X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Settings &upper)
 {
     X11Settings settings{
+        .use_truetype = pick(lower.use_truetype, upper.use_truetype),
         .term_count = pick(lower.term_count, upper.term_count),
+        .common_font = {
+            .truetype_font = pick(lower.common_font.truetype_font, upper.common_font.truetype_font),
+            .bitmap_font = pick(lower.common_font.bitmap_font, upper.common_font.bitmap_font),
+        },
     };
     for (size_t i = 0; i < settings.terms.size(); i++) {
         const auto &low = lower.terms[i];
@@ -501,6 +604,7 @@ X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Sett
             .inner_border_y = pick(low.inner_border_y, up.inner_border_y),
             // 上の層がターミナルの数を指定したとき (コマンドラインの -n) は、それで表示を決め直すので、下の層の表示の有無を使わない
             .visible = upper.term_count ? up.visible : pick(low.visible, up.visible),
+            .use_common_font = pick(low.use_common_font, up.use_common_font),
         };
     }
 
@@ -543,4 +647,27 @@ std::array<bool, MAX_TERM_DATA> X11SettingsResolver::visibility(const X11Setting
     }
 
     return visible;
+}
+
+/*!
+ * @brief ターミナルが共通のフォントを使うかを決める
+ * @param file_term 設定ファイルのターミナルの設定
+ * @param environment_term 環境変数のターミナルの設定
+ * @param has_own_default_font 共通のフォントと違う既定のフォントを持つか (メインのウィンドウなど)
+ * @return 共通のフォントを使うなら true
+ * @details 環境変数でフォントを指定したターミナルは、その指定を使うよう共通のフォントを使わない。
+ * 設定ファイルに使うかの指定があればそれに従う。無ければ、個別のフォントを保存しておらず、自分の既定のフォントも持たないターミナルは共通のフォントを使う。
+ * メインのウィンドウは既定のフォントの大きさがサブウィンドウと違うので、指定が無ければ使わない
+ */
+bool X11SettingsResolver::uses_common_font(const X11TermSettings &file_term, const X11TermSettings &environment_term, bool has_own_default_font)
+{
+    if (environment_term.truetype_font || environment_term.bitmap_font) {
+        return false;
+    }
+
+    if (file_term.use_common_font) {
+        return *file_term.use_common_font;
+    }
+
+    return !has_own_default_font && !file_term.truetype_font && !file_term.bitmap_font;
 }
