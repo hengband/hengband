@@ -1,6 +1,6 @@
 /*!
  * @file test-x11-settings-menu.cpp
- * @date 2026/12/17
+ * @date 2026/12/19
  * @author Habu
  * @brief X11 版の設定のメニューの項目とキー操作のテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
@@ -8,7 +8,9 @@
 
 #ifndef _WIN32
 
+#include "locale/language-switcher.h"
 #include "main-unix/x11-settings-menu.h"
+#include "main-unix/x11-settings.h"
 #include <array>
 #include <doctest/doctest.h>
 #include <string>
@@ -233,6 +235,78 @@ TEST_CASE("X11 settings menu returns to the top when reset")
     menu.show_font_list(0, { "a" }, "a");
     menu.reset();
     CHECK_EQ(menu.handle_key(X11MenuKey::RIGHT).action, X11MenuAction::RESIZE_FONT);
+}
+
+TEST_CASE("X11 settings menu switches the tiles and skips Original32 when it cannot be used")
+{
+    X11SettingsMenu menu;
+    menu.update(make_terms());
+    menu.set_media({ .graphics = X11Graphics::NONE });
+    for (int i = 0; i < 6; i++) {
+        menu.handle_key(X11MenuKey::UP);
+    }
+
+    const auto lines = menu.render();
+    CHECK_NE(lines[selected_line(lines)].text.find(_("\xE3\x82\xBF\xE3\x82\xA4\xE3\x83\xAB", "Tiles")), std::string::npos);
+    const auto next = menu.handle_key(X11MenuKey::RIGHT);
+    CHECK_EQ(next.action, X11MenuAction::SWITCH_GRAPHICS);
+    CHECK_EQ(next.graphics, X11Graphics::ORIGINAL);
+    CHECK_EQ(menu.handle_key(X11MenuKey::LEFT).graphics, X11Graphics::ADAM_BOLT);
+    menu.set_media({ .graphics = X11Graphics::NONE, .can_use_original32 = true });
+    CHECK_EQ(menu.handle_key(X11MenuKey::LEFT).graphics, X11Graphics::ORIGINAL_TERRAIN);
+    // 選べないビルドで保存した Original32 を求めているときも、どちらへ押しても「使わない」へ行ける
+    menu.set_media({ .graphics = X11Graphics::ORIGINAL_TERRAIN });
+    CHECK_EQ(menu.handle_key(X11MenuKey::RIGHT).graphics, X11Graphics::NONE);
+    CHECK_EQ(menu.handle_key(X11MenuKey::LEFT).graphics, X11Graphics::NONE);
+    menu.set_media({ .graphics = X11Graphics::ADAM_BOLT });
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).graphics, X11Graphics::NONE);
+}
+
+TEST_CASE("X11 settings menu toggles the double width tiles, the sound and the music")
+{
+    X11SettingsMenu menu;
+    menu.update(make_terms());
+    menu.set_media({ .graphics = X11Graphics::ORIGINAL });
+    menu.handle_key(X11MenuKey::UP);
+    menu.handle_key(X11MenuKey::UP);
+    menu.handle_key(X11MenuKey::UP);
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::TOGGLE_MUSIC);
+    menu.handle_key(X11MenuKey::UP);
+    CHECK_EQ(menu.handle_key(X11MenuKey::LEFT).action, X11MenuAction::TOGGLE_SOUND);
+    menu.handle_key(X11MenuKey::UP);
+    CHECK_EQ(menu.handle_key(X11MenuKey::RIGHT).action, X11MenuAction::TOGGLE_BIGTILE);
+}
+
+TEST_CASE("X11 settings menu shows the doubled map only while Original32 tiles are drawn")
+{
+    X11SettingsMenu menu;
+    menu.update(make_terms());
+    menu.set_media({ .graphics = X11Graphics::ADAM_BOLT });
+    const auto count = menu.render().size();
+    menu.set_media({ .graphics = X11Graphics::ORIGINAL_TERRAIN, .can_use_original32 = true });
+    CHECK_EQ(menu.render().size(), count);
+    menu.set_media({ .graphics = X11Graphics::ORIGINAL_TERRAIN, .can_use_original32 = true, .can_double_map = true });
+    CHECK_EQ(menu.render().size(), count + 1);
+    for (int i = 0; i < 5; i++) {
+        menu.handle_key(X11MenuKey::UP);
+    }
+
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::TOGGLE_DOUBLE_MAP);
+}
+
+TEST_CASE("X11 settings menu keeps the double width tiles while the map is doubled")
+{
+    X11SettingsMenu menu;
+    menu.update(make_terms());
+    menu.set_media({ .graphics = X11Graphics::ORIGINAL_TERRAIN, .can_use_original32 = true, .can_double_map = true, .bigtile = true, .double_map_size = true });
+    for (int i = 0; i < 6; i++) {
+        menu.handle_key(X11MenuKey::UP);
+    }
+
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::NONE);
+    CHECK_NE(menu.render().back().text, "");
+    menu.set_media({ .graphics = X11Graphics::ORIGINAL_TERRAIN, .can_use_original32 = true, .can_double_map = true, .bigtile = true });
+    CHECK_EQ(menu.handle_key(X11MenuKey::ENTER).action, X11MenuAction::TOGGLE_BIGTILE);
 }
 
 #endif

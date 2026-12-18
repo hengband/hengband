@@ -104,10 +104,13 @@
  */
 
 #include "cmd-io/macro-util.h"
+#include "cmd-visual/cmd-draw.h"
 #include "core/special-internal-keys.h"
+#include "core/visuals-reseter.h"
 #include "game-option/runtime-arguments.h"
 #include "game-option/special-options.h"
 #include "io/files-util.h"
+#include "io/screen-util.h"
 #include "locale/character-encoding.h"
 #include "locale/japanese.h"
 #include "locale/multibyte-char.h"
@@ -122,6 +125,8 @@
 #include "main/sound-of-music.h"
 #include "system/angband-system.h"
 #include "system/angband.h"
+#include "system/deferred-update-requests.h"
+#include "system/player-type-definition.h"
 #include "system/system-variables.h"
 #include "term/gameterm.h"
 #include "term/term-color-types.h"
@@ -135,11 +140,13 @@
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
 #include "view/actor-readability.h"
+#include "view/display-messages.h"
 #include "view/display-symbol.h"
 #include "view/map-tile-layout.h"
 #include "view/original-monster-catalog.h"
 #include "view/original-symbol-tiles.h"
 #include "view/original-tiles.h"
+#include "world/world.h"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -1087,14 +1094,19 @@ static errr Infofnt_prepare_fontset(XFontSet info)
     return 0;
 }
 
+/*!
+ * @brief フォントの、タイル 1 つの幅を決める
+ * @param fnt フォント
+ * @param bigtile 2 倍幅のタイルにするか
+ */
+static void set_tile_width(infofnt &fnt, bool bigtile)
+{
+    fnt.twid = static_cast<int16_t>(bigtile ? (fnt.wid * 2) : fnt.wid);
+}
+
 static void Infofnt_prepare_tile_width()
 {
-    infofnt *ifnt = Infofnt;
-    if (use_bigtile) {
-        ifnt->twid = 2 * ifnt->wid;
-    } else {
-        ifnt->twid = ifnt->wid;
-    }
+    set_tile_width(*Infofnt, use_bigtile);
 }
 
 /*!
@@ -3929,6 +3941,9 @@ struct TileImageFile {
 
 TileImageFile tile_image_file;
 
+//! 読み込んで描くのに使っているタイルの種類。画面の書き出しの間に use_graphics を下ろしても変わらない
+X11Graphics loaded_graphics = X11Graphics::NONE;
+
 //! フォントの大きさに合わせて作り直した、タイルの画像
 struct ResizedTiles {
     XImage *tiles = nullptr; //!< 8x8・16x16 のタイルを、セルの大きさに拡大した画像
@@ -3958,11 +3973,47 @@ void free_tiles(term_data &td)
 }
 
 /*!
+ * @brief BMP のタイルの画像を読む
+ * @return 読んだ画像。呼び出し側が XDestroyImage で片付ける。BMP のタイルを使っていないとき、読めないときは nullptr
+ * @details ターミナルごとの拡大・縮小の元になる。ターミナルの数だけ読み直さないよう、呼び出し側で一度だけ読む
+ */
+XImage *read_tile_bmp()
+{
+    if (!use_graphics) {
+        return nullptr;
+    }
+
+#ifdef HAVE_LIBPNG
+    if (ANGBAND_GRAF == "original32") {
+        return nullptr;
+    }
+#endif
+
+    return ReadBMP(Metadpy->dpy, tile_image_file.path.data());
+}
+
+/*!
+ * @brief 使わなかったタイルの画像を片付ける
+ * @param resized 作ったタイルの画像
+ */
+void discard_resized_tiles(const ResizedTiles &resized)
+{
+    if (resized.tiles != nullptr) {
+        XDestroyImage(resized.tiles);
+    }
+
+    if (resized.original32_canvas != nullptr) {
+        XDestroyImage(resized.original32_canvas);
+    }
+}
+
+/*!
  * @brief フォントの大きさに合わせたタイルの画像を作る
  * @param fnt 新しいフォント
+ * @param tiles_raw read_tile_bmp() で読んだ BMP のタイルの画像。BMP のタイルを使わないときは nullptr
  * @return 作った画像。タイルを使っていないときは空。作れないときは tl::nullopt
  */
-tl::optional<ResizedTiles> create_tiles_for_font(const infofnt &fnt)
+tl::optional<ResizedTiles> create_tiles_for_font(const infofnt &fnt, XImage *tiles_raw)
 {
     if (!use_graphics) {
         return ResizedTiles{};
@@ -3980,13 +4031,11 @@ tl::optional<ResizedTiles> create_tiles_for_font(const infofnt &fnt)
     }
 #endif
 
-    auto *const tiles_raw = ReadBMP(Metadpy->dpy, tile_image_file.path.data());
     if (tiles_raw == nullptr) {
         return tl::nullopt;
     }
 
     auto *const tiles = ResizeImage(Metadpy->dpy, tiles_raw, tile_image_file.tile_width, tile_image_file.tile_height, fnt.twid, fnt.hgt);
-    XDestroyImage(tiles_raw);
     if (tiles == nullptr) {
         return tl::nullopt;
     }
@@ -4112,13 +4161,7 @@ struct PreparedFont {
 void discard_prepared_font(PreparedFont &prepared)
 {
     Infofnt_close(*prepared.fnt);
-    if (prepared.tiles.tiles != nullptr) {
-        XDestroyImage(prepared.tiles.tiles);
-    }
-
-    if (prepared.tiles.original32_canvas != nullptr) {
-        XDestroyImage(prepared.tiles.original32_canvas);
-    }
+    discard_resized_tiles(prepared.tiles);
 }
 
 /*!
@@ -4133,7 +4176,12 @@ tl::optional<PreparedFont> prepare_font(std::string_view name)
         return tl::nullopt;
     }
 
-    auto resized = create_tiles_for_font(*fnt);
+    auto *const tiles_raw = read_tile_bmp();
+    auto resized = create_tiles_for_font(*fnt, tiles_raw);
+    if (tiles_raw != nullptr) {
+        XDestroyImage(tiles_raw);
+    }
+
     if (!resized) {
         fmt::println(stderr, "Cannot prepare the tiles for the font \"{}\".", name);
         Infofnt_close(*fnt);
@@ -4756,6 +4804,29 @@ std::array<X11MenuTermState, MAX_TERM_DATA> collect_menu_terms()
 }
 
 /*!
+ * @brief メニューに見せるタイルと音の状態を集める
+ * @return タイルの種類・2 倍幅のタイル・マップの拡大・効果音・BGM の状態
+ */
+X11MenuMediaState collect_menu_media()
+{
+#ifdef HAVE_LIBPNG
+    constexpr auto can_use_original32 = true;
+#else
+    constexpr auto can_use_original32 = false;
+#endif
+    return {
+        // 起動時に読めなかった種類も求めた種類のまま見せ、そこから「使わない」へ切り替えられるようにする
+        .graphics = x11_graphics(arg_graphics),
+        .can_use_original32 = can_use_original32,
+        .can_double_map = loaded_graphics == X11Graphics::ORIGINAL_TERRAIN,
+        .bigtile = use_bigtile,
+        .double_map_size = original_tiles::double_map_size,
+        .sound = arg_sound,
+        .music = arg_music,
+    };
+}
+
+/*!
  * @brief 今の Infowin・Infofnt・Infoclr を覚え、戻り値を破棄するときに戻す
  * @return 戻す処理を持つ finalizer。変数で受ける
  */
@@ -4887,6 +4958,7 @@ void sync_settings_menu()
     auto &menu_window = settings_menu;
     menu_window.shown_terms = collect_menu_terms();
     menu_window.menu.set_common_font(common_font.name);
+    menu_window.menu.set_media(collect_menu_media());
     menu_window.menu.update(menu_window.shown_terms);
     draw_settings_menu();
 }
@@ -5494,6 +5566,327 @@ tl::expected<void, std::string> switch_font_type()
 #endif
 
 /*!
+ * @brief タイルの種類の画像を用意し、描くときに使う値を決める
+ * @param graphics タイルの種類
+ * @return 用意できたら空、できなければ理由
+ * @details 8x8・16x16 のタイルは画像のファイルを覚え、ターミナルごとにフォントの大きさへ拡大・縮小するときに読む。
+ * Original32 のタイルは画像を読み込んでおく
+ */
+tl::expected<void, std::string> select_tile_image(X11Graphics graphics)
+{
+    switch (graphics) {
+    case X11Graphics::NONE:
+        use_graphics = false;
+        ANGBAND_GRAF = "ascii";
+        return {};
+    case X11Graphics::ORIGINAL:
+        tile_image_file = { .path = path_build(ANGBAND_DIR_XTRA, "graf/8x8.bmp").string(), .tile_width = 8, .tile_height = 8 };
+        use_graphics = true;
+        ANGBAND_GRAF = "old";
+        return {};
+    case X11Graphics::ADAM_BOLT:
+        tile_image_file = { .path = path_build(ANGBAND_DIR_XTRA, "graf/16x16.bmp").string(), .tile_width = 16, .tile_height = 16 };
+        use_graphics = true;
+        ANGBAND_GRAF = "new";
+        return {};
+    case X11Graphics::ORIGINAL_TERRAIN:
+#ifdef HAVE_LIBPNG
+        if (!load_original32(path_build(ANGBAND_DIR_XTRA, "graf/original32.png"))) {
+            return tl::make_unexpected(_("Original32 のタイルの画像を読み込めません", "Cannot read the Original32 tile image"));
+        }
+
+        use_graphics = true;
+        ANGBAND_GRAF = "original32";
+        return {};
+#else
+        return tl::make_unexpected(_("このビルドでは Original32 のタイルを使えません (libpng が要ります)", "Original32 tiles are not available in this build (libpng is required)"));
+#endif
+    }
+
+    return tl::make_unexpected(std::string());
+}
+
+/*!
+ * @brief ターミナルのタイルの画像を、作り直したものに替える
+ * @param td ターミナルのデータ
+ * @param resized 作り直した画像。この関数が片付ける。タイルを使わないときは空
+ * @param graphics タイルの種類
+ */
+void install_tiles(term_data &td, const ResizedTiles &resized, X11Graphics graphics)
+{
+    free_tiles(td);
+    if (td.original32_canvas != nullptr) {
+        XDestroyImage(td.original32_canvas);
+    }
+
+    td.original32_canvas = resized.original32_canvas;
+    if (resized.tiles != nullptr) {
+        upload_tiles(td, resized.tiles);
+        XDestroyImage(resized.tiles);
+    }
+
+    auto &t = td.t;
+    t.higher_pict = graphics != X11Graphics::NONE;
+    switch (graphics) {
+    case X11Graphics::NONE:
+        t.pict_hook = nullptr;
+        break;
+    case X11Graphics::ORIGINAL:
+    case X11Graphics::ADAM_BOLT:
+        t.pict_hook = game_term_pict_x11;
+        break;
+    case X11Graphics::ORIGINAL_TERRAIN:
+#ifdef HAVE_LIBPNG
+        t.pict_hook = game_term_pict_original32_x11;
+#endif
+        break;
+    }
+}
+
+/*!
+ * @brief タイルを替えてよいかを調べる
+ * @return 替えてよければ空、替えられなければ理由
+ * @details 画面の書き出し (GraphicsSuspender) の間は use_graphics を一時的に下ろしている。そこでタイルやマップの拡大を替えると、
+ * 戻したときにタイルと表示の範囲が食い違うので替えない
+ */
+tl::expected<void, std::string> check_tiles_changeable()
+{
+    if ((loaded_graphics != X11Graphics::NONE) && !use_graphics) {
+        return tl::make_unexpected(_("画面を書き出している間は、タイルを替えられません", "Tiles cannot be changed while the screen is being dumped"));
+    }
+
+    return {};
+}
+
+/*!
+ * @brief タイルの種類と 2 倍幅のタイルを替える
+ * @param graphics タイルの種類
+ * @param bigtile 2 倍幅のタイルにするか
+ * @return 替えたら空、替えなかったら理由
+ * @details すべてのターミナルで、フォントの大きさに合わせたタイルの画像を作れたときだけ替え、作れなければ何も変えない。
+ * 画面の書き出しのためにタイルを外している間も替えない。求めるタイルの種類 (arg_graphics) は呼び出し側が決める。ウィンドウは描き直さない
+ */
+tl::expected<void, std::string> change_tiles(X11Graphics graphics, bool bigtile)
+{
+    if (auto changeable = check_tiles_changeable(); !changeable) {
+        return changeable;
+    }
+
+    const auto previous_use_graphics = use_graphics;
+    const auto previous_graf = ANGBAND_GRAF;
+    const auto previous_image = tile_image_file;
+    const auto previous_bigtile = use_bigtile;
+    const auto restore = [&] {
+        use_graphics = previous_use_graphics;
+        ANGBAND_GRAF = previous_graf;
+        tile_image_file = previous_image;
+        use_bigtile = previous_bigtile;
+        for (auto &td : data) {
+            if (td.fnt) {
+                set_tile_width(*td.fnt, previous_bigtile);
+            }
+        }
+    };
+
+    // 同じ種類のまま幅だけを替えるときは、画像を読み直さない (Original32 の画像は大きく、読み直しに失敗すると使っている画像の情報まで消える)
+    if (graphics != loaded_graphics) {
+        if (auto selected = select_tile_image(graphics); !selected) {
+            restore();
+            return selected;
+        }
+    }
+
+    use_bigtile = bigtile;
+    auto *const tiles_raw = read_tile_bmp();
+    const auto tiles_raw_finalizer = util::make_finalizer([tiles_raw] {
+        if (tiles_raw != nullptr) {
+            XDestroyImage(tiles_raw);
+        }
+    });
+    std::array<ResizedTiles, MAX_TERM_DATA> resized{};
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (!data[i].fnt) {
+            continue;
+        }
+
+        set_tile_width(*data[i].fnt, bigtile);
+        if (auto tiles = create_tiles_for_font(*data[i].fnt, tiles_raw); tiles) {
+            resized[i] = *tiles;
+            continue;
+        }
+
+        std::ranges::for_each(resized, discard_resized_tiles);
+        restore();
+        return tl::make_unexpected(_("タイルの画像を読めないか、フォントの大きさに拡大・縮小できません", "Cannot read the tile image, or cannot resize it to the font size"));
+    }
+
+    for (int i = 0; i < MAX_TERM_DATA; i++) {
+        if (data[i].fnt) {
+            install_tiles(data[i], resized[i], graphics);
+        }
+    }
+
+    loaded_graphics = graphics;
+    arg_bigtile = bigtile;
+    return {};
+}
+
+/*!
+ * @brief タイルを替えたあと、ウィンドウとゲームの画面を描き直す
+ * @param resets_visuals タイルの種類を替えたか。替えたときは、ゲームを始めていれば記号の設定を読み直す
+ * @details ゲームを始めていれば、マップの 1 マスの幅が変わったかもしれないので、マップの表示範囲も決め直す。
+ * -続く- の待ちの最中は、描き直しの要求だけを残す
+ */
+void redraw_after_tile_change(bool resets_visuals)
+{
+    auto *const previous = game_term;
+    const auto restore = keep_current_infos();
+    for (auto &td : data) {
+        if (td.fnt) {
+            refit_window(td);
+        }
+    }
+
+    if (AngbandWorld::get_instance().character_dungeon) {
+        if (resets_visuals) {
+            reset_visuals(p_ptr);
+        }
+
+        term_activate(&data[0].t);
+        resize_map();
+        // -続く- の待ちの最中に描き直すと入力待ちが入れ子になるので、resize_map() と同じく要求だけを残し、待ちが明けてから描き直す
+        if (is_waiting_for_more()) {
+            DeferredUpdateRequests::get_instance().fill_up_sub_flags();
+        } else {
+            do_cmd_redraw(p_ptr);
+        }
+    }
+
+    term_activate(previous);
+}
+
+/*!
+ * @brief タイルの種類を描くときに、2 倍幅のタイルにするかを決める
+ * @param graphics 描くタイルの種類
+ * @return 2 倍幅のタイルにするか
+ * @details マップの拡大は 2 倍幅のタイルを前提とするので、Original32 のタイルで拡大するときは 2 倍幅にする (Windows 版と同じ)
+ */
+bool needs_bigtile(X11Graphics graphics)
+{
+    const auto zooms = (graphics == X11Graphics::ORIGINAL_TERRAIN) && original_tiles::double_map_size;
+    return use_bigtile || zooms;
+}
+
+/*!
+ * @brief 設定のメニューで、タイルの種類を切り替える
+ * @param graphics 切り替える先のタイルの種類
+ * @return 切り替えたら空、切り替えなかったら理由
+ * @details Original32 のタイルでマップを拡大するときは、2 倍幅のタイルにする
+ */
+tl::expected<void, std::string> switch_graphics(X11Graphics graphics)
+{
+    if (auto changed = change_tiles(graphics, needs_bigtile(graphics)); !changed) {
+        return changed;
+    }
+
+    arg_graphics = graphics_mode(graphics);
+    redraw_after_tile_change(true);
+    return {};
+}
+
+/*!
+ * @brief 設定のメニューで、2 倍幅のタイルを使うかを切り替える
+ * @return 切り替えたら空、切り替えなかったら理由
+ */
+tl::expected<void, std::string> toggle_bigtile()
+{
+    // 起動時に読めなかった種類を求めたままのときも、描いているタイルのまま幅だけを替える
+    if (auto changed = change_tiles(loaded_graphics, !use_bigtile); !changed) {
+        return changed;
+    }
+
+    redraw_after_tile_change(false);
+    return {};
+}
+
+/*!
+ * @brief 設定のメニューで、Original32 のタイルでマップを拡大するかを切り替える
+ * @return 切り替えたら空、切り替えなかったら理由
+ * @details 拡大するときは 2 倍幅のタイルにする。拡大をやめても 2 倍幅のタイルは続ける (Windows 版と同じ)
+ */
+tl::expected<void, std::string> toggle_double_map()
+{
+    if (auto changeable = check_tiles_changeable(); !changeable) {
+        return changeable;
+    }
+
+    if (loaded_graphics != X11Graphics::ORIGINAL_TERRAIN) {
+        return tl::make_unexpected(_("マップの拡大は Original32 のタイルを描いているときだけ使えます", "The map can be doubled only while Original32 tiles are drawn"));
+    }
+
+    const auto zooms = !original_tiles::double_map_size;
+    if (zooms && !use_bigtile) {
+        if (auto changed = change_tiles(loaded_graphics, true); !changed) {
+            return changed;
+        }
+    }
+
+    original_tiles::double_map_size = zooms;
+    redraw_after_tile_change(false);
+    return {};
+}
+
+/*!
+ * @brief 設定のメニューで、効果音を鳴らすかを切り替える
+ * @return 切り替えたら空、切り替えなかったら理由
+ */
+tl::expected<void, std::string> toggle_sound()
+{
+    // 起動時に鳴らせなかったときも求めた値を見せているので、やめる操作で求めた値を下ろせるようにする
+    if (arg_sound) {
+        arg_sound = use_sound = false;
+        return {};
+    }
+
+    init_sound();
+    if (!use_sound) {
+        return tl::make_unexpected(_("効果音を鳴らすプログラムが見つかりません", "Cannot find the program to play sound effects"));
+    }
+
+    arg_sound = true;
+    return {};
+}
+
+/*!
+ * @brief 設定のメニューで、BGM を鳴らすかを切り替える
+ * @details 鳴らすときは、ゲームを始めていれば今の場所の BGM を鳴らす
+ */
+void toggle_music()
+{
+    arg_music = use_music = !use_music;
+    if (!use_music) {
+        unix_music::stop_music();
+        return;
+    }
+
+    if (AngbandWorld::get_instance().character_dungeon) {
+        select_floor_music(p_ptr);
+    }
+}
+
+/*!
+ * @brief 設定のメニューの操作の結果を、失敗したときだけ知らせる
+ * @param result 操作の結果
+ */
+void report_menu_result(const tl::expected<void, std::string> &result)
+{
+    if (!result) {
+        Metadpy_do_beep();
+        settings_menu.menu.set_message(result.error());
+    }
+}
+
+/*!
  * @brief 設定のメニューのウィンドウに入力を戻す
  * @param time 操作したキーのイベントの時刻
  * @details サブウィンドウを出したり隠したりすると、ウィンドウマネージャによっては出したウィンドウやメインのウィンドウに入力が移る。
@@ -5599,12 +5992,26 @@ void run_settings_menu_command(const X11MenuCommand &command, Time time)
         settings_menu.menu.set_message(saved ? _("保存しました", "Saved") : saved.error());
         break;
     }
+    case X11MenuAction::SWITCH_GRAPHICS:
+        report_menu_result(switch_graphics(command.graphics));
+        break;
+    case X11MenuAction::TOGGLE_BIGTILE:
+        report_menu_result(toggle_bigtile());
+        break;
+    case X11MenuAction::TOGGLE_DOUBLE_MAP:
+        report_menu_result(toggle_double_map());
+        break;
+    case X11MenuAction::TOGGLE_SOUND:
+        report_menu_result(toggle_sound());
+        break;
+    case X11MenuAction::TOGGLE_MUSIC:
+        toggle_music();
+        break;
     case X11MenuAction::SWITCH_FONT_TYPE: {
 #ifdef USE_XFT
         const auto switched = switch_font_type();
         if (!switched) {
-            Metadpy_do_beep();
-            settings_menu.menu.set_message(switched.error());
+            report_menu_result(switched);
             break;
         }
 
@@ -5697,8 +6104,8 @@ void handle_settings_menu_key(XKeyEvent key_event)
     }
 
     const auto command = settings_menu.menu.handle_key(*key);
-    // ←→ でも表示やフォントの種類を切り替えるので、押したままで往復しないよう、自動リピートでは切り替えない。大きさは続けて変える
-    if (is_repeated && ((command.action == X11MenuAction::TOGGLE_WINDOW) || (command.action == X11MenuAction::SWITCH_FONT_TYPE))) {
+    // ←→ でも表示やフォントの種類、タイルや音を切り替えるので、押したままで往復しないよう、自動リピートでは切り替えない。大きさは続けて変える
+    if (is_repeated && (command.action != X11MenuAction::NONE) && (command.action != X11MenuAction::RESIZE_FONT)) {
         return;
     }
 
@@ -6234,9 +6641,6 @@ errr init_x11(int argc, char *argv[])
     concptr dpy_name = "";
     X11Settings command_line_settings;
 
-    int pict_wid = 0;
-    int pict_hgt = 0;
-
     for (i = 1; i < argc; i++) {
         if (prefix(argv[i], "-d")) {
             dpy_name = &argv[i][2];
@@ -6418,115 +6822,14 @@ errr init_x11(int argc, char *argv[])
     }
     use_music = arg_music;
 
-    char filename[1024]{};
-    switch (arg_graphics) {
-    case GRAPHICS_ORIGINAL: {
-        // 読み込めるかは ReadBMP() で確かめ、読み込めなければ文字の表示に戻す
-        const auto &path = path_build(ANGBAND_DIR_XTRA, "graf/8x8.bmp");
-        use_graphics = true;
-        pict_wid = pict_hgt = 8;
-        ANGBAND_GRAF = "old";
-        angband_strcpy(filename, path.string().data(), sizeof(filename));
-        break;
-    }
-    case GRAPHICS_ADAM_BOLT: {
-        const auto &path = path_build(ANGBAND_DIR_XTRA, "graf/16x16.bmp");
-        use_graphics = true;
-        pict_wid = pict_hgt = 16;
-        ANGBAND_GRAF = "new";
-        angband_strcpy(filename, path.string().data(), sizeof(filename));
-        break;
-    }
-    case GRAPHICS_ORIGINAL_TERRAIN: {
-#ifdef HAVE_LIBPNG
-        if (load_original32(path_build(ANGBAND_DIR_XTRA, "graf/original32.png"))) {
-            use_graphics = true;
-            ANGBAND_GRAF = "original32";
+    const auto graphics = x11_graphics(arg_graphics);
+    if (graphics != X11Graphics::NONE) {
+        // 読めなければ文字で描き、求めた種類は設定ファイルに残す
+        if (const auto changed = change_tiles(graphics, needs_bigtile(graphics)); !changed) {
+            plog(changed.error());
         }
-#else
-        plog(_("このビルドでは Original32 のタイルを使えません (libpng が要ります)。", "Original32 tiles are not available in this build (libpng is required)."));
-#endif
-        break;
-    }
     }
 
-#ifdef HAVE_LIBPNG
-    if (use_graphics && (ANGBAND_GRAF == "original32")) {
-        for (i = 0; i < MAX_TERM_DATA; i++) {
-            auto &td = data[i];
-            // 拡大した地図のタイル (4 セル × 2 行) まで描ける大きさにする
-            td.original32_canvas = create_original32_canvas(Metadpy->dpy, td.fnt->wid * 4, td.fnt->hgt * 2);
-            if (td.original32_canvas == nullptr) {
-                plog(_("Original32 のタイルの作業用の画像を作れません。", "Cannot create a work image for Original32 tiles."));
-                use_graphics = false;
-                ANGBAND_GRAF = "ascii";
-                return 0;
-            }
-        }
-        for (i = 0; i < MAX_TERM_DATA; i++) {
-            auto &t = data[i].t;
-            t.pict_hook = game_term_pict_original32_x11;
-            t.higher_pict = true;
-        }
-
-        // 地図の拡大は 2 倍幅のタイルを前提とする。実際に Original32 へ切り替わったときだけ有効にする (Windows 版と同じ)
-        if (original_tiles::double_map_size && !use_bigtile) {
-            arg_bigtile = use_bigtile = true;
-            for (i = 0; i < MAX_TERM_DATA; i++) {
-                auto &fnt = *data[i].fnt;
-                fnt.twid = static_cast<int16_t>(fnt.wid * 2);
-            }
-        }
-        return 0;
-    }
-#endif
-
-    if (use_graphics) {
-        Display *dpy = Metadpy->dpy;
-        XImage *tiles_raw;
-        tiles_raw = ReadBMP(dpy, filename);
-        if (tiles_raw == nullptr) {
-            plog(fmt::format(_("画像 '{}' を読み込めません。", "Cannot read image file '{}'"), filename));
-            use_graphics = false;
-            ANGBAND_GRAF = "ascii";
-            return 0;
-        }
-        // 端末ごとにフォントの大きさへ拡大・縮小する。1 つでも作れなければ、どの端末もタイルを使わない。
-        // X サーバに置く前にすべて作っておくので、途中で失敗しても X サーバ側の後始末は要らない
-        // (その代わり、拡大・縮小した画像を端末の数だけ同時に持つ)
-        std::vector<XImage *> resized_tiles;
-        resized_tiles.reserve(MAX_TERM_DATA);
-        for (i = 0; i < MAX_TERM_DATA; i++) {
-            const auto &fnt = *data[i].fnt;
-            auto *tiles = ResizeImage(dpy, tiles_raw, pict_wid, pict_hgt, fnt.twid, fnt.hgt);
-            if (tiles == nullptr) {
-                break;
-            }
-            resized_tiles.push_back(tiles);
-        }
-
-        // 拡大・縮小した画像を作ったので、読み込んだ元の画像はもう使わない
-        XDestroyImage(tiles_raw);
-        if (std::ssize(resized_tiles) < MAX_TERM_DATA) {
-            for (auto *tiles : resized_tiles) {
-                XDestroyImage(tiles);
-            }
-            plog(fmt::format(_("画像 '{}' をフォントの大きさに拡大・縮小できません。", "Cannot resize image file '{}' to the font size"), filename));
-            use_graphics = false;
-            ANGBAND_GRAF = "ascii";
-            return 0;
-        }
-
-        tile_image_file = { .path = filename, .tile_width = pict_wid, .tile_height = pict_hgt };
-        for (i = 0; i < MAX_TERM_DATA; i++) {
-            term_data *td = &data[i];
-            term_type *t = &td->t;
-            t->pict_hook = game_term_pict_x11;
-            t->higher_pict = true;
-            upload_tiles(*td, resized_tiles[i]);
-            XDestroyImage(resized_tiles[i]);
-        }
-    }
     return 0;
 }
 
