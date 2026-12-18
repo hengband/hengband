@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.cpp
- * @date 2026/12/17
+ * @date 2026/12/19
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせの実装
  * @details X には依存しない。Windows では使わない
@@ -11,6 +11,7 @@
 #include "util/finalizer.h"
 #include "util/string-processor.h"
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstddef>
 #include <cstdint>
@@ -26,7 +27,7 @@
 
 namespace {
 //! 設定ファイルの形式の版。読めない項目は保存のときに消えるので、項目を足したら上げる。古い版は新しい版のファイルを読まず、上書きもしない
-constexpr auto SETTINGS_FILE_VERSION = 3;
+constexpr auto SETTINGS_FILE_VERSION = 4;
 
 //! 余白の上限 (画素)
 constexpr auto MAX_INNER_BORDER = 255;
@@ -117,6 +118,41 @@ tl::optional<bool> read_font_type(const nlohmann::json &object)
     }
 
     return tl::nullopt;
+}
+
+//! タイルの種類と、設定ファイルに書く名前
+constexpr std::array<std::pair<X11Graphics, std::string_view>, 4> GRAPHICS_NAMES{ {
+    { X11Graphics::NONE, "none" },
+    { X11Graphics::ORIGINAL, "8x8" },
+    { X11Graphics::ADAM_BOLT, "16x16" },
+    { X11Graphics::ORIGINAL_TERRAIN, "original32" },
+} };
+
+/*!
+ * @brief JSON のオブジェクトからタイルの種類を読む
+ * @param object オブジェクト
+ * @return タイルの種類。無い、GRAPHICS_NAMES の名前でないときは tl::nullopt
+ */
+tl::optional<X11Graphics> read_graphics(const nlohmann::json &object)
+{
+    const auto name = read_string(object, "graphics");
+    if (!name) {
+        return tl::nullopt;
+    }
+
+    const auto it = std::ranges::find(GRAPHICS_NAMES, *name, [](const auto &entry) { return entry.second; });
+    return (it == GRAPHICS_NAMES.end()) ? tl::nullopt : tl::make_optional(it->first);
+}
+
+/*!
+ * @brief タイルの種類を設定ファイルに書く名前にする
+ * @param graphics タイルの種類
+ * @return 設定ファイルに書く名前
+ */
+std::string_view graphics_name(X11Graphics graphics)
+{
+    const auto it = std::ranges::find(GRAPHICS_NAMES, graphics, [](const auto &entry) { return entry.first; });
+    return it->second;
 }
 
 /*!
@@ -317,6 +353,12 @@ tl::optional<X11Settings> X11SettingsFile::parse(std::string_view text)
             settings.common_font = read_font_names(*it);
         }
 
+        settings.graphics = read_graphics(json);
+        settings.bigtile = read_bool(json, "bigtile");
+        settings.double_map_size = read_bool(json, "double_map_size");
+        settings.sound = read_bool(json, "sound");
+        settings.music = read_bool(json, "music");
+
         if (const auto it = json.find("terms"); (it != json.end()) && it->is_array()) {
             const auto count = std::min(it->size(), settings.terms.size());
             for (size_t i = 0; i < count; i++) {
@@ -349,6 +391,15 @@ std::string X11SettingsFile::dump(const X11Settings &settings)
     if (!common_font.empty()) {
         json["common_font"] = std::move(common_font);
     }
+
+    if (settings.graphics) {
+        json["graphics"] = std::string(graphics_name(*settings.graphics));
+    }
+
+    write_if_present(json, "bigtile", settings.bigtile);
+    write_if_present(json, "double_map_size", settings.double_map_size);
+    write_if_present(json, "sound", settings.sound);
+    write_if_present(json, "music", settings.music);
 
     auto terms = nlohmann::ordered_json::array();
     for (const auto &term : settings.terms) {
@@ -587,6 +638,11 @@ X11Settings X11SettingsResolver::overlay(const X11Settings &lower, const X11Sett
             .truetype_font = pick(lower.common_font.truetype_font, upper.common_font.truetype_font),
             .bitmap_font = pick(lower.common_font.bitmap_font, upper.common_font.bitmap_font),
         },
+        .graphics = pick(lower.graphics, upper.graphics),
+        .bigtile = pick(lower.bigtile, upper.bigtile),
+        .double_map_size = pick(lower.double_map_size, upper.double_map_size),
+        .sound = pick(lower.sound, upper.sound),
+        .music = pick(lower.music, upper.music),
     };
     for (size_t i = 0; i < settings.terms.size(); i++) {
         const auto &low = lower.terms[i];

@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings.h
- * @date 2026/12/17
+ * @date 2026/12/19
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせ
  * @details X には依存しない。Windows では使わない
@@ -10,12 +10,21 @@
 
 #include "system/gamevalue.h"
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
 #include <string_view>
 #include <tl/expected.hpp>
 #include <tl/optional.hpp>
+
+//! タイルの種類
+enum class X11Graphics : uint8_t {
+    NONE, //!< タイルを使わず文字で描く
+    ORIGINAL, //!< 8x8 のタイル
+    ADAM_BOLT, //!< 16x16 のタイル
+    ORIGINAL_TERRAIN, //!< Original32 のタイル
+};
 
 //! 1 つのターミナルのウィンドウの設定。指定の無い項目は tl::nullopt
 struct X11TermSettings {
@@ -86,6 +95,11 @@ struct X11Settings {
     tl::optional<bool> use_truetype{}; //!< フォントの種類。TrueType フォントなら true、ビットマップフォントなら false
     tl::optional<int> term_count{}; //!< 表示するターミナルの数 (先頭から数える)。ターミナルごとの visible が無いときに使う
     X11FontNames common_font{}; //!< 共通のフォント。use_common_font のターミナルが使う
+    tl::optional<X11Graphics> graphics{}; //!< タイルの種類
+    tl::optional<bool> bigtile{}; //!< ビッグタイル (2 倍幅のタイル) で描くか
+    tl::optional<bool> double_map_size{}; //!< Original32 のタイルで地図を 2 倍に拡大するか
+    tl::optional<bool> sound{}; //!< 効果音を鳴らすか
+    tl::optional<bool> music{}; //!< BGM を鳴らすか
     std::array<X11TermSettings, MAX_TERM_DATA> terms{};
 };
 

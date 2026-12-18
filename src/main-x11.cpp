@@ -1,6 +1,6 @@
 /*!
  * @file main-x11.cpp
- * @date 2026/12/18
+ * @date 2026/12/19
  * @author Hengband Dev Team
  * @brief X11 版のフロントエンド
  */
@@ -3574,9 +3574,84 @@ void write_back_term(const term_data &td, int i, X11TermSettings &term)
 }
 
 /*!
+ * @brief 起動引数のタイルの種類を、設定ファイルのタイルの種類にする
+ * @param mode タイルの種類 (GRAPHICS_*)
+ * @return 設定ファイルのタイルの種類。知らない種類は文字で描くものとする
+ */
+X11Graphics x11_graphics(uint8_t mode)
+{
+    switch (mode) {
+    case GRAPHICS_ORIGINAL:
+        return X11Graphics::ORIGINAL;
+    case GRAPHICS_ADAM_BOLT:
+        return X11Graphics::ADAM_BOLT;
+    case GRAPHICS_ORIGINAL_TERRAIN:
+        return X11Graphics::ORIGINAL_TERRAIN;
+    default:
+        return X11Graphics::NONE;
+    }
+}
+
+/*!
+ * @brief 設定ファイルのタイルの種類を、起動引数のタイルの種類にする
+ * @param graphics 設定ファイルのタイルの種類
+ * @return タイルの種類 (GRAPHICS_*)
+ */
+uint8_t graphics_mode(X11Graphics graphics)
+{
+    switch (graphics) {
+    case X11Graphics::ORIGINAL:
+        return GRAPHICS_ORIGINAL;
+    case X11Graphics::ADAM_BOLT:
+        return GRAPHICS_ADAM_BOLT;
+    case X11Graphics::ORIGINAL_TERRAIN:
+        return GRAPHICS_ORIGINAL_TERRAIN;
+    case X11Graphics::NONE:
+        return GRAPHICS_NONE;
+    }
+
+    return GRAPHICS_NONE;
+}
+
+/*!
+ * @brief 本体の起動引数で求めたタイル・効果音・BGM を、X11 版のコマンドラインの設定に加える
+ * @param settings X11 版のコマンドラインの設定
+ * @details 本体の -g・-v・-b は、X11 版の -a などと同じく設定ファイルより優先する。どれも有効にする指定だけなので、指定が無ければ設定ファイルに従う
+ */
+void add_main_command_line_settings(X11Settings &settings)
+{
+    if (!settings.graphics && (arg_graphics != GRAPHICS_NONE)) {
+        settings.graphics = x11_graphics(arg_graphics);
+    }
+
+    if (arg_sound) {
+        settings.sound = true;
+    }
+
+    if (arg_music) {
+        settings.music = true;
+    }
+}
+
+/*!
+ * @brief 重ねた設定のタイル・効果音・BGM を、起動引数の値にする
+ * @param settings 重ねた設定
+ * @details タイルの画像を読めないときも求めた値のまま残し、終了時に設定ファイルの値を書き換えない
+ */
+void apply_graphics_and_sound(const X11Settings &settings)
+{
+    arg_graphics = graphics_mode(settings.graphics.value_or(X11Graphics::NONE));
+    arg_bigtile = use_bigtile = settings.bigtile.value_or(false);
+    original_tiles::double_map_size = settings.double_map_size.value_or(false);
+    arg_sound = settings.sound.value_or(false);
+    arg_music = settings.music.value_or(false);
+}
+
+/*!
  * @brief 今のウィンドウの状態を書き戻した設定を作る
  * @param settings 書き戻す元の設定 (起動時に読んだ設定)
- * @return 表示しているターミナルのフォント・大きさ・位置などとターミナルごとの表示の有無、フォントの種類を上書きした設定。
+ * @return 表示しているターミナルのフォント・大きさ・位置などとターミナルごとの表示の有無、フォントの種類、
+ * タイル・効果音・BGM を上書きした設定。
  * 隠しているターミナルは、フォントを除き、隠したときに書き戻した値 (起動時から隠しているものは読んだときの値) を残す
  */
 X11Settings collect_settings(X11Settings settings)
@@ -3603,6 +3678,11 @@ X11Settings collect_settings(X11Settings settings)
 
     settings.term_count = term_count;
     write_back_common_font(settings);
+    settings.graphics = x11_graphics(arg_graphics);
+    settings.bigtile = arg_bigtile;
+    settings.double_map_size = original_tiles::double_map_size;
+    settings.sound = arg_sound;
+    settings.music = arg_music;
     // TrueType フォントを使えないビルドは、使えるビルドとユーザーディレクトリを共有したときに種類を書き換えないよう、読んだ値を残す
 #ifdef USE_XFT
     if (saves_font_type) {
@@ -6145,7 +6225,8 @@ void forget_offscreen_positions(X11Settings &settings)
  * @param argc 引数の数
  * @param argv 引数 ("--" より後ろの、X11 版のオプション)
  * @return X に接続できなければ -1、それ以外は 0
- * @details ウィンドウの設定は、設定ファイル (x11.json) < 環境変数 < コマンドライン の順に重ねて決める
+ * @details ウィンドウの設定は、設定ファイル (x11.json) < 環境変数 < コマンドライン の順に重ねて決める。
+ * タイル・効果音・BGM は、設定ファイルと、本体と X11 版のコマンドラインで決める
  */
 errr init_x11(int argc, char *argv[])
 {
@@ -6182,27 +6263,27 @@ errr init_x11(int argc, char *argv[])
         }
 
         if (prefix(argv[i], "-a")) {
-            arg_graphics = GRAPHICS_ADAM_BOLT;
+            command_line_settings.graphics = X11Graphics::ADAM_BOLT;
             continue;
         }
 
         if (prefix(argv[i], "-o")) {
-            arg_graphics = GRAPHICS_ORIGINAL;
+            command_line_settings.graphics = X11Graphics::ORIGINAL;
             continue;
         }
 
         if (prefix(argv[i], "-t")) {
-            arg_graphics = GRAPHICS_ORIGINAL_TERRAIN;
+            command_line_settings.graphics = X11Graphics::ORIGINAL_TERRAIN;
             continue;
         }
 
         if (prefix(argv[i], "-z")) {
-            original_tiles::double_map_size = true;
+            command_line_settings.double_map_size = true;
             continue;
         }
 
         if (prefix(argv[i], "-b")) {
-            arg_bigtile = use_bigtile = true;
+            command_line_settings.bigtile = true;
             continue;
         }
 
@@ -6263,7 +6344,10 @@ errr init_x11(int argc, char *argv[])
     saves_font_type = !has_environment_font || command_line_settings.use_truetype.has_value();
 #endif
     const auto environment_settings = X11SettingsResolver::read_environment(lookup_environment, use_xft_runtime);
+    add_main_command_line_settings(command_line_settings);
     const auto settings = X11SettingsResolver::overlay(X11SettingsResolver::overlay(file_settings, environment_settings), command_line_settings);
+    // フォントの幅 (ビッグタイルなら 2 倍) を決める前に、タイルの設定を決める
+    apply_graphics_and_sound(settings);
     const auto visible = X11SettingsResolver::visibility(settings, 3);
 
     xor_ = std::make_unique<infoclr>();

@@ -1,6 +1,6 @@
 /*!
  * @file test-x11-settings.cpp
- * @date 2026/12/17
+ * @date 2026/12/19
  * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせのテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
@@ -122,7 +122,7 @@ TEST_CASE("X11 settings file rejects text that is not a settings object")
 {
     CHECK_UNARY_FALSE(X11SettingsFile::parse("{").has_value());
     CHECK_UNARY_FALSE(X11SettingsFile::parse("[]").has_value());
-    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": 4 })").has_value());
+    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": 5 })").has_value());
     CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "version": "1" })").has_value());
     CHECK_UNARY(X11SettingsFile::parse("{}").has_value());
 }
@@ -536,6 +536,75 @@ TEST_CASE("X11 settings decide which terminals use the common font")
     CHECK_UNARY(X11SettingsResolver::uses_common_font(uses_common, none, true));
     CHECK_UNARY_FALSE(X11SettingsResolver::uses_common_font(not_common, none, false));
     CHECK_UNARY_FALSE(X11SettingsResolver::uses_common_font(uses_common, own_font, false));
+}
+
+TEST_CASE("X11 settings file reads the tiles and the sound")
+{
+    const auto settings = X11SettingsFile::parse(R"({ "graphics": "16x16", "bigtile": true, "double_map_size": false, "sound": true, "music": false })");
+    REQUIRE_UNARY(settings.has_value());
+    CHECK_EQ(settings->graphics, tl::make_optional(X11Graphics::ADAM_BOLT));
+    CHECK_EQ(settings->bigtile, tl::make_optional(true));
+    CHECK_EQ(settings->double_map_size, tl::make_optional(false));
+    CHECK_EQ(settings->sound, tl::make_optional(true));
+    CHECK_EQ(settings->music, tl::make_optional(false));
+    CHECK_EQ(X11SettingsFile::parse(R"({ "graphics": "none" })")->graphics, tl::make_optional(X11Graphics::NONE));
+    CHECK_EQ(X11SettingsFile::parse(R"({ "graphics": "8x8" })")->graphics, tl::make_optional(X11Graphics::ORIGINAL));
+    CHECK_EQ(X11SettingsFile::parse(R"({ "graphics": "original32" })")->graphics, tl::make_optional(X11Graphics::ORIGINAL_TERRAIN));
+}
+
+TEST_CASE("X11 settings file ignores tiles and sound of a wrong type or an unknown name")
+{
+    const auto settings = X11SettingsFile::parse(R"({ "graphics": "32x32", "bigtile": 1, "double_map_size": "true", "sound": null, "music": [] })");
+    REQUIRE_UNARY(settings.has_value());
+    CHECK_UNARY_FALSE(settings->graphics.has_value());
+    CHECK_UNARY_FALSE(settings->bigtile.has_value());
+    CHECK_UNARY_FALSE(settings->double_map_size.has_value());
+    CHECK_UNARY_FALSE(settings->sound.has_value());
+    CHECK_UNARY_FALSE(settings->music.has_value());
+    CHECK_UNARY_FALSE(X11SettingsFile::parse(R"({ "graphics": 1 })")->graphics.has_value());
+}
+
+TEST_CASE("X11 settings file writes the tiles and the sound only when they are given")
+{
+    X11Settings settings;
+    const auto empty = X11SettingsFile::dump(settings);
+    CHECK_EQ(empty.find("graphics"), std::string::npos);
+    CHECK_EQ(empty.find("bigtile"), std::string::npos);
+    CHECK_EQ(empty.find("sound"), std::string::npos);
+    for (const auto graphics : { X11Graphics::NONE, X11Graphics::ORIGINAL, X11Graphics::ADAM_BOLT, X11Graphics::ORIGINAL_TERRAIN }) {
+        CAPTURE(static_cast<int>(graphics));
+        settings.graphics = graphics;
+        settings.bigtile = true;
+        settings.double_map_size = true;
+        settings.sound = false;
+        settings.music = true;
+        const auto read = X11SettingsFile::parse(X11SettingsFile::dump(settings));
+        REQUIRE_UNARY(read.has_value());
+        CHECK_EQ(read->graphics, settings.graphics);
+        CHECK_EQ(read->bigtile, settings.bigtile);
+        CHECK_EQ(read->double_map_size, settings.double_map_size);
+        CHECK_EQ(read->sound, settings.sound);
+        CHECK_EQ(read->music, settings.music);
+    }
+}
+
+TEST_CASE("X11 settings overlay takes the tiles and the sound from the upper layer")
+{
+    X11Settings lower;
+    lower.graphics = X11Graphics::ADAM_BOLT;
+    lower.bigtile = true;
+    lower.double_map_size = true;
+    lower.sound = true;
+    lower.music = true;
+    X11Settings upper;
+    upper.graphics = X11Graphics::ORIGINAL;
+    upper.sound = false;
+    const auto settings = X11SettingsResolver::overlay(lower, upper);
+    CHECK_EQ(settings.graphics, tl::make_optional(X11Graphics::ORIGINAL));
+    CHECK_EQ(settings.bigtile, tl::make_optional(true));
+    CHECK_EQ(settings.double_map_size, tl::make_optional(true));
+    CHECK_EQ(settings.sound, tl::make_optional(false));
+    CHECK_EQ(settings.music, tl::make_optional(true));
 }
 
 #endif
