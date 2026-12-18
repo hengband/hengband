@@ -1,3 +1,10 @@
+/*!
+ * @file world-loader.cpp
+ * @date 2026/12/18
+ * @author dis-
+ * @brief ゲーム世界の状態 (ダンジョンの記録・日時など) の読み込み
+ */
+
 #include "load/world-loader.h"
 #include "floor/dungeon-feeling.h"
 #include "load/angband-version-comparer.h"
@@ -18,6 +25,12 @@
 #include "world/world.h"
 #include <fmt/format.h>
 
+/*!
+ * @brief ダンジョンごとの到達階と訪問済みの印を読み込む
+ * @details 最大階層が0以下のダンジョン (荒野) には潜れず、到達階も無いので、記録があれば消す。
+ * 到達階を最大階層の0へ切り詰めると DungeonRecord::set_max_level() が例外を投げ、セーブを読み込めなくなるため。
+ * 潜れるダンジョンの到達階は、最大階層を超えないよう切り詰める。
+ */
 static void rd_hengband_dungeons()
 {
     const auto &dungeons = DungeonList::get_instance();
@@ -41,6 +54,11 @@ static void rd_hengband_dungeons()
             if (visited) {
                 record.mark_visited();
             }
+        }
+
+        if (dungeon.maxdepth <= 0) {
+            record.reset();
+            continue;
         }
 
         if (record.get_max_level() > dungeon.maxdepth) {

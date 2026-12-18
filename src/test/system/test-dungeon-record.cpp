@@ -1,3 +1,10 @@
+/*!
+ * @file test-dungeon-record.cpp
+ * @date 2026/12/18
+ * @author dis-
+ * @brief ダンジョンの記録とその読み書きのテスト
+ */
+
 #include "load/load-util.h"
 #include "load/world-loader.h"
 #include "save/player-writer.h"
@@ -15,6 +22,7 @@
 #include "util/enum-converter.h"
 #include "util/finalizer.h"
 #include <doctest/doctest.h>
+#include <memory>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -244,4 +252,43 @@ TEST_CASE("Recall dump partitions known dungeons without changing recall selecti
     records.reset_all();
     CHECK(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, true).empty());
     CHECK(DungeonService::build_known_dungeons(DungeonMessageFormat::DUMP, false).empty());
+}
+
+TEST_CASE("Dungeon recall loader resets records of dungeons that cannot be entered")
+{
+    const test::DungeonListTestAccess restore_dungeons;
+    auto &dungeons = DungeonList::get_instance();
+    // 荒野は潜れないので到達階を持たず、アングバンドは最下層までの切り詰めを続けることを確かめる
+    for (const auto &[id, maxdepth] : { std::pair{ DungeonId::WILDERNESS, 0 }, std::pair{ DungeonId::ANGBAND, 99 } }) {
+        DungeonDefinition definition;
+        definition.maxdepth = maxdepth;
+        dungeons.emplace(id, std::move(definition));
+    }
+    const auto restore_records = preserve_records();
+    std::stringstream file;
+    const auto restore_io = test::preserve_save_io();
+    const auto restore_versions = preserve_save_versions();
+    auto &records = DungeonRecords::get_instance();
+    records.reset_all();
+    // 階段と同じターンに帰還が発動して壊れたセーブは、荒野に到達階を持つ
+    records.get_record(DungeonId::WILDERNESS).set_max_level(5);
+    records.get_record(DungeonId::WILDERNESS).mark_visited();
+    records.get_record(DungeonId::ANGBAND).set_max_level(200);
+    records.get_record(DungeonId::ANGBAND).mark_visited();
+    saving_savefile = &file;
+    save_xor_byte = 0;
+    wr_dungeons();
+    wr_u32b(0x12345678);
+    loading_savefile = &file;
+    load_xor_byte = 0;
+    loading_savefile_version = SAVEFILE_VERSION;
+    AngbandSystem::get_instance().set_version({ 3, 0, 2, 5 });
+    records.reset_all();
+    auto player_ptr = std::make_unique<PlayerType>();
+    CHECK_NOTHROW(rd_dungeons(player_ptr.get()));
+    CHECK_FALSE(records.get_record(DungeonId::WILDERNESS).has_entered());
+    CHECK_FALSE(records.get_record(DungeonId::WILDERNESS).has_visited());
+    CHECK(records.get_record(DungeonId::ANGBAND).get_max_level() == 99);
+    CHECK(records.get_record(DungeonId::ANGBAND).has_visited());
+    CHECK(rd_u32b() == 0x12345678);
 }
