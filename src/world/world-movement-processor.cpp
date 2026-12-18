@@ -1,3 +1,10 @@
+/*!
+ * @file world-movement-processor.cpp
+ * @date 2026/12/18
+ * @author dis-
+ * @brief 帰還・フロア・リセットなど、時間経過で起きるフロア移動の処理
+ */
+
 #include "world/world-movement-processor.h"
 #include "cmd-io/cmd-save.h"
 #include "core/disturbance.h"
@@ -58,10 +65,18 @@ void check_random_quest_auto_failure(PlayerType *player_ptr)
  * @brief 10ゲームターンが進行するごとに帰還の残り時間カウントダウンと発動を処理する。
  * / Handle involuntary movement once every 10 game turns
  * @param player_ptr プレイヤーへの参照ポインタ
+ * @details 地下にいて、階段などで同じゲームターンのうちにフロアを去る途中なら、発動だけを移動先のフロアの次の10ゲームターンへ送る。
+ * 去る途中のフロア移動の指定 (階段のつながりなど) が残ったまま帰還の行き先を書き込むと、
+ * 移動先の保存済みフロアの階層と荒野が組み合わさるため。
+ * 発動しないカウントダウンは去る途中でも減らし、帰還の時期を変えない。地上から入口へ入る途中の発動は送らない。
  */
 void execute_recall(PlayerType *player_ptr)
 {
     if (player_ptr->word_recall == 0) {
+        return;
+    }
+
+    if (player_ptr->leaving && (player_ptr->word_recall == 1) && player_ptr->current_floor_ptr->is_underground()) {
         return;
     }
 
