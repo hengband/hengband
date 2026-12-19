@@ -969,6 +969,7 @@
     <ClCompile Include="..\..\src\wizard\wizard-messages.cpp" />
     <ClCompile Include="..\..\src\wizard\wizard-monster-modifier.cpp" />
     <ClCompile Include="..\..\src\wizard\wizard-monster-timed-effect.cpp" />
+    <ClCompile Include="..\..\src\wizard\wizard-monster-unique.cpp" />
     <ClCompile Include="..\..\src\wizard\wizard-player-modifier.cpp" />
     <ClCompile Include="..\..\src\wizard\wizard-special-process.cpp" />
     <ClCompile Include="..\..\src\wizard\wizard-spells.cpp" />
@@ -2066,6 +2067,7 @@
     <ClInclude Include="..\..\src\wizard\wizard-messages.h" />
     <ClInclude Include="..\..\src\wizard\wizard-monster-modifier.h" />
     <ClInclude Include="..\..\src\wizard\wizard-monster-timed-effect.h" />
+    <ClInclude Include="..\..\src\wizard\wizard-monster-unique.h" />
     <ClInclude Include="..\..\src\wizard\wizard-player-modifier.h" />
     <ClInclude Include="..\..\src\wizard\wizard-special-process.h" />
     <ClInclude Include="..\..\src\wizard\wizard-spells.h" />
