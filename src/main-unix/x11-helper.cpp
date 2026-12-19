@@ -21,11 +21,7 @@
 #include "main-unix/x11-gamma-builder.h"
 #include "main-unix/x11-helper.h"
 #include <X11/Xutil.h>
-#include <algorithm>
 #include <fmt/format.h>
-#include <fstream>
-#include <istream>
-#include <iterator>
 #include <math.h>
 #ifdef HAVE_LIBPNG
 #include <png.h>
@@ -206,35 +202,31 @@ struct RGBQUAD {
     unsigned char filler;
 };
 
-//! 読み込む BMP の幅と高さの上限。幅 × 高さ × 4 バイト (1 画素の最大) が int に収まるようにする
-//! (Xlib の XPutPixel() は画素の位置を int で求め、32 ビットの環境では size_t も 32 ビットになる)
-constexpr uint32_t MAX_BMP_SIDE = 16384;
-
 /*** Helper functions for system independent file loading. ***/
 
-static byte get_byte(std::istream &is)
+static byte get_byte(FILE *fff)
 {
     /* Get a character, and return it */
-    return is.get() & 0xFF;
+    return getc(fff) & 0xFF;
 }
 
-static void rd_byte(std::istream &is, byte *ip)
+static void rd_byte(FILE *fff, byte *ip)
 {
-    *ip = get_byte(is);
+    *ip = get_byte(fff);
 }
 
-static void rd_u16b(std::istream &is, uint16_t *ip)
+static void rd_u16b(FILE *fff, uint16_t *ip)
 {
-    (*ip) = get_byte(is);
-    (*ip) |= ((uint16_t)(get_byte(is)) << 8);
+    (*ip) = get_byte(fff);
+    (*ip) |= ((uint16_t)(get_byte(fff)) << 8);
 }
 
-static void rd_u32b(std::istream &is, uint32_t *ip)
+static void rd_u32b(FILE *fff, uint32_t *ip)
 {
-    (*ip) = get_byte(is);
-    (*ip) |= ((uint32_t)(get_byte(is)) << 8);
-    (*ip) |= ((uint32_t)(get_byte(is)) << 16);
-    (*ip) |= ((uint32_t)(get_byte(is)) << 24);
+    (*ip) = get_byte(fff);
+    (*ip) |= ((uint32_t)(get_byte(fff)) << 8);
+    (*ip) |= ((uint32_t)(get_byte(fff)) << 16);
+    (*ip) |= ((uint32_t)(get_byte(fff)) << 24);
 }
 
 /*
@@ -242,13 +234,16 @@ static void rd_u32b(std::istream &is, uint32_t *ip)
  *
  * This function replaces the old ReadRaw and RemapColors functions.
  *
- * 無圧縮の 4・8・24 ビットの BMP を読む (パレットは 256 色まで)。各行の後ろの詰め物は読み飛ばす。
+ * Assumes that the bitmap has a size such that no padding is needed in
+ * various places.  Currently only handles bitmaps with 3 to 256 colors.
  */
 XImage *ReadBMP(Display *dpy, char *Name)
 {
     Visual *visual = DefaultVisual(dpy, DefaultScreen(dpy));
 
     int depth = DefaultDepth(dpy, DefaultScreen(dpy));
+
+    FILE *f;
 
     BITMAPFILEHEADER fileheader;
     BITMAPINFOHEADER infoheader;
@@ -259,20 +254,19 @@ XImage *ReadBMP(Display *dpy, char *Name)
 
     int ncol;
 
-    size_t total;
+    int total;
 
     int i, j;
 
     int x, y;
 
-    // パレットに無い番号の画素は、画素値 0 (黒) にする
-    unsigned long clr_pixels[256]{};
+    unsigned long clr_pixels[256];
 
     /* Open the BMP file */
-    std::ifstream f(Name, std::ios::binary);
+    f = fopen(Name, "r");
 
     /* No such file */
-    if (!f) {
+    if (f == nullptr) {
         return nullptr;
     }
 
@@ -297,19 +291,7 @@ XImage *ReadBMP(Display *dpy, char *Name)
     rd_u32b(f, &(infoheader.biClrImportand));
 
     /* Verify the header */
-    // 圧縮した BMP (RLE など) の画素は読めない
-    if (f.eof() || (fileheader.bfType != 19778) || (infoheader.biSize != 40) || (infoheader.biCompresion != 0)) {
-        quit(fmt::format("Incorrect BMP file format {}", Name));
-    }
-
-    // 読めないビット数の BMP は、画像の領域を確保する前に弾く (ヘッダの値だけで決まる確かめは、ここにまとめる)
-    if ((infoheader.biBitCount != 4) && (infoheader.biBitCount != 8) && (infoheader.biBitCount != 24)) {
-        quit(fmt::format("Illegal biBitCount {} in {}", infoheader.biBitCount, Name));
-    }
-
-    // 大きさが 0 の BMP や、大きすぎて画像の大きさの計算があふれる BMP は読まない
-    // (上から下に並べた BMP は高さが負になり、符号なしで読むと大きすぎる値になる)
-    if ((infoheader.biWidth == 0) || (infoheader.biHeight == 0) || (infoheader.biWidth > MAX_BMP_SIDE) || (infoheader.biHeight > MAX_BMP_SIDE)) {
+    if (feof(f) || (fileheader.bfType != 19778) || (infoheader.biSize != 40)) {
         quit(fmt::format("Incorrect BMP file format {}", Name));
     }
 
@@ -317,14 +299,7 @@ XImage *ReadBMP(Display *dpy, char *Name)
     /* The "bfOffBits" field says where the data starts */
     /* The "biClrUsed" field does not seem to be reliable */
     /* Compute number of colors recorded */
-    // ヘッダより前を指す BMP は読まない
-    if (fileheader.bfOffBits < 54) {
-        quit(fmt::format("Incorrect BMP file format {}", Name));
-    }
-
-    // パレットは clr_pixels に入る 256 色までを読む。bfOffBits がもっと後ろを指していれば、
-    // そこまでは画素のデータの前の隙間として読み飛ばす
-    ncol = static_cast<int>(std::min<size_t>((fileheader.bfOffBits - 54) / 4, std::size(clr_pixels)));
+    ncol = (fileheader.bfOffBits - 54) / 4;
 
     for (i = 0; i < ncol; i++) {
         RGBQUAD clrg;
@@ -345,75 +320,55 @@ XImage *ReadBMP(Display *dpy, char *Name)
     while (j >>= 1) {
         i <<= 1;
     }
-    total = static_cast<size_t>(infoheader.biWidth) * infoheader.biHeight * i;
+    total = infoheader.biWidth * infoheader.biHeight * i;
 
     /* Allocate image memory */
     Data = (char *)malloc(total);
-    if (Data == nullptr) {
-        return nullptr;
-    }
 
     Res = XCreateImage(dpy, visual, depth, ZPixmap, 0 /*offset*/, Data, infoheader.biWidth, infoheader.biHeight, 8 /*bitmap_pad*/, 0 /*bytes_per_line*/);
 
     /* Failure */
     if (Res == nullptr) {
         free(Data);
+        fclose(f);
         return nullptr;
     }
-
-    // 画素のデータは、パレットの直後ではなく bfOffBits の位置から始まる (間に隙間があることがある)
-    // パレットの途中で終わっていると、ストリームは失敗の状態のまま seekg() も失敗する
-    // (seekg() は eofbit だけを消すので、この後の f.eof() では途中で終わったことを見分けられない)
-    f.seekg(fileheader.bfOffBits);
-    if (!f) {
-        quit(fmt::format("Unexpected end of file in {}", Name));
-    }
-
-    // 各行は 4 バイトの倍数になるよう、後ろに詰め物が付いている
-    const auto row_bytes = (static_cast<size_t>(infoheader.biWidth) * infoheader.biBitCount + 7) / 8;
-    const auto row_padding = static_cast<std::streamsize>((4 - row_bytes % 4) % 4);
 
     for (y = 0; y < static_cast<int>(infoheader.biHeight); y++) {
         int y2 = infoheader.biHeight - y - 1;
 
         for (x = 0; x < static_cast<int>(infoheader.biWidth); x++) {
-            int ch = f.get();
+            int ch = getc(f);
 
             /* Verify not at end of file XXX XXX */
-            if (f.eof()) {
+            if (feof(f)) {
                 quit(fmt::format("Unexpected end of file in {}", Name));
             }
 
             if (infoheader.biBitCount == 24) {
-                // 24 ビットの BMP の画素は、青・緑・赤の順に並ぶ
-                const auto blue = ch;
-                const auto green = f.get();
-                const auto red = f.get();
+                int c2 = getc(f);
+                int c3 = getc(f);
 
                 /* Verify not at end of file XXX XXX */
-                if (f.eof()) {
+                if (feof(f)) {
                     quit(fmt::format("Unexpected end of file in {}", Name));
                 }
 
-                XPutPixel(Res, x, y2, create_pixel_value(dpy, static_cast<uint8_t>(red), static_cast<uint8_t>(green), static_cast<uint8_t>(blue)));
+                XPutPixel(Res, x, y2, create_pixel_value(dpy, ch, c2, c3));
             } else if (infoheader.biBitCount == 8) {
                 XPutPixel(Res, x, y2, clr_pixels[ch]);
             } else if (infoheader.biBitCount == 4) {
                 XPutPixel(Res, x, y2, clr_pixels[ch / 16]);
                 x++;
-
-                // 幅が奇数のときは、行の最後のバイトの下位 4 ビットは画像の外なので描かない
-                if (x < static_cast<int>(infoheader.biWidth)) {
-                    XPutPixel(Res, x, y2, clr_pixels[ch % 16]);
-                }
+                XPutPixel(Res, x, y2, clr_pixels[ch % 16]);
             } else {
                 /* Technically 1 bit is legal too */
                 quit(fmt::format("Illegal biBitCount {} in {}", infoheader.biBitCount, Name));
             }
         }
-
-        f.ignore(row_padding);
     }
+
+    fclose(f);
 
     return Res;
 }

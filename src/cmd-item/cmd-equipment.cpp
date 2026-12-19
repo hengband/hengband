@@ -19,6 +19,7 @@
 #include "locale/japanese.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
+#include "mind/snatcher.h"
 #include "object-enchant/item-feeling.h"
 #include "object-enchant/trc-types.h"
 #include "object-hook/hook-armor.h"
@@ -29,7 +30,6 @@
 #include "object/object-mark-types.h"
 #include "perception/object-perception.h"
 #include "perception/simple-perception.h"
-#include "mind/mind-snatcher.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/equipment-info.h"
@@ -137,7 +137,7 @@ void do_cmd_wield(PlayerType *player_ptr)
     }
 
     auto slot = wield_slot(player_ptr, *item_chosen);
-    if (is_snatcher(player_ptr) && !can_snatcher_wield(player_ptr, slot)) {
+    if (Snatcher(player_ptr).is_unwieldable_slot(slot)) {
         msg_print(_("今はそれを装備できない！", "Can not wear/wield it now!"));
         return;
     }

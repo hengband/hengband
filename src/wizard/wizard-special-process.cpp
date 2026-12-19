@@ -710,12 +710,13 @@ void wiz_reset_realms(PlayerType *player_ptr)
 
 /*!
  * @brief 現在のオプション設定をダンプ出力する
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void wiz_dump_options()
 {
     const auto path = path_build(ANGBAND_DIR_USER, "opt_info.txt");
     const auto &filename = path.string();
-    auto ofs = open_ofstream(path, std::ios::app);
+    std::ofstream ofs(path, std::ios::app);
     if (!ofs) {
         msg_print(_("ファイル {} を開けませんでした。", "Failed to open file {}."), filename);
         msg_erase();
@@ -747,13 +748,6 @@ void wiz_dump_options()
         }
 
         ofs << '\n';
-    }
-
-    ofs.close();
-    if (!ofs) {
-        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), filename);
-        msg_erase();
-        return;
     }
 
     msg_print(_("オプションbit使用状況をファイル {} に書き出しました。", "Option bits usage dump saved to file {}."), filename);

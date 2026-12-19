@@ -26,6 +26,7 @@
 #include "view/display-messages.h"
 #include <algorithm>
 #include <fmt/format.h>
+#include <fstream>
 #ifdef SAVEFILE_USE_UID
 #include "main-unix/unix-user-ids.h"
 #endif
@@ -71,7 +72,7 @@ void file_character(PlayerType *player_ptr, std::string_view filename)
     }
 
     // 開けなかったときもストリームは失敗の状態になるので、最後の fail() でまとめて判定する
-    auto ofs = open_ofstream(path);
+    std::ofstream ofs(path_parse(path));
     if (ofs.is_open()) {
         screen_save();
         make_character_dump(player_ptr, ofs);
@@ -108,8 +109,8 @@ tl::optional<std::string> get_random_line(concptr file_name, int entry)
 tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, int entry)
 {
     const auto path = path_build(ANGBAND_DIR_FILE, file_name);
-    auto ifs = open_ifstream(path);
-    if (!ifs) {
+    auto *fp = angband_fopen(path, FileOpenMode::READ);
+    if (!fp) {
         return tl::nullopt;
     }
 
@@ -118,8 +119,9 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
     const auto monrace_id = i2enum<MonraceId>(entry);
     const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
     while (true) {
-        const auto line_str = angband_fgets(ifs);
+        const auto line_str = angband_fgets(fp);
         if (!line_str) {
+            angband_fclose(fp);
             return tl::nullopt;
         }
         const auto *buf = line_str->data();
@@ -147,6 +149,7 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
             }
         } else {
             msg_print("Error in line {} of {}!", line_num, file_name);
+            angband_fclose(fp);
             return tl::nullopt;
         }
     }
@@ -156,7 +159,7 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
     while (true) {
         tl::optional<std::string> buf;
         while (true) {
-            buf = angband_fgets(ifs);
+            buf = angband_fgets(fp);
             if (!buf) {
                 break;
             }
@@ -181,6 +184,7 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
         counter++;
     }
 
+    angband_fclose(fp);
     return line;
 }
 
@@ -302,62 +306,19 @@ errr counts_write(PlayerType *player_ptr, int where, uint32_t count)
 void read_dead_file()
 {
     const auto path = path_build(ANGBAND_DIR_FILE, _("dead_j.txt", "dead.txt"));
-    auto ifs = open_ifstream(path);
-    if (!ifs) {
+    auto *fp = angband_fopen(path, FileOpenMode::READ);
+    if (!fp) {
         return;
     }
 
     int i = 0;
     while (true) {
-        const auto buf = angband_fgets(ifs);
+        const auto buf = angband_fgets(fp);
         if (!buf) {
             break;
         }
         put_str(*buf, i++, 0);
     }
-}
 
-/*!
- * @brief 書き戻すための設定ファイルの行を読み、読めなければその旨を表示する
- * @param is 読むファイルのストリーム
- * @param path 読むファイルのパス (表示用)
- * @return 読んだ行。途中で読めなくなったら nullopt
- * @details 利用者が書いたとおりに書き戻すので、表示用に整形せずに読む。
- * 途中までの行を書き戻すと、読めなかった後ろの行が消えるので、途中で読めなくなったら失敗にする
- * (読み込みのエラーで bad() になるのは libstdc++ だけで、libc++・MSVC ではエラーを終端と区別できない)。
- */
-tl::optional<std::vector<std::string>> read_lines_to_write_back_or_report(std::istream &is, const std::filesystem::path &path)
-{
-    auto lines = read_converted_lines(is);
-    if (!is.bad()) {
-        return lines;
-    }
-
-    msg_print(_("ファイル {} を読み込めませんでした。", "Failed to read file {}."), path.string());
-    msg_erase();
-    return tl::nullopt;
-}
-
-/*!
- * @brief 設定ファイルに行を書き戻し、書き戻せなければその旨を表示する
- * @param path 書き戻すファイルのパス
- * @param lines 書き戻す行 (改行は含まない)
- * @return 書き戻せたら true
- * @details 途中で書き込めなくなっても利用者の行が欠けないよう、write_back_lines() で一時ファイルに書いてから置き換える。
- */
-bool write_back_lines_or_report(const std::filesystem::path &path, const std::vector<std::string> &lines)
-{
-    const auto result = write_back_lines(path, lines);
-    if (result == WriteBackResult::SUCCESS) {
-        return true;
-    }
-
-    if (result == WriteBackResult::CANNOT_OPEN) {
-        msg_print(_("{} を開くことができませんでした。", "Failed to open {}."), path.string());
-    } else {
-        msg_print(_("ファイル {} に書き込めませんでした。", "Failed to write file {}."), path.string());
-    }
-
-    msg_erase();
-    return false;
+    angband_fclose(fp);
 }

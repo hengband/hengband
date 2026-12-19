@@ -445,7 +445,6 @@ libhengband_a_SOURCES = \
 	\
 	lore/combat-types-setter.cpp lore/combat-types-setter.h \
 	lore/lore-calculator.cpp lore/lore-calculator.h \
-	lore/lore-output-factory.cpp lore/lore-output-factory.h lore/lore-output.h \
 	lore/lore-util.cpp lore/lore-util.h \
 	lore/magic-types-setter.cpp lore/magic-types-setter.h \
 	lore/monster-lore-snapshot.cpp lore/monster-lore-snapshot.h \
@@ -457,12 +456,10 @@ libhengband_a_SOURCES = \
 	main/cfg-reader.cpp main/cfg-reader.h \
 	main/game-data-initializer.cpp main/game-data-initializer.h \
 	main/info-initializer.cpp main/info-initializer.h \
-	main/music-config.cpp main/music-config.h \
 	main/music-definitions-table.cpp main/music-definitions-table.h \
 	main/scene-table.cpp main/scene-table.h \
 	main/scene-table-floor.cpp main/scene-table-floor.h \
 	main/scene-table-monster.cpp main/scene-table-monster.h \
-	main/sound-config.cpp main/sound-config.h \
 	main/sound-definitions-table.cpp main/sound-definitions-table.h \
 	main/sound-of-music.cpp main/sound-of-music.h \
 	\
@@ -470,7 +467,6 @@ libhengband_a_SOURCES = \
 	main-unix/unix-user-ids.cpp main-unix/unix-user-ids.h \
 	main-unix/unix-music.cpp main-unix/unix-music.h \
 	main-unix/unix-sound.cpp main-unix/unix-sound.h \
-	main-unix/unix-spawn-player.cpp main-unix/unix-spawn-player.h \
 	main-unix/unix-cfg-reader.cpp \
 	main-unix/x11-gamma-builder.cpp main-unix/x11-gamma-builder.h \
 	main-unix/x11-helper.cpp main-unix/x11-helper.h \
@@ -526,7 +522,10 @@ libhengband_a_SOURCES = \
 	mind/mind-power-getter.cpp mind/mind-power-getter.h \
 	mind/mind-priest.cpp mind/mind-priest.h \
 	mind/mind-samurai.cpp mind/mind-samurai.h \
-	mind/mind-snatcher.cpp mind/mind-snatcher.h \
+	mind/snatcher-body-change.cpp mind/snatcher-body-change.h \
+	mind/snatcher-body.cpp mind/snatcher-body.h \
+	mind/snatcher-spell-caster.cpp mind/snatcher-spell-caster.h \
+	mind/snatcher.cpp mind/snatcher.h \
 	mind/mind-sniper.cpp mind/mind-sniper.h \
 	mind/mind-types.h \
 	mind/mind-warrior.cpp mind/mind-warrior.h \
@@ -783,10 +782,14 @@ libhengband_a_SOURCES = \
 	\
 	player-attack/attack-chaos-effect.cpp player-attack/attack-chaos-effect.h \
 	player-attack/blood-sucking-processor.cpp player-attack/blood-sucking-processor.h \
+	player-attack/mutation-attack.cpp player-attack/mutation-attack.h \
 	player-attack/player-attack.cpp player-attack/player-attack.h \
-	player-attack/snatcher-attack.cpp player-attack/snatcher-attack.h \
+	player-attack/player-melee-attack.cpp player-attack/player-melee-attack.h \
+	player-attack/snatcher-blow-effect.cpp player-attack/snatcher-blow-effect.h \
+	player-attack/snatcher-body-attack.cpp player-attack/snatcher-body-attack.h \
 	\
 	player-base/player-class.cpp player-base/player-class.h \
+	player-base/player-diet.cpp player-base/player-diet.h \
 	player-base/player-race.cpp player-base/player-race.h \
 	\
 	player-info/alignment.cpp player-info/alignment.h \
@@ -814,7 +817,7 @@ libhengband_a_SOURCES = \
 	player-info/self-info.cpp player-info/self-info.h \
 	player-info/self-info-util.cpp player-info/self-info-util.h \
 	player-info/smith-data-type.h \
-	player-info/snatcher-data-type.h \
+	player-info/snatcher-data.cpp player-info/snatcher-data.h \
 	player-info/sniper-data-type.h \
 	player-info/spell-hex-data-type.h \
 	player-info/weapon-effect-info.cpp player-info/weapon-effect-info.h \
@@ -970,7 +973,6 @@ libhengband_a_SOURCES = \
 	status/shape-changer.cpp status/shape-changer.h \
 	status/sight-setter.cpp status/sight-setter.h \
 	status/temporary-resistance.cpp status/temporary-resistance.h \
-	status/timed-effect-setter.cpp status/timed-effect-setter.h \
 	\
 	store/home.cpp store/home.h \
 	store/store.cpp store/store.h \
@@ -1194,24 +1196,13 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-cfg-reader.cpp \
 	main-win/main-win-define.h \
 	main-win/main-win-exception.cpp main-win/main-win-exception.h \
-	main-win/main-win-ini-file.cpp main-win/main-win-ini-file.h \
-	main-win/main-win-initialization.cpp main-win/main-win-initialization.h \
 	main-win/main-win-mci.cpp main-win/main-win-mci.h \
-	main-win/main-win-menu-policy.cpp main-win/main-win-menu-policy.h \
-	main-win/main-win-menu.cpp main-win/main-win-menu.h \
 	main-win/main-win-menuitem.h \
 	main-win/main-win-mmsystem.h \
 	main-win/main-win-music.cpp main-win/main-win-music.h \
-	main-win/main-win-preference.cpp main-win/main-win-preference.h \
 	main-win/main-win-sound.cpp main-win/main-win-sound.h \
-	main-win/main-win-state.cpp main-win/main-win-state.h \
-	main-win/main-win-term-draw.cpp main-win/main-win-term-draw.h \
-	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
-	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
-	main-win/main-win-wndproc-decision.cpp main-win/main-win-wndproc-decision.h \
-	main-win/main-win-wndproc.cpp main-win/main-win-wndproc.h \
 	main-win/stack-trace-win.cpp \
 	main-win/wav-reader.cpp main-win/wav-reader.h \
 	wall.bmp \
@@ -1244,7 +1235,6 @@ hengband_test_SOURCES = \
 	test/system/quest-list-test-access.h \
 	test/system/spell-info-list-test-access.h \
 	\
-	test/artifact/test-random-art-characteristics.cpp \
 	test/autopick/test-autopick-editor-command.cpp \
 	test/autopick/test-autopick-finder.cpp \
 	test/autopick/test-autopick-reader-writer.cpp \
@@ -1255,8 +1245,6 @@ hengband_test_SOURCES = \
 	test/cmd-action/test-cmd-hissatsu.cpp \
 	test/cmd-item/test-cmd-item.cpp \
 	test/combat/test-ac-damage-reduction.cpp \
-	test/combat/test-shoot.cpp \
-	test/combat/test-slaying.cpp \
 	test/core/test-asking-player.cpp \
 	test/core/test-score-file.cpp \
 	test/core/test-score-util.cpp \
@@ -1312,30 +1300,20 @@ hengband_test_SOURCES = \
 	test/io/test-interpret-pref-file.cpp \
 	test/io/test-macro-configurations-store.cpp \
 	test/io/test-pref-file-expressor.cpp \
-	test/io/test-read-pref-file.cpp \
 	test/io/test-tokenizer.cpp \
 	test/knowledge/test-knowledge-features.cpp \
 	test/load/test-angband-version-comparer.cpp \
 	test/load/test-floor-loader.cpp \
-	test/load/test-load-util.cpp \
 	test/locale/test-character-encoding.cpp \
 	test/locale/test-japanese.cpp \
 	test/locale/test-multibyte-char.cpp \
-	test/lore/test-lore-output-factory.cpp \
 	test/lore/test-monster-lore-snapshot.cpp \
-	test/main-win/ini-file-fixture.h \
-	test/main-win/test-main-win-ini-file.cpp \
-	test/main-win/test-main-win-menu-policy.cpp \
-	test/main-win/test-main-win-preference.cpp \
-	test/main-win/test-main-win-term-draw.cpp \
-	test/main-win/test-main-win-term-layout.cpp \
-	test/main-win/test-main-win-wndproc-decision.cpp \
 	test/main/test-cfg-reader.cpp \
-	test/main/test-music-config.cpp \
-	test/main/test-sound-config.cpp \
 	test/market/test-building-recharger.cpp \
 	test/market/test-building-craft-fix.cpp \
 	test/mind/test-mind-priest.cpp \
+	test/mind/test-snatcher-body-change.cpp \
+	test/mind/test-snatcher-body.cpp \
 	test/monster-race/test-race-ability-mask.cpp \
 	test/mspell/mspell-attack/test-mspell-ball.cpp \
 	test/mspell/test-mspell-projection-table.cpp \
@@ -1343,6 +1321,7 @@ hengband_test_SOURCES = \
 	test/object/test-object-info.cpp \
 	test/object-use/quaff/test-quaff-execution.cpp \
 	test/object-use/test-magic-device-chance.cpp \
+	test/player-attack/test-snatcher-blow-effect.cpp \
 	test/player-status/test-player-status-base.cpp \
 	test/player/test-player-realm.cpp \
 	test/player/test-player-skill.cpp \
@@ -1355,7 +1334,6 @@ hengband_test_SOURCES = \
 	test/spell/test-magic-aptitude.cpp \
 	test/spell/test-spell-info.cpp \
 	test/spell-realm/test-spells-hex.cpp \
-	test/status/test-timed-effect-setter.cpp \
 	test/store/test-pricing.cpp \
 	test/store/test-store-screen.cpp \
 	test/store/test-store-util.cpp \

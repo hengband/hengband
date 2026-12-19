@@ -381,13 +381,7 @@ static tl::optional<BaseitemKey> select_magic_eater(PlayerType *player_ptr, bool
         }
 
         if (!use_menu) {
-            const auto index = AD2I(*choice);
-            if (!index) {
-                bell();
-                continue;
-            }
-
-            sval = *index;
+            sval = AD2I(*choice);
         }
 
         /* Totally Illegal */

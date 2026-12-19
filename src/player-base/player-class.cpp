@@ -9,7 +9,7 @@
 #include "core/stuff-handler.h"
 #include "inventory/inventory-slot-types.h"
 #include "mind/mind-elementalist.h"
-#include "mind/mind-snatcher.h"
+#include "mind/snatcher.h"
 #include "player-info/bard-data-type.h"
 #include "player-info/bluemage-data.h"
 #include "player-info/equipment-info.h"
@@ -20,7 +20,7 @@
 #include "player-info/ninja-data-type.h"
 #include "player-info/samurai-data-type.h"
 #include "player-info/smith-data-type.h"
-#include "player-info/snatcher-data-type.h"
+#include "player-info/snatcher-data.h"
 #include "player-info/sniper-data-type.h"
 #include "player-info/spell-hex-data-type.h"
 #include "player/attack-defense-types.h"
@@ -218,7 +218,7 @@ TrFlags PlayerClass::tr_flags() const
         break;
     case PlayerClassType::SNATCHER:
         // 憑依先の身体の耐性・能力を得る
-        flags.set(get_snatcher_tr_flags(this->player_ptr));
+        flags.set(Snatcher(this->player_ptr).get_tr_flags());
         break;
     default:
         break;

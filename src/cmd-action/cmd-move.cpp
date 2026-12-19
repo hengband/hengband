@@ -342,7 +342,11 @@ void do_cmd_go_down(PlayerType *player_ptr)
  */
 void do_cmd_walk(PlayerType *player_ptr, bool pickup)
 {
-    start_command_repeat();
+    if (command_arg) {
+        command_rep = command_arg - 1;
+        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
+        command_arg = 0;
+    }
 
     auto more = false;
     const auto is_wild_mode = AngbandWorld::get_instance().is_wild_mode();
@@ -418,7 +422,11 @@ void do_cmd_run(PlayerType *player_ptr)
 void do_cmd_stay(PlayerType *player_ptr, bool pickup)
 {
     uint32_t mpe_mode = MPE_STAYING | MPE_ENERGY_USE;
-    start_command_repeat();
+    if (command_arg) {
+        command_rep = command_arg - 1;
+        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::ACTION);
+        command_arg = 0;
+    }
 
     PlayerEnergy(player_ptr).set_player_turn_energy(100);
     if (pickup) {

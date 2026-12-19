@@ -11,7 +11,6 @@
 #include "locale/english.h"
 #include "locale/japanese.h"
 #include "lore/lore-calculator.h"
-#include "lore/lore-output-factory.h"
 #include "lore/lore-util.h"
 #include "lore/monster-lore.h"
 #include "monster-attack/monster-attack-table.h"
@@ -22,8 +21,8 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-record.h"
 #include "system/player-type-definition.h"
+#include "term/screen-processor.h"
 #include "term/term-color-types.h"
-#include "term/z-term.h"
 #include "tracking/lore-tracker.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -78,8 +77,8 @@ void screen_roff(PlayerType *player_ptr, MonraceId r_idx, monster_lore_mode mode
     output_bot_json_lore_snapshot(player_ptr, r_idx, mode);
     msg_erase();
     term_erase(0, 1);
-    const auto output = LoreOutputFactory::create_screen();
-    process_monster_lore(player_ptr, r_idx, mode, *output);
+    hook_c_roff = c_roff;
+    process_monster_lore(player_ptr, r_idx, mode);
     roff_top(r_idx);
 }
 
@@ -95,14 +94,14 @@ void display_roff(PlayerType *player_ptr)
     }
 
     term_gotoxy(0, 1);
+    hook_c_roff = c_roff;
     const auto &tracker = LoreTracker::get_instance();
     if (!tracker.is_tracking()) {
         return;
     }
 
     const auto monrace_id = tracker.get_trackee();
-    const auto output = LoreOutputFactory::create_screen();
-    process_monster_lore(player_ptr, monrace_id, MONSTER_LORE_NORMAL, *output);
+    process_monster_lore(player_ptr, monrace_id, MONSTER_LORE_NORMAL);
     roff_top(monrace_id);
 }
 
@@ -110,42 +109,44 @@ void display_roff(PlayerType *player_ptr)
  * @brief モンスター詳細情報を自動スポイラー向けに出力する /
  * Hack -- output description of the given monster race
  * @param r_idx モンスターの種族ID
- * @param output 思い出の文章の出力先
+ * @param roff_func 出力処理を行う関数ポインタ
+ * @todo ここのroff_funcの引数にFILE* を追加しないとspoiler_file をローカル関数化することができないと判明した、保留.
  */
-void output_monster_spoiler(MonraceId r_idx, LoreOutputBase &output)
+void output_monster_spoiler(MonraceId r_idx, hook_c_roff_pf roff_func)
 {
+    hook_c_roff = roff_func;
     PlayerType dummy;
 
     dummy.lev = 1;
     dummy.max_plv = 1;
-    process_monster_lore(&dummy, r_idx, MONSTER_LORE_DEBUG, output);
+    process_monster_lore(&dummy, r_idx, MONSTER_LORE_DEBUG);
 }
 
 static void display_killed(lore_type *lore_ptr)
 {
 #ifdef JP
-    lore_ptr->output.write(fmt::format("このモンスターはあなたの先祖を {} 人葬っている", lore_ptr->monrace->r_deaths));
+    hooked_roff(fmt::format("このモンスターはあなたの先祖を {} 人葬っている", lore_ptr->monrace->r_deaths));
 #else
     const auto present_perfect_tense = lore_ptr->monrace->r_deaths == 1 ? "has" : "have";
-    lore_ptr->output.write(fmt::format("{} of your ancestors {} been killed by this creature, ", lore_ptr->monrace->r_deaths, present_perfect_tense));
+    hooked_roff(fmt::format("{} of your ancestors {} been killed by this creature, ", lore_ptr->monrace->r_deaths, present_perfect_tense));
 #endif
     if (lore_ptr->monrace->r_pkills) {
-        lore_ptr->output.write(fmt::format(_("が、あなたはこのモンスターを少なくとも {} 体は倒している。", "and you have exterminated at least {} of the creatures.  "), lore_ptr->monrace->r_pkills));
+        hooked_roff(fmt::format(_("が、あなたはこのモンスターを少なくとも {} 体は倒している。", "and you have exterminated at least {} of the creatures.  "), lore_ptr->monrace->r_pkills));
     } else if (lore_ptr->monrace->r_tkills) {
-        lore_ptr->output.write(fmt::format(_("が、あなたの先祖はこのモンスターを少なくとも {} 体は倒している。", "and your ancestors have exterminated at least {} of the creatures.  "), lore_ptr->monrace->r_tkills));
+        hooked_roff(fmt::format(_("が、あなたの先祖はこのモンスターを少なくとも {} 体は倒している。", "and your ancestors have exterminated at least {} of the creatures.  "), lore_ptr->monrace->r_tkills));
     } else {
-        lore_ptr->output.write(fmt::format(_("が、まだ{}を倒したことはない。", "and {} is not ever known to have been defeated.  "), Who::who(lore_ptr->msex)));
+        hooked_roff(fmt::format(_("が、まだ{}を倒したことはない。", "and {} is not ever known to have been defeated.  "), Who::who(lore_ptr->msex)));
     }
 }
 
 static void display_no_killed(lore_type *lore_ptr)
 {
     if (lore_ptr->monrace->r_pkills) {
-        lore_ptr->output.write(fmt::format(_("あなたはこのモンスターを少なくとも {} 体は殺している。", "You have killed at least {} of these creatures.  "), lore_ptr->monrace->r_pkills));
+        hooked_roff(fmt::format(_("あなたはこのモンスターを少なくとも {} 体は殺している。", "You have killed at least {} of these creatures.  "), lore_ptr->monrace->r_pkills));
     } else if (lore_ptr->monrace->r_tkills) {
-        lore_ptr->output.write(fmt::format(_("あなたの先祖はこのモンスターを少なくとも {} 体は殺している。", "Your ancestors have killed at least {} of these creatures.  "), lore_ptr->monrace->r_tkills));
+        hooked_roff(fmt::format(_("あなたの先祖はこのモンスターを少なくとも {} 体は殺している。", "Your ancestors have killed at least {} of these creatures.  "), lore_ptr->monrace->r_tkills));
     } else {
-        lore_ptr->output.write(_("このモンスターを倒したことはない。", "No battles to the death are recalled.  "));
+        hooked_roff(_("このモンスターを倒したことはない。", "No battles to the death are recalled.  "));
     }
 }
 
@@ -168,14 +169,14 @@ static void display_number_of_nazguls(lore_type *lore_ptr)
     const auto killed = lore_ptr->monrace->r_akills;
     if (remain == 0) {
         const auto whom = Who::whom(lore_ptr->msex, (killed > 1));
-        lore_ptr->output.write(fmt::format(_("{1}はかつて {0} 体存在した。", "You already killed all {0} of {1}.  "), killed, whom));
+        hooked_roff(fmt::format(_("{1}はかつて {0} 体存在した。", "You already killed all {0} of {1}.  "), killed, whom));
     } else {
         const auto whom = Who::whom(lore_ptr->msex, (remain + killed > 1));
 #ifdef JP
-        lore_ptr->output.write(fmt::format("{}はまだ {} 体生きている。", whom, remain));
+        hooked_roff(fmt::format("{}はまだ {} 体生きている。", whom, remain));
 #else
         std::string be((remain > 1) ? "are" : "is");
-        lore_ptr->output.write(fmt::format("{} of {} {} still alive.  ", remain, whom, be));
+        hooked_roff(fmt::format("{} of {} {} still alive.  ", remain, whom, be));
 #endif
     }
 }
@@ -189,7 +190,7 @@ void display_kill_numbers(lore_type *lore_ptr)
     const auto kill_unique_description = lore_ptr->build_kill_unique_description();
     if (kill_unique_description) {
         for (const auto &[text, color] : *kill_unique_description) {
-            lore_ptr->output.write(color, text);
+            hook_c_roff(color, text);
         }
         return;
     }
@@ -202,19 +203,19 @@ void display_kill_numbers(lore_type *lore_ptr)
 
     display_number_of_nazguls(lore_ptr);
 
-    lore_ptr->output.write("\n");
+    hooked_roff("\n");
 }
 
 void display_where_to_appear_summary(lore_type *lore_ptr)
 {
     if (lore_ptr->monrace->level == 0) {
-        lore_ptr->output.write(_("出現:町 ", "live:town "));
+        hooked_roff(_("出現:町 ", "live:town "));
         lore_ptr->old = true;
     } else if (lore_ptr->monrace->r_tkills || lore_ptr->know_everything) {
         if (depth_in_feet) {
-            lore_ptr->output.write(fmt::format(_("出現:{} フィート ", "depth:{} ft "), lore_ptr->monrace->level * 50));
+            hooked_roff(fmt::format(_("出現:{} フィート ", "depth:{} ft "), lore_ptr->monrace->level * 50));
         } else {
-            lore_ptr->output.write(fmt::format(_("出現:{}階 ", "depth:{} F "), lore_ptr->monrace->level));
+            hooked_roff(fmt::format(_("出現:{}階 ", "depth:{} F "), lore_ptr->monrace->level));
         }
     }
 }
@@ -228,27 +229,27 @@ bool display_where_to_appear(lore_type *lore_ptr)
 {
     lore_ptr->old = false;
     if (lore_ptr->monrace->level == 0) {
-        lore_ptr->output.write(fmt::format(_("{}は町に住み", "{} lives in the town"), str_upcase_first(Who::who(lore_ptr->msex))));
+        hooked_roff(fmt::format(_("{}は町に住み", "{} lives in the town"), str_upcase_first(Who::who(lore_ptr->msex))));
         lore_ptr->old = true;
     } else if (lore_ptr->monrace->r_tkills || lore_ptr->know_everything) {
         if (depth_in_feet) {
-            lore_ptr->output.write(fmt::format(_("{}は通常地下 {} フィートで出現し", "{} is normally found at depths of {} feet"), str_upcase_first(Who::who(lore_ptr->msex)), lore_ptr->monrace->level * 50));
+            hooked_roff(fmt::format(_("{}は通常地下 {} フィートで出現し", "{} is normally found at depths of {} feet"), str_upcase_first(Who::who(lore_ptr->msex)), lore_ptr->monrace->level * 50));
         } else {
-            lore_ptr->output.write(fmt::format(_("{}は通常地下 {} 階で出現し", "{} is normally found on dungeon level {}"), str_upcase_first(Who::who(lore_ptr->msex)), lore_ptr->monrace->level));
+            hooked_roff(fmt::format(_("{}は通常地下 {} 階で出現し", "{} is normally found on dungeon level {}"), str_upcase_first(Who::who(lore_ptr->msex)), lore_ptr->monrace->level));
         }
 
         lore_ptr->old = true;
     }
 
     if (lore_ptr->monrace_id == MonraceId::CHAMELEON) {
-        lore_ptr->output.write(_("、他のモンスターに化ける。", "and can take the shape of other monster."));
+        hooked_roff(_("、他のモンスターに化ける。", "and can take the shape of other monster."));
         return false;
     }
 
     if (lore_ptr->old) {
-        lore_ptr->output.write(_("、", ", and "));
+        hooked_roff(_("、", ", and "));
     } else {
-        lore_ptr->output.write(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hooked_roff(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
         lore_ptr->old = true;
     }
 
@@ -260,13 +261,13 @@ void display_monster_speed_summary(lore_type *lore_ptr)
     const int speed = lore_ptr->speed - STANDARD_SPEED;
     const auto speed_color = lore_ptr->get_speed_color();
 
-    lore_ptr->output.write(speed_color, fmt::format(_("速度:{:+} ", "speed:{:+} "), speed));
+    hook_c_roff(speed_color, fmt::format(_("速度:{:+} ", "speed:{:+} "), speed));
 }
 
 void display_monster_move(lore_type *lore_ptr)
 {
     for (const auto &[text, color] : lore_ptr->build_speed_description()) {
-        lore_ptr->output.write(color, text);
+        hook_c_roff(color, text);
     }
 }
 
@@ -277,56 +278,56 @@ void display_monster_never_move(lore_type *lore_ptr)
     }
 
     if (lore_ptr->old) {
-        lore_ptr->output.write(_("、しかし", ", but "));
+        hooked_roff(_("、しかし", ", but "));
     } else {
-        lore_ptr->output.write(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hooked_roff(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
         lore_ptr->old = true;
     }
 
-    lore_ptr->output.write(_("侵入者を追跡しない", "does not deign to chase intruders"));
+    hooked_roff(_("侵入者を追跡しない", "does not deign to chase intruders"));
 }
 
 void display_monster_exp_summary(lore_type *lore_ptr)
 {
     if ((lore_ptr->monrace->r_tkills == 0) && !lore_ptr->know_everything) {
-        lore_ptr->output.write(_("経験:??? ", "Exp:??? "));
+        hooked_roff(_("経験:??? ", "Exp:??? "));
         return;
     }
-    lore_ptr->output.write(fmt::format(_("経験:{} ", "Exp:{} "), lore_ptr->monrace->mexp));
+    hooked_roff(fmt::format(_("経験:{} ", "Exp:{} "), lore_ptr->monrace->mexp));
 }
 
 void display_monster_kills_summary(lore_type *lore_ptr)
 {
     if (lore_ptr->kind_flags.has(MonsterKindType::UNIQUE)) {
         if (lore_ptr->monrace->r_pkills == 0) {
-            lore_ptr->output.write(TERM_L_GREEN, _("生存 ", "alive "));
+            hook_c_roff(TERM_L_GREEN, _("生存 ", "alive "));
             return;
         }
 
-        lore_ptr->output.write(TERM_RED, _("死亡 ", "dead "));
+        hook_c_roff(TERM_RED, _("死亡 ", "dead "));
         return;
     }
 
-    lore_ptr->output.write(fmt::format(_("殺:{} ", "kill:{} "), lore_ptr->monrace->r_pkills));
+    hooked_roff(fmt::format(_("殺:{} ", "kill:{} "), lore_ptr->monrace->r_pkills));
 
     if (!lore_ptr->monrace->population_flags.has(MonsterPopulationType::NAZGUL)) {
         return;
     }
-    lore_ptr->output.write(fmt::format(_("残:{} ", "remain:{} "), lore_ptr->monrace->max_num));
+    hooked_roff(fmt::format(_("残:{} ", "remain:{} "), lore_ptr->monrace->max_num));
 }
 
 void display_monster_kind_tags(lore_type *lore_ptr)
 {
     if (lore_ptr->kind_flags.has(MonsterKindType::UNIQUE)) {
-        lore_ptr->output.write(_("[ユニーク]", "[UNIQ]"));
+        hooked_roff(_("[ユニーク]", "[UNIQ]"));
     }
 
     switch (lore_ptr->msex) {
     case MonsterSex::MALE:
-        lore_ptr->output.write(_("[男性]", "[male]"));
+        hooked_roff(_("[男性]", "[male]"));
         break;
     case MonsterSex::FEMALE:
-        lore_ptr->output.write(_("[女性]", "[female]"));
+        hooked_roff(_("[女性]", "[female]"));
         break;
     case MonsterSex::NONE:
     case MonsterSex::MAX:
@@ -334,128 +335,128 @@ void display_monster_kind_tags(lore_type *lore_ptr)
     }
 
     if (lore_ptr->misc_flags.has(MonsterMiscType::ELDRITCH_HORROR)) {
-        lore_ptr->output.write(TERM_VIOLET, _("[狂気]", "[sanity-blasting]"));
+        hook_c_roff(TERM_VIOLET, _("[狂気]", "[sanity-blasting]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::ANIMAL)) {
-        lore_ptr->output.write(TERM_L_GREEN, _("[自然界]", "[natural]"));
+        hook_c_roff(TERM_L_GREEN, _("[自然界]", "[natural]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::EVIL)) {
-        lore_ptr->output.write(TERM_L_DARK, _("[邪悪]", "[evil]"));
+        hook_c_roff(TERM_L_DARK, _("[邪悪]", "[evil]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::GOOD)) {
-        lore_ptr->output.write(TERM_YELLOW, _("[善良]", "[good]"));
+        hook_c_roff(TERM_YELLOW, _("[善良]", "[good]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::UNDEAD)) {
-        lore_ptr->output.write(TERM_VIOLET, _("[アンデッド]", "[undead]"));
+        hook_c_roff(TERM_VIOLET, _("[アンデッド]", "[undead]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::AMBERITE)) {
-        lore_ptr->output.write(TERM_VIOLET, _("[アンバー]", "[Amberite]"));
+        hook_c_roff(TERM_VIOLET, _("[アンバー]", "[Amberite]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::DRAGON)) {
-        lore_ptr->output.write(TERM_ORANGE, _("[ドラゴン]", "[dragon]"));
+        hook_c_roff(TERM_ORANGE, _("[ドラゴン]", "[dragon]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::DEMON)) {
-        lore_ptr->output.write(TERM_VIOLET, _("[デーモン]", "[demon]"));
+        hook_c_roff(TERM_VIOLET, _("[デーモン]", "[demon]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::GIANT)) {
-        lore_ptr->output.write(TERM_L_UMBER, _("[巨人]", "[giant]"));
+        hook_c_roff(TERM_L_UMBER, _("[巨人]", "[giant]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::TROLL)) {
-        lore_ptr->output.write(TERM_BLUE, _("[トロル]", "[troll]"));
+        hook_c_roff(TERM_BLUE, _("[トロル]", "[troll]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::ORC)) {
-        lore_ptr->output.write(TERM_UMBER, _("[オーク]", "[orc]"));
+        hook_c_roff(TERM_UMBER, _("[オーク]", "[orc]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::HUMAN)) {
-        lore_ptr->output.write(TERM_L_WHITE, _("[人間]", "[human]"));
+        hook_c_roff(TERM_L_WHITE, _("[人間]", "[human]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::QUANTUM)) {
-        lore_ptr->output.write(TERM_VIOLET, _("[量子生物]", "[quantum]"));
+        hook_c_roff(TERM_VIOLET, _("[量子生物]", "[quantum]"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::ANGEL)) {
-        lore_ptr->output.write(TERM_YELLOW, _("[天使]", "[angel]"));
+        hook_c_roff(TERM_YELLOW, _("[天使]", "[angel]"));
     }
 
-    lore_ptr->output.write("\n");
+    hooked_roff("\n");
 }
 
 void display_monster_kind(lore_type *lore_ptr)
 {
     if (lore_ptr->kind_flags.has_none_of({ MonsterKindType::DRAGON, MonsterKindType::DEMON, MonsterKindType::GIANT, MonsterKindType::TROLL, MonsterKindType::ORC, MonsterKindType::ANGEL, MonsterKindType::QUANTUM, MonsterKindType::HUMAN })) {
-        lore_ptr->output.write(_("モンスター", " creature"));
+        hooked_roff(_("モンスター", " creature"));
         return;
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::DRAGON)) {
-        lore_ptr->output.write(TERM_ORANGE, _("ドラゴン", " dragon"));
+        hook_c_roff(TERM_ORANGE, _("ドラゴン", " dragon"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::DEMON)) {
-        lore_ptr->output.write(TERM_VIOLET, _("デーモン", " demon"));
+        hook_c_roff(TERM_VIOLET, _("デーモン", " demon"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::GIANT)) {
-        lore_ptr->output.write(TERM_L_UMBER, _("巨人", " giant"));
+        hook_c_roff(TERM_L_UMBER, _("巨人", " giant"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::TROLL)) {
-        lore_ptr->output.write(TERM_BLUE, _("トロル", " troll"));
+        hook_c_roff(TERM_BLUE, _("トロル", " troll"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::ORC)) {
-        lore_ptr->output.write(TERM_UMBER, _("オーク", " orc"));
+        hook_c_roff(TERM_UMBER, _("オーク", " orc"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::HUMAN)) {
-        lore_ptr->output.write(TERM_L_WHITE, _("人間", " human"));
+        hook_c_roff(TERM_L_WHITE, _("人間", " human"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::QUANTUM)) {
-        lore_ptr->output.write(TERM_VIOLET, _("量子生物", " quantum creature"));
+        hook_c_roff(TERM_VIOLET, _("量子生物", " quantum creature"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::ANGEL)) {
-        lore_ptr->output.write(TERM_YELLOW, _("天使", " angel"));
+        hook_c_roff(TERM_YELLOW, _("天使", " angel"));
     }
 }
 
 void display_monster_alignment(lore_type *lore_ptr)
 {
     if (lore_ptr->misc_flags.has(MonsterMiscType::ELDRITCH_HORROR)) {
-        lore_ptr->output.write(TERM_VIOLET, _("狂気を誘う", " sanity-blasting"));
+        hook_c_roff(TERM_VIOLET, _("狂気を誘う", " sanity-blasting"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::ANIMAL)) {
-        lore_ptr->output.write(TERM_L_GREEN, _("自然界の", " natural"));
+        hook_c_roff(TERM_L_GREEN, _("自然界の", " natural"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::EVIL)) {
-        lore_ptr->output.write(TERM_L_DARK, _("邪悪なる", " evil"));
+        hook_c_roff(TERM_L_DARK, _("邪悪なる", " evil"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::GOOD)) {
-        lore_ptr->output.write(TERM_YELLOW, _("善良な", " good"));
+        hook_c_roff(TERM_YELLOW, _("善良な", " good"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::UNDEAD)) {
-        lore_ptr->output.write(TERM_VIOLET, _("アンデッドの", " undead"));
+        hook_c_roff(TERM_VIOLET, _("アンデッドの", " undead"));
     }
 
     if (lore_ptr->kind_flags.has(MonsterKindType::AMBERITE)) {
-        lore_ptr->output.write(TERM_VIOLET, _("アンバーの王族の", " Amberite"));
+        hook_c_roff(TERM_VIOLET, _("アンバーの王族の", " Amberite"));
     }
 }
 
@@ -467,7 +468,7 @@ void display_monster_alignment(lore_type *lore_ptr)
 void display_monster_exp(PlayerType *player_ptr, lore_type *lore_ptr)
 {
 #ifdef JP
-    lore_ptr->output.write("を倒すことは");
+    hooked_roff("を倒すことは");
 #endif
 
     // 定義域の上限(経験値9999999、レベル127)では3/2倍が符号付き32bit整数に収まらないため、64bitで計算する
@@ -479,9 +480,9 @@ void display_monster_exp(PlayerType *player_ptr, lore_type *lore_ptr)
     const auto exp_decimal = static_cast<int>(((base_exp % player_factor * 1000 / player_factor) + 5) / 10);
 
 #ifdef JP
-    lore_ptr->output.write(fmt::format(" {} レベルのキャラクタにとって 約{}.{:02} ポイントの経験となる。", player_ptr->lev, exp_integer, exp_decimal));
+    hooked_roff(fmt::format(" {} レベルのキャラクタにとって 約{}.{:02} ポイントの経験となる。", player_ptr->lev, exp_integer, exp_decimal));
 #else
-    lore_ptr->output.write(fmt::format(" is worth about {}.{:02} point{}", exp_integer, exp_decimal, ((exp_integer == 1) && (exp_decimal == 0)) ? "" : "s"));
+    hooked_roff(fmt::format(" is worth about {}.{:02} point{}", exp_integer, exp_decimal, ((exp_integer == 1) && (exp_decimal == 0)) ? "" : "s"));
 
     concptr ordinal;
     switch (player_ptr->lev % 10) {
@@ -511,7 +512,7 @@ void display_monster_exp(PlayerType *player_ptr, lore_type *lore_ptr)
         break;
     }
 
-    lore_ptr->output.write(fmt::format(" for a{} {}{} level character.  ", vowel, player_ptr->lev, ordinal));
+    hooked_roff(fmt::format(" for a{} {}{} level character.  ", vowel, player_ptr->lev, ordinal));
 #endif
 }
 
@@ -544,20 +545,20 @@ void display_monster_aura(lore_type *lore_ptr)
     auto has_elec_aura = lore_ptr->aura_flags.has(MonsterAuraType::ELEC);
     auto has_cold_aura = lore_ptr->aura_flags.has(MonsterAuraType::COLD);
     if (has_fire_aura && has_elec_aura && has_cold_aura) {
-        lore_ptr->output.write(
+        hook_c_roff(
             TERM_VIOLET, fmt::format(_("{}は炎と氷とスパークに包まれている。", "{} is surrounded by flames, ice and electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (has_fire_aura && has_elec_aura) {
-        lore_ptr->output.write(TERM_L_RED, fmt::format(_("{}は炎とスパークに包まれている。", "{} is surrounded by flames and electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hook_c_roff(TERM_L_RED, fmt::format(_("{}は炎とスパークに包まれている。", "{} is surrounded by flames and electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (has_fire_aura && has_cold_aura) {
-        lore_ptr->output.write(TERM_BLUE, fmt::format(_("{}は炎と氷に包まれている。", "{} is surrounded by flames and ice.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hook_c_roff(TERM_BLUE, fmt::format(_("{}は炎と氷に包まれている。", "{} is surrounded by flames and ice.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (has_cold_aura && has_elec_aura) {
-        lore_ptr->output.write(TERM_L_GREEN, fmt::format(_("{}は氷とスパークに包まれている。", "{} is surrounded by ice and electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hook_c_roff(TERM_L_GREEN, fmt::format(_("{}は氷とスパークに包まれている。", "{} is surrounded by ice and electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (has_fire_aura) {
-        lore_ptr->output.write(TERM_RED, fmt::format(_("{}は炎に包まれている。", "{} is surrounded by flames.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hook_c_roff(TERM_RED, fmt::format(_("{}は炎に包まれている。", "{} is surrounded by flames.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (has_cold_aura) {
-        lore_ptr->output.write(TERM_BLUE, fmt::format(_("{}は氷に包まれている。", "{} is surrounded by ice.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hook_c_roff(TERM_BLUE, fmt::format(_("{}は氷に包まれている。", "{} is surrounded by ice.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     } else if (has_elec_aura) {
-        lore_ptr->output.write(TERM_L_BLUE, fmt::format(_("{}はスパークに包まれている。", "{} is surrounded by electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hook_c_roff(TERM_L_BLUE, fmt::format(_("{}はスパークに包まれている。", "{} is surrounded by electricity.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     }
 }
 
@@ -568,12 +569,12 @@ void display_lore_this(PlayerType *player_ptr, lore_type *lore_ptr)
     }
 
 #ifdef JP
-    lore_ptr->output.write("この");
+    hooked_roff("この");
 #else
     if (lore_ptr->kind_flags.has(MonsterKindType::UNIQUE)) {
-        lore_ptr->output.write("Killing this");
+        hooked_roff("Killing this");
     } else {
-        lore_ptr->output.write("A kill of this");
+        hooked_roff("A kill of this");
     }
 #endif
 
@@ -588,15 +589,15 @@ static void display_monster_escort_contents(lore_type *lore_ptr)
         return;
     }
 
-    lore_ptr->output.write(_("護衛の構成は", "These escorts"));
+    hooked_roff(_("護衛の構成は", "These escorts"));
     if (lore_ptr->misc_flags.has(MonsterMiscType::ESCORT) || lore_ptr->misc_flags.has(MonsterMiscType::MORE_ESCORT)) {
-        lore_ptr->output.write(_("少なくとも", " at the least"));
+        hooked_roff(_("少なくとも", " at the least"));
     }
 
     const auto &reinforces = lore_ptr->monrace->get_reinforces();
 #ifdef JP
 #else
-    lore_ptr->output.write(" contain");
+    hooked_roff(" contain");
     const auto max_idx = reinforces.size() - 1;
     auto idx = 0U;
 #endif
@@ -614,29 +615,29 @@ static void display_monster_escort_contents(lore_type *lore_ptr)
 
         const auto &monrace = reinforce.get_monrace();
         if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
-            lore_ptr->output.write(fmt::format("{}{}", _("、", prefix), monrace.name));
+            hooked_roff(fmt::format("{}{}", _("、", prefix), monrace.name));
             continue;
         }
 
 #ifdef JP
-        lore_ptr->output.write(fmt::format("、 {} 体の{}", reinforce.get_dice_as_string(), monrace.name));
+        hooked_roff(fmt::format("、 {} 体の{}", reinforce.get_dice_as_string(), monrace.name));
 #else
         const auto is_plural = reinforce.roll_max_dice() > 1;
         const auto &name = is_plural ? pluralize(monrace.name) : monrace.name.string();
-        lore_ptr->output.write(fmt::format("{}{} {}", prefix, reinforce.get_dice_as_string(), name));
+        hooked_roff(fmt::format("{}{} {}", prefix, reinforce.get_dice_as_string(), name));
 #endif
     }
 
-    lore_ptr->output.write(_("で成り立っている。", ".  "));
+    hooked_roff(_("で成り立っている。", ".  "));
 }
 
 void display_monster_collective(lore_type *lore_ptr)
 {
     if (lore_ptr->misc_flags.has(MonsterMiscType::ESCORT) || lore_ptr->misc_flags.has(MonsterMiscType::MORE_ESCORT) || lore_ptr->has_reinforce()) {
-        lore_ptr->output.write(fmt::format(_("{}は通常護衛を伴って現れる。", "{} usually appears with escorts.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hooked_roff(fmt::format(_("{}は通常護衛を伴って現れる。", "{} usually appears with escorts.  "), str_upcase_first(Who::who(lore_ptr->msex))));
         display_monster_escort_contents(lore_ptr);
     } else if (lore_ptr->misc_flags.has(MonsterMiscType::HAS_FRIENDS)) {
-        lore_ptr->output.write(fmt::format(_("{}は通常集団で現れる。", "{} usually appears in groups.  "), str_upcase_first(Who::who(lore_ptr->msex))));
+        hooked_roff(fmt::format(_("{}は通常集団で現れる。", "{} usually appears in groups.  "), str_upcase_first(Who::who(lore_ptr->msex))));
     }
 }
 
@@ -678,32 +679,32 @@ void display_monster_sometimes(lore_type *lore_ptr)
         return;
     }
 
-    lore_ptr->output.write(fmt::format(_("{}は", "{}"), str_upcase_first(Who::who(lore_ptr->msex))));
+    hooked_roff(fmt::format(_("{}は", "{}"), str_upcase_first(Who::who(lore_ptr->msex))));
     for (int n = 0; const auto &[msg, color] : lore_ptr->lore_msgs) {
 #ifdef JP
         if (n != std::ssize(lore_ptr->lore_msgs) - 1) {
             const auto verb = conjugate_jverb(msg, JVerbConjugationType::OR);
-            lore_ptr->output.write(color, verb);
-            lore_ptr->output.write(color, "り");
-            lore_ptr->output.write("、");
+            hook_c_roff(color, verb);
+            hook_c_roff(color, "り");
+            hooked_roff("、");
         } else {
-            lore_ptr->output.write(color, msg);
+            hook_c_roff(color, msg);
         }
 #else
         if (n == 0) {
-            lore_ptr->output.write(" may ");
+            hooked_roff(" may ");
         } else if (n < std::ssize(lore_ptr->lore_msgs) - 1) {
-            lore_ptr->output.write(", ");
+            hooked_roff(", ");
         } else {
-            lore_ptr->output.write(" or ");
+            hooked_roff(" or ");
         }
 
-        lore_ptr->output.write(color, msg);
+        hook_c_roff(color, msg);
 #endif
         n++;
     }
 
-    lore_ptr->output.write(_("ことがある。", ".  "));
+    hooked_roff(_("ことがある。", ".  "));
 }
 
 void display_monster_guardian(lore_type *lore_ptr)
@@ -713,10 +714,10 @@ void display_monster_guardian(lore_type *lore_ptr)
     is_kingpin &= lore_ptr->monrace->max_num > 0;
     is_kingpin &= (lore_ptr->monrace_id == MonraceId::OBERON) || (lore_ptr->monrace_id == MonraceId::SERPENT);
     if (is_kingpin) {
-        lore_ptr->output.write(TERM_VIOLET, _("あなたはこのモンスターを殺したいという強い欲望を感じている...", "You feel an intense desire to kill this monster...  "));
+        hook_c_roff(TERM_VIOLET, _("あなたはこのモンスターを殺したいという強い欲望を感じている...", "You feel an intense desire to kill this monster...  "));
     } else if (lore_ptr->misc_flags.has(MonsterMiscType::GUARDIAN)) {
-        lore_ptr->output.write(TERM_L_RED, _("このモンスターはダンジョンの主である。", "This monster is the master of a dungeon."));
+        hook_c_roff(TERM_L_RED, _("このモンスターはダンジョンの主である。", "This monster is the master of a dungeon."));
     }
 
-    lore_ptr->output.write("\n");
+    hooked_roff("\n");
 }

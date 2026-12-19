@@ -8,9 +8,7 @@
 #include "locale/language-switcher.h"
 #include "main-win/main-win-define.h"
 #include "system/angband-version.h"
-#include "term/z-util.h"
 #include <cstdio>
-#include <fmt/format.h>
 #include <string>
 
 /*!
@@ -132,17 +130,4 @@ tl::optional<std::filesystem::path> get_open_filename(OPENFILENAMEW *ofn, const 
     }
 
     return tl::nullopt;
-}
-
-/*!
- * @brief Validate a file
- */
-void validate_file(const std::filesystem::path &s)
-{
-    if (std::filesystem::is_regular_file(s)) {
-        return;
-    }
-
-    const auto &file = s.string();
-    quit(fmt::format(_("必要なファイル[{}]が見あたりません。", "Cannot find required file:\n{}"), file));
 }

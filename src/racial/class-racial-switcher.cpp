@@ -1,7 +1,7 @@
 #include "racial/class-racial-switcher.h"
 #include "cmd-action/cmd-spell.h"
-#include "mind/mind-snatcher.h"
 #include "mind/mind-elementalist.h"
+#include "mind/snatcher.h"
 #include "player/player-realm.h"
 #include "racial/racial-util.h"
 #include "realm/realm-types.h"
@@ -110,7 +110,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi.stat = A_INT;
         rpi.fail = 0;
         rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
-        if (!can_snatcher_move(player_ptr)) {
+        if (!Snatcher(player_ptr).get_body().can_move()) {
             rpi = rpi_type(_("フェイズ・ドア", "Phase door"));
             rpi.text = _("短距離のテレポートをする。動けない身体でも使える。", "Teleports you a short range. Usable even in a body that cannot walk.");
             rpi.min_level = 1;

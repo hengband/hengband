@@ -1,7 +1,6 @@
 #include "save/save-util.h"
-#include <ostream>
 
-std::ostream *saving_savefile = nullptr; //!< 書き込み中のセーブファイルのストリーム
+FILE *saving_savefile; /* Current save "file" */
 byte save_xor_byte; /* Simple encryption */
 uint32_t v_stamp = 0L; /* A simple "checksum" on the actual values */
 uint32_t x_stamp = 0L; /* A simple "checksum" on the encoded bytes */
@@ -14,11 +13,7 @@ static void sf_put(byte v)
 {
     /* Encode the value, write a character */
     save_xor_byte ^= v;
-    // 1 バイトごとに put() の sentry を作らないよう、バッファに直接書く。書けなければ失敗の状態にする
-    const auto written = saving_savefile->rdbuf()->sputc(static_cast<char>(save_xor_byte));
-    if (written == std::ostream::traits_type::eof()) {
-        saving_savefile->setstate(std::ios::badbit);
-    }
+    (void)putc((int)save_xor_byte, saving_savefile);
 
     /* Maintain the checksum info */
     v_stamp += v;

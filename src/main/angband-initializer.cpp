@@ -138,16 +138,18 @@ void init_angband(PlayerType *player_ptr, bool no_term)
     (void)fd_close(fd);
     if (!no_term) {
         term_clear();
-        auto ifs = open_ifstream(path_news);
-        if (ifs) {
+        auto *fp = angband_fopen(path_news, FileOpenMode::READ);
+        if (fp) {
             int i = 0;
             while (true) {
-                const auto buf = angband_fgets(ifs);
+                const auto buf = angband_fgets(fp);
                 if (!buf) {
                     break;
                 }
                 term_putstr(0, i++, -1, TERM_WHITE, *buf);
             }
+
+            angband_fclose(fp);
         }
 
         term_flush();

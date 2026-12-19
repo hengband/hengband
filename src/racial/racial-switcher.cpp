@@ -37,11 +37,11 @@
 #include "mind/mind-monk.h"
 #include "mind/mind-ninja.h"
 #include "mind/mind-priest.h"
-#include "mind/mind-snatcher.h"
 #include "mind/mind-samurai.h"
 #include "mind/mind-warrior-mage.h"
 #include "mind/mind-warrior.h"
 #include "mind/monk-attack.h"
+#include "mind/snatcher-body-change.h"
 #include "mind/stances-table.h"
 #include "mutation/mutation-flag-types.h"
 #include "object/item-tester-hooker.h"
@@ -129,9 +129,9 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
                 return false;
             }
 
-            pay_snatcher_body_change_cost(player_ptr);
+            SnatcherBodyChange::pay_cost(player_ptr);
             msg_print(_("チェーンジ！", "SNAAAAAATCH!!!"));
-            fire_bolt(player_ptr, AttributeType::SNATCH, dir, 0);
+            (void)SnatcherBodyChange::execute_toward(player_ptr, dir);
         } else if (command == -4) {
             msg_print(_("ムムムッ！", "Mmmm!"));
             teleport_player(player_ptr, 5, TELEPORT_SPONTANEOUS);

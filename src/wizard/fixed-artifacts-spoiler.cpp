@@ -18,9 +18,8 @@
  * @param header ヘッダに出力するフラグ群の名前
  * @param descriptions フラグ名リスト
  * @param separator フラグ表示の区切り記号
- * @param os 出力先
  */
-void spoiler_outlist(std::string_view header, const std::vector<std::string> &descriptions, char separator, std::ostream &os)
+void spoiler_outlist(std::string_view header, const std::vector<std::string> &descriptions, char separator, std::ofstream &ofs)
 {
     if (descriptions.empty()) {
         return;
@@ -51,19 +50,19 @@ void spoiler_outlist(std::string_view header, const std::vector<std::string> &de
         }
 
         if (line_str.ends_with(last_separator)) {
-            os << std::string_view(line_str).substr(0, line_str.length() - 2) << '\n';
+            ofs << std::string_view(line_str).substr(0, line_str.length() - 2) << '\n';
             line.str("");
             line.clear(std::stringstream::goodbit);
             line << spoiler_indent << element_str;
         } else {
-            os << line_str << '\n';
+            ofs << line_str << '\n';
             line.str("");
             line.clear(std::stringstream::goodbit);
             line << "      " << element_str;
         }
     }
 
-    os << line.str() << '\n';
+    ofs << line.str() << '\n';
 }
 
 /*!
@@ -90,35 +89,34 @@ static ItemEntity make_fake_artifact(FixedArtifactId fa_id)
  * @brief アーティファクト一件をスポイラー出力する /
  * Create a spoiler file entry for an artifact
  * @param art_ptr アーティファクト情報をまとめた構造体の参照ポインタ
- * @param os 出力先
  */
-static void spoiler_print_art(const ArtifactsDumpInfo *art_ptr, std::ostream &os)
+static void spoiler_print_art(const ArtifactsDumpInfo *art_ptr, std::ofstream &ofs)
 {
     const auto *pval_ptr = &art_ptr->pval_info;
-    os << art_ptr->description << '\n';
+    ofs << art_ptr->description << '\n';
     if (!pval_ptr->pval_desc.empty()) {
         std::stringstream ss;
         ss << pval_ptr->pval_desc << _("の修正:", " to");
-        spoiler_outlist(ss.str(), pval_ptr->pval_affects, item_separator, os);
+        spoiler_outlist(ss.str(), pval_ptr->pval_affects, item_separator, ofs);
     }
 
-    spoiler_outlist(_("対:", "Slay"), art_ptr->slays, item_separator, os);
-    spoiler_outlist(_("武器属性:", ""), art_ptr->brands, list_separator, os);
-    spoiler_outlist(_("免疫:", "Immunity to"), art_ptr->immunities, item_separator, os);
-    spoiler_outlist(_("耐性:", "Resist"), art_ptr->resistances, item_separator, os);
-    spoiler_outlist(_("弱点:", "Vulnerable"), art_ptr->vulnerabilities, item_separator, os);
-    spoiler_outlist(_("維持:", "Sustain"), art_ptr->sustenances, item_separator, os);
-    spoiler_outlist("", art_ptr->misc_magic, list_separator, os);
+    spoiler_outlist(_("対:", "Slay"), art_ptr->slays, item_separator, ofs);
+    spoiler_outlist(_("武器属性:", ""), art_ptr->brands, list_separator, ofs);
+    spoiler_outlist(_("免疫:", "Immunity to"), art_ptr->immunities, item_separator, ofs);
+    spoiler_outlist(_("耐性:", "Resist"), art_ptr->resistances, item_separator, ofs);
+    spoiler_outlist(_("弱点:", "Vulnerable"), art_ptr->vulnerabilities, item_separator, ofs);
+    spoiler_outlist(_("維持:", "Sustain"), art_ptr->sustenances, item_separator, ofs);
+    spoiler_outlist("", art_ptr->misc_magic, list_separator, ofs);
 
     if (!art_ptr->addition.empty()) {
-        os << fmt::format(_("{}追加: {}\n", "{}Additional {}\n"), spoiler_indent, art_ptr->addition);
+        ofs << fmt::format(_("{}追加: {}\n", "{}Additional {}\n"), spoiler_indent, art_ptr->addition);
     }
 
     if (!art_ptr->activation.empty()) {
-        os << fmt::format(_("{}発動: {}\n", "{}Activates for {}\n"), spoiler_indent, art_ptr->activation);
+        ofs << fmt::format(_("{}発動: {}\n", "{}Activates for {}\n"), spoiler_indent, art_ptr->activation);
     }
 
-    os << fmt::format("{}{}\n\n", spoiler_indent, art_ptr->misc_desc);
+    ofs << fmt::format("{}{}\n\n", spoiler_indent, art_ptr->misc_desc);
 }
 
 /*!
@@ -128,7 +126,7 @@ static void spoiler_print_art(const ArtifactsDumpInfo *art_ptr, std::ostream &os
 SpoilerOutputResultType spoil_fixed_artifact()
 {
     const auto path = path_build(ANGBAND_DIR_USER, "artifact.txt");
-    auto ofs = open_ofstream(path);
+    std::ofstream ofs(path);
     if (!ofs) {
         return SpoilerOutputResultType::FILE_OPEN_FAILED;
     }
@@ -155,6 +153,5 @@ SpoilerOutputResultType spoil_fixed_artifact()
         }
     }
 
-    ofs.close();
-    return ofs ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
+    return ofs.good() ? SpoilerOutputResultType::SUCCESSFUL : SpoilerOutputResultType::FILE_CLOSE_FAILED;
 }

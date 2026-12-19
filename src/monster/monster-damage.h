@@ -37,3 +37,8 @@ private:
     void set_redraw();
     void add_monster_fear();
 };
+
+// 撃破の記録 (通常の撃破と、憑依術師の憑依の両方から呼ぶ)
+void process_defeat_special_flags(PlayerType *player_ptr, MONSTER_IDX m_idx);
+void increase_defeat_counts(PlayerType *player_ptr, MONSTER_IDX m_idx);
+void write_unique_defeat_diary(PlayerType *player_ptr, const MonsterEntity &monster);

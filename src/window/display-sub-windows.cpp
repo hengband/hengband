@@ -12,9 +12,9 @@
 #include "mind/mind-elementalist.h"
 #include "mind/mind-explanations-table.h"
 #include "mind/mind-info.h"
-#include "mind/mind-snatcher.h"
 #include "mind/mind-sniper.h"
 #include "mind/mind-types.h"
+#include "mind/snatcher.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "object/item-tester-hooker.h"
@@ -347,7 +347,7 @@ static void display_equipment(PlayerType *player_ptr, const ItemTester &item_tes
         if (is_two_handed && has_two_handed_weapons(player_ptr)) {
             item_name = _("(武器を両手持ち)", "(wielding with two-hands)");
             attr = TERM_WHITE;
-        } else if (!item.is_valid() && is_snatcher(player_ptr) && !can_snatcher_wield(player_ptr, i_idx)) {
+        } else if (!item.is_valid() && Snatcher(player_ptr).is_unwieldable_slot(i_idx)) {
             // 憑依術師の身体が装備できない部位
             item_name = _("(装備不可)", "(Disable)");
             attr = TERM_L_DARK;

@@ -62,7 +62,6 @@
     <ClCompile Include="..\..\src\stdafx.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\src\test\artifact\test-random-art-characteristics.cpp" />
     <ClCompile Include="..\..\src\test\autopick\test-autopick-editor-command.cpp" />
     <ClCompile Include="..\..\src\test\autopick\test-autopick-finder.cpp" />
     <ClCompile Include="..\..\src\test\autopick\test-autopick-reader-writer.cpp" />
@@ -73,8 +72,6 @@
     <ClCompile Include="..\..\src\test\cmd-action\test-cmd-hissatsu.cpp" />
     <ClCompile Include="..\..\src\test\cmd-item\test-cmd-item.cpp" />
     <ClCompile Include="..\..\src\test\combat\test-ac-damage-reduction.cpp" />
-    <ClCompile Include="..\..\src\test\combat\test-shoot.cpp" />
-    <ClCompile Include="..\..\src\test\combat\test-slaying.cpp" />
     <ClCompile Include="..\..\src\test\core\test-asking-player.cpp" />
     <ClCompile Include="..\..\src\test\core\test-score-file.cpp" />
     <ClCompile Include="..\..\src\test\core\test-score-util.cpp" />
@@ -121,29 +118,20 @@
     <ClCompile Include="..\..\src\test\io\test-interpret-pref-file.cpp" />
     <ClCompile Include="..\..\src\test\io\test-macro-configurations-store.cpp" />
     <ClCompile Include="..\..\src\test\io\test-pref-file-expressor.cpp" />
-    <ClCompile Include="..\..\src\test\io\test-read-pref-file.cpp" />
     <ClCompile Include="..\..\src\test\io\test-tokenizer.cpp" />
     <ClCompile Include="..\..\src\test\knowledge\test-knowledge-features.cpp" />
     <ClCompile Include="..\..\src\test\load\test-angband-version-comparer.cpp" />
     <ClCompile Include="..\..\src\test\load\test-floor-loader.cpp" />
-    <ClCompile Include="..\..\src\test\load\test-load-util.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-character-encoding.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-japanese.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-multibyte-char.cpp" />
-    <ClCompile Include="..\..\src\test\lore\test-lore-output-factory.cpp" />
     <ClCompile Include="..\..\src\test\lore\test-monster-lore-snapshot.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-ini-file.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-menu-policy.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-preference.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-term-draw.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-term-layout.cpp" />
-    <ClCompile Include="..\..\src\test\main-win\test-main-win-wndproc-decision.cpp" />
     <ClCompile Include="..\..\src\test\main\test-cfg-reader.cpp" />
-    <ClCompile Include="..\..\src\test\main\test-music-config.cpp" />
-    <ClCompile Include="..\..\src\test\main\test-sound-config.cpp" />
     <ClCompile Include="..\..\src\test\market\test-building-craft-fix.cpp" />
     <ClCompile Include="..\..\src\test\market\test-building-recharger.cpp" />
     <ClCompile Include="..\..\src\test\mind\test-mind-priest.cpp" />
+    <ClCompile Include="..\..\src\test\mind\test-snatcher-body-change.cpp" />
+    <ClCompile Include="..\..\src\test\mind\test-snatcher-body.cpp" />
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp" />
     <ClCompile Include="..\..\src\test\mspell\mspell-attack\test-mspell-ball.cpp" />
     <ClCompile Include="..\..\src\test\mspell\test-mspell-projection-table.cpp" />
@@ -157,6 +145,7 @@
     <ClCompile Include="..\..\src\test\object\test-object-info.cpp" />
     <ClCompile Include="..\..\src\test\object\test-object-value-calc.cpp" />
     <ClCompile Include="..\..\src\test\object\test-object-value.cpp" />
+    <ClCompile Include="..\..\src\test\player-attack\test-snatcher-blow-effect.cpp" />
     <ClCompile Include="..\..\src\test\player-base\test-player-class.cpp" />
     <ClCompile Include="..\..\src\test\player-status\test-player-speed.cpp" />
     <ClCompile Include="..\..\src\test\player-status\test-player-status-base.cpp" />
@@ -173,7 +162,6 @@
     <ClCompile Include="..\..\src\test\spell-realm\test-spells-hex.cpp" />
     <ClCompile Include="..\..\src\test\spell\test-magic-aptitude.cpp" />
     <ClCompile Include="..\..\src\test\spell\test-spell-info.cpp" />
-    <ClCompile Include="..\..\src\test\status\test-timed-effect-setter.cpp" />
     <ClCompile Include="..\..\src\test\store\test-pricing.cpp" />
     <ClCompile Include="..\..\src\test\store\test-store-screen.cpp" />
     <ClCompile Include="..\..\src\test\store\test-store-util.cpp" />
@@ -229,7 +217,6 @@
     <ClInclude Include="..\..\src\test\definitions-reader\legend-ego-fixture.h" />
     <ClInclude Include="..\..\src\test\definitions-reader\parse-result-helpers.h" />
     <ClInclude Include="..\..\src\test\definitions-reader\scoped-reader-state.h" />
-    <ClInclude Include="..\..\src\test\main-win\ini-file-fixture.h" />
     <ClInclude Include="..\..\src\test\save\scoped-save-io.h" />
     <ClInclude Include="..\..\src\test\scoped-ego-list.h" />
     <ClInclude Include="..\..\src\test\scoped-input-term.h" />

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <tl/optional.hpp>
 
 /*
  * Allow use of "ASCII" and "EBCDIC" for "indexes", "digits",
@@ -44,10 +43,10 @@ constexpr auto AD_LABEL_COUNT = 26 + 10; //!< 一覧のラベル (a〜z・0〜9)
 
 /*!
  * @brief ラベルの文字を一覧の位置にする (I2AD() の逆)
- * @return a〜z なら 0〜25、0〜9 なら 26〜35、それ以外の文字なら tl::nullopt
+ * @return a〜z なら 0〜25、0〜9 なら 26〜35、それ以外の文字なら -1
  * @details ラベルは AD_LABEL_COUNT 個なので、I2AD() が AD_LABEL_COUNT 以上で返す記号 (: など) は位置に戻さない。
  */
-constexpr tl::optional<int> AD2I(char ch)
+constexpr int AD2I(char ch)
 {
     if (('a' <= ch) && (ch <= 'z')) {
         return A2I(ch);
@@ -57,7 +56,7 @@ constexpr tl::optional<int> AD2I(char ch)
         return D2I(ch) + 26;
     }
 
-    return tl::nullopt;
+    return -1;
 }
 
 /*!
@@ -71,9 +70,9 @@ constexpr char I2AU(int i)
 
 /*!
  * @brief ラベルの文字を一覧の位置にする (I2AU() の逆)
- * @return a〜z なら 0〜25、A〜Z なら 26〜51、それ以外の文字なら tl::nullopt
+ * @return a〜z なら 0〜25、A〜Z なら 26〜51、それ以外の文字なら -1
  */
-constexpr tl::optional<int> AU2I(char ch)
+constexpr int AU2I(char ch)
 {
     if (('a' <= ch) && (ch <= 'z')) {
         return A2I(ch);
@@ -83,7 +82,7 @@ constexpr tl::optional<int> AU2I(char ch)
         return ch - 'A' + 26;
     }
 
-    return tl::nullopt;
+    return -1;
 }
 
 template <typename T>

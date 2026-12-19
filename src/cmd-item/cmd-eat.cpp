@@ -19,9 +19,8 @@
 #include "object/item-use-flags.h"
 #include "object/object-info.h"
 #include "perception/object-perception.h"
-#include "mind/mind-snatcher.h"
-#include "monster-race/race-kind-flags.h"
 #include "player-base/player-class.h"
+#include "player-base/player-diet.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
 #include "player-info/mimic-info-table.h"
@@ -255,59 +254,7 @@ void exe_eat_food(PlayerType *player_ptr, INVENTORY_IDX i_idx)
         return;
     }
 
-    auto food_type = PlayerRace(player_ptr).food();
-
-    /* Balrogs change humanoid corpses to energy */
-    if (food_type == PlayerRaceFoodType::CORPSE) {
-        if (item->is_corpse() && item->get_monrace().is_human()) {
-            const auto item_name = describe_flavor(player_ptr, *item, (OD_OMIT_PREFIX | OD_NAME_ONLY));
-            msg_print(_("{}は燃え上り灰になった。精力を吸収した気がする。", "{} is burnt to ashes.  You absorb its vitality!"), str_upcase_first(item_name));
-            (void)set_food(player_ptr, PY_FOOD_MAX - 1);
-            vary_item(player_ptr, i_idx, -1);
-            return;
-        }
-    }
-
-    // 憑依術師は、憑依先が骸骨なら骸骨として、不死の存在なら不死者として食事をする
-    const auto is_snatching = is_snatcher(player_ptr);
-    const auto is_snatched_skeleton = is_snatching && get_snatcher_monrace(player_ptr).symbol_char_is_any_of("s");
-    const auto is_snatched_undead = is_snatching && get_snatcher_monrace(player_ptr).kind_flags.has(MonsterKindType::UNDEAD);
-    if (PlayerRace(player_ptr).equals(PlayerRaceType::SKELETON) || is_snatched_skeleton) {
-        const auto sval = bi_key.sval();
-        if ((sval != SV_FOOD_WAYBREAD) && (sval >= SV_FOOD_BISCUIT)) {
-            ItemEntity item_skeleton(bi_key);
-            msg_print(_("食べ物がアゴを素通りして落ちた！", "The food falls through your jaws!"));
-
-            /* Drop the object from heaven */
-            (void)drop_near(player_ptr, item_skeleton, player_ptr->get_position());
-        } else {
-            msg_print(_("食べ物がアゴを素通りして落ち、消えた！", "The food falls through your jaws and vanishes!"));
-        }
-    } else if (food_type == PlayerRaceFoodType::BLOOD) {
-        /* Vampires are filled only by bloods, so reduced nutritional benefit */
-        (void)set_food(player_ptr, player_ptr->food + item->pval / 10);
-        msg_print(_("あなたのような者にとって食糧など僅かな栄養にしかならない。", "Mere victuals hold scant sustenance for a being such as yourself."));
-
-        if (player_ptr->food < PY_FOOD_ALERT) { /* Hungry */
-            msg_print(_("あなたの飢えは新鮮な血によってのみ満たされる！", "Your hunger can only be satisfied with fresh blood!"));
-        }
-    } else if (food_type == PlayerRaceFoodType::WATER) {
-        msg_print(_("動物の食物はあなたにとってほとんど栄養にならない。", "The food of animals is poor sustenance for you."));
-        set_food(player_ptr, player_ptr->food + item->pval / 20);
-    } else if ((food_type != PlayerRaceFoodType::RATION) || is_snatched_undead) {
-        msg_print(_("生者の食物はあなたにとってほとんど栄養にならない。", "The food of mortals is poor sustenance for you."));
-        set_food(player_ptr, player_ptr->food + item->pval / 20);
-    } else {
-        if (bi_key == BaseitemKey(ItemKindType::FOOD, SV_FOOD_WAYBREAD)) {
-            /* Waybread is always fully satisfying. */
-            set_food(player_ptr, std::max<short>(player_ptr->food, PY_FOOD_MAX - 1));
-        } else {
-            /* Food can feed the player */
-            (void)set_food(player_ptr, player_ptr->food + item->pval);
-        }
-    }
-
-    vary_item(player_ptr, i_idx, -1);
+    PlayerDiet(player_ptr).digest(*item, i_idx);
 }
 
 /*!

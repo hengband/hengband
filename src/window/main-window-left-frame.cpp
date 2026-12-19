@@ -3,8 +3,7 @@
 #include "game-option/special-options.h"
 #include "game-option/text-display-options.h"
 #include "locale/multibyte-char.h"
-#include "mind/mind-snatcher.h"
-#include "locale/multibyte-char.h"
+#include "mind/snatcher.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
 #include "player-info/mimic-info-table.h"
@@ -14,8 +13,8 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
-#include "term/z-term.h"
 #include "term/screen-processor.h"
+#include "term/z-term.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
 #include "window/main-window-row-column.h"
@@ -62,8 +61,8 @@ std::string get_player_title(PlayerType *player_ptr)
     }
 
     // 憑依術師は憑依している身体のモンスター名が称号になる
-    if (is_snatcher(player_ptr)) {
-        return get_snatcher_monrace(player_ptr).name.string();
+    if (Snatcher(player_ptr).is_snatcher()) {
+        return Snatcher(player_ptr).get_title();
     }
 
     return player_titles.at(player_ptr->pclass).at((player_ptr->lev - 1) / 5);
@@ -105,9 +104,9 @@ void print_exp(PlayerType *player_ptr)
     PlayerRace pr(player_ptr);
     if ((!exp_need) || pr.equals(PlayerRaceType::ANDROID)) {
         // 憑依術師は現在の身体のレベル上限に達すると、経験値の代わりに ******** を表示する
-        out_val = is_snatcher_level_capped(player_ptr) ? "********" : fmt::format("{:8}", player_ptr->exp);
+        out_val = Snatcher(player_ptr).is_level_capped() ? "********" : fmt::format("{:8}", player_ptr->exp);
     } else {
-        if ((player_ptr->lev >= PY_MAX_LEVEL) || is_snatcher_level_capped(player_ptr)) {
+        if ((player_ptr->lev >= PY_MAX_LEVEL) || Snatcher(player_ptr).is_level_capped()) {
             out_val = "********";
         } else {
             out_val = fmt::format("{:8}", calc_next_level_exp(player_ptr->lev, player_ptr->expfact, false) - player_ptr->exp);
@@ -168,7 +167,7 @@ void print_sp(PlayerType *player_ptr)
     }
 
     // 憑依術師は、魔法を使えない身体ではMPを表示しない (憑依前の表示は消す)
-    if (is_snatcher(player_ptr) && !has_snatcher_spells(player_ptr)) {
+    if (Snatcher(player_ptr).is_snatcher() && !Snatcher(player_ptr).get_body().has_spells()) {
         term_erase(COL_CURSP, ROW_CURSP, 12);
         return;
     }

@@ -1,10 +1,9 @@
 #pragma once
 
 #include "system/angband.h"
-#include <iosfwd>
 #include <string_view>
 
-extern std::ostream *saving_savefile;
+extern FILE *saving_savefile;
 extern byte save_xor_byte;
 extern uint32_t v_stamp;
 extern uint32_t x_stamp;

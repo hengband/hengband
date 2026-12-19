@@ -275,8 +275,7 @@ static void decide_racial_command(rc_type *rc_ptr)
         rc_ptr->choice = static_cast<char>(rc_ptr->choice - 'A' + 'a');
     }
 
-    // ラベルでない文字は範囲外の -1 にし、ask_invoke_racial_power() で弾く
-    rc_ptr->command_code = static_cast<COMMAND_CODE>(AD2I(rc_ptr->choice).value_or(-1));
+    rc_ptr->command_code = static_cast<COMMAND_CODE>(AD2I(rc_ptr->choice));
 }
 
 static bool ask_invoke_racial_power(rc_type *rc_ptr)

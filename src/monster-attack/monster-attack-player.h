@@ -21,8 +21,8 @@ public:
     RaceBlowEffectType effect;
     bool do_silly_attack;
     concptr act = nullptr;
-    bool do_cut = false;
-    bool do_stun = false;
+    int do_cut = 0;
+    int do_stun = 0;
     bool touched = false;
     bool explode = false;
     DEPTH rlev = 0;

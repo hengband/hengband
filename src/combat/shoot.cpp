@@ -2,7 +2,6 @@
 #include "artifact/fixed-art-types.h"
 #include "avatar/avatar.h"
 #include "combat/attack-criticality.h"
-#include "combat/slaying.h"
 #include "core/stuff-handler.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
@@ -25,8 +24,10 @@
 #include "monster-floor/monster-death.h"
 #include "monster-floor/monster-move.h"
 #include "monster-race/race-flags-resistance.h"
+#include "monster-race/race-resistance-mask.h"
 #include "monster/monster-damage.h"
 #include "monster/monster-describer.h"
+#include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
 #include "monster/monster-status.h"
 #include "monster/monster-update.h"
@@ -63,16 +64,6 @@
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "wizard/wizard-messages.h"
-#include <algorithm>
-#include <string_view>
-#include <utility>
-
-//! 射撃のクリティカルの強度 (矢弾の重量 × 1d500) を決めるダイスの面数
-constexpr auto SHOT_CRITICAL_DIE_SIDES = 500;
-//! 射撃のクリティカルの強度が、これ以上で「かなりの手ごたえ」になる
-constexpr auto SHOT_CRITICAL_GREAT_HIT = 900;
-//! 射撃のクリティカルの強度が、これ以上で「会心の一撃」になる
-constexpr auto SHOT_CRITICAL_SUPERB_HIT = 1350;
 
 /*!
  * @brief 矢弾の属性を定義する
@@ -166,16 +157,278 @@ static MULTIPLY calc_shot_damage_with_slay(
     case ItemKindType::SHOT:
     case ItemKindType::ARROW:
     case ItemKindType::BOLT: {
-        mult = mult_slaying(player_ptr, mult, flags, monster, SlayingAttackType::SHOT);
-
-        const auto can_eliminate_smaug = flags.has(TR_KILL_DRAGON) && monrace.kind_flags.has(MonsterKindType::DRAGON) &&
-                                         arrow_ptr->is_specific_artifact(FixedArtifactId::BARD_ARROW) &&
-                                         player_ptr->is_wielding(FixedArtifactId::BARD) && (monster.r_idx == MonraceId::SMAUG);
-        if (can_eliminate_smaug) {
-            mult *= 5;
+        if ((flags.has(TR_SLAY_ANIMAL)) && monrace.kind_flags.has(MonsterKindType::ANIMAL)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::ANIMAL);
+            }
+            if (mult < 17) {
+                mult = 17;
+            }
         }
 
-        mult = mult_brand(player_ptr, mult, flags, monster, SlayingAttackType::SHOT);
+        if ((flags.has(TR_KILL_ANIMAL)) && monrace.kind_flags.has(MonsterKindType::ANIMAL)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::ANIMAL);
+            }
+            if (mult < 27) {
+                mult = 27;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_EVIL)) && monrace.kind_flags.has(MonsterKindType::EVIL)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::EVIL);
+            }
+            if (mult < 15) {
+                mult = 15;
+            }
+        }
+
+        if ((flags.has(TR_KILL_EVIL)) && monrace.kind_flags.has(MonsterKindType::EVIL)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::EVIL);
+            }
+            if (mult < 25) {
+                mult = 25;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_GOOD)) && monrace.kind_flags.has(MonsterKindType::GOOD)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::GOOD);
+            }
+            if (mult < 15) {
+                mult = 15;
+            }
+        }
+
+        if ((flags.has(TR_KILL_GOOD)) && monrace.kind_flags.has(MonsterKindType::GOOD)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::GOOD);
+            }
+            if (mult < 25) {
+                mult = 25;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_HUMAN)) && monrace.kind_flags.has(MonsterKindType::HUMAN)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::HUMAN);
+            }
+            if (mult < 17) {
+                mult = 17;
+            }
+        }
+
+        if ((flags.has(TR_KILL_HUMAN)) && monrace.kind_flags.has(MonsterKindType::HUMAN)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::HUMAN);
+            }
+            if (mult < 27) {
+                mult = 27;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_UNDEAD)) && monrace.kind_flags.has(MonsterKindType::UNDEAD)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::UNDEAD);
+            }
+            if (mult < 20) {
+                mult = 20;
+            }
+        }
+
+        if ((flags.has(TR_KILL_UNDEAD)) && monrace.kind_flags.has(MonsterKindType::UNDEAD)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::UNDEAD);
+            }
+            if (mult < 30) {
+                mult = 30;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_DEMON)) && monrace.kind_flags.has(MonsterKindType::DEMON)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::DEMON);
+            }
+            if (mult < 20) {
+                mult = 20;
+            }
+        }
+
+        if ((flags.has(TR_KILL_DEMON)) && monrace.kind_flags.has(MonsterKindType::DEMON)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::DEMON);
+            }
+            if (mult < 30) {
+                mult = 30;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_ORC)) && monrace.kind_flags.has(MonsterKindType::ORC)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::ORC);
+            }
+            if (mult < 20) {
+                mult = 20;
+            }
+        }
+
+        if ((flags.has(TR_KILL_ORC)) && monrace.kind_flags.has(MonsterKindType::ORC)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::ORC);
+            }
+            if (mult < 30) {
+                mult = 30;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_TROLL)) && monrace.kind_flags.has(MonsterKindType::TROLL)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::TROLL);
+            }
+
+            if (mult < 20) {
+                mult = 20;
+            }
+        }
+
+        if ((flags.has(TR_KILL_TROLL)) && monrace.kind_flags.has(MonsterKindType::TROLL)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::TROLL);
+            }
+            if (mult < 30) {
+                mult = 30;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_GIANT)) && monrace.kind_flags.has(MonsterKindType::GIANT)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::GIANT);
+            }
+            if (mult < 20) {
+                mult = 20;
+            }
+        }
+
+        if ((flags.has(TR_KILL_GIANT)) && monrace.kind_flags.has(MonsterKindType::GIANT)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::GIANT);
+            }
+            if (mult < 30) {
+                mult = 30;
+            }
+        }
+
+        if ((flags.has(TR_SLAY_DRAGON)) && monrace.kind_flags.has(MonsterKindType::DRAGON)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::DRAGON);
+            }
+            if (mult < 20) {
+                mult = 20;
+            }
+        }
+
+        if ((flags.has(TR_KILL_DRAGON)) && monrace.kind_flags.has(MonsterKindType::DRAGON)) {
+            if (is_original_ap_and_seen(player_ptr, monster)) {
+                monrace.r_kind_flags.set(MonsterKindType::DRAGON);
+            }
+            if (mult < 30) {
+                mult = 30;
+            }
+
+            auto can_eliminate_smaug = arrow_ptr->is_specific_artifact(FixedArtifactId::BARD_ARROW);
+            can_eliminate_smaug &= player_ptr->is_wielding(FixedArtifactId::BARD);
+            can_eliminate_smaug &= monster.r_idx == MonraceId::SMAUG;
+            if (can_eliminate_smaug) {
+                mult *= 5;
+            }
+        }
+
+        if (flags.has(TR_BRAND_ACID)) {
+            /* Notice immunity */
+            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_ACID_MASK)) {
+                if (is_original_ap_and_seen(player_ptr, monster)) {
+                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_ACID_MASK);
+                }
+            } else {
+                if (mult < 17) {
+                    mult = 17;
+                }
+            }
+        }
+
+        if (flags.has(TR_BRAND_ELEC)) {
+            /* Notice immunity */
+            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_ELEC_MASK)) {
+                if (is_original_ap_and_seen(player_ptr, monster)) {
+                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_ELEC_MASK);
+                }
+            } else {
+                if (mult < 17) {
+                    mult = 17;
+                }
+            }
+        }
+
+        if (flags.has(TR_BRAND_FIRE)) {
+            /* Notice immunity */
+            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_FIRE_MASK)) {
+                if (is_original_ap_and_seen(player_ptr, monster)) {
+                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_FIRE_MASK);
+                }
+            }
+            /* Otherwise, take the damage */
+            else {
+                if (monrace.resistance_flags.has(MonsterResistanceType::HURT_FIRE)) {
+                    if (mult < 25) {
+                        mult = 25;
+                    }
+                    if (is_original_ap_and_seen(player_ptr, monster)) {
+                        monrace.r_resistance_flags.set(MonsterResistanceType::HURT_FIRE);
+                    }
+                } else if (mult < 17) {
+                    mult = 17;
+                }
+            }
+        }
+
+        if (flags.has(TR_BRAND_COLD)) {
+            /* Notice immunity */
+            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_COLD_MASK)) {
+                if (is_original_ap_and_seen(player_ptr, monster)) {
+                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_COLD_MASK);
+                }
+            }
+            /* Otherwise, take the damage */
+            else {
+                if (monrace.resistance_flags.has(MonsterResistanceType::HURT_COLD)) {
+                    if (mult < 25) {
+                        mult = 25;
+                    }
+                    if (is_original_ap_and_seen(player_ptr, monster)) {
+                        monrace.r_resistance_flags.set(MonsterResistanceType::HURT_COLD);
+                    }
+                } else if (mult < 17) {
+                    mult = 17;
+                }
+            }
+        }
+
+        if (flags.has(TR_BRAND_POIS)) {
+            /* Notice immunity */
+            if (monrace.resistance_flags.has_any_of(RFR_EFF_IM_POISON_MASK)) {
+                if (is_original_ap_and_seen(player_ptr, monster)) {
+                    monrace.r_resistance_flags.set(monrace.resistance_flags & RFR_EFF_IM_POISON_MASK);
+                }
+            }
+            /* Otherwise, take the damage */
+            else {
+                if (mult < 17) {
+                    mult = 17;
+                }
+            }
+        }
 
         if ((flags.has(TR_FORCE_WEAPON)) && (player_ptr->csp > (player_ptr->msp / 30))) {
             player_ptr->csp -= (1 + (player_ptr->msp / 30));
@@ -762,26 +1015,7 @@ bool test_hit_fire(PlayerType *player_ptr, int chance, const MonsterEntity &mons
 }
 
 /*!
- * @brief 射撃のクリティカルの強度に応じたダメージを求める
- * @param k クリティカルの強度 (矢弾の重量 × 1d500)
- * @param dam クリティカルを適用する前のダメージ
- * @return クリティカルを適用したダメージと、クリティカルのときに表示するメッセージ
- * @details calc_expect_crit_shot() の期待値の計算でも、1d500 のすべての目についてこの関数を呼ぶ
- */
-static std::pair<int, std::string_view> apply_critical_shot_damage(int k, int dam)
-{
-    if (k < SHOT_CRITICAL_GREAT_HIT) {
-        return { dam + (dam / 2), _("手ごたえがあった！", "It was a good hit!") };
-    }
-    if (k < SHOT_CRITICAL_SUPERB_HIT) {
-        return { dam * 2, _("かなりの手ごたえがあった！", "It was a great hit!") };
-    }
-    return { dam * 3, _("会心の一撃だ！", "It was a superb hit!") };
-}
-
-/*!
  * @brief プレイヤーからモンスターへの射撃クリティカル判定
- * @param player_ptr プレイヤーへの参照ポインタ
  * @param weight 矢弾の重量
  * @param plus_ammo 矢弾の命中修正
  * @param plus_bow 弓の命中修正
@@ -790,26 +1024,8 @@ static std::pair<int, std::string_view> apply_critical_shot_damage(int k, int da
  */
 int critical_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus_bow, int dam)
 {
-    if (randint1(10000) > calc_crit_ratio_shot(player_ptr, player_ptr->to_h_b + plus_ammo, plus_bow)) {
-        return dam;
-    }
-
-    const auto [critical_dam, msg] = apply_critical_shot_damage(weight * randint1(SHOT_CRITICAL_DIE_SIDES), dam);
-    msg_print(msg);
-    return critical_dam;
-}
-
-/*!
- * @brief 射撃のクリティカルの発生率を求める (スナイパーの集中処理と武器経験値)
- * @param player_ptr プレイヤーへの参照ポインタ
- * @param to_h プレイヤーの射撃の命中修正と矢弾の命中修正の和
- * @param plus_bow 弓の命中修正
- * @return クリティカルの発生率 (1 万分率。0 以上 10000 以下)
- * @details 弓を装備していないとき (投擲) は、ItemKindType::NONE の武器経験値 (ふつうは 0) を使う
- */
-int calc_crit_ratio_shot(PlayerType *player_ptr, int to_h, int plus_bow)
-{
     const auto &item = *player_ptr->inventory[INVEN_BOW];
+    const auto bonus = player_ptr->to_h_b + plus_ammo;
     const auto tval = item.bi_key.tval();
     const auto median_skill_exp = PlayerSkill::weapon_exp_at(PlayerSkillRank::MASTER) / 2;
     const auto &weapon_exps = player_ptr->weapon_exp[tval];
@@ -817,14 +1033,14 @@ int calc_crit_ratio_shot(PlayerType *player_ptr, int to_h, int plus_bow)
     constexpr auto xbow_magnification = 400;
     int power;
     if (tval == ItemKindType::NONE) {
-        power = player_ptr->skill_thb + ((weapon_exps[0] - median_skill_exp) / bow_magnification + to_h) * BTH_PLUS_ADJ;
+        power = player_ptr->skill_thb + ((weapon_exps[0] - median_skill_exp) / bow_magnification + bonus) * BTH_PLUS_ADJ;
     } else {
         const auto sval = *item.bi_key.sval();
         const auto weapon_exp = weapon_exps[sval];
         if (player_ptr->tval_ammo == ItemKindType::BOLT) {
-            power = (player_ptr->skill_thb + (weapon_exp / xbow_magnification + to_h) * BTH_PLUS_ADJ);
+            power = (player_ptr->skill_thb + (weapon_exp / xbow_magnification + bonus) * BTH_PLUS_ADJ);
         } else {
-            power = player_ptr->skill_thb + ((weapon_exp - median_skill_exp) / bow_magnification + to_h) * BTH_PLUS_ADJ;
+            power = player_ptr->skill_thb + ((weapon_exp - median_skill_exp) / bow_magnification + bonus) * BTH_PLUS_ADJ;
         }
     }
 
@@ -840,29 +1056,99 @@ int calc_crit_ratio_shot(PlayerType *player_ptr, int to_h, int plus_bow)
 
     /* Good bow makes more critical */
     power += plus_bow * 8 * (sniper_concent + 5);
+    if (randint1(10000) > power) {
+        return dam;
+    }
 
-    // 10000 以上では必ずクリティカルになるので、期待値と表示のために 10000 で止める
-    return std::clamp(power, 0, 10000);
+    const auto k = weight * randint1(500);
+    if (k < 900) {
+        msg_print(_("手ごたえがあった！", "It was a good hit!"));
+        dam += (dam / 2);
+    } else if (k < 1350) {
+        msg_print(_("かなりの手ごたえがあった！", "It was a great hit!"));
+        dam *= 2;
+    } else {
+        msg_print(_("会心の一撃だ！", "It was a superb hit!"));
+        dam *= 3;
+    }
+
+    return dam;
 }
 
 /*!
- * @brief 射撃時クリティカルによるダメージ期待値修正計算（重量依存部分）
+ * @brief 射撃時クリティカルによるダメージ期待値修正計算（スナイパーの集中処理と武器経験値） / critical happens at i / 10000
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param weight 矢弾の重量
- * @param to_h プレイヤーの射撃の命中修正と矢弾の命中修正の和
- * @param plus_bow 弓の命中修正
+ * @param plus_ammo 矢弾のダメージ修正
+ * @param plus_bow 弓のダメージ修正
+ * @return ダメージ期待値
+ * @note 基本ダメージ量と重量はこの部位では計算に加わらない。
+ */
+int calc_crit_ratio_shot(PlayerType *player_ptr, int plus_ammo, int plus_bow)
+{
+    auto *j_ptr = player_ptr->inventory[INVEN_BOW].get();
+
+    /* Extract "shot" power */
+    auto i = player_ptr->to_h_b + plus_ammo;
+    const auto tval = j_ptr->bi_key.tval();
+    const auto sval = *j_ptr->bi_key.sval();
+    if (player_ptr->tval_ammo == ItemKindType::BOLT) {
+        i = (player_ptr->skill_thb + (player_ptr->weapon_exp[tval][sval] / 400 + i) * BTH_PLUS_ADJ);
+    } else {
+        i = (player_ptr->skill_thb + ((player_ptr->weapon_exp[tval][sval] - (PlayerSkill::weapon_exp_at(PlayerSkillRank::MASTER) / 2)) / 200 + i) * BTH_PLUS_ADJ);
+    }
+
+    PlayerClass pc(player_ptr);
+    auto sniper_data = pc.get_specific_data<SniperData>();
+    auto sniper_concent = sniper_data ? sniper_data->concent : 0;
+
+    /* Snipers can shot more critically with crossbows */
+    i += ((i * sniper_concent) / 5);
+    if (pc.equals(PlayerClassType::SNIPER) && (player_ptr->tval_ammo == ItemKindType::BOLT)) {
+        i *= 2;
+    }
+
+    /* Good bow makes more critical */
+    i += plus_bow * 8 * (sniper_concent + 5);
+
+    if (i < 0) {
+        i = 0;
+    }
+
+    return i;
+}
+
+/*!
+ * @brief 射撃時クリティカルによるダメージ期待値修正計算（重量依存部分） / critical happens at i / 10000
+ * @param weight 武器の重量
+ * @param plus_ammo 矢弾のダメージ修正
+ * @param plus_bow 弓のダメージ修正
  * @param dam 基本ダメージ量
  * @return ダメージ期待値
- * @details 1d500 のすべての目について、強度 (重量 × 目) の段階でのダメージを平均する
  */
-int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int to_h, int plus_bow, int dam)
+int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int plus_ammo, int plus_bow, int dam)
 {
-    const auto i = calc_crit_ratio_shot(player_ptr, to_h, plus_bow);
-    uint32_t num = 0;
-    for (auto die = 1; die <= SHOT_CRITICAL_DIE_SIDES; ++die) {
-        num += apply_critical_shot_damage(weight * die, dam).first;
+    uint32_t num;
+    int i, k, crit;
+    i = calc_crit_ratio_shot(player_ptr, plus_ammo, plus_bow);
+
+    k = 0;
+    num = 0;
+
+    crit = std::min(500, 900 / weight);
+    num += dam * 3 / 2 * crit;
+    k = crit;
+
+    crit = std::min(500, 1350 / weight);
+    crit -= k;
+    num += dam * 2 * crit;
+    k += crit;
+
+    if (k < 500) {
+        crit = 500 - k;
+        num += dam * 3 * crit;
     }
-    num /= SHOT_CRITICAL_DIE_SIDES;
+
+    num /= 500;
 
     num *= i;
     num += (10000 - i) * dam;
@@ -872,7 +1158,7 @@ int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int to_h, int p
 }
 
 /*!
- * @brief 攻撃時クリティカルによるダメージ期待値修正計算（重量と毒針処理）
+ * @brief 攻撃時クリティカルによるダメージ期待値修正計算（重量と毒針処理） / critical happens at i / 10000
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param weight 武器の重量
  * @param plus 武器の命中修正
@@ -882,7 +1168,6 @@ int calc_expect_crit_shot(PlayerType *player_ptr, WEIGHT weight, int to_h, int p
  * @param impact 強撃かどうか
  * @param mult 期待値計算時のdam倍率
  * @return ダメージ期待値
- * @details 強度 i のとき、クリティカルは i / pow の割合で起きる (pow は 5000、忍者は 4444、強撃では半分)
  */
 int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, int16_t meichuu, bool dokubari, bool impact, int mult)
 {
@@ -890,10 +1175,10 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
         return dam;
     }
 
-    const auto pow = calc_critical_norm_denominator(player_ptr, impact);
-
-    // critical_norm() は randint1(pow) <= i でクリティカルになるので、pow 以上では必ずクリティカルになる
-    const auto i = std::clamp(calc_critical_norm_power(player_ptr, weight, plus, meichuu), 0, pow);
+    int i = (weight + (meichuu * 3 + plus * 5) + player_ptr->skill_thn);
+    if (i < 0) {
+        i = 0;
+    }
 
     int64_t num = 0;
 
@@ -914,6 +1199,11 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
         num = sum / CRITICAL_DIE_SIDES;
     }
 
+    int pow = PlayerClass(player_ptr).equals(PlayerClassType::NINJA) ? 4444 : 5000;
+    if (impact) {
+        pow /= 2;
+    }
+
     num *= i;
     num += (pow - i) * dam;
     num /= pow;
@@ -922,7 +1212,7 @@ int calc_expect_crit(PlayerType *player_ptr, WEIGHT weight, int plus, int dam, i
 }
 
 /*!
- * @brief 攻撃時スレイによるダメージ期待値修正計算
+ * @brief 攻撃時スレイによるダメージ期待値修正計算 / critical happens at i / 10000
  * @param dam 基本ダメージ
  * @param mult スレイ倍率（掛け算部分）
  * @param div スレイ倍率（割り算部分）
@@ -955,7 +1245,6 @@ static int calc_slaydam(int dam, int mult, int div, bool force)
  * @param to_h 武器以外の命中修正
  * @param o_ptr 武器への参照ポインタ
  * @return ダメージ期待値
- * @details キャラクター情報の表示に使うので、鑑定していない武器の命中修正は 0 として扱う
  */
 uint32_t calc_expect_dice(
     PlayerType *player_ptr, uint32_t dam, int16_t to_h, ItemEntity *o_ptr)
@@ -983,8 +1272,7 @@ uint32_t calc_expect_dice(
     is_force &= player_ptr->csp > (o_ptr->damage_dice.maxroll() / 5);
 
     dam = calc_slaydam(dam, 1, 1, is_force);
-    const auto weapon_to_h = o_ptr->is_known() ? o_ptr->to_h : 0;
-    dam = calc_expect_crit(player_ptr, o_ptr->weight, weapon_to_h, dam, to_h, false, impact);
+    dam = calc_expect_crit(player_ptr, o_ptr->weight, o_ptr->to_h, dam, to_h, false, impact);
     dam = calc_slaydam(dam, vorpal_mult, vorpal_div, false);
     return dam;
 }

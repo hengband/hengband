@@ -1,5 +1,6 @@
 #include "store/home.h"
 #include "avatar/avatar.h"
+#include "game-option/game-play-options.h"
 #include "object/object-stack.h"
 #include "object/object-value.h"
 #include "object/tval-types.h"
@@ -29,13 +30,30 @@
  */
 int home_carry(PlayerType *player_ptr, Store &store, ItemEntity *o_ptr)
 {
-    const auto allow_stack_force = store.allows_stack_force();
+    const auto store_num = store.get_sale_type();
+    bool old_stack_force_notes = stack_force_notes;
+    bool old_stack_force_costs = stack_force_costs;
+    if (store_num != StoreSaleType::HOME) {
+        stack_force_notes = false;
+        stack_force_costs = false;
+    }
+
     for (int slot = 0; slot < store.stock_num; slot++) {
         auto &item_store = *store.stock[slot];
-        if (item_store.is_similar(*o_ptr, allow_stack_force)) {
-            item_store.absorb(*o_ptr, allow_stack_force);
+        if (item_store.is_similar(*o_ptr)) {
+            item_store.absorb(*o_ptr);
+            if (store_num != StoreSaleType::HOME) {
+                stack_force_notes = old_stack_force_notes;
+                stack_force_costs = old_stack_force_costs;
+            }
+
             return slot;
         }
+    }
+
+    if (store_num != StoreSaleType::HOME) {
+        stack_force_notes = old_stack_force_notes;
+        stack_force_costs = old_stack_force_costs;
     }
 
     if (store.stock_num >= store_get_stock_limit(store)) {
@@ -57,14 +75,14 @@ int home_carry(PlayerType *player_ptr, Store &store, ItemEntity *o_ptr)
     return slot;
 }
 
-static bool exe_combine_store_items(Store &store, ItemEntity &item2, const int max_num, const int i, bool allow_stack_force)
+static bool exe_combine_store_items(Store &store, ItemEntity &item2, const int max_num, const int i)
 {
     auto &item1 = *store.stock[i];
     if (item1.number + item2.number > max_num) {
         return false;
     }
 
-    item2.absorb(item1, allow_stack_force);
+    item2.absorb(item1);
     const auto begin = store.stock.begin();
     std::rotate(begin + i, begin + i + 1, begin + store.stock_num);
 
@@ -76,25 +94,24 @@ static bool exe_combine_store_items(Store &store, ItemEntity &item2, const int m
 static bool sweep_reorder_store_item(Store &store, const int i)
 {
     auto &item = *store.stock[i];
-    const auto allow_stack_force = store.allows_stack_force();
     for (auto j = 0; j < i; j++) {
         auto &item_store = *store.stock[j];
         if (!item_store.is_valid()) {
             continue;
         }
 
-        const auto max_num = item_store.is_similar_part(item, allow_stack_force);
+        const auto max_num = item_store.is_similar_part(item);
         if (max_num == 0 || item_store.number >= max_num) {
             continue;
         }
 
-        if (exe_combine_store_items(store, item_store, max_num, i, allow_stack_force)) {
+        if (exe_combine_store_items(store, item_store, max_num, i)) {
             return true;
         }
 
         const auto old_num = item.number;
         const auto remain = item_store.number + item.number - max_num;
-        item_store.absorb(item, allow_stack_force);
+        item_store.absorb(item);
         item.number = remain;
         const auto tval = item.bi_key.tval();
         if (tval == ItemKindType::ROD) {
@@ -136,7 +153,15 @@ static bool exe_reorder_store_item(PlayerType *player_ptr, Store &store)
  */
 bool combine_and_reorder_home(PlayerType *player_ptr, Store &store)
 {
+    const auto store_num = store.get_sale_type();
+    auto old_stack_force_notes = stack_force_notes;
+    auto old_stack_force_costs = stack_force_costs;
     auto flag = false;
+    if (store_num != StoreSaleType::HOME) {
+        stack_force_notes = false;
+        stack_force_costs = false;
+    }
+
     auto combined = true;
     while (combined) {
         combined = false;
@@ -152,6 +177,12 @@ bool combine_and_reorder_home(PlayerType *player_ptr, Store &store)
     }
 
     flag |= exe_reorder_store_item(player_ptr, store);
+
+    if (store_num != StoreSaleType::HOME) {
+        stack_force_notes = old_stack_force_notes;
+        stack_force_costs = old_stack_force_costs;
+    }
+
     return flag;
 }
 

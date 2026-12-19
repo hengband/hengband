@@ -1311,9 +1311,6 @@
     <ClCompile Include="..\..\src\lore\lore-calculator.cpp">
       <Filter>lore</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\lore\lore-output-factory.cpp">
-      <Filter>lore</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\lore\lore-util.cpp">
       <Filter>lore</Filter>
     </ClCompile>
@@ -1341,52 +1338,19 @@
     <ClCompile Include="..\..\src\main-win\main-win-exception.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-ini-file.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-initialization.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-mci.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-menu-policy.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-menu.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-music.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-preference.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-sound.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-state.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-term-draw.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-term-layout.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-term-window.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-term.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\main-win-utils.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-wndproc-decision.cpp">
-      <Filter>main-win</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main-win\main-win-wndproc.cpp">
       <Filter>main-win</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main-win\stack-trace-win.cpp">
@@ -1407,9 +1371,6 @@
     <ClCompile Include="..\..\src\main\info-initializer.cpp">
       <Filter>main</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\main\music-config.cpp">
-      <Filter>main</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\main\music-definitions-table.cpp">
       <Filter>main</Filter>
     </ClCompile>
@@ -1420,9 +1381,6 @@
       <Filter>main</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\scene-table.cpp">
-      <Filter>main</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\main\sound-config.cpp">
       <Filter>main</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\main\sound-definitions-table.cpp">
@@ -1563,9 +1521,6 @@
     <ClCompile Include="..\..\src\mind\mind-samurai.cpp">
       <Filter>mind</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\mind\mind-snatcher.cpp">
-      <Filter>mind</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\mind\mind-sniper.cpp">
       <Filter>mind</Filter>
     </ClCompile>
@@ -1579,6 +1534,18 @@
       <Filter>mind</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\mind\monk-attack.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher-body-change.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher-body.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher-spell-caster.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher.cpp">
       <Filter>mind</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\mind\stances-table.cpp">
@@ -2082,13 +2049,25 @@
     <ClCompile Include="..\..\src\player-attack\blood-sucking-processor.cpp">
       <Filter>player-attack</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\mutation-attack.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\player-attack\player-attack.cpp">
       <Filter>player-attack</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\player-attack\snatcher-attack.cpp">
+    <ClCompile Include="..\..\src\player-attack\player-melee-attack.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\snatcher-blow-effect.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\snatcher-body-attack.cpp">
       <Filter>player-attack</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-base\player-class.cpp">
+      <Filter>player-base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-base\player-diet.cpp">
       <Filter>player-base</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-base\player-race.cpp">
@@ -2137,6 +2116,9 @@
       <Filter>player-info</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-info\self-info.cpp">
+      <Filter>player-info</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-info\snatcher-data.cpp">
       <Filter>player-info</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-info\weapon-effect-info.cpp">
@@ -2599,9 +2581,6 @@
       <Filter>status</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\status\temporary-resistance.cpp">
-      <Filter>status</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\status\timed-effect-setter.cpp">
       <Filter>status</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\stdafx.cpp" />
@@ -4164,12 +4143,6 @@
     <ClInclude Include="..\..\src\lore\lore-calculator.h">
       <Filter>lore</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\lore\lore-output-factory.h">
-      <Filter>lore</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\lore\lore-output.h">
-      <Filter>lore</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\lore\lore-util.h">
       <Filter>lore</Filter>
     </ClInclude>
@@ -4197,19 +4170,7 @@
     <ClInclude Include="..\..\src\main-win\main-win-exception.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-ini-file.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-initialization.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-mci.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-menu-policy.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-menu.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-menuitem.h">
@@ -4221,34 +4182,13 @@
     <ClInclude Include="..\..\src\main-win\main-win-music.h">
       <Filter>main-win</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-preference.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-sound.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-state.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-term-draw.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-term-layout.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-term-window.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-term.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\main-win-utils.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-wndproc-decision.h">
-      <Filter>main-win</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main-win\main-win-wndproc.h">
       <Filter>main-win</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main-win\wav-reader.h">
@@ -4266,9 +4206,6 @@
     <ClInclude Include="..\..\src\main\info-initializer.h">
       <Filter>main</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\main\music-config.h">
-      <Filter>main</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\main\music-definitions-table.h">
       <Filter>main</Filter>
     </ClInclude>
@@ -4279,9 +4216,6 @@
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\scene-table.h">
-      <Filter>main</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\main\sound-config.h">
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\sound-definitions-table.h">
@@ -4434,9 +4368,6 @@
     <ClInclude Include="..\..\src\mind\mind-samurai.h">
       <Filter>mind</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\mind\mind-snatcher.h">
-      <Filter>mind</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\src\mind\mind-sniper.h">
       <Filter>mind</Filter>
     </ClInclude>
@@ -4453,6 +4384,18 @@
       <Filter>mind</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\mind\monk-attack.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher-body-change.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher-body.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher-spell-caster.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher.h">
       <Filter>mind</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\mind\snipe-types.h">
@@ -5064,13 +5007,25 @@
     <ClInclude Include="..\..\src\player-attack\blood-sucking-processor.h">
       <Filter>player-attack</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\mutation-attack.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\player-attack\player-attack.h">
       <Filter>player-attack</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\player-attack\snatcher-attack.h">
+    <ClInclude Include="..\..\src\player-attack\player-melee-attack.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\snatcher-blow-effect.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\snatcher-body-attack.h">
       <Filter>player-attack</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-base\player-class.h">
+      <Filter>player-base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-base\player-diet.h">
       <Filter>player-base</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-base\player-race.h">
@@ -5151,7 +5106,7 @@
     <ClInclude Include="..\..\src\player-info\smith-data-type.h">
       <Filter>player-info</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\src\player-info\snatcher-data-type.h">
+    <ClInclude Include="..\..\src\player-info\snatcher-data.h">
       <Filter>player-info</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-info\sniper-data-type.h">
@@ -5656,9 +5611,6 @@
       <Filter>status</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\status\temporary-resistance.h">
-      <Filter>status</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\src\status\timed-effect-setter.h">
       <Filter>status</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\stdafx.h" />

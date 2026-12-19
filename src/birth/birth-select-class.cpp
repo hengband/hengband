@@ -170,9 +170,8 @@ static bool select_class(PlayerType *player_ptr, concptr sym, int *k)
             continue;
         }
 
-        const auto index = AU2I(c);
-        if (index && (*index < PLAYER_CLASS_TYPE_MAX)) {
-            *k = *index;
+        *k = AU2I(c);
+        if ((*k >= 0) && (*k < PLAYER_CLASS_TYPE_MAX)) {
             cs = i2enum<PlayerClassType>(*k);
             continue;
         }

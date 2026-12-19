@@ -3,8 +3,7 @@
 #include "system/item/item-entity.h"
 #include "util/buffer-shaper.h"
 #include <fmt/format.h>
-#include <fmt/ostream.h>
-#include <ostream>
+#include <fstream>
 #include <string>
 #include <tl/optional.hpp>
 
@@ -12,6 +11,9 @@ const char item_separator = ',';
 const char list_separator = _(',', ';');
 const int max_evolution_depth = 64;
 const std::string spoiler_indent = "    ";
+
+/* The spoiler file being created */
+FILE *spoiler_file = nullptr;
 
 /*!
  * @brief 特性フラグ定義から表記すべき特性を抽出する
@@ -32,52 +34,48 @@ std::vector<std::string> extract_spoiler_flags(const TrFlags &art_flags, const s
 }
 
 /*!
- * @brief 出力先に同じ文字を複数出力する /
+ * @brief ファイルポインタ先に同じ文字を複数出力する /
  * Write out `n' of the character `c' to the spoiler file
  * @param n 出力する数
  * @param c 出力するキャラクタ
- * @param os 出力先
  */
-static void spoiler_out_n_chars(int n, char c, std::ostream &os)
+static void spoiler_out_n_chars(int n, char c, std::ofstream &ofs)
 {
     for (auto i = 0; i < n; i++) {
-        os << c;
+        ofs << c;
     }
 }
 
 /*!
- * @brief 出力先に改行を複数出力する /
+ * @brief ファイルポインタ先に改行を複数出力する /
  * Write out `n' blank lines to the spoiler file
  * @param n 改行を出力する数
- * @param os 出力先
  */
-void spoiler_blanklines(int n, std::ostream &os)
+void spoiler_blanklines(int n, std::ofstream &ofs)
 {
-    spoiler_out_n_chars(n, '\n', os);
+    spoiler_out_n_chars(n, '\n', ofs);
 }
 
 /*!
- * @brief 出力先に複数のハイフンで装飾した文字列を出力する /
+ * @brief ファイルポインタ先に複数のハイフンで装飾した文字列を出力する /
  * Write a line to the spoiler file and then "underline" it with hypens
  * @param str 出力したい文字列
- * @param os 出力先
  */
-void spoiler_underline(std::string_view str, std::ostream &os)
+void spoiler_underline(std::string_view str, std::ofstream &ofs)
 {
-    os << str << '\n';
-    os << std::string(str_display_width(str), '-');
-    os << '\n';
+    ofs << str << '\n';
+    ofs << std::string(str_display_width(str), '-');
+    ofs << '\n';
 }
 
 /*!
- * @brief 文字列を折り返しながら出力先のストリームに出力する /
+ * @brief 文字列をファイルポインタに出力する /
  * Buffer text to the given file. (-SHAWN-)
  * This is basically c_roff() from mon-desc.c with a few changes.
- * @param os 出力先
  * @param sv 文字列
  * @param flush_buffer trueならバッファの内容をフラッシュし、改行を書き込む。strは無視される。
  */
-void spoil_out(std::ostream &os, std::string_view sv, bool flush_buffer)
+void spoil_out(std::string_view sv, bool flush_buffer)
 {
     constexpr size_t line_width_max = 75; //!< 1 行の表示幅の上限
     constexpr size_t space_wrap_width = 73; //!< 空白を置く前にこの表示幅に達していたら折り返す
@@ -90,16 +88,16 @@ void spoil_out(std::ostream &os, std::string_view sv, bool flush_buffer)
 
     if (flush_buffer) {
         if (waiting_line) {
-            fmt::print(os, "{}", *waiting_line);
+            fmt::print(spoiler_file, "{}", *waiting_line);
             waiting_line.reset();
         }
 
         // 行が空か、空白だけなら空の行として扱う
         const auto last_pos = line.find_last_not_of(' ');
         if (last_pos == std::string::npos) {
-            fmt::print(os, "\n");
+            fmt::print(spoiler_file, "\n");
         } else {
-            fmt::print(os, "{}\n\n", std::string_view(line).substr(0, last_pos + 1));
+            fmt::print(spoiler_file, "{}\n\n", std::string_view(line).substr(0, last_pos + 1));
         }
 
         line.clear();
@@ -124,9 +122,9 @@ void spoil_out(std::ostream &os, std::string_view sv, bool flush_buffer)
         const auto is_wide = is_multibyte_char_at(ch);
 
         if (waiting_line) {
-            fmt::print(os, "{}", *waiting_line);
+            fmt::print(spoiler_file, "{}", *waiting_line);
             if (!wrap) {
-                fmt::print(os, "\n");
+                fmt::print(spoiler_file, "\n");
             }
 
             waiting_line.reset();
@@ -163,7 +161,7 @@ void spoil_out(std::ostream &os, std::string_view sv, bool flush_buffer)
             }
 
             if (!defer) {
-                fmt::print(os, "{}\n", line);
+                fmt::print(spoiler_file, "{}\n", line);
             } else {
                 waiting_line = std::move(line);
             }
@@ -174,11 +172,11 @@ void spoil_out(std::ostream &os, std::string_view sv, bool flush_buffer)
             // 次の行へ送った部分と今の文字が幅に収まらなければ (送った部分に折り返す位置が無い)、送った部分もそのまま書き出す
             if (str_display_width(line) + char_width > line_width_max) {
                 if (waiting_line) {
-                    fmt::print(os, "{}\n", *waiting_line);
+                    fmt::print(spoiler_file, "{}\n", *waiting_line);
                     waiting_line.reset();
                 }
 
-                fmt::print(os, "{}\n", line);
+                fmt::print(spoiler_file, "{}\n", line);
                 line.clear();
             }
         }

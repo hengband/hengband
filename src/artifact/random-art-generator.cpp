@@ -20,7 +20,6 @@
 #include "core/window-redrawer.h"
 #include "flavor/object-flavor.h"
 #include "game-option/cheat-types.h"
-#include "mind/mind-priest.h"
 #include "object-enchant/tr-types.h"
 #include "object-hook/hook-armor.h"
 #include "object-hook/hook-weapon.h"
@@ -87,6 +86,7 @@ static void set_artifact_bias(PlayerType *player_ptr, ItemEntity *o_ptr, int *wa
     case PlayerClassType::SORCERER:
     case PlayerClassType::MAGIC_EATER:
     case PlayerClassType::BLUE_MAGE:
+    case PlayerClassType::SNATCHER:
         o_ptr->artifact_bias = RandomArtifactBias::MAGE;
         break;
     case PlayerClassType::PRIEST:
@@ -150,7 +150,6 @@ static void set_artifact_bias(PlayerType *player_ptr, ItemEntity *o_ptr, int *wa
         o_ptr->artifact_bias = one_in_(2) ? RandomArtifactBias::MAGE : RandomArtifactBias::INT;
         break;
 
-    case PlayerClassType::SNATCHER:
     case PlayerClassType::MAX:
         break;
     }
@@ -449,12 +448,6 @@ bool become_random_artifact(PlayerType *player_ptr, ItemEntity *o_ptr, bool a_sc
     }
 
     invest_positive_modified_value(o_ptr);
-    tl::optional<tr_type> creator_blessing;
-    if (a_scroll && (player_ptr->pclass == PlayerClassType::PRIEST)) {
-        creator_blessing = get_priest_blessing(player_ptr);
-    }
-
-    decide_random_artifact_blessing(*o_ptr, creator_blessing);
     o_ptr->art_flags.set(TR_IGNORE_ACID);
     o_ptr->art_flags.set(TR_IGNORE_ELEC);
     o_ptr->art_flags.set(TR_IGNORE_FIRE);
