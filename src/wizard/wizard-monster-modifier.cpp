@@ -14,6 +14,7 @@
 #include "util/int-char-converter.h"
 #include "view/display-messages.h"
 #include "wizard/wizard-monster-timed-effect.h"
+#include "wizard/wizard-monster-unique.h"
 #include "wizard/wizard-spells.h"
 #include <algorithm>
 #include <array>
@@ -33,6 +34,8 @@ enum class MonsterAction : uint8_t {
     SUMMON_CLONE,
     GENERATE_FLOOR,
     SUMMON_FLOOR,
+    GENERATE_UNIQUE,
+    SUMMON_UNIQUE,
 };
 
 struct TimedEffectMenuLine {
@@ -76,6 +79,8 @@ constexpr std::array monster_debug_menu = {
     MonsterDebugMenuLine{ MonsterActionMenuLine{ 'k', MonsterAction::SUMMON_CLONE, _("指定モンスターをクローンとして生成", "Summon target monster as clone") } },
     MonsterDebugMenuLine{ MonsterActionMenuLine{ 'l', MonsterAction::GENERATE_FLOOR, _("フロア相当のモンスター生成", "Generate monsters for this floor") } },
     MonsterDebugMenuLine{ MonsterActionMenuLine{ 'L', MonsterAction::SUMMON_FLOOR, _("フロア相当のモンスター召喚", "Summon monsters for this floor") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'm', MonsterAction::GENERATE_UNIQUE, _("フロア相当のユニーク生成", "Generate unique monsters for this floor") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'M', MonsterAction::SUMMON_UNIQUE, _("フロア相当のユニーク召喚", "Summon unique monsters for this floor") } },
 };
 
 constexpr auto menu_line_count = static_cast<int>(monster_debug_menu.size());
@@ -143,6 +148,12 @@ void MonsterActionMenuLine::run(PlayerType *player_ptr) const
         return;
     case MonsterAction::SUMMON_FLOOR:
         wiz_summon_random_monster(player_ptr, repeat_count());
+        return;
+    case MonsterAction::GENERATE_UNIQUE:
+        place_floor_unique_monsters(player_ptr, UniqueMonsterPlacement::GENERATE);
+        return;
+    case MonsterAction::SUMMON_UNIQUE:
+        place_floor_unique_monsters(player_ptr, UniqueMonsterPlacement::SUMMON);
         return;
     }
 }
