@@ -60,9 +60,8 @@ MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint
     /* Boost level starts from 0, reaches +25lv after 75days from a max_level dependent base date */
     constexpr auto chance_nasty_monster = 25;
     constexpr auto max_num_nasty_monsters = 3;
-    constexpr auto max_depth_nasty_monster = 25;
     auto chance_nasty = std::max(max_num_nasty_monsters, chance_nasty_monster - over_days / 2);
-    auto nasty_level = std::min(max_depth_nasty_monster, over_days / 3);
+    auto nasty_level = std::min(MAX_DEPTH_NASTY_MONSTER, over_days / 3);
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &dungeon = floor.get_dungeon_definition();
     if (dungeon.flags.has(DungeonFeatureType::MAZE)) {
@@ -71,8 +70,8 @@ MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint
             chance_nasty = 2;
         }
 
-        nasty_level += 2;
-        max_level += 3;
+        nasty_level += MAZE_NASTY_LEVEL_BONUS;
+        max_level += MAZE_MONSTER_LEVEL_BONUS;
     }
 
     /* Boost the max_level */
