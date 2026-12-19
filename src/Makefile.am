@@ -1442,7 +1442,9 @@ hengband_test_SOURCES = \
 	test/view/test-unique-monrace-lines.cpp \
 	test/window/test-overview-map-cache.cpp \
 	test/window/test-shrunk-overview-map.cpp \
+	test/wizard/test-cmd-wizard.cpp \
 	test/wizard/test-spoiler-util.cpp \
+	test/wizard/test-wizard-monster-modifier.cpp \
 	test/wizard/test-wizard-monster-timed-effect.cpp \
 	test/wizard/test-wizard-monster-unique.cpp \
 	test/wizard/test-wizard-spoiler.cpp
