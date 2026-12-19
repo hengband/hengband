@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import unittest
 
-from validate_json import load_jsonc
+from json_validation.loading import load_jsonc
 
 
 TOWN_DIR = Path(__file__).resolve().parents[2] / "lib/edit/towns"

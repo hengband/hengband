@@ -1,16 +1,21 @@
 """ベースアイテム・アーティファクト定義の schema と意味検証が reader の受理範囲と一致することを確かめる。"""
 import copy
+import json
 import re
 from pathlib import Path
+import tempfile
 import unittest
 from jsonschema import ValidationError
 from jsonschema.validators import validator_for
 
 from json_validation_test_helper import baseitem_id_schema_maximum, fixed_artifact_id_schema_maximum, validate_document
-import validate_json
-from validate_json import (baseitem_subtype_max, build_schema_registry, collect_valid_baseitem_keys, item_kind, item_kinds, load_all_schemas,
-                           load_cpp_enum_values, load_cpp_tokens, load_jsonc, load_rod_type_value, validate_baseitem_semantics,
-                           validate_artifact_semantics)
+from json_validation.cpp_source import load_cpp_enum_values, load_cpp_tokens
+from json_validation.items import (baseitem_subtype_max, collect_valid_baseitem_keys, item_kind, item_kinds,
+                                   load_rod_type_value, validate_artifact_semantics, validate_baseitem_semantics)
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
+import json_validation.items as item_definitions
+from json_validation.towns import validate_town_preferences_semantics
+from validate_json import validate_one
 
 
 class BaseitemDefinitionValidationTest(unittest.TestCase):
@@ -158,16 +163,16 @@ class BaseitemDefinitionValidationTest(unittest.TestCase):
 
     def test_kind_tables_resolve_to_pinned_numbers(self):
         # 列挙子の名前で書いた種別の表が、番号で書いていた時と同じ値になることを固定する。
-        self.assertEqual(validate_json.EQUIPMENT_KINDS, {*range(16, 24), *range(30, 41), 45, 50})
-        self.assertEqual(validate_json.WEAPON_KINDS, set(range(19, 24)))
-        self.assertEqual(validate_json.BOOK_KINDS, {*range(90, 100), 105, 106, 107})
-        self.assertEqual(validate_json.ITEM_KIND_GOLD, 127)
-        self.assertEqual(validate_json.BASEITEM_PVAL_RANGES, {
-            55: (1, validate_json.DEVICE_CHARGES_MAX), 65: (1, validate_json.DEVICE_CHARGES_MAX), 66: (1, validate_json.ROD_PVAL_MAX),
-            80: (0, validate_json.PY_FOOD_FULL), 75: (-validate_json.PY_FOOD_FULL, validate_json.PY_FOOD_FULL),
-            77: (1, validate_json.FUEL_LAMP), 7: (0, 63),
+        self.assertEqual(item_definitions.EQUIPMENT_KINDS, {*range(16, 24), *range(30, 41), 45, 50})
+        self.assertEqual(item_definitions.WEAPON_KINDS, set(range(19, 24)))
+        self.assertEqual(item_definitions.BOOK_KINDS, {*range(90, 100), 105, 106, 107})
+        self.assertEqual(item_definitions.ITEM_KIND_GOLD, 127)
+        self.assertEqual(item_definitions.BASEITEM_PVAL_RANGES, {
+            55: (1, item_definitions.DEVICE_CHARGES_MAX), 65: (1, item_definitions.DEVICE_CHARGES_MAX), 66: (1, item_definitions.ROD_PVAL_MAX),
+            80: (0, item_definitions.PY_FOOD_FULL), 75: (-item_definitions.PY_FOOD_FULL, item_definitions.PY_FOOD_FULL),
+            77: (1, item_definitions.FUEL_LAMP), 7: (0, 63),
         })
-        self.assertEqual(validate_json.BASEITEM_SUBTYPE_MAX, {
+        self.assertEqual(item_definitions.BASEITEM_SUBTYPE_MAX, {
             **dict.fromkeys(range(19, 24), 63), **dict.fromkeys({*range(90, 100), 105, 106, 107}, 3), 55: 32, 65: 31, 66: 30,
         })
 
@@ -535,5 +540,297 @@ class ItemTokenListTest(unittest.TestCase):
                 self.assertEqual(set(item["activate"]["enum"]), activations)
 
 
+class BaseitemValidationTest(unittest.TestCase):
+    def test_id_boundary_matches_reader_and_short_storage(self):
+        # BaseitemReader と同じく、IDを扱う型(short)の上限−1までを受け付ける。
+        maximum = baseitem_id_schema_maximum()
+        root = Path(__file__).resolve().parents[2]
+        schema_path = root / "schema/BaseitemDefinitions.schema.json"
+        schema = load_jsonc(schema_path)
+        example = load_jsonc(root / "lib/edit/BaseitemDefinitions.jsonc")["baseitems"][-1]
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "BaseitemDefinitions.jsonc"
+            for item_id, accepted in ((9999, True), (maximum, True), (maximum + 1, False)):
+                with self.subTest(item_id=item_id):
+                    target.write_text(json.dumps({"version": 1, "baseitems": [{**example, "id": item_id}]}), encoding="utf-8")
+                    ok, message = validate_one((target, schema_path, schema))
+                    self.assertEqual(ok, accepted, message)
+
+
+class EgoValidationTest(unittest.TestCase):
+    def setUp(self):
+        """整数百分率形式の正常なエゴと実際のスキーマを各テスト用に用意する。"""
+        self.schema_path = Path(__file__).resolve().parents[2] / "schema/EgoDefinitions.schema.json"
+        self.schema = load_jsonc(self.schema_path)
+        self.record = {
+            "id": 4,
+            "name": {"ja": "試験の", "en": "of Testing"},
+            "slot": 31,
+            "rating": 10,
+            "level": 0,
+            "rarity": 20,
+            "cost": 1000,
+            "maximum_bonuses": {"to_hit": 1, "to_damage": 2, "to_ac": 3, "pval": 4},
+            "flags": ["STR"],
+            "extra_flags": [{"chance": 33, "flags": ["RES_FIRE"]}],
+        }
+
+    def validate(self, data):
+        """同梱スキーマとエゴ用の意味検証を同じ入口から実行する。"""
+        return validate_document(data, self.schema_path, self.schema, filename="EgoDefinitions.jsonc")
+
+    def test_valid_sparse_ids(self):
+        """保存範囲内の飛び飛びのIDを受理することを確認する。"""
+        second = {**self.record, "id": 8}
+        ok, message = self.validate({"version": 2, "egos": [self.record, second]})
+        self.assertTrue(ok, message)
+
+    def test_duplicate_ids(self):
+        """同じIDが複数回定義された文書を拒否することを確認する。"""
+        records = [self.record, {**self.record}]
+        ok, message = self.validate({"version": 2, "egos": records})
+        self.assertFalse(ok)
+        self.assertIn("unique", message)
+
+    def test_descending_ids_are_supported(self):
+        """IDの順序は昇順に限定しないことを確認する。"""
+        records = [{**self.record, "id": ego_id} for ego_id in (8, 4)]
+        ok, message = self.validate({"version": 2, "egos": records})
+        self.assertTrue(ok, message)
+
+    def test_integer_representation_matches_reader(self):
+        """整数値に見える浮動小数点もreaderと同様に拒否する。"""
+        for field in ("id", "slot", "rating", "level", "rarity", "cost"):
+            with self.subTest(field=field):
+                record = copy.deepcopy(self.record)
+                record[field] = float(record[field])
+                ok, message = self.validate({"version": 2, "egos": [record]})
+                self.assertFalse(ok)
+                self.assertIn("integer JSON value", message)
+
+    def test_rarity_matches_byte_storage(self):
+        """rarityのbyte上限を受理し、その直外を拒否する。"""
+        record = {**self.record, "rarity": 255}
+        ok, message = self.validate({"version": 2, "egos": [record]})
+        self.assertTrue(ok, message)
+        record["rarity"] = 256
+        ok, message = self.validate({"version": 2, "egos": [record]})
+        self.assertFalse(ok)
+
+    def test_level_is_limited_to_the_deepest_reachable_floor(self):
+        """levelは発動の基本難易度で、ベースアイテム・アーティファクトのlevelと同じ127までを受理し、その直外を拒否する。"""
+        record = {**self.record, "level": 127}
+        ok, message = self.validate({"version": 2, "egos": [record]})
+        self.assertTrue(ok, message)
+        record["level"] = 128
+        ok, message = self.validate({"version": 2, "egos": [record]})
+        self.assertFalse(ok)
+
+    def test_known_runtime_tokens_are_accepted_by_ci(self):
+        """製品が解釈できる発動・能力・生成フラグをCIでも受理する。"""
+        record = copy.deepcopy(self.record)
+        record["activation"] = "SUNLIGHT"
+        record["flags"] = ["RES_FIRE", "CURSED"]
+        record["extra_flags"][0]["flags"] = ["RES_COLD", "HEAVY_CURSE"]
+        ok, message = self.validate({"version": 2, "egos": [record]})
+        self.assertTrue(ok, message)
+
+    def test_duplicate_flags_are_rejected_by_ci(self):
+        """通常能力と追加能力のそれぞれで重複フラグを拒否する。"""
+        for path in (("flags",), ("extra_flags", 0, "flags")):
+            with self.subTest(path=path):
+                record = copy.deepcopy(self.record)
+                target = record
+                for part in path[:-1]:
+                    target = target[part]
+                target[path[-1]] = ["RES_FIRE", "RES_FIRE"]
+                ok, message = self.validate({"version": 2, "egos": [record]})
+                self.assertFalse(ok)
+                self.assertIn("non-unique", message)
+
+    def test_unknown_runtime_tokens_are_rejected_by_ci(self):
+        """発動・通常能力・追加能力の未知のトークンを拒否する。"""
+        for path, value in (
+            (("activation",), "UNKNOWN"),
+            (("flags", 0), "UNKNOWN"),
+            (("extra_flags", 0, "flags", 0), "UNKNOWN"),
+        ):
+            with self.subTest(path=path):
+                record = copy.deepcopy(self.record)
+                target = record
+                for part in path[:-1]:
+                    target = target[part]
+                target[path[-1]] = value
+                ok, message = self.validate({"version": 2, "egos": [record]})
+                self.assertFalse(ok)
+                self.assertIn("unknown", message)
+
+    def test_nested_integer_representation_matches_reader(self):
+        """ボーナスと確率にも厳密な整数表現を要求する。"""
+        for path in (
+            ("base_bonuses", "to_hit"),
+            ("maximum_bonuses", "pval"),
+            ("extra_flags", 0, "chance"),
+        ):
+            with self.subTest(path=path):
+                record = copy.deepcopy(self.record)
+                record.setdefault("base_bonuses", {"to_hit": 1, "to_damage": 2, "to_ac": 3})
+                target = record
+                for part in path[:-1]:
+                    target = target[part]
+                target[path[-1]] = float(target[path[-1]])
+                ok, message = self.validate({"version": 2, "egos": [record]})
+                self.assertFalse(ok)
+
+    def test_extra_percentage_endpoints(self):
+        """0%・100%と中間の整数百分率を受理する。"""
+        for chance in (0, 1, 33, 99, 100):
+            with self.subTest(chance=chance):
+                record = copy.deepcopy(self.record)
+                record["extra_flags"][0]["chance"] = chance
+                ok, message = self.validate({"version": 2, "egos": [record]})
+                self.assertTrue(ok, message)
+
+    def test_extra_percentage_rejects_invalid_values_and_legacy_formats(self):
+        """範囲外・非整数・欠落と、旧分数形式・新旧混在を拒否する。"""
+        extras = [{"chance": chance, "flags": ["RES_FIRE"]}
+                  for chance in (-1, 101, 2**64 - 1, 33.0, False, None)]
+        extras += [{"flags": ["RES_FIRE"]},
+                   {"numerator": 1, "denominator": 3, "flags": ["RES_FIRE"]},
+                   {"chance": 33, "numerator": 1, "denominator": 3, "flags": ["RES_FIRE"]}]
+        for extra in extras:
+            with self.subTest(extra=extra):
+                record = {**self.record, "extra_flags": [extra]}
+                ok, message = self.validate({"version": 2, "egos": [record]})
+                self.assertFalse(ok, message)
+
+    def test_percent_format_requires_integer_version_two(self):
+        """versionは整数2のみとし、欠落や別の型・値を拒否する。"""
+        for version in (1, 3, 2.0, True, None, "2"):
+            with self.subTest(version=version):
+                self.assertFalse(self.validate({"version": version, "egos": [self.record]})[0])
+        self.assertFalse(self.validate({"egos": [self.record]})[0])
+
+    def test_id_save_format_and_equipment_slot_domains(self):
+        """保存可能なIDと弾薬・装備slotの境界を確認する。"""
+        for field, valid, invalid in (("id", (1, 255), (0, 256, 32767)),
+                                      ("slot", range(23, 36), (0, 22, 36, 255))):
+            for expected, values in ((True, valid), (False, invalid)):
+                for value in values:
+                    with self.subTest(field=field, value=value):
+                        ok, message = self.validate({"version": 2, "egos": [{**self.record, field: value}]})
+                        self.assertEqual(ok, expected, message)
+
+    def test_every_remaining_numeric_domain_boundary(self):
+        """残る全スカラーと7種類の符号付きボーナスの境界・直外を確認する。"""
+        domains = [(field, 0, {"rating": 100, "level": 127, "rarity": 255, "cost": 67108863}[field])
+                   for field in ("rating", "level", "rarity", "cost")]
+        domains += [(group + "." + field, -32768, 32767)
+                    for group, fields in (("base_bonuses", ("to_hit", "to_damage", "to_ac")),
+                                          ("maximum_bonuses", ("to_hit", "to_damage", "to_ac", "pval")))
+                    for field in fields]
+        for field, low, high in domains:
+            for value in (low - 1, low, high, high + 1):
+                with self.subTest(field=field, value=value):
+                    record = copy.deepcopy(self.record)
+                    record["base_bonuses"] = {"to_hit": 0, "to_damage": 0, "to_ac": 0}
+                    target = record
+                    parts = field.split(".")
+                    for part in parts[:-1]:
+                        target = target[part]
+                    target[parts[-1]] = value
+                    ok, message = self.validate({"version": 2, "egos": [record]})
+                    self.assertEqual(ok, low <= value <= high, message)
+
+
+class LegendObjectTrapValidationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = Path(__file__).resolve().parents[2]
+        cls.loaded, cls.schema_map = load_all_schemas(cls.root / "schema")
+        cls.registry = build_schema_registry(cls.loaded)
+
+    def test_all_legend_readers_reject_dropped_placements(self):
+        cases = (
+            ({"object": 1, "trap": "TRAP_PIT"}, False),
+            ({"object": {"questReward": True}, "trap": "TRAP_PIT"}, False),
+            ({"object": {"questReward": True}, "trap": {"random": True}}, False),
+            ({"object": {"questReward": True}, "trap": "NONE"}, True),
+            ({"object": {"random": True}, "trap": "TRAP_PIT"}, False),
+            ({"object": 1, "trap": {"random": True}}, False),
+            ({"object": {"random": True}, "trap": {"random": True}}, True),
+            ({"object": 1, "trap": "NONE"}, True),
+            ({"object": {"random": True}, "trap": "NONE"}, True),
+            ({"artifact": 1, "trap": "TRAP_PIT"}, True),
+            ({"artifact": 1, "trap": {"random": True}}, True),
+            # エゴは固定の品に付くので、罠と同じマスなら品と罠の組み合わせとして拒否する。
+            ({"object": 42, "ego": 65, "trap": "TRAP_PIT"}, False),
+            ({"object": 42, "ego": {"random": True}, "trap": {"random": True}}, False),
+        )
+        for schema_name in ("Quest", "QuestPreferences", "TownMap", "TownPreferences"):
+            for cell, accepted in cases:
+                with self.subTest(schema=schema_name, cell=cell):
+                    cell = {"terrain": "NONE", "caveInfo": [], **cell}
+                    if schema_name == "TownMap":
+                        data = {"version": 3, "featureRules": [{"symbol": "#", "when": "0", "definition": cell}],
+                                "buildingRules": [], "mapVariants": [{"rows": ["#"]}],
+                                "startingPositions": [{"y": 0, "x": 0}]}
+                        path = ["featureRules", 0, "definition", "trap"]
+                    else:
+                        data = {"version": 1, "legend": {"#": cell}}
+                        if schema_name == "Quest":
+                            data.update(id=1, name={"ja": "Test", "en": "Test"},
+                                        definition={"type": "KILL_ALL", "level": 1})
+                        path = ["legend", "#", "trap"]
+                    schema_path = self.schema_map[schema_name]
+                    if schema_name == "TownPreferences":
+                        # スキーマは品・罠欄を許可しないが、実行時の追加欄と同じ意味検証も直接確かめる。
+                        if accepted:
+                            validate_town_preferences_semantics(data, schema_path)
+                        else:
+                            with self.assertRaisesRegex(ValidationError, "silently ignores one placement") as caught:
+                                validate_town_preferences_semantics(data, schema_path)
+                            self.assertEqual(list(caught.exception.path), path)
+                        continue
+                    ok, message = validate_document(data, schema_path, self.loaded[schema_path], self.registry,
+                                                    filename="Test.jsonc")
+                    self.assertEqual(ok, accepted, message)
+                    if not accepted:
+                        self.assertIn("silently ignores one placement", message)
+                        self.assertIn(f"Location: {path}", message)
+
+
+class LegendEgoSemanticsTest(unittest.TestCase):
+    def test_ego_structure_and_attributes(self):
+        from jsonschema.exceptions import ValidationError
+        from json_validation.items import extract_baseitem_attributes, extract_ego_attributes, validate_legend_ego
+        baseitems = extract_baseitem_attributes({
+            "baseitems": [
+                {"id": 42, "name": {"ja": "Sword", "en": "Sword"}, "itemkind": {"type_value": 23}},
+                {"id": 56, "name": {"ja": "Gold", "en": "Gold"}, "itemkind": {"type_value": 127}},
+            ]})
+        egos = extract_ego_attributes({"egos": [
+            {"id": 65, "rating": 10},
+            {"id": 102, "rating": 0},
+            {"id": 4, "rating": 30, "flags": ["CURSED"]},
+            {"id": 5, "rating": 30, "flags": ["HEAVY_CURSE"]},
+            {"id": 6, "rating": 30, "flags": ["PERMA_CURSE"]},
+        ]})
+        # 罠との同居は品と罠の判定 (validate_legend_object_trap) で拒否するので、エゴの判定では受け付ける。
+        accepted = ({}, {"object": 42, "ego": 65}, {"object": 42, "ego": {"random": True}, "trap": "NONE"},
+                    {"object": 42, "ego": 65, "trap": "TRAP_PIT"},
+                    {"object": 42, "ego": {"random": True}, "trap": {"random": True}})
+        rejected = (
+            {"object": 42, "ego": 1}, {"object": 42, "ego": 255},
+            *({"object": 42, "ego": ego} for ego in (102, 4, 5, 6)),
+            {"ego": 65}, {"object": {"random": True}, "ego": 65},
+            {"object": {"questReward": True}, "ego": 65},
+            {"object": 56, "ego": 65},
+        )
+        for cell in accepted:
+            validate_legend_ego(cell, baseitems, egos, ["legend", "#"])
+        for cell in rejected:
+            with self.subTest(cell=cell), self.assertRaises(ValidationError):
+                validate_legend_ego(cell, baseitems, egos, ["legend", "#"])
 if __name__ == "__main__":
     unittest.main()

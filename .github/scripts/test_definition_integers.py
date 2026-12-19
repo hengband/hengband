@@ -5,7 +5,8 @@ import tempfile
 import unittest
 
 from json_validation_test_helper import validate_document
-from validate_json import build_schema_registry, load_all_schemas, load_class_ids, load_jsonc
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
+from json_validation.magic import load_class_ids
 
 
 class DefinitionIntegerValidationTest(unittest.TestCase):

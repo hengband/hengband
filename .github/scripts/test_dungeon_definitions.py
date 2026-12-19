@@ -6,7 +6,8 @@ import unittest
 
 from json_validation_test_helper import (fixed_artifact_id_schema_maximum, monrace_id_schema_maximum, monrace_table_keys,
                                          reader_token_tables, schema_enum_values, validate_document)
-from validate_json import build_schema_registry, load_all_schemas, load_cpp_constant, load_jsonc
+from json_validation.cpp_source import load_cpp_constant
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
 
 
 class DungeonValidationTest(unittest.TestCase):

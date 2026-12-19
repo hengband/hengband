@@ -5,7 +5,8 @@ import unittest
 from jsonschema import ValidationError, validate
 
 from json_validation_test_helper import terrain_id_schema_maximum, validate_document
-from validate_json import build_schema_registry, load_all_schemas, load_jsonc, validate_terrain_semantics
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
+from json_validation.terrains import validate_terrain_semantics
 
 
 class TerrainValidationTest(unittest.TestCase):

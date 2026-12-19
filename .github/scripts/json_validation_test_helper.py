@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 import tempfile
 
-from validate_json import load_cpp_enum_values, load_cpp_map_keys, validate_one
+from json_validation.cpp_source import load_cpp_enum_values, load_cpp_map_keys
+from validate_json import validate_one
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,6 +27,32 @@ def validate_document(document, schema_path, schema, registry=None, *, filename=
         for name, data in (companions or {}).items():
             (directory / name).write_text(json.dumps(data), encoding="utf-8")
         return validate_one((target, schema_path, schema), registry, partial_definitions=partial_definitions)
+
+
+def make_wilderness():
+    """荒野の意味検査と町一覧の照合で使う、町1〜5を持つ見本を返す。"""
+    town_name = {"ja": "街", "en": "Town"}
+    return {
+        "version": 1,
+        "width": 3,
+        "height": 3,
+        "towns": [{"id": 1, "name": town_name, "alias": town_name}] + [{"id": town_id, "name": town_name} for town_id in range(2, 6)],
+        "maps": {
+            "normal": {
+                "letters": [
+                    {"symbol": "#", "terrain": 0},
+                    {"symbol": "1", "terrain": 1, "level": {"ja": 30, "en": 20}, "town": 1},
+                ],
+                "layout": ["###", "#1#", "###"],
+                "starting_position": {"x": 1, "y": 1},
+            },
+            "compact": {
+                "letters": [{"symbol": "#", "terrain": 0}],
+                "layout": ["###", "###", "###"],
+                "starting_position": {"x": 1, "y": 1},
+            },
+        },
+    }
 
 
 def cpp_storage_maximum(relative_path, pattern):
@@ -72,7 +99,7 @@ def quest_id_schema_maximum():
 def dungeon_id_maximum():
     """ダンジョンIDの上限（DungeonId::MAX − 1）を返す。"""
     relative_path = "src/system/enums/dungeon/dungeon-id.h"
-    # 列挙子の値の読み方（明示した "= N"、無ければ直前の値+1）は validate_json.py と共通にする。
+    # 列挙子の値の読み方（明示した "= N"、無ければ直前の値+1）は cpp_source.py と共通にする。
     values = load_cpp_enum_values(REPOSITORY_ROOT / relative_path, "DungeonId")
     if "MAX" not in values:
         raise AssertionError(f"{relative_path}: DungeonId has no MAX")
