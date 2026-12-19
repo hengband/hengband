@@ -4896,13 +4896,13 @@ void draw_settings_menu()
 /*!
  * @brief 設定のメニューを描くフォントを返す
  * @return TrueType フォントなら等幅の 12 ポイント、ビットマップフォントなら文字の幅がそろった 16 画素
- * @details 項目を桁でそろえて描くので、文字の幅がそろったフォントにする。サブウィンドウの既定のフォントは、TrueType では等幅でなく、英語版のビットマップでは文字の間隔を指定していない
+ * @details 項目を桁でそろえて描くので、文字の幅がそろったフォントにする。TrueType はサブウィンドウの既定と同じ等幅のフォントで、ビットマップは、英語版のサブウィンドウの既定が文字の間隔を指定していないので、メニューだけ間隔を指定したフォントにする
  */
 std::string settings_menu_font()
 {
 #ifdef USE_XFT
     if (use_xft_runtime) {
-        return DEFAULT_X11_FONT_TRUETYPE_MENU;
+        return DEFAULT_X11_FONT_TRUETYPE_SUB;
     }
 #endif
     return DEFAULT_X11_FONT_BMP_MENU;
