@@ -1,3 +1,10 @@
+/*!
+ * @file player-status.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief プレイヤーの能力値・状態の計算
+ */
+
 #include "player/player-status.h"
 #include "artifact/fixed-art-types.h"
 #include "autopick/autopick-reader-writer.h"
@@ -48,6 +55,7 @@
 #include "player-ability/player-strength.h"
 #include "player-ability/player-wisdom.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
 #include "player-base/player-race.h"
 #include "player-info/alignment.h"
 #include "player-info/class-info.h"
@@ -1626,6 +1634,12 @@ static ARMOUR_CLASS calc_base_ac(PlayerType *player_ptr)
     return ac;
 }
 
+/*!
+ * @brief 装備や一時的な効果による AC の修正値を求める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param is_real_value 実際の値なら true、表示する値 (分かっている修正だけ) なら false
+ * @return AC の修正値
+ */
 static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
 {
     ARMOUR_CLASS ac = 0;
@@ -1783,6 +1797,8 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
         ac -= 50;
     }
 
+    ac += static_cast<ARMOUR_CLASS>(PlayerDancer(player_ptr).calc_ac_bonus());
+
     if (player_ptr->ult_res || (pc.samurai_stance_is(SamuraiStanceType::MUSOU))) {
         ac += 100;
     } else if (effects->expand().is_active() || player_ptr->shield || player_ptr->magicdef) {
@@ -1906,6 +1922,10 @@ static int16_t calc_riding_bow_penalty(PlayerType *player_ptr)
     return penalty;
 }
 
+/*!
+ * @brief 装備が重すぎる・軽くなったなどの変化をメッセージで知らせる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ */
 void put_equipment_warning(PlayerType *player_ptr)
 {
     bool heavy_shoot = is_heavy_shoot(player_ptr, player_ptr->inventory[INVEN_BOW].get());
@@ -1995,6 +2015,19 @@ void put_equipment_warning(PlayerType *player_ptr)
         }
 
         player_ptr->monk_notify_aux = heavy_armor(player_ptr);
+    }
+
+    // 踊り子は重い防具で拍の上限が半分になるので、修行僧と同じく変わったときに知らせる (修行僧の判定は踊り子では常に偽なので、同じ印を使う)
+    const PlayerDancer dancer(player_ptr);
+    const auto is_dancer_heavy = dancer.is_dancer() && dancer.has_heavy_armor();
+    if (dancer.is_dancer() && (is_dancer_heavy != player_ptr->monk_notify_aux)) {
+        if (is_dancer_heavy) {
+            msg_print(_("装備が重くて軽やかに舞えない。", "The weight of your armor weighs down your dance."));
+        } else {
+            msg_print(_("軽やかに舞えるようになった。", "You can dance lightly again."));
+        }
+
+        player_ptr->monk_notify_aux = is_dancer_heavy;
     }
 }
 

@@ -1,8 +1,9 @@
 /*!
+ * @file avatar.cpp
+ * @date 2026/12/11
+ * @author Habu
  * @brief ウルティマ4を参考にした徳のシステムの実装 / Enable an Ultima IV style "avatar" game where you try to achieve perfection in various virtues.
- * @date 2013/12/23
- * @author
- * Topi Ylinen 1998
+ * @details Topi Ylinen 1998
  * f1toyl@uta.fi
  * topi.ylinen@noodi.fi
  *
@@ -270,6 +271,7 @@ void initialize_virtues(PlayerType *player_ptr)
         player_ptr->vir_types[i++] = Virtue::KNOWLEDGE;
         break;
     case PlayerClassType::BARD:
+    case PlayerClassType::DANCER:
         player_ptr->vir_types[i++] = Virtue::HARMONY;
         player_ptr->vir_types[i++] = Virtue::COMPASSION;
         break;

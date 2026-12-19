@@ -1,3 +1,10 @@
+/*!
+ * @file magic-tokens-table.cpp
+ * @date 2026/12/11
+ * @author Habu
+ * @brief 職業の魔法の定義ファイルで使うトークンの表
+ */
+
 #include "definitions-reader/magic-tokens-table.h"
 #include "object/tval-types.h"
 #include "player-ability/player-ability-types.h"
@@ -59,4 +66,5 @@ const std::unordered_map<std::string_view, PlayerClassType> magic_class_list = {
     { "NINJA", PlayerClassType::NINJA },
     { "SNIPER", PlayerClassType::SNIPER },
     { "ELEMENTALIST", PlayerClassType::ELEMENTALIST },
+    { "DANCER", PlayerClassType::DANCER },
 };
