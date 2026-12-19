@@ -29,6 +29,32 @@ def validate_document(document, schema_path, schema, registry=None, *, filename=
         return validate_one((target, schema_path, schema), registry, partial_definitions=partial_definitions)
 
 
+def make_wilderness():
+    """荒野の意味検査と町一覧の照合で使う、町1〜5を持つ見本を返す。"""
+    town_name = {"ja": "街", "en": "Town"}
+    return {
+        "version": 1,
+        "width": 3,
+        "height": 3,
+        "towns": [{"id": 1, "name": town_name, "alias": town_name}] + [{"id": town_id, "name": town_name} for town_id in range(2, 6)],
+        "maps": {
+            "normal": {
+                "letters": [
+                    {"symbol": "#", "terrain": 0},
+                    {"symbol": "1", "terrain": 1, "level": {"ja": 30, "en": 20}, "town": 1},
+                ],
+                "layout": ["###", "#1#", "###"],
+                "starting_position": {"x": 1, "y": 1},
+            },
+            "compact": {
+                "letters": [{"symbol": "#", "terrain": 0}],
+                "layout": ["###", "###", "###"],
+                "starting_position": {"x": 1, "y": 1},
+            },
+        },
+    }
+
+
 def cpp_storage_maximum(relative_path, pattern):
     """C++のソースからIDを格納する整数型を読み、その型の上限を返す。
 

@@ -7,34 +7,9 @@ import unittest
 
 from jsonschema import ValidationError
 
-from json_validation_test_helper import validate_document
+from json_validation_test_helper import make_wilderness, validate_document
 from json_validation.loading import load_jsonc
 from json_validation.wilderness import REQUIRED_TOWN_IDS, count_town_files, validate_wilderness_semantics
-
-
-def make_wilderness():
-    town_name = {"ja": "街", "en": "Town"}
-    return {
-        "version": 1,
-        "width": 3,
-        "height": 3,
-        "towns": [{"id": 1, "name": town_name, "alias": town_name}] + [{"id": town_id, "name": town_name} for town_id in range(2, 6)],
-        "maps": {
-            "normal": {
-                "letters": [
-                    {"symbol": "#", "terrain": 0},
-                    {"symbol": "1", "terrain": 1, "level": {"ja": 30, "en": 20}, "town": 1},
-                ],
-                "layout": ["###", "#1#", "###"],
-                "starting_position": {"x": 1, "y": 1},
-            },
-            "compact": {
-                "letters": [{"symbol": "#", "terrain": 0}],
-                "layout": ["###", "###", "###"],
-                "starting_position": {"x": 1, "y": 1},
-            },
-        },
-    }
 
 
 class WildernessTownValidationTest(unittest.TestCase):
@@ -159,57 +134,120 @@ class WildernessTownValidationTest(unittest.TestCase):
             self.assertIn("town definition file", raised.exception.message)
 
 
-
-class TownDefinitionListCrossReferenceTest(unittest.TestCase):
+class WildernessValidationTest(unittest.TestCase):
     def setUp(self):
-        self.schema_path = Path(__file__).resolve().parents[2] / "schema/TownDefinitionList.schema.json"
+        self.schema_path = Path(__file__).resolve().parents[2] / "schema/WildernessDefinition.schema.json"
         self.schema = load_jsonc(self.schema_path)
-        self.data = load_jsonc(Path(__file__).resolve().parents[2] / "lib/edit/TownDefinitionList.jsonc")
+        self.data = {
+            "version": 1,
+            "width": 3,
+            "height": 3,
+            # 初期化は町1〜5の名前と町1の別名を求める。
+            "towns": [{"id": 1, "name": {"ja": "街", "en": "Town"}, "alias": {"ja": "街", "en": "Town"}}]
+            + [{"id": town_id, "name": {"ja": "街", "en": "Town"}} for town_id in range(2, 6)],
+            "maps": {
+                "normal": {
+                    "letters": [
+                        {"symbol": "#", "terrain": 0},
+                        {"symbol": "1", "terrain": 1, "level": {"ja": 30, "en": 20}, "town": 1},
+                    ],
+                    "layout": ["###", "#1#", "###"],
+                    "starting_position": {"x": 1, "y": 1},
+                },
+                "compact": {
+                    "letters": [{"symbol": "#", "terrain": 0}],
+                    "layout": ["###", "###", "###"],
+                    "starting_position": {"x": 1, "y": 1},
+                },
+            },
+        }
 
-    def validate(self, data, wilderness=None):
-        companions = {"WildernessDefinition.jsonc": wilderness} if wilderness is not None else None
-        return validate_document(data, self.schema_path, self.schema, filename="TownDefinitionList.jsonc", companions=companions)
+    def validate(self, data):
+        return validate_document(data, self.schema_path, self.schema, filename="WildernessDefinition.jsonc")
 
-    def test_bundled_list_matches_the_wilderness(self):
+    def sized(self, width, height):
+        data = copy.deepcopy(self.data)
+        data["width"] = width
+        data["height"] = height
+        rows = ["#" * width for _ in range(height)]
+        rows[1] = "#1" + "#" * (width - 2)
+        data["maps"]["normal"]["layout"] = rows
+        return data
+
+    def test_valid_localized_level_and_compact_map(self):
         ok, message = self.validate(self.data)
         self.assertTrue(ok, message)
 
-    def test_every_wilderness_town_needs_a_town_map(self):
-        # 今いる町が一覧に無いと、TownDefinitionListReaderは読み込みを失敗させる。
-        data = copy.deepcopy(self.data)
-        del data["towns"]["3"]
-        ok, message = self.validate(data)
-        self.assertFalse(ok, message)
-        self.assertIn("wilderness towns [3] must have a town map", message)
-        # 足りない町はまとめて報告する。
-        del data["towns"]["5"]
-        ok, message = self.validate(data)
-        self.assertFalse(ok, message)
-        self.assertIn("wilderness towns [3, 5] must have a town map", message)
+    def test_duplicate_town_ids_and_symbols(self):
+        duplicate_town = copy.deepcopy(self.data)
+        duplicate_town["towns"].append(copy.deepcopy(duplicate_town["towns"][0]))
+        self.assertFalse(self.validate(duplicate_town)[0])
 
-    def test_keys_must_be_wilderness_towns_or_the_obsoleted_rlyeh_town(self):
-        data = copy.deepcopy(self.data)
-        data["towns"]["7"] = "towns/02_Telmora.jsonc"
-        ok, message = self.validate(data)
-        self.assertFalse(ok, message)
-        self.assertIn("Location: ['towns', '7']", message)
-        # 旧海底都市（6）は荒野に無くても書いてよく、無くてもよい。
-        data = copy.deepcopy(self.data)
-        del data["towns"]["6"]
-        ok, message = self.validate(data)
-        self.assertTrue(ok, message)
+        duplicate_symbol = copy.deepcopy(self.data)
+        duplicate_symbol["maps"]["normal"]["letters"].append({"symbol": "#", "terrain": 0})
+        self.assertFalse(self.validate(duplicate_symbol)[0])
 
-    def test_adjacent_wilderness_definition_takes_precedence(self):
-        # 隣の候補の荒野に町6があれば、町6の地図も荒野の町として要る。
-        wilderness = make_wilderness()
-        wilderness["towns"].append({"id": 6, "name": {"ja": "街", "en": "Town"}})
-        data = copy.deepcopy(self.data)
-        ok, message = self.validate(data, wilderness)
-        self.assertTrue(ok, message)
-        del data["towns"]["6"]
-        ok, message = self.validate(data, wilderness)
-        self.assertFalse(ok, message)
-        self.assertIn("wilderness towns [6] must have a town map", message)
+    def test_undefined_town_references(self):
+        for map_name in ("normal", "compact"):
+            with self.subTest(map_name=map_name):
+                data = copy.deepcopy(self.data)
+                # 町1〜5は定義済みなので、上限内で未定義の町6を参照する。
+                data["maps"][map_name]["letters"][0]["town"] = 6
+                ok, message = self.validate(data)
+                self.assertFalse(ok)
+                self.assertIn("undefined town ID", message)
 
+    def test_normal_dimensions_and_defined_symbols(self):
+        short_row = copy.deepcopy(self.data)
+        short_row["maps"]["normal"]["layout"][1] = "##"
+        self.assertFalse(self.validate(short_row)[0])
+
+        undefined_symbol = copy.deepcopy(self.data)
+        undefined_symbol["maps"]["normal"]["layout"][1] = "#.#"
+        self.assertFalse(self.validate(undefined_symbol)[0])
+
+    def test_starting_position_is_inside_layout(self):
+        # 配置図を1列にし、端を除いた内側の範囲のまま配置図の外になる開始位置を与える。
+        # 通常の地図は配置図の幅が荒野の幅と一致する必要があるため、縮小の地図で確かめる。
+        outside = copy.deepcopy(self.data)
+        outside["maps"]["compact"]["layout"] = ["#", "#", "#"]
+        outside["maps"]["compact"]["starting_position"] = {"x": 1, "y": 1}
+        ok, message = self.validate(outside)
+        self.assertFalse(ok, message)
+        self.assertIn("starting position must be within the map layout", message)
+
+    def test_starting_position_is_not_on_the_edge(self):
+        for map_name in ("normal", "compact"):
+            for axis in ("x", "y"):
+                with self.subTest(map_name=map_name, axis=axis):
+                    data = copy.deepcopy(self.data)
+                    data["maps"][map_name]["starting_position"][axis] = 2
+                    ok, message = self.validate(data)
+                    self.assertFalse(ok, message)
+                    self.assertIn("must not be on the wilderness edge", message)
+
+    def test_dimension_limits_match_floor_size(self):
+        header = (Path(__file__).resolve().parents[2] / "src/floor/floor-base-definitions.h").read_text(encoding="utf-8")
+        limits = {name: int(value) for name, value in re.findall(r"constexpr int (MAX_HGT|MAX_WID) = (\d+);", header)}
+        self.assertEqual(self.schema["properties"]["width"]["maximum"], limits["MAX_WID"])
+        self.assertEqual(self.schema["properties"]["height"]["maximum"], limits["MAX_HGT"])
+
+    def test_dimensions_fit_the_floor(self):
+        for width, height in ((3, 3), (198, 66)):
+            with self.subTest(width=width, height=height):
+                ok, message = self.validate(self.sized(width, height))
+                self.assertTrue(ok, message)
+        for width, height, field in ((199, 66, "width"), (198, 67, "height"), (2, 3, "width"), (3, 2, "height")):
+            with self.subTest(width=width, height=height):
+                ok, message = self.validate(self.sized(width, height))
+                self.assertFalse(ok, message)
+                self.assertIn(f"Location: ['{field}']", message)
+
+    def test_integer_representation_matches_reader(self):
+        for field in ("width", "height"):
+            with self.subTest(field=field):
+                data = copy.deepcopy(self.data)
+                data[field] = float(data[field])
+                self.assertFalse(self.validate(data)[0])
 if __name__ == "__main__":
     unittest.main()

@@ -512,39 +512,106 @@ class QuestMapSymbolTest(QuestEditDirTestCase):
         self.assertTrue(ok, message)
 
 
-class LegendEgoSemanticsTest(unittest.TestCase):
-    def test_ego_structure_and_attributes(self):
-        from jsonschema.exceptions import ValidationError
-        from json_validation.items import extract_baseitem_attributes, extract_ego_attributes, validate_legend_ego
-        baseitems = extract_baseitem_attributes({
-            "baseitems": [
-                {"id": 42, "name": {"ja": "Sword", "en": "Sword"}, "itemkind": {"type_value": 23}},
-                {"id": 56, "name": {"ja": "Gold", "en": "Gold"}, "itemkind": {"type_value": 127}},
-            ]})
-        egos = extract_ego_attributes({"egos": [
-            {"id": 65, "rating": 10},
-            {"id": 102, "rating": 0},
-            {"id": 4, "rating": 30, "flags": ["CURSED"]},
-            {"id": 5, "rating": 30, "flags": ["HEAVY_CURSE"]},
-            {"id": 6, "rating": 30, "flags": ["PERMA_CURSE"]},
-        ]})
-        # 罠との同居は品と罠の判定 (validate_legend_object_trap) で拒否するので、エゴの判定では受け付ける。
-        accepted = ({}, {"object": 42, "ego": 65}, {"object": 42, "ego": {"random": True}, "trap": "NONE"},
-                    {"object": 42, "ego": 65, "trap": "TRAP_PIT"},
-                    {"object": 42, "ego": {"random": True}, "trap": {"random": True}})
-        rejected = (
-            {"object": 42, "ego": 1}, {"object": 42, "ego": 255},
-            *({"object": 42, "ego": ego} for ego in (102, 4, 5, 6)),
-            {"ego": 65}, {"object": {"random": True}, "ego": 65},
-            {"object": {"questReward": True}, "ego": 65},
-            {"object": 56, "ego": 65},
+
+class QuestGridValidationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema_dir = Path(__file__).resolve().parents[2] / "schema"
+        cls.loaded, cls.schema_map = load_all_schemas(cls.schema_dir)
+        cls.registry = build_schema_registry(cls.loaded)
+
+    def validate(self, cell, schema_name, registry=None, schema=None, data_updates=None):
+        schema_path = self.schema_map[schema_name]
+        data = {"version": 1, "legend": {"#": cell}}
+        if schema_name == "Quest":
+            data.update(id=1, name={"ja": "試験", "en": "Test"}, definition={"type": "KILL_ALL", "level": 1})
+        if data_updates:
+            data.update(data_updates)
+        return validate_document(data, schema_path, schema if schema is not None else self.loaded[schema_path],
+                                 registry if registry is not None else self.registry, filename="Test.jsonc")
+
+    def test_quest_start_requires_a_map(self):
+        ok, message = self.validate({}, "Quest", data_updates={"startVariants": []})
+        self.assertTrue(ok, message)
+        for field in ("start", "startVariants"):
+            start = {"y": 0, "x": 0}
+            value = start if field == "start" else [start]
+            for maps, expected in (({}, False), ({"map": ["."]}, True), ({"mapVariants": [["."], ["."]]}, True)):
+                with self.subTest(field=field, maps=maps):
+                    ok, message = self.validate({}, "Quest", data_updates={field: value, **maps})
+                    self.assertEqual(ok, expected, message)
+
+    def test_integral_floats_are_rejected(self):
+        cases = (
+            ("QuestPreferences", {"monster": 5.0}, None, ["legend", "#", "monster"]),
+            ("Quest", {"monster": {"random": True, "oodLevel": 2.0}}, None, ["legend", "#", "monster", "oodLevel"]),
+            ("Quest", {"special": 1.0}, None, ["legend", "#", "special"]),
+            ("Quest", {}, {"definition": {"type": "KILL_ALL", "level": 5.0}}, ["definition", "level"]),
+            ("Quest", {}, {"definition": {"type": "KILL_ALL", "level": 1, "reward": {"artifacts": [1, 2.0]}}},
+             ["definition", "reward", "artifacts", 1]),
+            ("Quest", {}, {"map": ["..."], "startVariants": [{"leavingQuest": 6.0, "y": 0, "x": 0}, {"y": 0, "x": 1}]},
+             ["startVariants", 0, "leavingQuest"]),
         )
-        for cell in accepted:
-            validate_legend_ego(cell, baseitems, egos, ["legend", "#"])
-        for cell in rejected:
-            with self.subTest(cell=cell), self.assertRaises(ValidationError):
-                validate_legend_ego(cell, baseitems, egos, ["legend", "#"])
+        for schema_name, cell, updates, path in cases:
+            with self.subTest(schema=schema_name, path=path):
+                ok, message = self.validate(cell, schema_name, data_updates=updates)
+                self.assertFalse(ok, message)
+                self.assertIn("expected an integer JSON value", message)
+                self.assertIn(f"Location: {path}", message)
+        for schema_name in ("Quest", "QuestPreferences"):
+            with self.subTest(schema=schema_name, value="integer"):
+                ok, message = self.validate({"monster": 5, "special": 1}, schema_name)
+                self.assertTrue(ok, message)
 
+    def test_object_branch_failure_does_not_report_type_error(self):
+        for schema_name in ("Quest", "QuestPreferences"):
+            with self.subTest(schema=schema_name):
+                ok, message = self.validate({"monster": {"random": True, "bogus": 1}}, schema_name)
+                self.assertFalse(ok, message)
+                self.assertIn("is not valid under any of the given schemas", message)
+                self.assertNotIn("is not of type", message)
+                self.assertIn("Location: ['legend', '#', 'monster']", message)
 
+    def test_shared_grid_contract(self):
+        cases = (
+            ({}, True),
+            ({"terrain": "*", "caveInfo": ["GLOW", "MARK"], "special": -1}, True),
+            ({"monster": 1, "artifact": 1, "trap": "TRAP_PIT"}, True),
+            ({"object": 42, "ego": 65}, True),
+            ({"object": 42, "ego": {"random": True}}, True),
+            ({"monster": {"random": True, "oodLevel": 0}, "object": {"random": True, "oodLevel": 0},
+              "artifact": {"random": True, "id": 1}, "trap": {"random": True}}, True),
+            ({"monster": {"cloneOf": 1}, "object": {"questReward": True}, "artifact": {"questReward": True}}, True),
+            ({"terrain": 1}, False),
+            ({"caveInfo": ["GLOW", "GLOW"]}, False),
+            ({"caveInfo": ["UNKNOWN"]}, False),
+            ({"special": "1"}, False),
+            ({"unknown": 1}, False),
+        )
+        invalid_specs = (0, -1, False, "1", {}, {"random": False}, {"random": True, "unknown": 1})
+        for field in ("monster", "object", "ego", "artifact"):
+            cases += tuple(({field: value}, False) for value in invalid_specs)
+        cases += (({"trap": {}}, False), ({"trap": {"random": False}}, False),
+                  ({"monster": {"random": True, "oodLevel": -1}}, False),
+                  ({"object": {"random": True, "oodLevel": -1}}, False),
+                  ({"monster": {"cloneOf": 0}}, False),
+                  ({"ego": {"random": True, "id": 0}}, False),
+                  ({"ego": {"random": True, "id": 65}}, False),
+                  ({"ego": {"random": False, "id": 65}}, False),
+                  ({"ego": {"id": 65}}, False),
+                  ({"artifact": {"random": True, "id": 0}}, False))
+        for schema_name in ("Quest", "QuestPreferences"):
+            # Recreate the former inlined graph and compare acceptance as well
+            # as explicit boundaries. Internal refs must keep the shared base.
+            inlined_schema = copy.deepcopy(self.loaded[self.schema_map[schema_name]])
+            shared_defs = self.loaded[self.schema_dir / "common/QuestGrid.schema.json"]["$defs"]
+            inlined_schema.setdefault("$defs", {}).update(shared_defs)
+            inlined_schema["properties"]["legend"]["additionalProperties"]["$ref"] = "#/$defs/gridDefinition"
+            for cell, valid in cases:
+                with self.subTest(schema=schema_name, cell=cell):
+                    ok, message = self.validate(cell, schema_name)
+                    self.assertEqual(ok, valid, message)
+                    old_ok, old_message = self.validate(cell, schema_name, schema=inlined_schema)
+                    self.assertEqual(old_ok, ok, old_message)
 if __name__ == "__main__":
     unittest.main()
