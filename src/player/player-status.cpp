@@ -2394,6 +2394,12 @@ static short calc_to_hit(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_rea
     return static_cast<short>(hit);
 }
 
+/*!
+ * @brief 射撃の命中修正を求める (弓と矢弾そのものの命中修正は含まない)
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param is_real_value 実際の値を求めるなら true、プレイヤーに判明している分だけの値を求めるなら false
+ * @return 射撃の命中修正
+ */
 static int16_t calc_to_hit_bow(PlayerType *player_ptr, bool is_real_value)
 {
     int16_t pow = 0;
@@ -2401,18 +2407,11 @@ static int16_t calc_to_hit_bow(PlayerType *player_ptr, bool is_real_value)
     pow += ((int)(adj_dex_th[player_ptr->stat_index[A_DEX]]) - 128);
     pow += ((int)(adj_str_th[player_ptr->stat_index[A_STR]]) - 128);
 
-    {
-        ItemEntity *o_ptr;
-        o_ptr = player_ptr->inventory[INVEN_BOW].get();
-        if (o_ptr->is_valid()) {
-            if (o_ptr->curse_flags.has(CurseTraitType::LOW_MELEE)) {
-                if (o_ptr->curse_flags.has(CurseTraitType::HEAVY_CURSE)) {
-                    pow -= 15;
-                } else {
-                    pow -= 5;
-                }
-            }
-        }
+    // 弓の呪いの種類は *鑑定* するまで分からない
+    const auto &bow = *player_ptr->inventory[INVEN_BOW];
+    const auto is_curse_counted = bow.is_valid() && (bow.is_fully_known() || is_real_value);
+    if (is_curse_counted && bow.curse_flags.has(CurseTraitType::LOW_MELEE)) {
+        pow -= bow.curse_flags.has(CurseTraitType::HEAVY_CURSE) ? 15 : 5;
     }
 
     pow -= player_ptr->effects()->stun().get_damage_penalty();
@@ -2428,17 +2427,14 @@ static int16_t calc_to_hit_bow(PlayerType *player_ptr, bool is_real_value)
         pow -= 12;
     }
 
-    auto *o_ptr = player_ptr->inventory[INVEN_BOW].get();
-
-    if (is_heavy_shoot(player_ptr, o_ptr)) {
-        pow += 2 * (calc_bow_weight_limit(player_ptr) - o_ptr->weight / 10);
+    const auto is_heavy = is_heavy_shoot(player_ptr, &bow);
+    if (is_heavy) {
+        pow += 2 * (calc_bow_weight_limit(player_ptr) - bow.weight / 10);
     }
 
-    if (o_ptr->is_valid()) {
-        if (!is_heavy_shoot(player_ptr, player_ptr->inventory[INVEN_BOW].get())) {
-            if (PlayerClass(player_ptr).equals(PlayerClassType::SNIPER) && (player_ptr->tval_ammo == ItemKindType::BOLT)) {
-                pow += (10 + (player_ptr->lev / 5));
-            }
+    if (bow.is_valid() && !is_heavy) {
+        if (PlayerClass(player_ptr).equals(PlayerClassType::SNIPER) && (player_ptr->tval_ammo == ItemKindType::BOLT)) {
+            pow += (10 + (player_ptr->lev / 5));
         }
     }
 
