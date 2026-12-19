@@ -1,4 +1,5 @@
 /*!
+ * @file test-mspell-ball.cpp
  * @brief モンスターが放つボールの半径 (get_monster_ball_radius()) のテスト
  */
 
@@ -33,8 +34,8 @@ TEST_CASE("get_monster_ball_radius returns the radius of each ball")
     for (const auto &[ability, radius, powerful_radius] : radii) {
         CAPTURE(ability);
         // 失敗したときに値が表示されるよう、無効値 (-1) で埋めてから比べる
-        CHECK(get_monster_ball_radius(ability, false).value_or(-1) == radius);
-        CHECK(get_monster_ball_radius(ability, true).value_or(-1) == powerful_radius);
+        CHECK_EQ(get_monster_ball_radius(ability, false).value_or(-1), radius);
+        CHECK_EQ(get_monster_ball_radius(ability, true).value_or(-1), powerful_radius);
     }
 }
 
@@ -45,7 +46,7 @@ TEST_CASE("get_monster_ball_radius covers every ball in RF_ABILITY_BALL_MASK")
         CAPTURE(ability);
         // ボールのマスクはブレスとロケットも含む
         const auto is_ball = RF_ABILITY_BALL_MASK.has(ability) && RF_ABILITY_BREATH_MASK.has_not(ability) && (ability != MonsterAbilityType::ROCKET);
-        CHECK(get_monster_ball_radius(ability, false).has_value() == is_ball);
-        CHECK(get_monster_ball_radius(ability, true).has_value() == is_ball);
+        CHECK_EQ(get_monster_ball_radius(ability, false).has_value(), is_ball);
+        CHECK_EQ(get_monster_ball_radius(ability, true).has_value(), is_ball);
     }
 }

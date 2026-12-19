@@ -1,4 +1,5 @@
 /*!
+ * @file test-autopick-util.cpp
  * @brief 自動拾いの設定からアイテムへ銘を刻む処理のテスト
  */
 
@@ -17,12 +18,12 @@ TEST_CASE("auto_inscribe_item returns false for invalid index or empty insc")
 
     ItemEntity item;
     // idx < 0
-    CHECK_FALSE(auto_inscribe_item(item, -1));
-    CHECK_FALSE(item.is_inscribed());
+    CHECK_UNARY_FALSE(auto_inscribe_item(item, -1));
+    CHECK_UNARY_FALSE(item.is_inscribed());
 
     // insc空
-    CHECK_FALSE(auto_inscribe_item(item, 0));
-    CHECK_FALSE(item.is_inscribed());
+    CHECK_UNARY_FALSE(auto_inscribe_item(item, 0));
+    CHECK_UNARY_FALSE(item.is_inscribed());
 }
 
 TEST_CASE("auto_inscribe_item does not overwrite existing inscription and returns false")
@@ -35,10 +36,10 @@ TEST_CASE("auto_inscribe_item does not overwrite existing inscription and return
 
     ItemEntity item;
     item.inscription = "existing";
-    REQUIRE(item.is_inscribed());
+    REQUIRE_UNARY(item.is_inscribed());
 
-    CHECK_FALSE(auto_inscribe_item(item, 0));
-    CHECK(item.inscription == "existing"); // 上書きされない
+    CHECK_UNARY_FALSE(auto_inscribe_item(item, 0));
+    CHECK_EQ(item.inscription, "existing"); // 上書きされない
 }
 
 TEST_CASE("auto_inscribe_item sets inscription when empty and returns true")
@@ -50,8 +51,8 @@ TEST_CASE("auto_inscribe_item sets inscription when empty and returns true")
     autopick_list.push_back(entry);
 
     ItemEntity item;
-    REQUIRE_FALSE(item.is_inscribed());
+    REQUIRE_UNARY_FALSE(item.is_inscribed());
 
-    CHECK(auto_inscribe_item(item, 0));
-    CHECK(item.inscription == "new-insc");
+    CHECK_UNARY(auto_inscribe_item(item, 0));
+    CHECK_EQ(item.inscription, "new-insc");
 }

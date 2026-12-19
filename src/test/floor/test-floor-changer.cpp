@@ -13,7 +13,7 @@ TEST_CASE("Loaded floor monster trials are bounded even when every allocation fa
         attempt_loaded_floor_monsters(requested, [&calls] { return calls <= MAX_FLOOR_MONSTERS - 1; }, [&calls] {
             ++calls;
             return false; });
-        CHECK(calls == MAX_FLOOR_MONSTERS - 1);
+        CHECK_EQ(calls, MAX_FLOOR_MONSTERS - 1);
     }
 }
 
@@ -25,9 +25,9 @@ TEST_CASE("Loaded floor monster trials retain normal counts and temporary failur
         attempt_loaded_floor_monsters(requested, [] { return true; }, [&calls] {
             ++calls;
             return false; });
-        CHECK(calls == requested);
+        CHECK_EQ(calls, requested);
     }
-    CHECK(limit_loaded_floor_monster_trials(-1) == 0);
+    CHECK_EQ(limit_loaded_floor_monster_trials(-1), 0);
 }
 
 TEST_CASE("Loaded floor monster trials stop when grouped placements fill registration slots")
@@ -38,8 +38,8 @@ TEST_CASE("Loaded floor monster trials stop when grouped placements fill registr
         ++calls;
         monsters += 2;
         return true; });
-    CHECK(calls == 2);
-    CHECK(monsters == MAX_FLOOR_MONSTERS - 1);
+    CHECK_EQ(calls, 2);
+    CHECK_EQ(monsters, MAX_FLOOR_MONSTERS - 1);
 }
 
 TEST_CASE("Loaded floor monster trials do not allocate when registration is already full")
@@ -48,5 +48,5 @@ TEST_CASE("Loaded floor monster trials do not allocate when registration is alre
     attempt_loaded_floor_monsters(std::numeric_limits<GAME_TURN>::max(), [] { return false; }, [&calls] {
         ++calls;
         return true; });
-    CHECK(calls == 0);
+    CHECK_EQ(calls, 0);
 }

@@ -12,15 +12,15 @@ namespace test {
  */
 inline void check_same_grid(const dungeon_grid &actual, const dungeon_grid &expected)
 {
-    CHECK(actual.feature == expected.feature);
-    CHECK(actual.monster == expected.monster);
-    CHECK(actual.object == expected.object);
-    CHECK(actual.ego == expected.ego);
-    CHECK(actual.artifact == expected.artifact);
-    CHECK(actual.trap == expected.trap);
-    CHECK(actual.cave_info == expected.cave_info);
-    CHECK(actual.special == expected.special);
-    CHECK(actual.random == expected.random);
+    CHECK_EQ(actual.feature, expected.feature);
+    CHECK_EQ(actual.monster, expected.monster);
+    CHECK_EQ(actual.object, expected.object);
+    CHECK_EQ(actual.ego, expected.ego);
+    CHECK_EQ(actual.artifact, expected.artifact);
+    CHECK_EQ(actual.trap, expected.trap);
+    CHECK_EQ(actual.cave_info, expected.cave_info);
+    CHECK_EQ(actual.special, expected.special);
+    CHECK_EQ(actual.random, expected.random);
 }
 
 }

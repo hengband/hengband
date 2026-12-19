@@ -29,6 +29,6 @@ TEST_CASE("A read error thrown by the stream buffer sets the bad bit instead of 
 
     byte value = 0;
     CHECK_NOTHROW(value = sf_get());
-    CHECK(value == 0xFF);
-    CHECK(is.bad());
+    CHECK_EQ(value, 0xFF);
+    CHECK_UNARY(is.bad());
 }

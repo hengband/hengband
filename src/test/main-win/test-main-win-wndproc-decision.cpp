@@ -299,7 +299,7 @@ TEST_CASE("Cell selection without a drag copies the anchor cell")
     CellSelection selection;
     selection.begin(4, 5);
     const auto selected = selection.finish();
-    REQUIRE(selected.has_value());
+    REQUIRE_UNARY(selected.has_value());
     expect_range(*selected, 4, 5, 1, 1);
     CHECK_UNARY_FALSE(selection.is_tracking());
 }
@@ -309,18 +309,18 @@ TEST_CASE("Cell selection drag keeps the anchor and reports the previous range")
     CellSelection selection;
     selection.begin(2, 3);
     const auto first = selection.drag(5, 3);
-    REQUIRE(first.has_value());
+    REQUIRE_UNARY(first.has_value());
     CHECK_UNARY_FALSE(first->previous.has_value());
     expect_range(first->next, 2, 3, 4, 1);
 
     const auto second = selection.drag(5, 7);
-    REQUIRE(second.has_value());
-    REQUIRE(second->previous.has_value());
+    REQUIRE_UNARY(second.has_value());
+    REQUIRE_UNARY(second->previous.has_value());
     expect_range(*second->previous, 2, 3, 4, 1);
     expect_range(second->next, 2, 3, 4, 5);
 
     const auto selected = selection.finish();
-    REQUIRE(selected.has_value());
+    REQUIRE_UNARY(selected.has_value());
     expect_range(*selected, 2, 3, 4, 5);
     CHECK_UNARY_FALSE(selection.drag(0, 0).has_value());
     CHECK_UNARY_FALSE(selection.finish().has_value());
@@ -339,13 +339,13 @@ TEST_CASE("Cell selection keeps an in-progress drag when the button is reported 
     CellSelection selection;
     selection.begin(0, 0);
     const auto started = selection.drag(2, 0);
-    REQUIRE(started.has_value());
+    REQUIRE_UNARY(started.has_value());
     CHECK_UNARY_FALSE(started->previous.has_value());
 
     selection.begin(1, 1);
     const auto again = selection.drag(3, 1);
-    REQUIRE(again.has_value());
-    REQUIRE(again->previous.has_value());
+    REQUIRE_UNARY(again.has_value());
+    REQUIRE_UNARY(again->previous.has_value());
     expect_range(*again->previous, 1, 1, 1, 1);
     expect_range(again->next, 1, 1, 3, 1);
 }

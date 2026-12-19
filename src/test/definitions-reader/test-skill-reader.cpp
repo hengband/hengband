@@ -1,4 +1,5 @@
 /*!
+ * @file test-skill-reader.cpp
  * @brief 職業技能JSON Readerの境界値・原子性テスト
  */
 #include "definitions-reader/definitions-reader-util.h"
@@ -40,19 +41,19 @@ TEST_CASE("SkillReader converts all weapon ranks and preserves raw skill experie
     }
     data["skills"]["RIDING"] = { { "start_exp", 500 }, { "max_exp", 5000 } };
     const auto result = test::read_and_commit(SkillReader(data, session), session);
-    REQUIRE(result.has_value());
-    CHECK(session.last_id().value_or(-1) == 0);
+    REQUIRE_UNARY(result.has_value());
+    CHECK_EQ(session.last_id().value_or(-1), 0);
     constexpr int expected[] = { 0, 4000, 6000, 7000, 8000 };
     for (size_t rank = 0; rank < 5; ++rank) {
-        CHECK(class_skills_info[0].w_start.at(ItemKindType::BOW)[rank] == expected[rank]);
-        CHECK(class_skills_info[0].w_max.at(ItemKindType::BOW)[rank] == expected[rank]);
+        CHECK_EQ(class_skills_info[0].w_start.at(ItemKindType::BOW)[rank], expected[rank]);
+        CHECK_EQ(class_skills_info[0].w_max.at(ItemKindType::BOW)[rank], expected[rank]);
     }
     for (const auto tval : { ItemKindType::BOW, ItemKindType::DIGGING, ItemKindType::HAFTED, ItemKindType::POLEARM, ItemKindType::SWORD }) {
-        CHECK(class_skills_info[0].w_start.at(tval)[63] == 0);
-        CHECK(class_skills_info[0].w_max.at(tval)[63] == 8000);
+        CHECK_EQ(class_skills_info[0].w_start.at(tval)[63], 0);
+        CHECK_EQ(class_skills_info[0].w_max.at(tval)[63], 8000);
     }
-    CHECK(class_skills_info[0].s_start.at(PlayerSkillKindType::RIDING) == 500);
-    CHECK(class_skills_info[0].s_max.at(PlayerSkillKindType::RIDING) == 5000);
+    CHECK_EQ(class_skills_info[0].s_start.at(PlayerSkillKindType::RIDING), 500);
+    CHECK_EQ(class_skills_info[0].s_max.at(PlayerSkillKindType::RIDING), 5000);
 }
 
 TEST_CASE("SkillReader rejects malformed records without modifying the destination")
@@ -170,16 +171,16 @@ TEST_CASE("SkillReader rejects malformed records without modifying the destinati
     }
     SkillReader reader(data, session);
     const auto result = test::read_and_commit(reader, session);
-    CHECK_FALSE(result.has_value());
-    REQUIRE(reader.error().has_value());
-    CHECK_FALSE(reader.error()->path.empty());
-    CHECK_FALSE(reader.error()->reason.empty());
-    CHECK(session.last_id().value_or(-1) == -1);
-    CHECK(class_skills_info[0].w_start.empty());
-    CHECK(class_skills_info[0].w_max.empty());
-    CHECK(class_skills_info[0].s_start.size() == 1);
-    CHECK(class_skills_info[0].s_start.at(PlayerSkillKindType::SHIELD) == 123);
-    CHECK(class_skills_info[0].s_max.empty());
+    CHECK_UNARY_FALSE(result.has_value());
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_UNARY_FALSE(reader.error()->path.empty());
+    CHECK_UNARY_FALSE(reader.error()->reason.empty());
+    CHECK_EQ(session.last_id().value_or(-1), -1);
+    CHECK_UNARY(class_skills_info[0].w_start.empty());
+    CHECK_UNARY(class_skills_info[0].w_max.empty());
+    CHECK_EQ(class_skills_info[0].s_start.size(), 1);
+    CHECK_EQ(class_skills_info[0].s_start.at(PlayerSkillKindType::SHIELD), 123);
+    CHECK_UNARY(class_skills_info[0].s_max.empty());
 }
 
 TEST_CASE("SkillReader rejects duplicate and missing class ids and can be reused after reset")
@@ -189,24 +190,24 @@ TEST_CASE("SkillReader rejects duplicate and missing class ids and can be reused
     auto session = SkillReader::create_session();
     auto data = make_class();
     auto result = test::read_and_commit(SkillReader(data, session), session);
-    REQUIRE(result.has_value());
+    REQUIRE_UNARY(result.has_value());
     result = test::read_and_commit(SkillReader(data, session), session);
-    CHECK(test::to_error_code(result) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(test::to_error_code(result), ParseErrorType::NON_SEQUENTIAL_RECORDS);
     data["id"] = 2;
     result = test::read_and_commit(SkillReader(data, session), session);
-    CHECK(test::to_error_code(result) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
-    CHECK(session.last_id().value_or(-1) == 0);
+    CHECK_EQ(test::to_error_code(result), ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(session.last_id().value_or(-1), 0);
     for (int id = 1; id < 29; ++id) {
         data["id"] = id;
         result = test::read_and_commit(SkillReader(data, session), session);
-        CHECK(result.has_value());
+        CHECK_UNARY(result.has_value());
     }
-    CHECK(session.last_id().value_or(-1) == 28);
+    CHECK_EQ(session.last_id().value_or(-1), 28);
     class_skills_info.assign(29, {});
     session = SkillReader::create_session();
     data["id"] = 0;
     result = test::read_and_commit(SkillReader(data, session), session);
-    CHECK(result.has_value());
+    CHECK_UNARY(result.has_value());
 }
 
 TEST_CASE("SkillReader diagnostics identify the class field and cause")
@@ -368,19 +369,19 @@ TEST_CASE("SkillReader diagnostics identify the class field and cause")
     }
     SkillReader reader(data, session);
     const auto result = test::read_and_commit(reader, session);
-    CHECK(test::to_error_code(result) == expected);
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->id == class_id);
-    CHECK(reader.error()->path == path);
-    CHECK(reader.error()->reason == reason);
-    CHECK(session.last_id().value_or(-1) == 6);
-    REQUIRE(class_skills_info.size() == previous.size());
+    CHECK_EQ(test::to_error_code(result), expected);
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->id, class_id);
+    CHECK_EQ(reader.error()->path, path);
+    CHECK_EQ(reader.error()->reason, reason);
+    CHECK_EQ(session.last_id().value_or(-1), 6);
+    REQUIRE_EQ(class_skills_info.size(), previous.size());
     for (size_t i = 0; i < previous.size(); ++i) {
         CAPTURE(i);
-        CHECK(class_skills_info[i].w_start == previous[i].w_start);
-        CHECK(class_skills_info[i].w_max == previous[i].w_max);
-        CHECK(class_skills_info[i].s_start == previous[i].s_start);
-        CHECK(class_skills_info[i].s_max == previous[i].s_max);
+        CHECK_EQ(class_skills_info[i].w_start, previous[i].w_start);
+        CHECK_EQ(class_skills_info[i].w_max, previous[i].w_max);
+        CHECK_EQ(class_skills_info[i].s_start, previous[i].s_start);
+        CHECK_EQ(class_skills_info[i].s_max, previous[i].s_max);
     }
 }
 
@@ -391,19 +392,19 @@ TEST_CASE("SkillReader clears stale diagnostics before another read")
     auto session = SkillReader::create_session();
     auto data = make_class();
     SkillReader reader(data, session);
-    CHECK_FALSE(reader.error().has_value());
+    CHECK_UNARY_FALSE(reader.error().has_value());
     data["skills"]["RIDING"]["max_exp"] = 8001;
     auto result = test::read_and_commit(reader, session);
-    REQUIRE(!result.has_value());
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->path == "$.skills.RIDING.max_exp");
+    REQUIRE_UNARY_FALSE(result.has_value());
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->path, "$.skills.RIDING.max_exp");
     data["skills"]["RIDING"]["max_exp"] = 8000;
     result = test::read_and_commit(reader, session);
-    CHECK(result.has_value());
-    CHECK_FALSE(reader.error().has_value());
+    CHECK_UNARY(result.has_value());
+    CHECK_UNARY_FALSE(reader.error().has_value());
     // 再度失敗した際も前回の技能エラーを残さない。
     result = test::read_and_commit(reader, session);
-    REQUIRE(!result.has_value());
-    REQUIRE(reader.error().has_value());
-    CHECK(reader.error()->path == "$.id");
+    REQUIRE_UNARY_FALSE(result.has_value());
+    REQUIRE_UNARY(reader.error().has_value());
+    CHECK_EQ(reader.error()->path, "$.id");
 }

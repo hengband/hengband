@@ -1,4 +1,5 @@
 /*!
+ * @file test-angband-version-comparer.cpp
  * @brief セーブデータのバージョン比較のテスト
  */
 
@@ -50,7 +51,7 @@ TEST_CASE("h_older_than compares the loaded version in component order")
         CAPTURE(static_cast<int>(entry.threshold.patch));
         CAPTURE(static_cast<int>(entry.threshold.extra));
         system.set_version(entry.loaded);
-        CHECK(h_older_than(entry.threshold.major, entry.threshold.minor, entry.threshold.patch, entry.threshold.extra) == entry.older);
+        CHECK_EQ(h_older_than(entry.threshold.major, entry.threshold.minor, entry.threshold.patch, entry.threshold.extra), entry.older);
     }
 }
 
@@ -78,7 +79,7 @@ TEST_CASE("h_older_than legacy comparison gives priority to major minor and patc
         CAPTURE(static_cast<int>(entry.threshold.minor));
         CAPTURE(static_cast<int>(entry.threshold.patch));
         system.set_version(entry.loaded);
-        CHECK(h_older_than(entry.threshold.major, entry.threshold.minor, entry.threshold.patch) == entry.older);
+        CHECK_EQ(h_older_than(entry.threshold.major, entry.threshold.minor, entry.threshold.patch), entry.older);
     }
 }
 
@@ -90,6 +91,6 @@ TEST_CASE("h_older_than legacy comparison ignores every extra version")
     for (int extra = 0; extra <= 255; ++extra) {
         CAPTURE(extra);
         system.set_version({ 3, 2, 4, static_cast<uint8_t>(extra) });
-        CHECK_FALSE(h_older_than(3, 2, 4));
+        CHECK_UNARY_FALSE(h_older_than(3, 2, 4));
     }
 }

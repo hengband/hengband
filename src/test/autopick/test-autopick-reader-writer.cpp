@@ -1,4 +1,5 @@
 /*!
+ * @file test-autopick-reader-writer.cpp
  * @brief 自動拾い設定ファイルの読み書きのテスト
  */
 
@@ -67,8 +68,8 @@ TEST_CASE("read_pickpref_text_lines reads all the lines of a file with many line
     files.write_raw(pickpref_filename(PLAYER_BASE_NAME, PickType::WITH_PNAME), join_lines(expected));
 
     const auto [filename_mode, lines] = read_pickpref_text_lines(PLAYER_BASE_NAME);
-    CHECK(filename_mode == PickType::WITH_PNAME);
-    CHECK(lines == expected);
+    CHECK_EQ(filename_mode, PickType::WITH_PNAME);
+    CHECK_EQ(lines, expected);
 }
 
 TEST_CASE("read_pickpref_text_lines reads an existing empty file without falling back to another file")
@@ -80,8 +81,8 @@ TEST_CASE("read_pickpref_text_lines reads an existing empty file without falling
     files.write_raw(pickpref_filename(PLAYER_BASE_NAME, PickType::DEFAULT), "other\n");
 
     const auto [filename_mode, lines] = read_pickpref_text_lines(PLAYER_BASE_NAME);
-    CHECK(filename_mode == PickType::WITH_PNAME);
-    CHECK(lines.empty());
+    CHECK_EQ(filename_mode, PickType::WITH_PNAME);
+    CHECK_UNARY(lines.empty());
 }
 
 TEST_CASE("read_pickpref_text_lines copies the default file with notes when no user file exists")
@@ -125,8 +126,8 @@ TEST_CASE("read_pickpref_text_lines converts lines in another encoding to the sy
     files.write_raw(pickpref_filename(PLAYER_BASE_NAME, PickType::WITH_PNAME), test::cat("# ", other_kanji, "\n~\n"));
 
     const auto [filename_mode, lines] = read_pickpref_text_lines(PLAYER_BASE_NAME);
-    CHECK(filename_mode == PickType::WITH_PNAME);
-    CHECK(lines == std::vector<std::string>{ test::cat("# ", test::KANJI_KAN, test::KANJI_JI), "~" });
+    CHECK_EQ(filename_mode, PickType::WITH_PNAME);
+    CHECK_EQ(lines, (std::vector<std::string>{ test::cat("# ", test::KANJI_KAN, test::KANJI_JI), "~" }));
 }
 #endif
 
@@ -137,7 +138,7 @@ TEST_CASE("write_text_lines writes all the lines of many lines")
     ANGBAND_DIR_USER = files.directory;
     const auto lines = make_numbered_lines(MANY_LINES);
 
-    REQUIRE(write_text_lines("written.prf", lines));
+    REQUIRE_UNARY(write_text_lines("written.prf", lines));
     // 改行は環境によって変わる (Windows では CRLF) ので、書いたときと同じテキストモードで読む
     std::ifstream ifs(files.directory / "written.prf");
     std::vector<std::string> written_lines;
@@ -146,7 +147,7 @@ TEST_CASE("write_text_lines writes all the lines of many lines")
         written_lines.push_back(std::move(line));
     }
 
-    CHECK(written_lines == lines);
+    CHECK_EQ(written_lines, lines);
 }
 
 TEST_CASE("write_text_lines returns false when the file cannot be opened")

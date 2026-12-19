@@ -55,28 +55,28 @@ void check_rejected(const nlohmann::json &data, ParseErrorType expected)
 {
     TownPreferencesLegend legend{ { '?', dungeon_grid{} } };
     legend.front().second.feature = 99;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_test_cell)) == expected);
-    REQUIRE(legend.size() == 1);
-    CHECK(legend.front().first == '?');
-    CHECK(legend.front().second.feature == 99);
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_test_cell)), expected);
+    REQUIRE_EQ(legend.size(), 1);
+    CHECK_EQ(legend.front().first, '?');
+    CHECK_EQ(legend.front().second.feature, 99);
 }
 }
 
 TEST_CASE("TownPreferencesReader reads a complete legend and replaces output")
 {
     const auto data = nlohmann::json::parse(make_town_preferences().dump());
-    REQUIRE(data["version"].is_number_unsigned());
+    REQUIRE_UNARY(data["version"].is_number_unsigned());
     TownPreferencesLegend legend{ { '?', dungeon_grid{} } };
-    CHECK(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
-    REQUIRE(legend.size() == 2);
-    CHECK(legend[0].first == 'A');
-    CHECK(legend[0].second.feature == 10);
-    CHECK(legend[0].second.cave_info == 1);
-    CHECK(legend[0].second.special == 1);
-    CHECK(legend[1].first == 'b');
-    CHECK(legend[1].second.feature == 20);
-    CHECK(legend[1].second.cave_info == 2);
-    CHECK(legend[1].second.special == 0);
+    CHECK_UNARY(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
+    REQUIRE_EQ(legend.size(), 2);
+    CHECK_EQ(legend[0].first, 'A');
+    CHECK_EQ(legend[0].second.feature, 10);
+    CHECK_EQ(legend[0].second.cave_info, 1);
+    CHECK_EQ(legend[0].second.special, 1);
+    CHECK_EQ(legend[1].first, 'b');
+    CHECK_EQ(legend[1].second.feature, 20);
+    CHECK_EQ(legend[1].second.cave_info, 2);
+    CHECK_EQ(legend[1].second.special, 0);
 }
 
 TEST_CASE("TownPreferencesReader validates the root and legend")
@@ -107,9 +107,9 @@ TEST_CASE("TownPreferencesReader validates printable one-byte symbols")
         auto data = make_town_preferences();
         data["legend"] = { { symbol, { { "terrain", "FLOOR" }, { "caveInfo", nlohmann::json::array() } } } };
         TownPreferencesLegend legend;
-        CHECK(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
-        REQUIRE(legend.size() == 1);
-        CHECK(legend.front().first == symbol[0]);
+        CHECK_UNARY(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
+        REQUIRE_EQ(legend.size(), 1);
+        CHECK_EQ(legend.front().first, symbol[0]);
     }
 }
 
@@ -154,9 +154,9 @@ TEST_CASE("TownPreferencesReader validates special within signed 16-bit range")
         auto data = make_town_preferences();
         data["legend"]["b"]["special"] = special;
         TownPreferencesLegend legend;
-        CHECK(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
-        REQUIRE(legend.size() == 2);
-        CHECK(legend[1].second.special == special);
+        CHECK_UNARY(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
+        REQUIRE_EQ(legend.size(), 2);
+        CHECK_EQ(legend[1].second.special, special);
     }
 }
 
@@ -167,15 +167,15 @@ TEST_CASE("TownPreferencesReader preserves unsigned special boundaries after JSO
         auto input = make_town_preferences();
         input["legend"]["b"]["special"] = special;
         const auto data = nlohmann::json::parse(input.dump());
-        REQUIRE(data["legend"]["b"]["special"].is_number_unsigned());
+        REQUIRE_UNARY(data["legend"]["b"]["special"].is_number_unsigned());
         if (special == 32768) {
             check_rejected(data, ParseErrorType::INVALID_VALUE);
             continue;
         }
         TownPreferencesLegend legend;
-        REQUIRE(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
-        REQUIRE(legend.size() == 2);
-        CHECK(legend[1].second.special == special);
+        REQUIRE_UNARY(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
+        REQUIRE_EQ(legend.size(), 2);
+        CHECK_EQ(legend[1].second.special, special);
     }
 }
 
@@ -195,8 +195,8 @@ TEST_CASE("TownPreferencesReader retains permissive runtime behavior for extra f
     data["unused"] = true;
     data["legend"]["A"]["unused"] = true;
     TownPreferencesLegend legend;
-    CHECK(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
-    CHECK(legend.size() == 2);
+    CHECK_UNARY(TownPreferencesReader(data).read(legend, parse_test_cell).has_value());
+    CHECK_EQ(legend.size(), 2);
 }
 
 TEST_CASE("TownPreferencesReader reports incompatible ego with legend key")
@@ -210,11 +210,11 @@ TEST_CASE("TownPreferencesReader reports incompatible ego with legend key")
     data["legend"]["A"]["ego"] = static_cast<int>(EgoType::DF);
     ScopedMessageCapture diagnostics;
     TownPreferencesLegend legend;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)) == ParseErrorType::INVALID_VALUE);
-    CHECK(legend.empty());
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages().front() == _("町のエゴ指定が不正です: legend['A'].ego 65 (object 54): 品の種類と相性が合わない",
-                                                "Invalid town ego: legend['A'].ego 65 (object 54): incompatible object kind"));
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(legend.empty());
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages().front(), _("町のエゴ指定が不正です: legend['A'].ego 65 (object 54): 品の種類と相性が合わない",
+                                                 "Invalid town ego: legend['A'].ego 65 (object 54): incompatible object kind"));
 }
 
 TEST_CASE("TownPreferencesReader names a random object in ego diagnostics")
@@ -228,10 +228,10 @@ TEST_CASE("TownPreferencesReader names a random object in ego diagnostics")
     data["legend"]["A"]["ego"] = static_cast<int>(EgoType::DF);
     ScopedMessageCapture diagnostics;
     TownPreferencesLegend legend;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)) == ParseErrorType::INVALID_VALUE);
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages().front() == _("町のエゴ指定が不正です: legend['A'].ego 65 (object random): ランダムな品には指定できない",
-                                                "Invalid town ego: legend['A'].ego 65 (object random): cannot apply to a random object"));
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)), ParseErrorType::INVALID_VALUE);
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages().front(), _("町のエゴ指定が不正です: legend['A'].ego 65 (object random): ランダムな品には指定できない",
+                                                 "Invalid town ego: legend['A'].ego 65 (object random): cannot apply to a random object"));
 }
 
 TEST_CASE("TownPreferencesReader reports object trap conflicts with legend key and fixed trap tag")
@@ -253,16 +253,16 @@ TEST_CASE("TownPreferencesReader reports object trap conflicts with legend key a
         data["legend"]["A"]["trap"] = tag;
         ScopedMessageCapture diagnostics;
         TownPreferencesLegend legend;
-        CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)) == ParseErrorType::INVALID_VALUE);
-        CHECK(legend.empty());
-        REQUIRE(diagnostics.messages().size() == 1);
+        CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(legend.empty());
+        REQUIRE_EQ(diagnostics.messages().size(), 1);
         // 共通の凡例では未知のタグは読み込みで拒否されるので、罠ではない地形のタグにも未知のタグや誤記への言及を付けない。
         const auto known = std::string_view(tag) == "TRAP_PIT";
         const auto hint = known ? std::string(_("固定の罠として扱われます", "is treated as a fixed trap"))
                                 : std::string(_("固定の罠として扱われます。罠の地形のタグではありません", "is treated as a fixed trap; it is not a trap terrain tag"));
         const auto expected = fmt::format(_("町の配置指定が不正です: legend['A'].trap: {} (trap '{}' は{})", "Invalid town placement: legend['A'].trap: {} (trap '{}' {})"),
             describe_legend_object_trap_conflict(), tag, hint);
-        CHECK(diagnostics.messages().front() == expected);
+        CHECK_EQ(diagnostics.messages().front(), expected);
     }
 }
 
@@ -282,9 +282,9 @@ TEST_CASE("TownPreferencesReader rejects an unknown trap tag without a conflict 
     data["legend"]["A"]["trap"] = "TRAP_PTI";
     ScopedMessageCapture diagnostics;
     TownPreferencesLegend legend;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)) == ParseErrorType::UNDEFINED_TERRAIN_TAG);
-    CHECK(legend.empty());
-    CHECK(diagnostics.messages().empty());
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_quest_legend_cell)), ParseErrorType::UNDEFINED_TERRAIN_TAG);
+    CHECK_UNARY(legend.empty());
+    CHECK_UNARY(diagnostics.messages().empty());
 }
 
 TEST_CASE("TownPreferencesReader adds the fixed trap tag note to conflicts found after the cell parser")
@@ -305,11 +305,11 @@ TEST_CASE("TownPreferencesReader adds the fixed trap tag note to conflicts found
     };
     ScopedMessageCapture diagnostics;
     TownPreferencesLegend legend;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_cell)) == ParseErrorType::INVALID_VALUE);
-    CHECK(legend.empty());
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages().front() == _("町の配置指定が不正です: legend['#'].trap: 品と罠の指定の片方が配置時に無視される組み合わせです (trap 'TRAP_PIT' は固定の罠として扱われます)",
-                                                "Invalid town placement: legend['#'].trap: This object/trap combination silently ignores one placement (trap 'TRAP_PIT' is treated as a fixed trap)"));
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_cell)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(legend.empty());
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages().front(), _("町の配置指定が不正です: legend['#'].trap: 品と罠の指定の片方が配置時に無視される組み合わせです (trap 'TRAP_PIT' は固定の罠として扱われます)",
+                                                 "Invalid town placement: legend['#'].trap: This object/trap combination silently ignores one placement (trap 'TRAP_PIT' is treated as a fixed trap)"));
 }
 
 TEST_CASE("TownPreferencesReader reports reasons from an injected cell parser")
@@ -321,12 +321,12 @@ TEST_CASE("TownPreferencesReader reports reasons from an injected cell parser")
         return tl::make_unexpected(ParseErrorType::INVALID_VALUE);
     };
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(TownPreferencesReader(data).read(legend, parse_cell)) == ParseErrorType::INVALID_VALUE);
-    REQUIRE(legend.size() == 1);
-    CHECK(legend.front().first == '?');
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages().front() == _("町の配置指定が不正です: legend['#'].trap: Injected reason",
-                                                "Invalid town placement: legend['#'].trap: Injected reason"));
+    CHECK_EQ(test::to_error_code(TownPreferencesReader(data).read(legend, parse_cell)), ParseErrorType::INVALID_VALUE);
+    REQUIRE_EQ(legend.size(), 1);
+    CHECK_EQ(legend.front().first, '?');
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages().front(), _("町の配置指定が不正です: legend['#'].trap: Injected reason",
+                                                 "Invalid town placement: legend['#'].trap: Injected reason"));
 }
 
 TEST_CASE("TownPreferencesReader classifies version errors before legend errors")

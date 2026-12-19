@@ -1,4 +1,5 @@
 /*!
+ * @file test-building-recharger.cpp
  * @brief 魔道具の充填施設のテスト
  *
  * まとめて充填するときの料金が、高価な杖・魔法棒でもあふれないことを検証する。
@@ -48,14 +49,14 @@ TEST_CASE("calc_recharge_all_price() keeps the price for ordinary devices")
     {
         auto item = make_item(ItemKindType::ROD, 20, 50, 1000);
         item.timeout = 100;
-        CHECK(calc_recharge_all_price(item) == 2000);
+        CHECK_EQ(calc_recharge_all_price(item), 2000);
     }
 
     SUBCASE("staff with the minimum price per charge")
     {
         auto item = make_item(ItemKindType::STAFF, 20, 10, 50);
         item.pval = 4;
-        CHECK(calc_recharge_all_price(item) == 60);
+        CHECK_EQ(calc_recharge_all_price(item), 60);
     }
 
     SUBCASE("wands")
@@ -63,7 +64,7 @@ TEST_CASE("calc_recharge_all_price() keeps the price for ordinary devices")
         auto item = make_item(ItemKindType::WAND, 20, 10, 1000);
         item.number = 2;
         item.pval = 5;
-        CHECK(calc_recharge_all_price(item) == 1500);
+        CHECK_EQ(calc_recharge_all_price(item), 1500);
     }
 }
 
@@ -75,13 +76,13 @@ TEST_CASE("calc_recharge_all_price() does not overflow for expensive devices")
     {
         auto item = make_item(ItemKindType::STAFF, 20, 30, 9999999);
         item.number = 99;
-        CHECK(calc_recharge_all_price(item) == int64_t{ 2969997030 });
+        CHECK_EQ(calc_recharge_all_price(item), int64_t{ 2969997030 });
     }
 
     SUBCASE("wands")
     {
         auto item = make_item(ItemKindType::WAND, 20, 100, 9999999);
         item.number = 99;
-        CHECK(calc_recharge_all_price(item) == int64_t{ 9899990100 });
+        CHECK_EQ(calc_recharge_all_price(item), int64_t{ 9899990100 });
     }
 }

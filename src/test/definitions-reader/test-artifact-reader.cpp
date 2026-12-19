@@ -96,9 +96,9 @@ TEST_CASE("ArtifactReader validates ID range before narrowing signed and unsigne
         session = ArtifactReader::create_session();
         auto data = make_artifact();
         data["id"] = id;
-        CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-        CHECK(ArtifactList::get_instance().empty());
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(ArtifactList::get_instance().empty());
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     }
 }
 
@@ -111,8 +111,8 @@ TEST_CASE("ArtifactReader rejects rarity values outside its storage type")
         ScopedArtifactBaseitem baseitem;
         auto data = make_artifact();
         data["rarity"] = value;
-        CHECK(test::to_error_code(test::read_record<ArtifactReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(ArtifactList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<ArtifactReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(ArtifactList::get_instance().empty());
     }
 }
 
@@ -128,8 +128,8 @@ TEST_CASE("ArtifactReader reports non-string flags as invalid types and unknown 
         data["flags"] = flags;
         return test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session));
     };
-    CHECK(read_with_flags(nlohmann::json::array({ 1 })) == ParseErrorType::INVALID_TYPE);
-    CHECK(read_with_flags(nlohmann::json::array({ "UNKNOWN_FLAG" })) == ParseErrorType::INVALID_FLAG);
+    CHECK_EQ(read_with_flags(nlohmann::json::array({ 1 })), ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(read_with_flags(nlohmann::json::array({ "UNKNOWN_FLAG" })), ParseErrorType::INVALID_FLAG);
 }
 
 TEST_CASE("ArtifactReader reports an unknown flag and the failed flag field without publishing the record")
@@ -141,13 +141,13 @@ TEST_CASE("ArtifactReader reports an unknown flag and the failed flag field with
     auto data = make_artifact();
     data["flags"] = { "STR", "UNKNOWN_ARTIFACT_FLAG", "DEX" };
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
-    CHECK(ArtifactList::get_instance().empty());
-    CHECK_FALSE(session.last_id().has_value());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), ParseErrorType::INVALID_FLAG);
+    CHECK_UNARY(ArtifactList::get_instance().empty());
+    CHECK_UNARY_FALSE(session.last_id().has_value());
     // フラグ名の表示に続けて、read() がフラグの項目の読み込み失敗を表示する
-    REQUIRE(diagnostics.messages().size() == 2);
-    CHECK(diagnostics.messages()[0] == _("未知の伝説のアイテム・フラグ 'UNKNOWN_ARTIFACT_FLAG'。", "Unknown artifact flag 'UNKNOWN_ARTIFACT_FLAG'."));
-    CHECK(diagnostics.messages()[1] == _("アーティファクトの能力フラグ読込失敗。", "Failed to load ability flags of artifact."));
+    REQUIRE_EQ(diagnostics.messages().size(), 2);
+    CHECK_EQ(diagnostics.messages()[0], _("未知の伝説のアイテム・フラグ 'UNKNOWN_ARTIFACT_FLAG'。", "Unknown artifact flag 'UNKNOWN_ARTIFACT_FLAG'."));
+    CHECK_EQ(diagnostics.messages()[1], _("アーティファクトの能力フラグ読込失敗。", "Failed to load ability flags of artifact."));
 }
 
 TEST_CASE("ArtifactReader preserves missing and non-integer ID errors")
@@ -161,9 +161,9 @@ TEST_CASE("ArtifactReader preserves missing and non-integer ID errors")
         session = ArtifactReader::create_session();
         auto data = make_artifact();
         data["id"] = id;
-        CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == (id.is_null() ? ParseErrorType::TOO_FEW_ARGUMENTS : ParseErrorType::INVALID_TYPE));
-        CHECK(session.last_id().value_or(-1) == -1);
-        CHECK(ArtifactList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), (id.is_null() ? ParseErrorType::TOO_FEW_ARGUMENTS : ParseErrorType::INVALID_TYPE));
+        CHECK_EQ(session.last_id().value_or(-1), -1);
+        CHECK_UNARY(ArtifactList::get_instance().empty());
     }
     test::ScopedReaderState reader_state;
     test::ArtifactListTestAccess artifact_state;
@@ -171,11 +171,11 @@ TEST_CASE("ArtifactReader preserves missing and non-integer ID errors")
     session = ArtifactReader::create_session();
     auto data = make_artifact();
     data.erase("id");
-    CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
     const auto non_object = nlohmann::json::array();
-    CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(non_object, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(session.last_id().value_or(-1) == -1);
-    CHECK(ArtifactList::get_instance().empty());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(non_object, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(session.last_id().value_or(-1), -1);
+    CHECK_UNARY(ArtifactList::get_instance().empty());
 }
 
 /*!
@@ -193,9 +193,9 @@ TEST_CASE("ArtifactReader requires IDs to start at 1 and continue without gaps")
         session = ArtifactReader::create_session();
         auto data = make_artifact();
         data["id"] = id;
-        CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == (id == 0 ? ParseErrorType::INVALID_VALUE : ParseErrorType::NON_SEQUENTIAL_RECORDS));
-        CHECK(ArtifactList::get_instance().empty());
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), (id == 0 ? ParseErrorType::INVALID_VALUE : ParseErrorType::NON_SEQUENTIAL_RECORDS));
+        CHECK_UNARY(ArtifactList::get_instance().empty());
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     }
 
     test::ScopedReaderState reader_state;
@@ -207,16 +207,16 @@ TEST_CASE("ArtifactReader requires IDs to start at 1 and continue without gaps")
         const auto data = make_artifact(id);
         return test::read_and_commit(ArtifactReader(data, session), session);
     };
-    REQUIRE(read_id(1).has_value());
+    REQUIRE_UNARY(read_id(1).has_value());
     for (const auto id : { 1, 3, 0 }) {
         CAPTURE(id);
-        CHECK(test::to_error_code(read_id(id)) == (id == 0 ? ParseErrorType::INVALID_VALUE : ParseErrorType::NON_SEQUENTIAL_RECORDS));
-        CHECK(artifacts.size() == 1);
-        CHECK(session.last_id().value_or(-1) == 1);
+        CHECK_EQ(test::to_error_code(read_id(id)), (id == 0 ? ParseErrorType::INVALID_VALUE : ParseErrorType::NON_SEQUENTIAL_RECORDS));
+        CHECK_EQ(artifacts.size(), 1);
+        CHECK_EQ(session.last_id().value_or(-1), 1);
     }
-    REQUIRE(read_id(2).has_value());
-    CHECK(artifacts.size() == 2);
-    CHECK(session.last_id().value_or(-1) == 2);
+    REQUIRE_UNARY(read_id(2).has_value());
+    CHECK_EQ(artifacts.size(), 2);
+    CHECK_EQ(session.last_id().value_or(-1), 2);
 }
 
 /*!
@@ -235,11 +235,11 @@ TEST_CASE("ArtifactReader accepts the largest schema ID after its predecessor")
         session = ArtifactReader::create_session(32765);
         auto data = make_artifact();
         data["id"] = id;
-        REQUIRE(test::read_and_commit(ArtifactReader(data, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(ArtifactReader(data, session), session).has_value());
         auto &artifacts = ArtifactList::get_instance();
-        REQUIRE(artifacts.size() == 1);
-        CHECK(enum2i(artifacts.begin()->first) == 32766);
-        CHECK(session.last_id().value_or(-1) == 32766);
+        REQUIRE_EQ(artifacts.size(), 1);
+        CHECK_EQ(enum2i(artifacts.begin()->first), 32766);
+        CHECK_EQ(session.last_id().value_or(-1), 32766);
     }
 }
 
@@ -277,10 +277,10 @@ TEST_CASE("ArtifactReader rejects a base item which is not a valid baseitem")
         unnamed.bi_key = { ItemKindType::FLAVOR_SKELETON, 2 };
         baseitems.replace_baseitem(1, std::move(unnamed));
     }
-    CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-    CHECK(ArtifactList::get_instance().empty());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+    CHECK_UNARY(ArtifactList::get_instance().empty());
     // 記録全体の読み込みが失敗したため、直前の ID は進まない。
-    CHECK_FALSE(session.last_id());
+    CHECK_UNARY_FALSE(session.last_id());
 }
 
 /*!
@@ -294,16 +294,16 @@ TEST_CASE("ArtifactReader limits level to the deepest reachable floor")
         ScopedArtifactBaseitem baseitem;
         auto data = make_artifact();
         data["level"] = MAX_DEPTH;
-        CHECK(test::to_error_code(test::read_record<ArtifactReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(ArtifactList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<ArtifactReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(ArtifactList::get_instance().empty());
     }
     test::ScopedReaderState reader_state;
     test::ArtifactListTestAccess artifact_state;
     ScopedArtifactBaseitem baseitem;
     auto data = make_artifact();
     data["level"] = MAX_DEPTH - 1;
-    REQUIRE(test::read_record<ArtifactReader>(data).has_value());
-    CHECK(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).level == MAX_DEPTH - 1);
+    REQUIRE_UNARY(test::read_record<ArtifactReader>(data).has_value());
+    CHECK_EQ(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).level, MAX_DEPTH - 1);
 }
 
 /*!
@@ -318,16 +318,16 @@ TEST_CASE("ArtifactReader limits base dice to the save format range")
         ScopedArtifactBaseitem baseitem;
         auto data = make_artifact();
         data["base_dice"] = dice;
-        CHECK(test::to_error_code(test::read_record<ArtifactReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(ArtifactList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<ArtifactReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(ArtifactList::get_instance().empty());
     }
     test::ScopedReaderState reader_state;
     test::ArtifactListTestAccess artifact_state;
     ScopedArtifactBaseitem baseitem;
     auto data = make_artifact();
     data["base_dice"] = "255d255";
-    REQUIRE(test::read_record<ArtifactReader>(data).has_value());
-    CHECK(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).damage_dice == Dice(255, 255));
+    REQUIRE_UNARY(test::read_record<ArtifactReader>(data).has_value());
+    CHECK_EQ(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).damage_dice, Dice(255, 255));
 }
 
 /*!
@@ -345,8 +345,8 @@ TEST_CASE("ArtifactReader limits base AC and bonuses to small numbers up to 255 
         ScopedArtifactBaseitem baseitem;
         auto data = make_artifact();
         data[field] = value;
-        CHECK(test::to_error_code(test::read_record<ArtifactReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(ArtifactList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<ArtifactReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(ArtifactList::get_instance().empty());
     }
     for (const auto bonus : { -ITEM_BONUS_MAX, ITEM_BONUS_MAX }) {
         CAPTURE(bonus);
@@ -359,12 +359,12 @@ TEST_CASE("ArtifactReader limits base AC and bonuses to small numbers up to 255 
         data["hit_bonus"] = bonus;
         data["damage_bonus"] = bonus;
         data["ac_bonus"] = bonus;
-        REQUIRE(test::read_record<ArtifactReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<ArtifactReader>(data).has_value());
         const auto &artifact = ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1));
-        CHECK(artifact.ac == base_ac);
-        CHECK(artifact.to_h == bonus);
-        CHECK(artifact.to_d == bonus);
-        CHECK(artifact.to_a == bonus);
+        CHECK_EQ(artifact.ac, base_ac);
+        CHECK_EQ(artifact.to_h, bonus);
+        CHECK_EQ(artifact.to_d, bonus);
+        CHECK_EQ(artifact.to_a, bonus);
     }
 }
 
@@ -385,34 +385,34 @@ TEST_CASE("ArtifactReader publishes complete records with localized text and opt
     data["activate"] = "BA_FIRE_4";
     data["flags"] = { "STR", "INSTA_ART" };
     data["flavor"] = { { "ja", "Flavor JA" }, { "en", "Flavor EN" } };
-    REQUIRE(test::read_and_commit(ArtifactReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(ArtifactReader(data, session), session).has_value());
     const auto &artifact = ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1));
 #ifdef JP
-    CHECK(artifact.name == "Test JA");
-    CHECK(artifact.text == "Flavor JA");
+    CHECK_EQ(artifact.name, "Test JA");
+    CHECK_EQ(artifact.text, "Flavor JA");
 #else
-    CHECK(artifact.name == "Test EN");
-    CHECK(artifact.text == "Flavor EN");
+    CHECK_EQ(artifact.name, "Test EN");
+    CHECK_EQ(artifact.text, "Flavor EN");
 #endif
-    CHECK(artifact.bi_key == BaseitemKey(ItemKindType::FLAVOR_SKELETON, 2));
-    CHECK(artifact.level == 3);
-    CHECK(artifact.rarity == 4);
-    CHECK(artifact.weight == 5);
-    CHECK(artifact.cost == 6);
-    CHECK(artifact.pval == -7);
-    CHECK(artifact.ac == 8);
-    CHECK(artifact.damage_dice == Dice(2, 9));
-    CHECK(artifact.to_h == -10);
-    CHECK(artifact.to_d == 11);
-    CHECK(artifact.to_a == 12);
-    CHECK(artifact.act_idx == RandomArtActType::BA_FIRE_4);
-    CHECK(artifact.flags.has(TR_ACTIVATE));
-    CHECK(artifact.flags.has(TR_STR));
-    CHECK(artifact.gen_flags.has(ItemGenerationTraitType::INSTA_ART));
+    CHECK_EQ(artifact.bi_key, BaseitemKey(ItemKindType::FLAVOR_SKELETON, 2));
+    CHECK_EQ(artifact.level, 3);
+    CHECK_EQ(artifact.rarity, 4);
+    CHECK_EQ(artifact.weight, 5);
+    CHECK_EQ(artifact.cost, 6);
+    CHECK_EQ(artifact.pval, -7);
+    CHECK_EQ(artifact.ac, 8);
+    CHECK_EQ(artifact.damage_dice, Dice(2, 9));
+    CHECK_EQ(artifact.to_h, -10);
+    CHECK_EQ(artifact.to_d, 11);
+    CHECK_EQ(artifact.to_a, 12);
+    CHECK_EQ(artifact.act_idx, RandomArtActType::BA_FIRE_4);
+    CHECK_UNARY(artifact.flags.has(TR_ACTIVATE));
+    CHECK_UNARY(artifact.flags.has(TR_STR));
+    CHECK_UNARY(artifact.gen_flags.has(ItemGenerationTraitType::INSTA_ART));
     for (const auto flag : { TR_IGNORE_ACID, TR_IGNORE_ELEC, TR_IGNORE_FIRE, TR_IGNORE_COLD }) {
-        CHECK(artifact.flags.has(flag));
+        CHECK_UNARY(artifact.flags.has(flag));
     }
-    CHECK(session.last_id().value_or(-1) == 1);
+    CHECK_EQ(session.last_id().value_or(-1), 1);
 }
 
 TEST_CASE("ArtifactReader preserves defaults when optional fields are omitted")
@@ -421,17 +421,17 @@ TEST_CASE("ArtifactReader preserves defaults when optional fields are omitted")
     test::ArtifactListTestAccess artifact_state;
     ScopedArtifactBaseitem baseitem;
     const auto data = make_artifact();
-    REQUIRE(test::read_record<ArtifactReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<ArtifactReader>(data).has_value());
     const auto &artifact = ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1));
-    CHECK(artifact.text.empty());
-    CHECK(artifact.pval == 0);
-    CHECK(artifact.ac == 0);
-    CHECK(artifact.to_h == 0);
-    CHECK(artifact.to_d == 0);
-    CHECK(artifact.to_a == 0);
-    CHECK(artifact.damage_dice == Dice());
-    CHECK(artifact.act_idx == RandomArtActType::NONE);
-    CHECK_FALSE(artifact.flags.has(TR_ACTIVATE));
+    CHECK_UNARY(artifact.text.empty());
+    CHECK_EQ(artifact.pval, 0);
+    CHECK_EQ(artifact.ac, 0);
+    CHECK_EQ(artifact.to_h, 0);
+    CHECK_EQ(artifact.to_d, 0);
+    CHECK_EQ(artifact.to_a, 0);
+    CHECK_EQ(artifact.damage_dice, Dice());
+    CHECK_EQ(artifact.act_idx, RandomArtActType::NONE);
+    CHECK_UNARY_FALSE(artifact.flags.has(TR_ACTIVATE));
 }
 
 TEST_CASE("ArtifactReader preserves existing definitions after early and late parse errors")
@@ -443,7 +443,7 @@ TEST_CASE("ArtifactReader preserves existing definitions after early and late pa
     session = ArtifactReader::create_session();
     auto &artifacts = ArtifactList::get_instance();
     const auto original_data = make_artifact();
-    REQUIRE(test::read_and_commit(ArtifactReader(original_data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(ArtifactReader(original_data, session), session).has_value());
     const auto *original = std::addressof(artifacts.get_artifact(i2enum<FixedArtifactId>(1)));
     auto data = make_artifact(2);
     data["activate"] = "BA_FIRE_4";
@@ -466,20 +466,20 @@ TEST_CASE("ArtifactReader preserves existing definitions after early and late pa
         CAPTURE(id);
         session = ArtifactReader::create_session(id - 1);
         data["id"] = id;
-        CHECK(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)) == expected_error);
-        REQUIRE(artifacts.size() == 1);
-        CHECK(std::addressof(artifacts.get_artifact(i2enum<FixedArtifactId>(1))) == original);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(ArtifactReader(data, session), session)), expected_error);
+        REQUIRE_EQ(artifacts.size(), 1);
+        CHECK_EQ(std::addressof(artifacts.get_artifact(i2enum<FixedArtifactId>(1))), original);
 #ifdef JP
-        CHECK(original->name == "Test JA");
+        CHECK_EQ(original->name, "Test JA");
 #else
-        CHECK(original->name == "Test EN");
+        CHECK_EQ(original->name, "Test EN");
 #endif
-        CHECK(original->cost == 6);
-        CHECK(original->act_idx == RandomArtActType::NONE);
-        CHECK_FALSE(original->flags.has(TR_STR));
-        CHECK_FALSE(original->flags.has(TR_ACTIVATE));
-        CHECK(original->text.empty());
-        CHECK(session.last_id().value_or(-1) == id - 1);
+        CHECK_EQ(original->cost, 6);
+        CHECK_EQ(original->act_idx, RandomArtActType::NONE);
+        CHECK_UNARY_FALSE(original->flags.has(TR_STR));
+        CHECK_UNARY_FALSE(original->flags.has(TR_ACTIVATE));
+        CHECK_UNARY(original->text.empty());
+        CHECK_EQ(session.last_id().value_or(-1), id - 1);
     }
 }
 
@@ -504,7 +504,7 @@ TEST_CASE("ArtifactReader pins flag array type errors and missing values")
             if (input_text == "42" || input_text == "[1]") {
                 expected = ParseErrorType::INVALID_TYPE;
             }
-            CHECK(test::to_error_code(test::read_record<ArtifactReader>(data)) == expected);
+            CHECK_EQ(test::to_error_code(test::read_record<ArtifactReader>(data)), expected);
         }
     }
 }
@@ -529,11 +529,11 @@ TEST_CASE("ArtifactReader shares baseitem type and subtype boundaries")
             data["base_item"] = { { "type_value", kind }, { "subtype_value", subtype } };
             const auto accepted = kind <= 127 && subtype <= maximum;
             const auto result = test::read_and_commit(ArtifactReader(data, session), session);
-            CHECK(test::to_error_code(result) == (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
-            CHECK(ArtifactList::get_instance().empty() == !accepted);
-            CHECK(session.last_id().has_value() == accepted);
+            CHECK_EQ(test::to_error_code(result), (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
+            CHECK_EQ(ArtifactList::get_instance().empty(), !accepted);
+            CHECK_EQ(session.last_id().has_value(), accepted);
             if (accepted) {
-                CHECK(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).bi_key == BaseitemKey(i2enum<ItemKindType>(kind), subtype));
+                CHECK_EQ(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).bi_key, BaseitemKey(i2enum<ItemKindType>(kind), subtype));
             }
         }
     }
@@ -551,11 +551,11 @@ TEST_CASE("ArtifactReader shares the item cost cap")
         data["cost"] = cost;
         const auto accepted = cost <= ITEM_COST_MAX;
         const auto result = test::read_and_commit(ArtifactReader(data, session), session);
-        CHECK(test::to_error_code(result) == (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
-        CHECK(ArtifactList::get_instance().empty() == !accepted);
-        CHECK(session.last_id().has_value() == accepted);
+        CHECK_EQ(test::to_error_code(result), (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
+        CHECK_EQ(ArtifactList::get_instance().empty(), !accepted);
+        CHECK_EQ(session.last_id().has_value(), accepted);
         if (accepted) {
-            CHECK(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).cost == cost);
+            CHECK_EQ(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).cost, cost);
         }
     }
 }
@@ -572,10 +572,10 @@ TEST_CASE("ArtifactReader limits weight to the shared item weight cap")
         data["weight"] = weight;
         const auto accepted = weight >= 0 && weight <= ITEM_WEIGHT_MAX;
         const auto result = test::read_and_commit(ArtifactReader(data, session), session);
-        CHECK(test::to_error_code(result) == (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
-        CHECK(ArtifactList::get_instance().empty() == !accepted);
+        CHECK_EQ(test::to_error_code(result), (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
+        CHECK_EQ(ArtifactList::get_instance().empty(), !accepted);
         if (accepted) {
-            CHECK(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).weight == weight);
+            CHECK_EQ(ArtifactList::get_instance().get_artifact(i2enum<FixedArtifactId>(1)).weight, weight);
         }
     }
 }

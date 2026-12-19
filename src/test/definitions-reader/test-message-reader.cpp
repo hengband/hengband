@@ -109,17 +109,17 @@ TEST_CASE("MessageReader preserves existing messages after a late parse error")
         expected = ParseErrorType::TOO_FEW_ARGUMENTS;
     }
     nlohmann::json data = { { "id_list", { 4, 5 } }, { "message", { valid, skipped, invalid } } };
-    CHECK(test::to_error_code(MessageReader(data).read()) == expected);
-    CHECK(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL) == "original");
-    CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-    CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 0);
-    CHECK(state.message_count(4, MonsterMessageType::SPEAK_BATTLE) == 0);
+    CHECK_EQ(test::to_error_code(MessageReader(data).read()), expected);
+    CHECK_EQ(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL), "original");
+    CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+    CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 0);
+    CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_BATTLE), 0);
     data.erase("id_list");
     data["name"] = "DEFAULT";
-    CHECK(test::to_error_code(MessageReader(data).read()) == expected);
-    CHECK(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL) == "default");
-    CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 1);
-    CHECK(state.default_message_count(MonsterMessageType::SPEAK_BATTLE) == 0);
+    CHECK_EQ(test::to_error_code(MessageReader(data).read()), expected);
+    CHECK_EQ(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL), "default");
+    CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 1);
+    CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_BATTLE), 0);
 }
 
 TEST_CASE("MessageReader publishes successful groups and skips messages missing the selected language")
@@ -158,24 +158,24 @@ TEST_CASE("MessageReader publishes successful groups and skips messages missing 
         data["message"].push_back(later);
         has_later = true;
     }
-    REQUIRE(MessageReader(data).read().has_value());
+    REQUIRE_UNARY(MessageReader(data).read().has_value());
     auto &messages = MonraceMessageList::get_instance();
-    CHECK(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL) == "accepted");
-    CHECK(messages.get_message(5, "", MonsterMessageType::SPEAK_ALL) == "accepted");
+    CHECK_EQ(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL), "accepted");
+    CHECK_EQ(messages.get_message(5, "", MonsterMessageType::SPEAK_ALL), "accepted");
     if (data.contains("id_list")) {
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_BATTLE) == (has_later ? 1 : 0));
-        CHECK(state.message_count(5, MonsterMessageType::SPEAK_BATTLE) == (has_later ? 1 : 0));
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_BATTLE) == 0);
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_BATTLE), (has_later ? 1 : 0));
+        CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_BATTLE), (has_later ? 1 : 0));
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_BATTLE), 0);
     } else {
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_BATTLE) == (has_later ? 1 : 0));
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_BATTLE) == 0);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_BATTLE), (has_later ? 1 : 0));
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_BATTLE), 0);
     }
     if (has_later) {
-        CHECK(messages.get_message(4, "", MonsterMessageType::SPEAK_BATTLE) == "later");
-        CHECK(messages.get_message(5, "", MonsterMessageType::SPEAK_BATTLE) == "later");
+        CHECK_EQ(messages.get_message(4, "", MonsterMessageType::SPEAK_BATTLE), "later");
+        CHECK_EQ(messages.get_message(5, "", MonsterMessageType::SPEAK_BATTLE), "later");
     }
 }
 
@@ -189,15 +189,15 @@ TEST_CASE("MessageReader rejects monster IDs without monster definitions")
     for (const auto undefined_id : { 6, 32766 }) {
         CAPTURE(undefined_id);
         const nlohmann::json data = { { "id_list", { 4, undefined_id } }, { "message", { message } } };
-        CHECK(test::to_error_code(MessageReader(data).read()) == ParseErrorType::INVALID_VALUE);
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 0);
-        CHECK(state.message_count(undefined_id, MonsterMessageType::SPEAK_ALL) == 0);
+        CHECK_EQ(test::to_error_code(MessageReader(data).read()), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 0);
+        CHECK_EQ(state.message_count(undefined_id, MonsterMessageType::SPEAK_ALL), 0);
     }
 
     const nlohmann::json defined = { { "id_list", { 4, 5 } }, { "message", { message } } };
-    REQUIRE(MessageReader(defined).read().has_value());
-    CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-    CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 1);
+    REQUIRE_UNARY(MessageReader(defined).read().has_value());
+    CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+    CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 1);
 }
 
 TEST_CASE("MessageReader accepts monster IDs up to one below the MonraceId storage maximum")
@@ -211,22 +211,22 @@ TEST_CASE("MessageReader accepts monster IDs up to one below the MonraceId stora
     MonraceList::get_instance().emplace(static_cast<MonraceId>(max_id));
     const auto message = make_message("SPEAK_ALL", nlohmann::json::array({ "unused" }));
     const nlohmann::json data = { { "id_list", { 4, max_id } }, { "message", { message } } };
-    REQUIRE(MessageReader(data).read().has_value());
-    CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-    CHECK(state.message_count(max_id, MonsterMessageType::SPEAK_ALL) == 1);
+    REQUIRE_UNARY(MessageReader(data).read().has_value());
+    CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+    CHECK_EQ(state.message_count(max_id, MonsterMessageType::SPEAK_ALL), 1);
 
     const nlohmann::json over = { { "id_list", { 4, max_id + 1 } }, { "message", { message } } };
-    CHECK(test::to_error_code(MessageReader(over).read()) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(MessageReader(over).read()), ParseErrorType::INVALID_VALUE);
 }
 
 TEST_CASE("MessageReader separates a missing group from a group of a wrong type")
 {
     const test::ScopedReaderState reader_state;
     const nlohmann::json missing;
-    CHECK(test::to_error_code(MessageReader(missing).read()) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(MessageReader(missing).read()), ParseErrorType::TOO_FEW_ARGUMENTS);
     for (const auto &value : { nlohmann::json(1), nlohmann::json("message"), nlohmann::json::array() }) {
         CAPTURE(value);
-        CHECK(test::to_error_code(MessageReader(value).read()) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(MessageReader(value).read()), ParseErrorType::INVALID_TYPE);
     }
 }
 
@@ -238,16 +238,16 @@ TEST_CASE("MessageReader requires arrays for localized message lists")
         { "name", "DEFAULT" },
         { "message", nlohmann::json::array({ { { "action", "SPEAK_ALL" }, { "chance", 1 }, { "message", { { "ja", nlohmann::json::array() }, { "en", nlohmann::json::array() } } } } }) },
     };
-    CHECK(MessageReader(data).read().has_value());
+    CHECK_UNARY(MessageReader(data).read().has_value());
 
     // JSON objects are iterable and their string values used to be accepted as messages.
     data["message"][0]["message"]["ja"] = { { "first", "hello" } };
     data["message"][0]["message"]["en"] = { { "first", "hello" } };
-    CHECK(test::to_error_code(MessageReader(data).read()) == ParseErrorType::INVALID_TYPE);
+    CHECK_EQ(test::to_error_code(MessageReader(data).read()), ParseErrorType::INVALID_TYPE);
 
     data["message"][0]["message"]["ja"] = nullptr;
     data["message"][0]["message"]["en"] = nullptr;
-    CHECK(test::to_error_code(MessageReader(data).read()) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(MessageReader(data).read()), ParseErrorType::TOO_FEW_ARGUMENTS);
 }
 
 /*!
@@ -282,12 +282,12 @@ TEST_CASE("MessageReader propagates ID helper errors without publishing messages
     for (const auto &invalid : invalid_ids) {
         CAPTURE(invalid.value.dump());
         const nlohmann::json data = { { "id_list", invalid.value }, { "message", { make_message("SPEAK_ALL", nlohmann::json::array({ "new" })) } } };
-        CHECK(test::to_error_code(MessageReader(data).read()) == invalid.error);
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 0);
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL) == "original");
-        CHECK(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL) == "default");
+        CHECK_EQ(test::to_error_code(MessageReader(data).read()), invalid.error);
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 0);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL), "original");
+        CHECK_EQ(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL), "default");
     }
 }
 
@@ -333,14 +333,14 @@ TEST_CASE("MessageReader propagates message helper errors and keeps validation o
         { "/message/1/message", { { "ja", nlohmann::json::array({ 7 }) }, { "en", nlohmann::json::array({ 7 }) } }, ParseErrorType::INVALID_TYPE },
     };
     const auto check_unchanged = [&](const nlohmann::json &data, ParseErrorType expected) {
-        CHECK(test::to_error_code(MessageReader(data).read()) == expected);
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 0);
-        CHECK(state.message_count(4, MonsterMessageType::SPEAK_BATTLE) == 0);
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_BATTLE) == 0);
-        CHECK(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL) == "original");
-        CHECK(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL) == "default");
+        CHECK_EQ(test::to_error_code(MessageReader(data).read()), expected);
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 0);
+        CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_BATTLE), 0);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_BATTLE), 0);
+        CHECK_EQ(messages.get_message(4, "", MonsterMessageType::SPEAK_ALL), "original");
+        CHECK_EQ(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL), "default");
     };
     for (const auto use_default : { false, true }) {
         CAPTURE(use_default);
@@ -369,15 +369,15 @@ TEST_CASE("MessageReader propagates message helper errors and keeps validation o
 
     data = original;
     data["id_list"] = nlohmann::json::array();
-    CHECK(MessageReader(data).read().has_value());
-    CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-    CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 0);
-    CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 1);
+    CHECK_UNARY(MessageReader(data).read().has_value());
+    CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+    CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 0);
+    CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 1);
     data["id_list"] = { 4, 5 };
     data["message"] = nlohmann::json::array();
-    CHECK(MessageReader(data).read().has_value());
-    CHECK(state.message_count(4, MonsterMessageType::SPEAK_ALL) == 1);
-    CHECK(state.message_count(5, MonsterMessageType::SPEAK_ALL) == 0);
+    CHECK_UNARY(MessageReader(data).read().has_value());
+    CHECK_EQ(state.message_count(4, MonsterMessageType::SPEAK_ALL), 1);
+    CHECK_EQ(state.message_count(5, MonsterMessageType::SPEAK_ALL), 0);
 }
 
 TEST_CASE("MessageReader rejects non-boolean use_name without publishing")
@@ -392,9 +392,9 @@ TEST_CASE("MessageReader rejects non-boolean use_name without publishing")
         CAPTURE(value);
         message["use_name"] = value;
         const nlohmann::json data = { { "name", "DEFAULT" }, { "message", { message } } };
-        CHECK(test::to_error_code(MessageReader(data).read()) == ParseErrorType::INVALID_TYPE);
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 1);
-        CHECK(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL) == "original");
+        CHECK_EQ(test::to_error_code(MessageReader(data).read()), ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 1);
+        CHECK_EQ(messages.get_message(6, "", MonsterMessageType::SPEAK_ALL), "original");
     }
 }
 
@@ -405,9 +405,9 @@ TEST_CASE("MessageReader reports a message which cannot be converted to the syst
     const test::ScopedReaderState reader_state;
     // 途中に '\0' を含む文字列は、どの環境でもシステムの文字コードに変換しない
     const std::string text("a\0b", 3);
-    REQUIRE_FALSE(utf8_to_sys(text).has_value());
+    REQUIRE_UNARY_FALSE(utf8_to_sys(text).has_value());
     const nlohmann::json data = { { "name", "DEFAULT" }, { "message", { make_message("SPEAK_ALL", nlohmann::json::array({ text })) } } };
-    CHECK(test::to_error_code(MessageReader(data).read()) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(MessageReader(data).read()), ParseErrorType::INVALID_VALUE);
 }
 #endif
 
@@ -419,7 +419,7 @@ TEST_CASE("MessageReader reports non-string actions as invalid types")
         auto message = make_message("SPEAK_ALL", nlohmann::json::array({ "test" }));
         message["action"] = value;
         const nlohmann::json data = { { "name", "DEFAULT" }, { "message", nlohmann::json::array({ message }) } };
-        CHECK(test::to_error_code(MessageReader(data).read()) == ParseErrorType::INVALID_TYPE);
-        CHECK(state.default_message_count(MonsterMessageType::SPEAK_ALL) == 0);
+        CHECK_EQ(test::to_error_code(MessageReader(data).read()), ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(state.default_message_count(MonsterMessageType::SPEAK_ALL), 0);
     }
 }

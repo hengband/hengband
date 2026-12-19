@@ -58,20 +58,20 @@ TEST_CASE("BaseitemReader does not grow the list after a parse error")
     SUBCASE("early name error")
     {
         data["name"] = 42;
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::INVALID_TYPE);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::INVALID_TYPE);
     }
     SUBCASE("late activation error")
     {
         data["activate"] = "UNKNOWN_ACTIVATION";
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::INVALID_FLAG);
     }
     SUBCASE("late flag error after a valid flag")
     {
         data["flags"] = { "STR", "UNKNOWN_FLAG" };
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::INVALID_FLAG);
     }
-    CHECK(items.empty());
-    CHECK_FALSE(session.last_id());
+    CHECK_UNARY(items.empty());
+    CHECK_UNARY_FALSE(session.last_id());
 }
 
 TEST_CASE("BaseitemReader reports an unknown flag and the failed flag field without publishing the record")
@@ -82,13 +82,13 @@ TEST_CASE("BaseitemReader reports an unknown flag and the failed flag field with
     auto data = make_baseitem();
     data["flags"] = { "STR", "UNKNOWN_BASEITEM_FLAG", "DEX" };
     ScopedMessageCapture diagnostics;
-    CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::INVALID_FLAG);
-    CHECK(BaseitemList::get_instance().empty());
-    CHECK_FALSE(session.last_id());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::INVALID_FLAG);
+    CHECK_UNARY(BaseitemList::get_instance().empty());
+    CHECK_UNARY_FALSE(session.last_id());
     // フラグ名の表示に続けて、read() がフラグの項目の読み込み失敗を表示する
-    REQUIRE(diagnostics.messages().size() == 2);
-    CHECK(diagnostics.messages()[0] == _("未知のアイテム・フラグ 'UNKNOWN_BASEITEM_FLAG'。", "Unknown object flag 'UNKNOWN_BASEITEM_FLAG'."));
-    CHECK(diagnostics.messages()[1] == _("アイテムのフラグ読込失敗。", "Failed to load flags of item."));
+    REQUIRE_EQ(diagnostics.messages().size(), 2);
+    CHECK_EQ(diagnostics.messages()[0], _("未知のアイテム・フラグ 'UNKNOWN_BASEITEM_FLAG'。", "Unknown object flag 'UNKNOWN_BASEITEM_FLAG'."));
+    CHECK_EQ(diagnostics.messages()[1], _("アイテムのフラグ読込失敗。", "Failed to load flags of item."));
 }
 
 TEST_CASE("BaseitemReader preserves helper error precedence without replacing existing records")
@@ -99,7 +99,7 @@ TEST_CASE("BaseitemReader preserves helper error precedence without replacing ex
     auto &items = BaseitemList::get_instance();
     auto original = make_baseitem();
     original["itemkind"]["type_value"] = static_cast<int>(ItemKindType::SWORD);
-    REQUIRE(test::read_and_commit(BaseitemReader(original, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(BaseitemReader(original, session), session).has_value());
     auto &existing = items.get_baseitem(1);
     existing.name = "Existing";
     existing.cost = 91;
@@ -156,20 +156,20 @@ TEST_CASE("BaseitemReader preserves helper error precedence without replacing ex
         expected = ParseErrorType::INVALID_FLAG;
     }
     session = BaseitemReader::create_session();
-    CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == expected);
-    CHECK_FALSE(session.last_id());
-    REQUIRE(items.size() == 2);
-    CHECK(std::addressof(items.get_baseitem(1)) == std::addressof(existing));
-    CHECK(existing.name == "Existing");
-    CHECK(existing.cost == 91);
-    CHECK(existing.pval == 23);
-    CHECK(existing.alloc_tables[0].level == 12);
-    CHECK(existing.alloc_tables[0].chance == 13);
-    CHECK(existing.act_idx == RandomArtActType::BA_FIRE_4);
-    CHECK(existing.flags.has(TR_STR));
-    CHECK_FALSE(existing.flags.has(TR_DEX));
-    CHECK(existing.flags.has(TR_ACTIVATE));
-    CHECK(items.collect_valid_bi_ids() == previous_ids);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), expected);
+    CHECK_UNARY_FALSE(session.last_id());
+    REQUIRE_EQ(items.size(), 2);
+    CHECK_EQ(std::addressof(items.get_baseitem(1)), std::addressof(existing));
+    CHECK_EQ(existing.name, "Existing");
+    CHECK_EQ(existing.cost, 91);
+    CHECK_EQ(existing.pval, 23);
+    CHECK_EQ(existing.alloc_tables[0].level, 12);
+    CHECK_EQ(existing.alloc_tables[0].chance, 13);
+    CHECK_EQ(existing.act_idx, RandomArtActType::BA_FIRE_4);
+    CHECK_UNARY(existing.flags.has(TR_STR));
+    CHECK_UNARY_FALSE(existing.flags.has(TR_DEX));
+    CHECK_UNARY(existing.flags.has(TR_ACTIVATE));
+    CHECK_EQ(items.collect_valid_bi_ids(), previous_ids);
 }
 
 TEST_CASE("BaseitemReader publishes complete records and preserves omitted optional fields")
@@ -183,18 +183,18 @@ TEST_CASE("BaseitemReader publishes complete records and preserves omitted optio
     data["activate"] = "LIGHT";
     data["flags"] = { "STR" };
     data["allocations"] = { { { "depth", 4 }, { "rarity", 5 } } };
-    REQUIRE(test::read_and_commit(BaseitemReader(data, session), session).has_value());
-    REQUIRE(items.size() == 4);
+    REQUIRE_UNARY(test::read_and_commit(BaseitemReader(data, session), session).has_value());
+    REQUIRE_EQ(items.size(), 4);
     auto &existing = items.get_baseitem(3);
-    CHECK(existing.name == "Test");
-    CHECK(existing.cost == 4);
-    CHECK(existing.level == 2);
-    CHECK(existing.weight == 3);
-    CHECK(existing.act_idx == RandomArtActType::LIGHT);
-    CHECK(existing.flags.has(TR_STR));
-    CHECK(existing.flags.has(TR_ACTIVATE));
-    CHECK(existing.alloc_tables[0].level == 4);
-    CHECK(existing.alloc_tables[0].chance == 5);
+    CHECK_EQ(existing.name, "Test");
+    CHECK_EQ(existing.cost, 4);
+    CHECK_EQ(existing.level, 2);
+    CHECK_EQ(existing.weight, 3);
+    CHECK_EQ(existing.act_idx, RandomArtActType::LIGHT);
+    CHECK_UNARY(existing.flags.has(TR_STR));
+    CHECK_UNARY(existing.flags.has(TR_ACTIVATE));
+    CHECK_EQ(existing.alloc_tables[0].level, 4);
+    CHECK_EQ(existing.alloc_tables[0].chance, 5);
     existing.text = "Flavor";
     existing.flavor_name = "Unknown";
     existing.pval = 6;
@@ -208,25 +208,25 @@ TEST_CASE("BaseitemReader publishes complete records and preserves omitted optio
     data["itemkind"]["type_value"] = static_cast<int>(ItemKindType::SWORD);
     data["cost"] = 17;
     session = BaseitemReader::create_session();
-    REQUIRE(test::read_and_commit(BaseitemReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(BaseitemReader(data, session), session).has_value());
     const auto &updated = items.get_baseitem(3);
-    CHECK(updated.cost == 17);
-    CHECK(updated.text == "Flavor");
-    CHECK(updated.flavor_name == "Unknown");
-    CHECK(updated.pval == 6);
-    CHECK(updated.ac == 7);
-    CHECK(updated.to_h == 8);
-    CHECK(updated.to_d == 9);
-    CHECK(updated.to_a == 10);
-    CHECK(updated.damage_dice == Dice(2, 3));
-    CHECK(updated.easy_know);
-    CHECK(updated.act_idx == RandomArtActType::LIGHT);
-    CHECK(updated.flags.has(TR_STR));
-    CHECK(updated.flags.has(TR_ACTIVATE));
-    CHECK(updated.alloc_tables[0].level == 4);
-    CHECK(updated.alloc_tables[0].chance == 5);
-    CHECK(session.last_id().value_or(-1) == 3);
-    CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::NON_SEQUENTIAL_RECORDS);
+    CHECK_EQ(updated.cost, 17);
+    CHECK_EQ(updated.text, "Flavor");
+    CHECK_EQ(updated.flavor_name, "Unknown");
+    CHECK_EQ(updated.pval, 6);
+    CHECK_EQ(updated.ac, 7);
+    CHECK_EQ(updated.to_h, 8);
+    CHECK_EQ(updated.to_d, 9);
+    CHECK_EQ(updated.to_a, 10);
+    CHECK_EQ(updated.damage_dice, Dice(2, 3));
+    CHECK_UNARY(updated.easy_know);
+    CHECK_EQ(updated.act_idx, RandomArtActType::LIGHT);
+    CHECK_UNARY(updated.flags.has(TR_STR));
+    CHECK_UNARY(updated.flags.has(TR_ACTIVATE));
+    CHECK_EQ(updated.alloc_tables[0].level, 4);
+    CHECK_EQ(updated.alloc_tables[0].chance, 5);
+    CHECK_EQ(session.last_id().value_or(-1), 3);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::NON_SEQUENTIAL_RECORDS);
 }
 
 TEST_CASE("BaseitemReader validates full-width integer IDs before narrowing or publishing")
@@ -236,7 +236,7 @@ TEST_CASE("BaseitemReader validates full-width integer IDs before narrowing or p
     session = BaseitemReader::create_session();
     auto &items = BaseitemList::get_instance();
     const auto original = make_baseitem();
-    REQUIRE(test::read_and_commit(BaseitemReader(original, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(BaseitemReader(original, session), session).has_value());
     const auto *existing = std::addressof(items.get_baseitem(1));
     const auto invalid_ids = std::vector<nlohmann::json>{
         32767,
@@ -260,12 +260,12 @@ TEST_CASE("BaseitemReader validates full-width integer IDs before narrowing or p
         data["cost"] = 91;
         session = BaseitemReader::create_session();
         const auto expected = ParseErrorType::INVALID_VALUE;
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == expected);
-        REQUIRE(items.size() == 2);
-        CHECK(std::addressof(items.get_baseitem(1)) == existing);
-        CHECK(existing->name == "Test");
-        CHECK(existing->cost == 4);
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), expected);
+        REQUIRE_EQ(items.size(), 2);
+        CHECK_EQ(std::addressof(items.get_baseitem(1)), existing);
+        CHECK_EQ(existing->name, "Test");
+        CHECK_EQ(existing->cost, 4);
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     }
 }
 
@@ -280,15 +280,15 @@ TEST_CASE("BaseitemReader preserves missing and wrong-type ID errors without pub
         auto data = make_baseitem();
         data["id"] = id;
         const auto expected = id.is_null() ? ParseErrorType::TOO_FEW_ARGUMENTS : ParseErrorType::INVALID_TYPE;
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == expected);
-        CHECK(items.empty());
-        CHECK(session.last_id().value_or(-1) == -1);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), expected);
+        CHECK_UNARY(items.empty());
+        CHECK_EQ(session.last_id().value_or(-1), -1);
     }
     auto data = make_baseitem();
     data.erase("id");
-    CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
-    CHECK(items.empty());
-    CHECK(session.last_id().value_or(-1) == -1);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_UNARY(items.empty());
+    CHECK_EQ(session.last_id().value_or(-1), -1);
 }
 
 TEST_CASE("BaseitemReader accepts signed and unsigned zero IDs")
@@ -300,11 +300,11 @@ TEST_CASE("BaseitemReader accepts signed and unsigned zero IDs")
         session = BaseitemReader::create_session();
         auto data = make_baseitem();
         data["id"] = id;
-        REQUIRE(test::read_and_commit(BaseitemReader(data, session), session).has_value());
+        REQUIRE_UNARY(test::read_and_commit(BaseitemReader(data, session), session).has_value());
         auto &items = BaseitemList::get_instance();
-        REQUIRE(items.size() == 1);
-        CHECK(items.get_baseitem(0).name == "Test");
-        CHECK(session.last_id().value_or(-1) == 0);
+        REQUIRE_EQ(items.size(), 1);
+        CHECK_EQ(items.get_baseitem(0).name, "Test");
+        CHECK_EQ(session.last_id().value_or(-1), 0);
     }
 }
 
@@ -329,9 +329,9 @@ TEST_CASE("BaseitemReader accepts IDs up to the short maximum minus one")
         data["id"] = id;
         // Prove the ID passed validation without allocating 32767 definitions.
         data["name"] = 42;
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::INVALID_TYPE);
-        CHECK_FALSE(session.last_id());
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::INVALID_TYPE);
+        CHECK_UNARY_FALSE(session.last_id());
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
 }
 
@@ -339,13 +339,13 @@ TEST_CASE("BaseitemReader publishes accessible ID 32766 with 32767 entries")
 {
     BaseitemStateGuard baseitems_guard;
     const auto data = make_baseitem(32766);
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
 
     auto &baseitems = BaseitemList::get_instance();
-    REQUIRE(baseitems.size() == 32767);
-    CHECK(baseitems.is_valid(32766));
-    CHECK_FALSE(baseitems.is_valid(32765));
-    CHECK(baseitems.get_baseitem(32766).cost == 4);
+    REQUIRE_EQ(baseitems.size(), 32767);
+    CHECK_UNARY(baseitems.is_valid(32766));
+    CHECK_UNARY_FALSE(baseitems.is_valid(32765));
+    CHECK_EQ(baseitems.get_baseitem(32766).cost, 4);
     CHECK_THROWS_AS(baseitems.get_baseitem(-1), std::logic_error);
 }
 
@@ -378,9 +378,9 @@ TEST_CASE("BaseitemReader preserves ordering precedence and rejects negative ind
         expected = ParseErrorType::INVALID_VALUE;
     }
     session = BaseitemReader::create_session(previous);
-    CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == expected);
-    CHECK(session.last_id().value_or(-1) == previous);
-    CHECK(BaseitemList::get_instance().empty());
+    CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), expected);
+    CHECK_EQ(session.last_id().value_or(-1), previous);
+    CHECK_UNARY(BaseitemList::get_instance().empty());
 }
 
 TEST_CASE("BaseitemReader publishes nested helper values only after successful parsing")
@@ -396,23 +396,23 @@ TEST_CASE("BaseitemReader publishes nested helper values only after successful p
     data["allocations"] = { { { "depth", 4 }, { "rarity", 5 } }, { { "depth", 6 }, { "rarity", 7 } } };
     data["activate"] = "LIGHT";
     data["flags"] = { "STR", "DEX" };
-    REQUIRE(test::read_and_commit(BaseitemReader(data, session), session).has_value());
-    REQUIRE(items.size() == 5);
+    REQUIRE_UNARY(test::read_and_commit(BaseitemReader(data, session), session).has_value());
+    REQUIRE_EQ(items.size(), 5);
     const auto &item = items.get_baseitem(4);
-    CHECK(item.name == "Test");
-    CHECK(item.get_symbol().character == '-');
-    CHECK(item.bi_key.tval() == ItemKindType::ROD);
-    CHECK(item.bi_key.sval() == 2);
-    CHECK(item.pval == 9);
-    CHECK(item.alloc_tables[0].level == 4);
-    CHECK(item.alloc_tables[0].chance == 5);
-    CHECK(item.alloc_tables[1].level == 6);
-    CHECK(item.alloc_tables[1].chance == 7);
-    CHECK(item.act_idx == RandomArtActType::LIGHT);
-    CHECK(item.flags.has(TR_STR));
-    CHECK(item.flags.has(TR_DEX));
-    CHECK(item.flags.has(TR_ACTIVATE));
-    CHECK(session.last_id().value_or(-1) == 4);
+    CHECK_EQ(item.name, "Test");
+    CHECK_EQ(item.get_symbol().character, '-');
+    CHECK_EQ(item.bi_key.tval(), ItemKindType::ROD);
+    CHECK_EQ(item.bi_key.sval(), 2);
+    CHECK_EQ(item.pval, 9);
+    CHECK_EQ(item.alloc_tables[0].level, 4);
+    CHECK_EQ(item.alloc_tables[0].chance, 5);
+    CHECK_EQ(item.alloc_tables[1].level, 6);
+    CHECK_EQ(item.alloc_tables[1].chance, 7);
+    CHECK_EQ(item.act_idx, RandomArtActType::LIGHT);
+    CHECK_UNARY(item.flags.has(TR_STR));
+    CHECK_UNARY(item.flags.has(TR_DEX));
+    CHECK_UNARY(item.flags.has(TR_ACTIVATE));
+    CHECK_EQ(session.last_id().value_or(-1), 4);
 }
 
 /*!
@@ -427,28 +427,28 @@ TEST_CASE("BaseitemReader rejects duplicated kinds of valid baseitems")
     session = BaseitemReader::create_session();
     auto &items = BaseitemList::get_instance();
     const auto read = [&session](const nlohmann::json &data) { return test::read_and_commit(BaseitemReader(data, session), session); };
-    REQUIRE(read(make_baseitem(1)).has_value());
+    REQUIRE_UNARY(read(make_baseitem(1)).has_value());
 
     auto duplicated = make_baseitem(2);
-    CHECK(test::to_error_code(read(duplicated)) == ParseErrorType::INVALID_VALUE);
-    CHECK(items.size() == 2);
+    CHECK_EQ(test::to_error_code(read(duplicated)), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(items.size(), 2);
 
     // 失敗した記録は確定されないので、同じ ID で再試行できる。
-    CHECK(session.last_id() == 1);
+    CHECK_EQ(session.last_id(), 1);
     auto invalid = make_baseitem(2);
     // JSON の文字列は UTF-8 で与える（「異常アイテム」）。
     invalid["name"] = { { "ja", "\xe7\x95\xb0\xe5\xb8\xb8\xe3\x82\xa2\xe3\x82\xa4\xe3\x83\x86\xe3\x83\xa0" }, { "en", "Invalid item" } };
-    REQUIRE(read(invalid).has_value());
-    CHECK_FALSE(items.get_baseitem(2).is_valid());
+    REQUIRE_UNARY(read(invalid).has_value());
+    CHECK_UNARY_FALSE(items.get_baseitem(2).is_valid());
 
     auto other_subtype = make_baseitem(3);
     other_subtype["itemkind"]["subtype_value"] = 2;
-    REQUIRE(read(other_subtype).has_value());
+    REQUIRE_UNARY(read(other_subtype).has_value());
     auto other_type = make_baseitem(4);
     other_type["itemkind"]["type_value"] = 2;
-    REQUIRE(read(other_type).has_value());
-    CHECK(test::to_error_code(read(make_baseitem(5))) == ParseErrorType::INVALID_VALUE);
-    CHECK(items.size() == 5);
+    REQUIRE_UNARY(read(other_type).has_value());
+    CHECK_EQ(test::to_error_code(read(make_baseitem(5))), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(items.size(), 5);
 }
 
 /*!
@@ -461,14 +461,14 @@ TEST_CASE("BaseitemReader limits base dice to the save format range")
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data["base_dice"] = dice;
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
     BaseitemStateGuard guard;
     auto data = make_baseitem();
     data["base_dice"] = "255d255";
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
-    CHECK(BaseitemList::get_instance().get_baseitem(1).damage_dice == Dice(255, 255));
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
+    CHECK_EQ(BaseitemList::get_instance().get_baseitem(1).damage_dice, Dice(255, 255));
 }
 
 /*!
@@ -481,10 +481,10 @@ TEST_CASE("Item reader limits keep the stated equipment-sum estimate within 16 b
     constexpr auto max16 = int{ std::numeric_limits<int16_t>::max() };
     constexpr auto slots = 12;
     // ACの合計: ベースAC (エゴの XTRA_AC で 1/4 上乗せ) + 盾の技能 + ACの修正値 (修理した武器2か所は2倍) + そのほかの補正
-    CHECK(slots * (ITEM_BASE_AC_MAX + ITEM_BASE_AC_MAX / 4) + 12 + (slots + 2) * (ITEM_BONUS_MAX + 70) + 800 <= max16);
+    CHECK_LE(slots * (ITEM_BASE_AC_MAX + ITEM_BASE_AC_MAX / 4) + 12 + (slots + 2) * (ITEM_BONUS_MAX + 70) + 800, max16);
     // 命中の合計 (弓の部位を含む12か所) とダメージの合計 (弓の部位を除く11か所)
-    CHECK(slots * (ITEM_BONUS_MAX + 481) + 316 <= max16);
-    CHECK((slots - 1) * (ITEM_BONUS_MAX + 481) + 652 <= max16);
+    CHECK_LE(slots * (ITEM_BONUS_MAX + 481) + 316, max16);
+    CHECK_LE((slots - 1) * (ITEM_BONUS_MAX + 481) + 652, max16);
 }
 
 /*!
@@ -500,8 +500,8 @@ TEST_CASE("BaseitemReader limits base AC and bonuses to small numbers up to 255 
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data[field] = value;
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
     for (const auto bonus : { -ITEM_BONUS_MAX, ITEM_BONUS_MAX }) {
         CAPTURE(bonus);
@@ -512,12 +512,12 @@ TEST_CASE("BaseitemReader limits base AC and bonuses to small numbers up to 255 
         data["hit_bonus"] = bonus;
         data["damage_bonus"] = bonus;
         data["ac_bonus"] = bonus;
-        REQUIRE(test::read_record<BaseitemReader>(data).has_value());
+        REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
         const auto &baseitem = BaseitemList::get_instance().get_baseitem(1);
-        CHECK(baseitem.ac == base_ac);
-        CHECK(baseitem.to_h == bonus);
-        CHECK(baseitem.to_d == bonus);
-        CHECK(baseitem.to_a == bonus);
+        CHECK_EQ(baseitem.ac, base_ac);
+        CHECK_EQ(baseitem.to_h, bonus);
+        CHECK_EQ(baseitem.to_d, bonus);
+        CHECK_EQ(baseitem.to_a, bonus);
     }
 }
 
@@ -530,14 +530,14 @@ TEST_CASE("BaseitemReader limits level to the deepest reachable floor")
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data["level"] = MAX_DEPTH;
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
     BaseitemStateGuard guard;
     auto data = make_baseitem();
     data["level"] = MAX_DEPTH - 1;
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
-    CHECK(BaseitemList::get_instance().get_baseitem(1).level == MAX_DEPTH - 1);
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
+    CHECK_EQ(BaseitemList::get_instance().get_baseitem(1).level, MAX_DEPTH - 1);
 }
 
 /*!
@@ -550,16 +550,16 @@ TEST_CASE("BaseitemReader limits allocation depth to the generation table size")
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data["allocations"] = { { { "depth", depth }, { "rarity", 1 } } };
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
     BaseitemStateGuard guard;
     auto data = make_baseitem();
     data["allocations"] = { { { "depth", MAX_DEPTH - 1 }, { "rarity", 1 } } };
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
     const auto &table = BaseitemList::get_instance().get_baseitem(1).alloc_tables[0];
-    CHECK(table.level == MAX_DEPTH - 1);
-    CHECK(table.chance == 1);
+    CHECK_EQ(table.level, MAX_DEPTH - 1);
+    CHECK_EQ(table.chance, 1);
 }
 
 /*!
@@ -570,24 +570,24 @@ TEST_CASE("BaseitemReader reads natural_generation as an optional boolean")
     {
         BaseitemStateGuard guard;
         const auto data = make_baseitem();
-        REQUIRE(test::read_record<BaseitemReader>(data).has_value());
-        CHECK(BaseitemList::get_instance().get_baseitem(1).natural_generation);
+        REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
+        CHECK_UNARY(BaseitemList::get_instance().get_baseitem(1).natural_generation);
     }
     for (const auto natural_generation : { false, true }) {
         CAPTURE(natural_generation);
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data["natural_generation"] = natural_generation;
-        REQUIRE(test::read_record<BaseitemReader>(data).has_value());
-        CHECK(BaseitemList::get_instance().get_baseitem(1).natural_generation == natural_generation);
+        REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
+        CHECK_EQ(BaseitemList::get_instance().get_baseitem(1).natural_generation, natural_generation);
     }
     for (const auto &value : { nlohmann::json(0), nlohmann::json("false"), nlohmann::json::array() }) {
         CAPTURE(value);
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data["natural_generation"] = value;
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_TYPE);
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_TYPE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
 }
 
@@ -603,19 +603,19 @@ TEST_CASE("BaseitemReader rejects natural_generation false with allocations")
         auto data = make_baseitem();
         data["natural_generation"] = false;
         data["allocations"] = { { { "depth", 4 }, { "rarity", 5 } } };
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::INVALID_VALUE);
-        CHECK(BaseitemList::get_instance().empty());
-        CHECK_FALSE(session.last_id());
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
+        CHECK_UNARY_FALSE(session.last_id());
     }
     BaseitemStateGuard guard;
     session = BaseitemReader::create_session();
     auto data = make_baseitem();
     data["natural_generation"] = false;
     data["allocations"] = nlohmann::json::array();
-    REQUIRE(test::read_and_commit(BaseitemReader(data, session), session).has_value());
+    REQUIRE_UNARY(test::read_and_commit(BaseitemReader(data, session), session).has_value());
     const auto &baseitem = BaseitemList::get_instance().get_baseitem(1);
-    CHECK_FALSE(baseitem.natural_generation);
-    CHECK_FALSE(baseitem.has_allocation());
+    CHECK_UNARY_FALSE(baseitem.natural_generation);
+    CHECK_UNARY_FALSE(baseitem.has_allocation());
 }
 
 /*!
@@ -645,12 +645,12 @@ TEST_CASE("BaseitemReader judges natural_generation against inherited allocation
         first_natural_generation = false;
         reload["allocations"] = { { { "depth", 4 }, { "rarity", 5 } } };
     }
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
     reload["cost"] = 91;
-    CHECK(test::to_error_code(test::read_record<BaseitemReader>(reload)) == ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(reload)), ParseErrorType::INVALID_VALUE);
     const auto &existing = items.get_baseitem(1);
-    CHECK(existing.cost == 4);
-    CHECK(existing.natural_generation == first_natural_generation);
+    CHECK_EQ(existing.cost, 4);
+    CHECK_EQ(existing.natural_generation, first_natural_generation);
 }
 
 /*!
@@ -662,19 +662,19 @@ TEST_CASE("BaseitemReader preserves or overrides natural_generation on reload")
     auto &items = BaseitemList::get_instance();
     auto data = make_baseitem();
     data["natural_generation"] = false;
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
 
     auto reload = make_baseitem();
     reload["cost"] = 91;
-    REQUIRE(test::read_record<BaseitemReader>(reload).has_value());
-    CHECK(items.get_baseitem(1).cost == 91);
-    CHECK_FALSE(items.get_baseitem(1).natural_generation);
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(reload).has_value());
+    CHECK_EQ(items.get_baseitem(1).cost, 91);
+    CHECK_UNARY_FALSE(items.get_baseitem(1).natural_generation);
 
     reload["natural_generation"] = true;
     reload["allocations"] = { { { "depth", 4 }, { "rarity", 5 } } };
-    REQUIRE(test::read_record<BaseitemReader>(reload).has_value());
-    CHECK(items.get_baseitem(1).natural_generation);
-    CHECK(items.get_baseitem(1).alloc_tables[0].chance == 5);
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(reload).has_value());
+    CHECK_UNARY(items.get_baseitem(1).natural_generation);
+    CHECK_EQ(items.get_baseitem(1).alloc_tables[0].chance, 5);
 }
 
 /*!
@@ -688,16 +688,16 @@ TEST_CASE("BaseitemReader limits allocation rarity to 1 through 100")
         BaseitemStateGuard guard;
         auto data = make_baseitem();
         data["allocations"] = { { { "depth", 1 }, { "rarity", rarity } } };
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_VALUE);
-        CHECK(BaseitemList::get_instance().empty());
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_VALUE);
+        CHECK_UNARY(BaseitemList::get_instance().empty());
     }
     BaseitemStateGuard guard;
     auto data = make_baseitem();
     data["allocations"] = { { { "depth", 1 }, { "rarity", 1 } }, { { "depth", 2 }, { "rarity", 100 } } };
-    REQUIRE(test::read_record<BaseitemReader>(data).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(data).has_value());
     const auto &tables = BaseitemList::get_instance().get_baseitem(1).alloc_tables;
-    CHECK(tables[0].chance == 1);
-    CHECK(tables[1].chance == 100);
+    CHECK_EQ(tables[0].chance, 1);
+    CHECK_EQ(tables[1].chance, 100);
 }
 
 namespace {
@@ -707,29 +707,29 @@ void check_baseitem_boundary(const nlohmann::json &data, bool accepted, ParseErr
     BaseitemStateGuard guard;
     auto &items = BaseitemList::get_instance();
     const auto original = make_baseitem();
-    REQUIRE(test::read_record<BaseitemReader>(original).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(original).has_value());
     const auto previous_ids = items.collect_valid_bi_ids();
     const auto *existing = &items.get_baseitem(1);
     const auto result = test::read_record<BaseitemReader>(data);
-    CHECK(result.has_value() == accepted);
+    CHECK_EQ(result.has_value(), accepted);
     if (accepted) {
         const auto &updated = items.get_baseitem(1);
-        CHECK(static_cast<int>(updated.bi_key.tval()) == data["itemkind"]["type_value"].get<int>());
-        CHECK(*updated.bi_key.sval() == data["itemkind"]["subtype_value"].get<int>());
-        CHECK(updated.cost == data["cost"].get<int>());
+        CHECK_EQ(static_cast<int>(updated.bi_key.tval()), data["itemkind"]["type_value"].get<int>());
+        CHECK_EQ(*updated.bi_key.sval(), data["itemkind"]["subtype_value"].get<int>());
+        CHECK_EQ(updated.cost, data["cost"].get<int>());
         if (data.contains("parameter_value") && !data["parameter_value"].is_null()) {
-            CHECK(updated.pval == data["parameter_value"].get<int>());
+            CHECK_EQ(updated.pval, data["parameter_value"].get<int>());
         }
         return;
     }
-    CHECK(test::to_error_code(result) == error);
-    CHECK(items.size() == 2);
-    CHECK(&items.get_baseitem(1) == existing);
-    CHECK(existing->name == "Test");
-    CHECK(existing->bi_key == BaseitemKey(ItemKindType::FLAVOR_SKELETON, 1));
-    CHECK(existing->pval == 0);
-    CHECK(existing->cost == 4);
-    CHECK(items.collect_valid_bi_ids() == previous_ids);
+    CHECK_EQ(test::to_error_code(result), error);
+    CHECK_EQ(items.size(), 2);
+    CHECK_EQ(&items.get_baseitem(1), existing);
+    CHECK_EQ(existing->name, "Test");
+    CHECK_EQ(existing->bi_key, BaseitemKey(ItemKindType::FLAVOR_SKELETON, 1));
+    CHECK_EQ(existing->pval, 0);
+    CHECK_EQ(existing->cost, 4);
+    CHECK_EQ(items.collect_valid_bi_ids(), previous_ids);
 }
 
 void check_pval_boundaries(int kind, int minimum, int maximum)
@@ -792,7 +792,7 @@ TEST_CASE("BaseitemReader validates inherited pval after changing item kind")
     auto original = make_baseitem();
     original["itemkind"]["type_value"] = static_cast<int>(ItemKindType::SWORD);
     original["parameter_value"] = 128;
-    REQUIRE(test::read_record<BaseitemReader>(original).has_value());
+    REQUIRE_UNARY(test::read_record<BaseitemReader>(original).has_value());
     auto &items = BaseitemList::get_instance();
     const auto previous_ids = items.collect_valid_bi_ids();
     for (const auto null_value : { false, true }) {
@@ -801,11 +801,11 @@ TEST_CASE("BaseitemReader validates inherited pval after changing item kind")
         if (null_value) {
             data["parameter_value"] = nullptr;
         }
-        CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == ParseErrorType::INVALID_PVAL);
-        CHECK(items.size() == 2);
-        CHECK(items.get_baseitem(1).bi_key == BaseitemKey(ItemKindType::SWORD, 1));
-        CHECK(items.get_baseitem(1).pval == 128);
-        CHECK(items.collect_valid_bi_ids() == previous_ids);
+        CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), ParseErrorType::INVALID_PVAL);
+        CHECK_EQ(items.size(), 2);
+        CHECK_EQ(items.get_baseitem(1).bi_key, BaseitemKey(ItemKindType::SWORD, 1));
+        CHECK_EQ(items.get_baseitem(1).pval, 128);
+        CHECK_EQ(items.collect_valid_bi_ids(), previous_ids);
     }
 }
 
@@ -884,7 +884,7 @@ TEST_CASE("BaseitemReader pins flag array type errors and missing values")
             } else if (input_text == "[1]") {
                 expected = ParseErrorType::INVALID_TYPE;
             }
-            CHECK(test::to_error_code(test::read_record<BaseitemReader>(data)) == expected);
+            CHECK_EQ(test::to_error_code(test::read_record<BaseitemReader>(data)), expected);
         }
     }
 }
@@ -928,11 +928,11 @@ TEST_CASE("BaseitemReader preserves symbol error codes and validation precedence
         CAPTURE(invalid.json);
         auto data = make_baseitem();
         data["symbol"] = nlohmann::json::parse(invalid.json);
-        CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == invalid.error);
+        CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), invalid.error);
     }
     auto data = make_baseitem();
     data.erase("symbol");
-    CHECK(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)) == ParseErrorType::TOO_FEW_ARGUMENTS);
+    CHECK_EQ(test::to_error_code(test::read_and_commit(BaseitemReader(data, session), session)), ParseErrorType::TOO_FEW_ARGUMENTS);
 }
 
 TEST_CASE("BaseitemReader limits weight to the shared item weight cap")
@@ -945,10 +945,10 @@ TEST_CASE("BaseitemReader limits weight to the shared item weight cap")
         data["weight"] = weight;
         const auto accepted = weight >= 0 && weight <= ITEM_WEIGHT_MAX;
         const auto result = test::read_and_commit(BaseitemReader(data, session), session);
-        CHECK(test::to_error_code(result) == (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
-        CHECK(BaseitemList::get_instance().empty() == !accepted);
+        CHECK_EQ(test::to_error_code(result), (accepted ? ParseErrorType::NONE : ParseErrorType::INVALID_VALUE));
+        CHECK_EQ(BaseitemList::get_instance().empty(), !accepted);
         if (accepted) {
-            CHECK(BaseitemList::get_instance().get_baseitem(1).weight == weight);
+            CHECK_EQ(BaseitemList::get_instance().get_baseitem(1).weight, weight);
         }
     }
 }

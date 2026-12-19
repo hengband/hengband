@@ -1,4 +1,5 @@
 /*!
+ * @file test-monster-flag-reader.cpp
  * @brief モンスターの定義とダンジョンの出現条件に共通するフラグ名の読み込み (monster-flag-reader) のテスト
  *
  * 各読み込み処理からの呼び出しは、test-race-reader.cpp・test-dungeon-reader.cpp で扱う。
@@ -74,11 +75,11 @@ void check_every_name_sets_only_its_group(const std::unordered_map<std::string_v
         CAPTURE(std::string(name));
         BasicFlagStore store;
         ScopedMessageCapture diagnostics;
-        CHECK(grab_one_monster_basic_flag(store.groups(), name));
-        CHECK((store.*member).has(flag));
-        CHECK((store.*member).count() == 1);
-        CHECK(store.total_count() == 1);
-        CHECK(diagnostics.messages().empty());
+        CHECK_UNARY(grab_one_monster_basic_flag(store.groups(), name));
+        CHECK_UNARY((store.*member).has(flag));
+        CHECK_EQ((store.*member).count(), 1);
+        CHECK_EQ(store.total_count(), 1);
+        CHECK_UNARY(diagnostics.messages().empty());
     }
 }
 
@@ -95,14 +96,14 @@ TEST_CASE("grab_one_monster_basic_flag sets a flag found in a basic flag table")
 {
     BasicFlagStore store;
     ScopedMessageCapture diagnostics;
-    CHECK(grab_one_monster_basic_flag(store.groups(), "IM_FIRE"));
-    CHECK(grab_one_monster_basic_flag(store.groups(), "AURA_FIRE"));
-    CHECK(grab_one_monster_basic_flag(store.groups(), "NEVER_MOVE"));
-    CHECK(store.resistance_flags.has(MonsterResistanceType::IMMUNE_FIRE));
-    CHECK(store.aura_flags.has(MonsterAuraType::FIRE));
-    CHECK(store.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE));
-    CHECK(store.total_count() == 3);
-    CHECK(diagnostics.messages().empty());
+    CHECK_UNARY(grab_one_monster_basic_flag(store.groups(), "IM_FIRE"));
+    CHECK_UNARY(grab_one_monster_basic_flag(store.groups(), "AURA_FIRE"));
+    CHECK_UNARY(grab_one_monster_basic_flag(store.groups(), "NEVER_MOVE"));
+    CHECK_UNARY(store.resistance_flags.has(MonsterResistanceType::IMMUNE_FIRE));
+    CHECK_UNARY(store.aura_flags.has(MonsterAuraType::FIRE));
+    CHECK_UNARY(store.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE));
+    CHECK_EQ(store.total_count(), 3);
+    CHECK_UNARY(diagnostics.messages().empty());
 }
 
 TEST_CASE("grab_one_monster_basic_flag sets every name only in the group of its table")
@@ -142,7 +143,7 @@ TEST_CASE("monster basic flag tables and the sex table share no name")
     insert_names(names, monrace_sex);
     for (const auto name : names) {
         CAPTURE(std::string(name));
-        CHECK(names.count(name) == 1);
+        CHECK_EQ(names.count(name), 1);
     }
 }
 
@@ -150,10 +151,10 @@ TEST_CASE("grab_one_monster_basic_flag keeps the flags already set")
 {
     BasicFlagStore store;
     store.resistance_flags.set(MonsterResistanceType::IMMUNE_COLD);
-    CHECK(grab_one_monster_basic_flag(store.groups(), "IM_FIRE"));
-    CHECK(store.resistance_flags.has(MonsterResistanceType::IMMUNE_COLD));
-    CHECK(store.resistance_flags.has(MonsterResistanceType::IMMUNE_FIRE));
-    CHECK(store.total_count() == 2);
+    CHECK_UNARY(grab_one_monster_basic_flag(store.groups(), "IM_FIRE"));
+    CHECK_UNARY(store.resistance_flags.has(MonsterResistanceType::IMMUNE_COLD));
+    CHECK_UNARY(store.resistance_flags.has(MonsterResistanceType::IMMUNE_FIRE));
+    CHECK_EQ(store.total_count(), 2);
 }
 
 TEST_CASE("grab_one_monster_basic_flag rejects an unknown name and prints it once")
@@ -164,10 +165,10 @@ TEST_CASE("grab_one_monster_basic_flag rejects an unknown name and prints it onc
         BasicFlagStore store;
         store.aura_flags.set(MonsterAuraType::COLD);
         ScopedMessageCapture diagnostics;
-        CHECK_FALSE(grab_one_monster_basic_flag(store.groups(), name));
-        CHECK(store.aura_flags.has(MonsterAuraType::COLD));
-        CHECK(store.total_count() == 1);
-        CHECK(diagnostics.messages().size() == 1);
+        CHECK_UNARY_FALSE(grab_one_monster_basic_flag(store.groups(), name));
+        CHECK_UNARY(store.aura_flags.has(MonsterAuraType::COLD));
+        CHECK_EQ(store.total_count(), 1);
+        CHECK_EQ(diagnostics.messages().size(), 1);
     }
 }
 
@@ -176,9 +177,9 @@ TEST_CASE("grab_one_monster_basic_flag reports the unknown name in the monster f
 {
     BasicFlagStore store;
     ScopedMessageCapture diagnostics;
-    CHECK_FALSE(grab_one_monster_basic_flag(store.groups(), "UNKNOWN_FLAG"));
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages()[0] == "Unknown monster flag 'UNKNOWN_FLAG'.");
+    CHECK_UNARY_FALSE(grab_one_monster_basic_flag(store.groups(), "UNKNOWN_FLAG"));
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages()[0], "Unknown monster flag 'UNKNOWN_FLAG'.");
 }
 #endif
 
@@ -186,19 +187,19 @@ TEST_CASE("grab_one_monster_spell_flag sets a flag found in the ability flag tab
 {
     EnumClassFlagGroup<MonsterAbilityType> ability_flags;
     ScopedMessageCapture diagnostics;
-    CHECK(grab_one_monster_spell_flag(ability_flags, "BR_FIRE"));
-    CHECK(ability_flags.has(MonsterAbilityType::BR_FIRE));
-    CHECK(ability_flags.count() == 1);
-    CHECK(diagnostics.messages().empty());
+    CHECK_UNARY(grab_one_monster_spell_flag(ability_flags, "BR_FIRE"));
+    CHECK_UNARY(ability_flags.has(MonsterAbilityType::BR_FIRE));
+    CHECK_EQ(ability_flags.count(), 1);
+    CHECK_UNARY(diagnostics.messages().empty());
 }
 
 TEST_CASE("grab_one_monster_spell_flag keeps the flags already set")
 {
     EnumClassFlagGroup<MonsterAbilityType> ability_flags{ MonsterAbilityType::SHRIEK };
-    CHECK(grab_one_monster_spell_flag(ability_flags, "BR_FIRE"));
-    CHECK(ability_flags.has(MonsterAbilityType::SHRIEK));
-    CHECK(ability_flags.has(MonsterAbilityType::BR_FIRE));
-    CHECK(ability_flags.count() == 2);
+    CHECK_UNARY(grab_one_monster_spell_flag(ability_flags, "BR_FIRE"));
+    CHECK_UNARY(ability_flags.has(MonsterAbilityType::SHRIEK));
+    CHECK_UNARY(ability_flags.has(MonsterAbilityType::BR_FIRE));
+    CHECK_EQ(ability_flags.count(), 2);
 }
 
 TEST_CASE("grab_one_monster_spell_flag rejects an unknown name and prints it once")
@@ -207,10 +208,10 @@ TEST_CASE("grab_one_monster_spell_flag rejects an unknown name and prints it onc
         CAPTURE(name);
         EnumClassFlagGroup<MonsterAbilityType> ability_flags{ MonsterAbilityType::SHRIEK };
         ScopedMessageCapture diagnostics;
-        CHECK_FALSE(grab_one_monster_spell_flag(ability_flags, name));
-        CHECK(ability_flags.has(MonsterAbilityType::SHRIEK));
-        CHECK(ability_flags.count() == 1);
-        CHECK(diagnostics.messages().size() == 1);
+        CHECK_UNARY_FALSE(grab_one_monster_spell_flag(ability_flags, name));
+        CHECK_UNARY(ability_flags.has(MonsterAbilityType::SHRIEK));
+        CHECK_EQ(ability_flags.count(), 1);
+        CHECK_EQ(diagnostics.messages().size(), 1);
     }
 }
 
@@ -219,8 +220,8 @@ TEST_CASE("grab_one_monster_spell_flag reports the unknown name in the monster f
 {
     EnumClassFlagGroup<MonsterAbilityType> ability_flags;
     ScopedMessageCapture diagnostics;
-    CHECK_FALSE(grab_one_monster_spell_flag(ability_flags, "UNKNOWN_FLAG"));
-    REQUIRE(diagnostics.messages().size() == 1);
-    CHECK(diagnostics.messages()[0] == "Unknown monster flag 'UNKNOWN_FLAG'.");
+    CHECK_UNARY_FALSE(grab_one_monster_spell_flag(ability_flags, "UNKNOWN_FLAG"));
+    REQUIRE_EQ(diagnostics.messages().size(), 1);
+    CHECK_EQ(diagnostics.messages()[0], "Unknown monster flag 'UNKNOWN_FLAG'.");
 }
 #endif
