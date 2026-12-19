@@ -1,6 +1,6 @@
 /*!
  * @file x11-settings-menu.cpp
- * @date 2026/12/17
+ * @date 2026/12/19
  * @author Habu
  * @brief X11 版の設定のメニューの項目とキー操作の実装
  * @details X には依存しない。Windows では使わない
@@ -8,10 +8,34 @@
 
 #include "main-unix/x11-settings-menu.h"
 #include "locale/language-switcher.h"
+#include "main-unix/x11-settings.h"
 #include "util/string-processor.h"
 #include <algorithm>
 #include <fmt/format.h>
 #include <utility>
+
+namespace {
+/*!
+ * @brief タイルの種類の、メニューに見せる名前を返す
+ * @param graphics タイルの種類
+ * @return 名前
+ */
+std::string graphics_label(X11Graphics graphics)
+{
+    switch (graphics) {
+    case X11Graphics::NONE:
+        return _("使わない", "none");
+    case X11Graphics::ORIGINAL:
+        return "8x8";
+    case X11Graphics::ADAM_BOLT:
+        return "16x16";
+    case X11Graphics::ORIGINAL_TERRAIN:
+        return "Original32";
+    }
+
+    return {};
+}
+}
 
 /*!
  * @brief ターミナルの状態を受け取る
@@ -40,6 +64,15 @@ void X11SettingsMenu::set_font_type(bool use_truetype)
 void X11SettingsMenu::set_common_font(std::string_view name)
 {
     this->common_font = name;
+}
+
+/*!
+ * @brief タイルと音の状態を受け取る
+ * @param state タイルの種類・2 倍幅のタイル・マップの拡大・効果音・BGM の状態
+ */
+void X11SettingsMenu::set_media(const X11MenuMediaState &state)
+{
+    this->media = state;
 }
 
 /*!
@@ -148,7 +181,8 @@ std::vector<X11MenuLine> X11SettingsMenu::render() const
 
 /*!
  * @brief メインのページの項目を並べる
- * @return 上から順の項目。フォントの種類 (受け取ったとき)、共通のフォント、メインのウィンドウのフォント、サブウィンドウの表示の有無とフォント
+ * @return 上から順の項目。フォントの種類 (受け取ったとき)、共通のフォント、メインのウィンドウのフォント、サブウィンドウの表示の有無とフォント、
+ * タイルの種類、2 倍幅のタイル、マップの拡大 (Original32 のタイルを描いているとき)、効果音、BGM
  */
 std::vector<X11SettingsMenu::Item> X11SettingsMenu::items() const
 {
@@ -167,6 +201,15 @@ std::vector<X11SettingsMenu::Item> X11SettingsMenu::items() const
         list.push_back({ ItemKind::FONT, i });
     }
 
+    list.push_back({ ItemKind::GRAPHICS, 0 });
+    list.push_back({ ItemKind::BIGTILE, 0 });
+    // マップの拡大は Original32 のタイルを描いているときだけ効くので、ほかのとき (読み込めなかったときも) は見せない
+    if (this->media.can_double_map) {
+        list.push_back({ ItemKind::DOUBLE_MAP, 0 });
+    }
+
+    list.push_back({ ItemKind::SOUND, 0 });
+    list.push_back({ ItemKind::MUSIC, 0 });
     list.push_back({ ItemKind::SAVE, 0 });
     list.push_back({ ItemKind::CLOSE, 0 });
     return list;
@@ -192,6 +235,16 @@ std::string X11SettingsMenu::item_text(const Item &item) const
         const auto &term = this->terms[item.term_index];
         return fmt::format(_("{:<10} 表示: {}", "{:<10} Show: {}"), term.title, term.visible ? _("する", "yes") : _("しない", "no"));
     }
+    case ItemKind::GRAPHICS:
+        return fmt::format(_("タイル: {}", "Tiles: {}"), graphics_label(this->media.graphics));
+    case ItemKind::BIGTILE:
+        return fmt::format(_("2 倍幅のタイル: {}", "Double width tiles: {}"), this->media.bigtile ? _("使う", "yes") : _("使わない", "no"));
+    case ItemKind::DOUBLE_MAP:
+        return fmt::format(_("マップの拡大: {}", "Double the map: {}"), this->media.double_map_size ? _("する", "yes") : _("しない", "no"));
+    case ItemKind::SOUND:
+        return fmt::format(_("効果音: {}", "Sound effects: {}"), this->media.sound ? _("鳴らす", "on") : _("鳴らさない", "off"));
+    case ItemKind::MUSIC:
+        return fmt::format(_("BGM: {}", "Music: {}"), this->media.music ? _("鳴らす", "on") : _("鳴らさない", "off"));
     case ItemKind::SAVE:
         return _("今の状態を保存する", "Save the current settings");
     case ItemKind::CLOSE:
@@ -252,6 +305,12 @@ X11MenuCommand X11SettingsMenu::handle_main_key(X11MenuKey key)
         return { .action = X11MenuAction::RESIZE_FONT, .is_common_font = true, .step = step };
     case ItemKind::VISIBILITY:
         return { .action = X11MenuAction::TOGGLE_WINDOW, .term_index = item.term_index };
+    case ItemKind::GRAPHICS:
+    case ItemKind::BIGTILE:
+    case ItemKind::DOUBLE_MAP:
+    case ItemKind::SOUND:
+    case ItemKind::MUSIC:
+        return this->handle_media_key(item.kind, step);
     case ItemKind::SAVE:
         return (key == X11MenuKey::ENTER) ? X11MenuCommand{ .action = X11MenuAction::SAVE } : X11MenuCommand{};
     case ItemKind::CLOSE:
@@ -259,6 +318,58 @@ X11MenuCommand X11SettingsMenu::handle_main_key(X11MenuKey key)
     }
 
     return {};
+}
+
+/*!
+ * @brief タイルと音の項目で、←→ か Enter を押したときの指示を作る
+ * @param kind 項目の種類
+ * @param step ← なら -1、→ と Enter なら 1
+ * @return 呼び出し側にしてほしいこと。マップを拡大している間は 2 倍幅のタイルをやめられないので、知らせだけを出す
+ */
+X11MenuCommand X11SettingsMenu::handle_media_key(ItemKind kind, int step)
+{
+    switch (kind) {
+    case ItemKind::GRAPHICS:
+        return { .action = X11MenuAction::SWITCH_GRAPHICS, .graphics = this->next_graphics(step) };
+    case ItemKind::BIGTILE:
+        if (this->media.bigtile && this->media.double_map_size && this->media.can_double_map) {
+            this->message = _("マップを拡大している間は、2 倍幅のタイルをやめられません", "Double width tiles are needed while the map is doubled");
+            return {};
+        }
+
+        return { .action = X11MenuAction::TOGGLE_BIGTILE };
+    case ItemKind::DOUBLE_MAP:
+        return { .action = X11MenuAction::TOGGLE_DOUBLE_MAP };
+    case ItemKind::SOUND:
+        return { .action = X11MenuAction::TOGGLE_SOUND };
+    case ItemKind::MUSIC:
+        return { .action = X11MenuAction::TOGGLE_MUSIC };
+    default:
+        return {};
+    }
+}
+
+/*!
+ * @brief 切り替える先のタイルの種類を決める
+ * @param step 前の種類なら -1、次の種類なら 1
+ * @return 今の種類の前か次の種類。端では反対の端に回る。Original32 のタイルを選べないビルドでは飛ばす。
+ * 今の種類が選べる種類にないとき (選べないビルドで保存した Original32 を求めているときなど) は、どちらへ押しても「使わない」にする
+ */
+X11Graphics X11SettingsMenu::next_graphics(int step) const
+{
+    std::vector<X11Graphics> choices{ X11Graphics::NONE, X11Graphics::ORIGINAL, X11Graphics::ADAM_BOLT };
+    if (this->media.can_use_original32) {
+        choices.push_back(X11Graphics::ORIGINAL_TERRAIN);
+    }
+
+    const auto count = static_cast<int>(choices.size());
+    const auto it = std::ranges::find(choices, this->media.graphics);
+    if (it == choices.end()) {
+        return X11Graphics::NONE;
+    }
+
+    const auto current = static_cast<int>(std::distance(choices.begin(), it));
+    return choices[(current + step + count) % count];
 }
 
 /*!
