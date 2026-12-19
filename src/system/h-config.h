@@ -1,6 +1,6 @@
 /*!
  * @file h-config.h
- * @date 2026/12/18
+ * @date 2026/12/19
  * @author Habu
  * @brief OSごとの差異を吸収してコンパイルするためのプリプロ群
  * @details The most basic "include" file.
@@ -60,12 +60,10 @@ constexpr auto MAINTAINER = "echizen@users.sourceforge.jp";
   #ifdef USE_XFT
     #ifdef JP
       #define DEFAULT_X11_FONT_TRUETYPE "monospace:size=24:lang=ja:spacing=90"
-      #define DEFAULT_X11_FONT_TRUETYPE_SUB "sans:size=12:lang=ja"
-      #define DEFAULT_X11_FONT_TRUETYPE_MENU "monospace:size=12:lang=ja:spacing=90"
+      #define DEFAULT_X11_FONT_TRUETYPE_SUB "monospace:size=12:lang=ja:spacing=90"
     #else
       #define DEFAULT_X11_FONT_TRUETYPE "monospace:size=24:lang=en:spacing=90"
-      #define DEFAULT_X11_FONT_TRUETYPE_SUB "sans:size=12:lang=en"
-      #define DEFAULT_X11_FONT_TRUETYPE_MENU "monospace:size=12:lang=en:spacing=90"
+      #define DEFAULT_X11_FONT_TRUETYPE_SUB "monospace:size=12:lang=en:spacing=90"
     #endif
   #endif
   
