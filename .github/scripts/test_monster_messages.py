@@ -8,8 +8,9 @@ import unittest
 from unittest.mock import patch
 
 from json_validation_test_helper import monrace_id_schema_maximum, validate_document
-from validate_json import (build_schema_registry, load_all_schemas, load_jsonc,
-                           load_validated_companion, validate_one, validate_monster_message_semantics)
+from json_validation.companions import load_validated_companion
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
+from validate_json import validate_monster_message_semantics, validate_one
 
 
 class MonsterMessageValidationTest(unittest.TestCase):
@@ -59,7 +60,7 @@ class MonsterMessageValidationTest(unittest.TestCase):
             companion.write_text(original, encoding="utf-8")
             pair = (target, self.schema_path, self.loaded[self.schema_path])
             # 実際のschema検証を実行し、その呼出し回数だけを数える。
-            with patch("validate_json.load_validated_companion", wraps=load_validated_companion) as loader:
+            with patch("json_validation.companions.load_validated_companion", wraps=load_validated_companion) as loader:
                 self.assertTrue(validate_one(pair, self.registry)[0])
                 self.assertTrue(validate_one(pair, self.registry)[0])
                 self.assertEqual(loader.call_count, 1)
@@ -113,7 +114,7 @@ class MonsterMessageValidationTest(unittest.TestCase):
                 return load_validated_companion(*args, **kwargs)
 
             # 選択済みの同梱表を読み、新たに現れた候補のIDでキャッシュを汚染しない。
-            with patch("validate_json.load_validated_companion", side_effect=load_after_appearance):
+            with patch("json_validation.companions.load_validated_companion", side_effect=load_after_appearance):
                 ok, diagnostic = validate_one(pair, registry)
                 self.assertTrue(ok, diagnostic)
             with tempfile.TemporaryDirectory() as other_folder:

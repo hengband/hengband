@@ -7,10 +7,11 @@ from jsonschema import ValidationError
 from jsonschema.validators import validator_for
 
 from json_validation_test_helper import baseitem_id_schema_maximum, fixed_artifact_id_schema_maximum, validate_document
+from json_validation.cpp_source import load_cpp_enum_values, load_cpp_tokens
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
 import validate_json
-from validate_json import (baseitem_subtype_max, build_schema_registry, collect_valid_baseitem_keys, item_kind, item_kinds, load_all_schemas,
-                           load_cpp_enum_values, load_cpp_tokens, load_jsonc, load_rod_type_value, validate_baseitem_semantics,
-                           validate_artifact_semantics)
+from validate_json import (baseitem_subtype_max, collect_valid_baseitem_keys, item_kind, item_kinds, load_rod_type_value,
+                           validate_artifact_semantics, validate_baseitem_semantics)
 
 
 class BaseitemDefinitionValidationTest(unittest.TestCase):

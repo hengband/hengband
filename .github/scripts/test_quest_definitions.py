@@ -7,7 +7,8 @@ import unittest
 
 from json_validation_test_helper import (dungeon_id_maximum, fixed_artifact_id_schema_maximum, monrace_id_schema_maximum,
                                          quest_id_schema_maximum, validate_document)
-from validate_json import MAX_EGO_ID, MAX_HGT, MAX_WID, build_schema_registry, load_all_schemas, load_jsonc, validate_one
+from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
+from validate_json import MAX_EGO_ID, MAX_HGT, MAX_WID, validate_one
 
 
 class QuestInt16RangeTest(unittest.TestCase):

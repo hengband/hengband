@@ -8,7 +8,8 @@ import unittest
 from jsonschema import ValidationError
 
 from json_validation_test_helper import validate_document
-from validate_json import REQUIRED_TOWN_IDS, count_town_files, load_jsonc, validate_wilderness_semantics
+from json_validation.loading import load_jsonc
+from validate_json import REQUIRED_TOWN_IDS, count_town_files, validate_wilderness_semantics
 
 
 def make_wilderness():

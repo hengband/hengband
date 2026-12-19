@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 import tempfile
 
-from validate_json import load_cpp_enum_values, load_cpp_map_keys, validate_one
+from json_validation.cpp_source import load_cpp_enum_values, load_cpp_map_keys
+from validate_json import validate_one
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,7 +73,7 @@ def quest_id_schema_maximum():
 def dungeon_id_maximum():
     """ダンジョンIDの上限（DungeonId::MAX − 1）を返す。"""
     relative_path = "src/system/enums/dungeon/dungeon-id.h"
-    # 列挙子の値の読み方（明示した "= N"、無ければ直前の値+1）は validate_json.py と共通にする。
+    # 列挙子の値の読み方（明示した "= N"、無ければ直前の値+1）は cpp_source.py と共通にする。
     values = load_cpp_enum_values(REPOSITORY_ROOT / relative_path, "DungeonId")
     if "MAX" not in values:
         raise AssertionError(f"{relative_path}: DungeonId has no MAX")

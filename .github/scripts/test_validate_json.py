@@ -10,11 +10,11 @@ from unittest.mock import patch
 from json_validation_test_helper import baseitem_id_schema_maximum, validate_document
 from jsonschema import ValidationError
 from jsonschema.validators import validator_for
-from validate_json import (BUILDING_MEMBERSHIP_FIELD_MAXIMUMS, REPOSITORY_ROOT, build_schema_registry, build_validation_pairs,
-                           is_fixed_map_symbol, is_town_map_symbol, load_all_schemas, load_cpp_constant, load_jsonc,
-                           load_magic_realm_count, validate_one, validate_quest_layout_semantics, validate_quest_semantics,
-                           validate_town_map_semantics, validate_town_preferences_semantics, validate_vault_semantics,
-                           validate_wilderness_semantics)
+from json_validation.cpp_source import REPOSITORY_ROOT, load_cpp_constant, load_magic_realm_count
+from json_validation.loading import build_schema_registry, build_validation_pairs, load_all_schemas, load_jsonc
+from validate_json import (BUILDING_MEMBERSHIP_FIELD_MAXIMUMS, is_fixed_map_symbol, is_town_map_symbol, validate_one,
+                           validate_quest_layout_semantics, validate_quest_semantics, validate_town_map_semantics,
+                           validate_town_preferences_semantics, validate_vault_semantics, validate_wilderness_semantics)
 
 # 町のマップの地物の記号が不正な時の文言。':' '/' '\' も印字できる1文字なので、使えない記号を挙げる。
 TOWN_FEATURE_SYMBOL_MESSAGE = "feature symbol must be exactly one printable ASCII character other than ':', '/' and '\\'"
