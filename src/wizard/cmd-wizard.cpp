@@ -1,7 +1,6 @@
 /*!
+ * @file cmd-wizard.cpp
  * @brief デバッグコマンドの分岐実装
- * @date 2020/08/01
- * @author Hourier
  * @details 通常のコマンドではないのでcmd-xxx/ ではなくwizard/ 以下に置く
  */
 
@@ -31,11 +30,11 @@
 #include "view/display-messages.h"
 #include "wizard/wizard-game-modifier.h"
 #include "wizard/wizard-item-modifier.h"
+#include "wizard/wizard-monster-modifier.h"
 #include "wizard/wizard-player-modifier.h"
 #include "wizard/wizard-special-process.h"
 #include "wizard/wizard-spells.h"
 #include "wizard/wizard-spoiler.h"
-#include <algorithm>
 #include <ranges>
 #include <sstream>
 #include <string>
@@ -45,7 +44,7 @@
 /*!
  * @brief デバグコマンド一覧表
  * @details
- * 空き: A,B,E,I,J,k,K,L,M,q,Q,R,T,U,V,W,y,Y
+ * 空き: A,B,g,h,H,J,K,l,L,n,N,q,Q,R,s,S,T,U,v,V,W
  */
 constexpr std::array debug_menu_table = {
     std::make_tuple('a', _("全状態回復", "Restore all status")),
@@ -59,22 +58,17 @@ constexpr std::array debug_menu_table = {
     std::make_tuple('f', _("*鑑定*", "*Idenfity*")),
     std::make_tuple('F', _("地形ID変更", "Modify feature type under player")),
     std::make_tuple('G', _("ゲーム設定コマンドメニュー", "Modify game configurations")),
-    std::make_tuple('H', _("モンスターの群れ生成", "Summon monsters")),
     std::make_tuple('i', _("鑑定", "Idenfity")),
     std::make_tuple('I', _("アイテム設定コマンドメニュー", "Modify item configurations")),
     std::make_tuple('j', _("指定ダンジョン階にワープ", "Jump to floor depth of target dungeon")),
     std::make_tuple('k', _("指定ダメージ・半径0の指定属性のボールを自分に放つ", "Fire a zero ball to self")),
-    std::make_tuple('m', _("魔法の地図", "Magic mapping")),
-    std::make_tuple('n', _("指定モンスター生成", "Summon target monster")),
-    std::make_tuple('N', _("指定モンスターをペットとして生成", "Summon target monster as pet")),
-    std::make_tuple(KTRL('N'), _("指定モンスターをクローンとして生成", "Summon target monster as clone")),
+    std::make_tuple('m', _("モンスター設定コマンドメニュー", "Modify monster configurations")),
+    std::make_tuple('M', _("魔法の地図", "Magic mapping")),
     std::make_tuple('o', _("オブジェクトの能力変更", "Modift object abilities")),
     std::make_tuple('O', _("オプション設定をダンプ", "Dump current options")),
     std::make_tuple('p', _("ショート・テレポート", "Phase door")),
     std::make_tuple('P', _("プレイヤー設定変更メニュー", "Modify player configurations")),
     std::make_tuple('r', _("カオスパトロンの報酬", "Get reward of chaos patron")),
-    std::make_tuple('s', _("フロア相当のモンスター生成", "Generate monster which be in target depth")),
-    std::make_tuple('S', _("フロア相当のモンスター召喚", "Summon monster which be in target depth")),
     std::make_tuple('t', _("テレポート", "Teleport self")),
     std::make_tuple('u', _("啓蒙(忍者以外)", "Wiz-lite all floor except Ninja")),
     std::make_tuple('w', _("啓蒙(忍者配慮)", "Wiz-lite all floor")),
@@ -187,9 +181,6 @@ bool exe_cmd_debug(PlayerType *player_ptr, char cmd)
     case 'G':
         wizard_game_modifier(player_ptr);
         return true;
-    case 'H':
-        wiz_summon_horde(player_ptr);
-        return true;
     case 'i':
         (void)ident_spell(player_ptr, false);
         return true;
@@ -203,16 +194,10 @@ bool exe_cmd_debug(PlayerType *player_ptr, char cmd)
         wiz_kill_target(player_ptr, 0, (AttributeType)command_arg, true);
         return true;
     case 'm':
+        wizard_monster_modifier(player_ptr);
+        return true;
+    case 'M':
         map_area(player_ptr, DETECT_RAD_ALL * 3);
-        return true;
-    case 'n':
-        wiz_summon_specific_monster(player_ptr, i2enum<MonraceId>(command_arg));
-        return true;
-    case 'N':
-        wiz_summon_pet(player_ptr, i2enum<MonraceId>(command_arg));
-        return true;
-    case KTRL('N'):
-        wiz_summon_clone(player_ptr, i2enum<MonraceId>(command_arg));
         return true;
     case 'o':
         wiz_modify_item(player_ptr);
@@ -228,14 +213,6 @@ bool exe_cmd_debug(PlayerType *player_ptr, char cmd)
         return true;
     case 'r':
         patron_list[player_ptr->chaos_patron].gain_level_reward(player_ptr, command_arg);
-        return true;
-    case 's':
-        command_arg = std::clamp<short>(command_arg, 1, 999);
-        wiz_generate_random_monster(player_ptr, command_arg);
-        return true;
-    case 'S':
-        command_arg = std::clamp<short>(command_arg, 1, 999);
-        wiz_summon_random_monster(player_ptr, command_arg);
         return true;
     case 't':
         teleport_player(player_ptr, 100, TELEPORT_SPONTANEOUS);

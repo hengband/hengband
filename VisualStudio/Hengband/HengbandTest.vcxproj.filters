@@ -695,7 +695,19 @@
     <ClCompile Include="..\..\src\test\window\test-shrunk-overview-map.cpp">
       <Filter>window</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\wizard\test-cmd-wizard.cpp">
+      <Filter>wizard</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\wizard\test-spoiler-util.cpp">
+      <Filter>wizard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\wizard\test-wizard-monster-modifier.cpp">
+      <Filter>wizard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\wizard\test-wizard-monster-timed-effect.cpp">
+      <Filter>wizard</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\wizard\test-wizard-monster-unique.cpp">
       <Filter>wizard</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\wizard\test-wizard-spoiler.cpp">
