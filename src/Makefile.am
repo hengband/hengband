@@ -1178,6 +1178,7 @@ libhengband_a_SOURCES = \
 	wizard/wizard-item-modifier.cpp wizard/wizard-item-modifier.h \
 	wizard/wizard-player-modifier.cpp wizard/wizard-player-modifier.h \
 	wizard/wizard-messages.cpp wizard/wizard-messages.h \
+	wizard/wizard-monster-modifier.cpp wizard/wizard-monster-modifier.h \
 	wizard/wizard-spells.cpp wizard/wizard-spells.h \
 	wizard/wizard-spoiler.cpp wizard/wizard-spoiler.h\
 	wizard/wizard-special-process.cpp wizard/wizard-special-process.h \
