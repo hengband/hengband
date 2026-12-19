@@ -8,10 +8,10 @@ from jsonschema.validators import validator_for
 
 from json_validation_test_helper import baseitem_id_schema_maximum, fixed_artifact_id_schema_maximum, validate_document
 from json_validation.cpp_source import load_cpp_enum_values, load_cpp_tokens
+from json_validation.items import (baseitem_subtype_max, collect_valid_baseitem_keys, item_kind, item_kinds,
+                                   load_rod_type_value, validate_artifact_semantics, validate_baseitem_semantics)
 from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
-import validate_json
-from validate_json import (baseitem_subtype_max, collect_valid_baseitem_keys, item_kind, item_kinds, load_rod_type_value,
-                           validate_artifact_semantics, validate_baseitem_semantics)
+import json_validation.items as item_definitions
 
 
 class BaseitemDefinitionValidationTest(unittest.TestCase):
@@ -159,16 +159,16 @@ class BaseitemDefinitionValidationTest(unittest.TestCase):
 
     def test_kind_tables_resolve_to_pinned_numbers(self):
         # 列挙子の名前で書いた種別の表が、番号で書いていた時と同じ値になることを固定する。
-        self.assertEqual(validate_json.EQUIPMENT_KINDS, {*range(16, 24), *range(30, 41), 45, 50})
-        self.assertEqual(validate_json.WEAPON_KINDS, set(range(19, 24)))
-        self.assertEqual(validate_json.BOOK_KINDS, {*range(90, 100), 105, 106, 107})
-        self.assertEqual(validate_json.ITEM_KIND_GOLD, 127)
-        self.assertEqual(validate_json.BASEITEM_PVAL_RANGES, {
-            55: (1, validate_json.DEVICE_CHARGES_MAX), 65: (1, validate_json.DEVICE_CHARGES_MAX), 66: (1, validate_json.ROD_PVAL_MAX),
-            80: (0, validate_json.PY_FOOD_FULL), 75: (-validate_json.PY_FOOD_FULL, validate_json.PY_FOOD_FULL),
-            77: (1, validate_json.FUEL_LAMP), 7: (0, 63),
+        self.assertEqual(item_definitions.EQUIPMENT_KINDS, {*range(16, 24), *range(30, 41), 45, 50})
+        self.assertEqual(item_definitions.WEAPON_KINDS, set(range(19, 24)))
+        self.assertEqual(item_definitions.BOOK_KINDS, {*range(90, 100), 105, 106, 107})
+        self.assertEqual(item_definitions.ITEM_KIND_GOLD, 127)
+        self.assertEqual(item_definitions.BASEITEM_PVAL_RANGES, {
+            55: (1, item_definitions.DEVICE_CHARGES_MAX), 65: (1, item_definitions.DEVICE_CHARGES_MAX), 66: (1, item_definitions.ROD_PVAL_MAX),
+            80: (0, item_definitions.PY_FOOD_FULL), 75: (-item_definitions.PY_FOOD_FULL, item_definitions.PY_FOOD_FULL),
+            77: (1, item_definitions.FUEL_LAMP), 7: (0, 63),
         })
-        self.assertEqual(validate_json.BASEITEM_SUBTYPE_MAX, {
+        self.assertEqual(item_definitions.BASEITEM_SUBTYPE_MAX, {
             **dict.fromkeys(range(19, 24), 63), **dict.fromkeys({*range(90, 100), 105, 106, 107}, 3), 55: 32, 65: 31, 66: 30,
         })
 

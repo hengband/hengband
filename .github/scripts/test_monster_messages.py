@@ -10,7 +10,8 @@ from unittest.mock import patch
 from json_validation_test_helper import monrace_id_schema_maximum, validate_document
 from json_validation.companions import load_validated_companion
 from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
-from validate_json import validate_monster_message_semantics, validate_one
+from json_validation.monsters import validate_monster_message_semantics
+from validate_json import validate_one
 
 
 class MonsterMessageValidationTest(unittest.TestCase):

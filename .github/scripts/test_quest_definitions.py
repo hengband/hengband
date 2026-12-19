@@ -8,7 +8,8 @@ import unittest
 from json_validation_test_helper import (dungeon_id_maximum, fixed_artifact_id_schema_maximum, monrace_id_schema_maximum,
                                          quest_id_schema_maximum, validate_document)
 from json_validation.loading import build_schema_registry, load_all_schemas, load_jsonc
-from validate_json import MAX_EGO_ID, MAX_HGT, MAX_WID, validate_one
+from json_validation.towns import MAX_EGO_ID, MAX_HGT, MAX_WID
+from validate_json import validate_one
 
 
 class QuestInt16RangeTest(unittest.TestCase):
@@ -514,7 +515,7 @@ class QuestMapSymbolTest(QuestEditDirTestCase):
 class LegendEgoSemanticsTest(unittest.TestCase):
     def test_ego_structure_and_attributes(self):
         from jsonschema.exceptions import ValidationError
-        from validate_json import validate_legend_ego, extract_baseitem_attributes, extract_ego_attributes
+        from json_validation.items import extract_baseitem_attributes, extract_ego_attributes, validate_legend_ego
         baseitems = extract_baseitem_attributes({
             "baseitems": [
                 {"id": 42, "name": {"ja": "Sword", "en": "Sword"}, "itemkind": {"type_value": 23}},

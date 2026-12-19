@@ -12,9 +12,13 @@ from jsonschema import ValidationError
 from jsonschema.validators import validator_for
 from json_validation.cpp_source import REPOSITORY_ROOT, load_cpp_constant, load_magic_realm_count
 from json_validation.loading import build_schema_registry, build_validation_pairs, load_all_schemas, load_jsonc
-from validate_json import (BUILDING_MEMBERSHIP_FIELD_MAXIMUMS, is_fixed_map_symbol, is_town_map_symbol, validate_one,
-                           validate_quest_layout_semantics, validate_quest_semantics, validate_town_map_semantics,
-                           validate_town_preferences_semantics, validate_vault_semantics, validate_wilderness_semantics)
+from json_validation.map_symbols import is_fixed_map_symbol, is_town_map_symbol
+from json_validation.quests import validate_quest_layout_semantics, validate_quest_semantics
+from json_validation.towns import (BUILDING_MEMBERSHIP_FIELD_MAXIMUMS, validate_town_map_semantics,
+                                   validate_town_preferences_semantics)
+from json_validation.vaults import validate_vault_semantics
+from json_validation.wilderness import validate_wilderness_semantics
+from validate_json import validate_one
 
 # 町のマップの地物の記号が不正な時の文言。':' '/' '\' も印字できる1文字なので、使えない記号を挙げる。
 TOWN_FEATURE_SYMBOL_MESSAGE = "feature symbol must be exactly one printable ASCII character other than ':', '/' and '\\'"
@@ -1323,7 +1327,7 @@ class FixedMapSymbolSiteTest(unittest.TestCase):
         for site, check in self.sites("A"):
             with self.subTest(site=site):
                 check()
-                with patch("validate_json.is_fixed_map_symbol", lambda character: character != "A"):
+                with patch("json_validation.map_symbols.is_fixed_map_symbol", lambda character: character != "A"):
                     with self.assertRaises(ValidationError):
                         check()
 
@@ -1348,7 +1352,7 @@ class FixedMapSymbolSiteTest(unittest.TestCase):
         for site, check in sites:
             with self.subTest(site=site):
                 check()
-                with patch("validate_json.is_town_map_symbol", lambda symbol: symbol != "A"):
+                with patch("json_validation.map_symbols.is_town_map_symbol", lambda symbol: symbol != "A"):
                     with self.assertRaises(ValidationError):
                         check()
 
