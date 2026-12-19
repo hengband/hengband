@@ -3079,6 +3079,9 @@
     <ClCompile Include="..\..\src\wizard\wizard-messages.cpp">
       <Filter>wizard</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\wizard\wizard-monster-modifier.cpp">
+      <Filter>wizard</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\wizard\wizard-player-modifier.cpp">
       <Filter>wizard</Filter>
     </ClCompile>
@@ -6356,6 +6359,9 @@
       <Filter>wizard</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\wizard\wizard-messages.h">
+      <Filter>wizard</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\wizard\wizard-monster-modifier.h">
       <Filter>wizard</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\wizard\wizard-player-modifier.h">
