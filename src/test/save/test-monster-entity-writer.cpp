@@ -49,7 +49,7 @@ MonsterEntity write_and_read(const MonsterEntity &monster, MonsterEntity loaded 
     loaded.mflag.set(MonsterTemporaryFlagType::LOS); // 読み込みで消えることを確かめるための古い値
     loaded.ml = !monster.ml; // 読み込みで書いた値に戻ることを確かめるための逆の値
     MonsterLoader50(nullptr).rd_monster(loaded);
-    CHECK(rd_u16b() == 0x1234);
+    CHECK_EQ(rd_u16b(), 0x1234);
     return loaded;
 }
 }
@@ -66,16 +66,16 @@ TEST_CASE("Monster temporary flags survive a save and load")
     {
         monster.mflag.set(MonsterTemporaryFlagType::PREVENT_MAGIC).set(MonsterTemporaryFlagType::SANITY_BLAST);
         const auto loaded = write_and_read(monster);
-        CHECK(loaded.mflag == monster.mflag);
-        CHECK(loaded.nickname == "Pochi");
-        CHECK(loaded.parent_m_idx == 3);
+        CHECK_EQ(loaded.mflag, monster.mflag);
+        CHECK_EQ(loaded.nickname, "Pochi");
+        CHECK_EQ(loaded.parent_m_idx, 3);
     }
 
     SUBCASE("A monster without the flags is loaded with none")
     {
         const auto loaded = write_and_read(monster);
-        CHECK(loaded.mflag.none());
-        CHECK(loaded.nickname == "Pochi");
+        CHECK_UNARY(loaded.mflag.none());
+        CHECK_EQ(loaded.nickname, "Pochi");
     }
 }
 
@@ -90,23 +90,23 @@ TEST_CASE("Whether a monster is visible survives a save and load")
     {
         monster.ml = true;
         const auto loaded = write_and_read(monster);
-        CHECK(loaded.ml);
-        CHECK(loaded.parent_m_idx == 3);
+        CHECK_UNARY(loaded.ml);
+        CHECK_EQ(loaded.parent_m_idx, 3);
     }
 
     SUBCASE("A monster not seen is loaded as not seen")
     {
         const auto loaded = write_and_read(monster);
-        CHECK_FALSE(loaded.ml);
-        CHECK(loaded.parent_m_idx == 3);
+        CHECK_UNARY_FALSE(loaded.ml);
+        CHECK_EQ(loaded.parent_m_idx, 3);
     }
 }
 
 TEST_CASE("An empty monster slot is written and loaded as an empty slot")
 {
     const auto loaded = write_and_read(MonsterEntity{});
-    CHECK_FALSE(loaded.is_valid());
-    CHECK(loaded.mflag.none());
+    CHECK_UNARY_FALSE(loaded.is_valid());
+    CHECK_UNARY(loaded.mflag.none());
 }
 
 TEST_CASE("Monster timed effects survive a save and load")

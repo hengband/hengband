@@ -47,33 +47,33 @@ ItemEntity make_plain_sword()
 
 TEST_CASE("get_priest_blessing follows the alignment of the first realm")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    PlayerRealm pr(player_ptr);
 
     // 善の領域 (生命・破邪) は善の神の祝福
     pr.set(RealmType::LIFE);
-    CHECK_EQ(get_priest_blessing(&player), TR_BLESSED);
+    CHECK_EQ(get_priest_blessing(player_ptr), TR_BLESSED);
     pr.set(RealmType::CRUSADE);
-    CHECK_EQ(get_priest_blessing(&player), TR_BLESSED);
+    CHECK_EQ(get_priest_blessing(player_ptr), TR_BLESSED);
 
     // 悪の領域 (暗黒・悪魔) は邪の神の祝福
     pr.set(RealmType::DEATH);
-    CHECK_EQ(get_priest_blessing(&player), TR_BLESSED_EVIL);
+    CHECK_EQ(get_priest_blessing(player_ptr), TR_BLESSED_EVIL);
     pr.set(RealmType::DAEMON);
-    CHECK_EQ(get_priest_blessing(&player), TR_BLESSED_EVIL);
+    CHECK_EQ(get_priest_blessing(player_ptr), TR_BLESSED_EVIL);
 }
 
 TEST_CASE("get_priest_blessing ignores the second realm")
 {
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
-    PlayerRealm pr(&player);
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    PlayerRealm pr(player_ptr);
 
     pr.set(RealmType::LIFE, RealmType::SORCERY);
-    CHECK_EQ(get_priest_blessing(&player), TR_BLESSED);
+    CHECK_EQ(get_priest_blessing(player_ptr), TR_BLESSED);
     pr.set(RealmType::DEATH, RealmType::SORCERY);
-    CHECK_EQ(get_priest_blessing(&player), TR_BLESSED_EVIL);
+    CHECK_EQ(get_priest_blessing(player_ptr), TR_BLESSED_EVIL);
 }
 
 TEST_CASE("get_other_blessing returns the blessing of the other gods")

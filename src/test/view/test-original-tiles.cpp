@@ -51,26 +51,26 @@ TEST_CASE("Original tiles zoom the main map without changing text or subwindows"
     panel_row_prt = 9;
     panel_col_min = 20;
     original_tiles::double_map_size = false;
-    CHECK(get_screen_size() == std::pair<int, int>{ 33, 22 });
+    CHECK_EQ(get_screen_size(), (std::pair<int, int>{ 33, 22 }));
     original_tiles::double_map_size = true;
-    CHECK(get_screen_size() == std::pair<int, int>{ 16, 11 });
-    CHECK(term_get_size().first == 80);
-    CHECK(term_get_size().second == 24);
-    CHECK(panel_col_of(21) == 17);
-    CHECK(panel_row_of(11) == 3);
+    CHECK_EQ(get_screen_size(), (std::pair<int, int>{ 16, 11 }));
+    CHECK_EQ(term_get_size().first, 80);
+    CHECK_EQ(term_get_size().second, 24);
+    CHECK_EQ(panel_col_of(21), 17);
+    CHECK_EQ(panel_row_of(11), 3);
     move_cursor_relative(20, 35);
-    CHECK(primary.scr->cx == 73);
-    CHECK(primary.scr->cy == 21);
+    CHECK_EQ(primary.scr->cx, 73);
+    CHECK_EQ(primary.scr->cy, 21);
     term_putstr(0, 0, 3, 1, "ABC");
-    CHECK(primary.scr->c[0][0].front() == 'A');
-    CHECK(primary.scr->c[0][1].front() == 'B');
-    CHECK(primary.scr->c[0][2].front() == 'C');
+    CHECK_EQ(primary.scr->c[0][0].front(), 'A');
+    CHECK_EQ(primary.scr->c[0][1].front(), 'B');
+    CHECK_EQ(primary.scr->c[0][2].front(), 'C');
     game_term = &secondary;
-    CHECK(original_tiles::map_tile_scale() == 1);
-    CHECK(get_screen_size() == std::pair<int, int>{ 33, 22 });
+    CHECK_EQ(original_tiles::map_tile_scale(), 1);
+    CHECK_EQ(get_screen_size(), (std::pair<int, int>{ 33, 22 }));
     game_term = &primary;
     ANGBAND_GRAF = "ne2";
-    CHECK(original_tiles::map_tile_scale() == 1);
+    CHECK_EQ(original_tiles::map_tile_scale(), 1);
 }
 
 TEST_CASE("Original tiles zoom blocks repaint and erase safely from every covered cell")
@@ -143,37 +143,37 @@ TEST_CASE("Original tiles zoom blocks repaint and erase safely from every covere
             }
         }
     }
-    CHECK(errors == 0);
+    CHECK_EQ(errors, 0);
     term_gotoxy(4, 2);
     term_set_cursor(true);
     term_fresh();
     probe.calls = 0;
     term_gotoxy(10, 0);
     term_fresh();
-    CHECK(probe.calls == 1);
-    CHECK(probe.old_buffer);
-    CHECK(probe.width == 4);
-    CHECK(probe.height == 2);
+    CHECK_EQ(probe.calls, 1);
+    CHECK_UNARY(probe.old_buffer);
+    CHECK_EQ(probe.width, 4);
+    CHECK_EQ(probe.height, 2);
     term_set_cursor(false);
     term_putstr(6, 3, 1, 1, "X");
-    CHECK_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
-    CHECK(terminal.scr->c[3][6].front() == 'X');
-    CHECK(terminal.scr->c[2][3].front() == 'L');
+    CHECK_UNARY_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
+    CHECK_EQ(terminal.scr->c[3][6].front(), 'X');
+    CHECK_EQ(terminal.scr->c[2][3].front(), 'L');
     original_tiles::queue_map_tile(4, 2, tile);
     term_erase(7, 3, 1);
-    CHECK_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
-    CHECK(terminal.scr->c[2][4].front() == ' ');
-    CHECK(terminal.scr->c[2][3].front() == 'L');
+    CHECK_UNARY_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
+    CHECK_EQ(terminal.scr->c[2][4].front(), ' ');
+    CHECK_EQ(terminal.scr->c[2][3].front(), 'L');
     const auto before = terminal.scr->clone();
-    CHECK_FALSE(original_tiles::queue_map_tile(13, 2, tile));
-    CHECK_FALSE(original_tiles::queue_map_tile(4, 5, tile));
-    CHECK(terminal.scr->a == before->a);
-    CHECK(terminal.scr->c == before->c);
+    CHECK_UNARY_FALSE(original_tiles::queue_map_tile(13, 2, tile));
+    CHECK_UNARY_FALSE(original_tiles::queue_map_tile(4, 5, tile));
+    CHECK_EQ(terminal.scr->a, before->a);
+    CHECK_EQ(terminal.scr->c, before->c);
     original_tiles::queue_map_tile(4, 2, tile);
     original_tiles::double_map_size = false;
     original_tiles::queue_map_tile(4, 2, tile);
-    CHECK_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
-    CHECK(terminal.scr->c[3][4].front() == ' ');
+    CHECK_UNARY_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
+    CHECK_EQ(terminal.scr->c[3][4].front(), ' ');
 }
 
 TEST_CASE("Terminals remember whether they have drawn zoomed tiles")
@@ -191,20 +191,20 @@ TEST_CASE("Terminals remember whether they have drawn zoomed tiles")
     original_tiles::double_map_size = false;
     original_tiles::queue_map_tile(4, 2, tile);
     term_putstr(0, 0, 1, 1, "L");
-    CHECK_FALSE(terminal.has_drawn_zoom_tiles);
+    CHECK_UNARY_FALSE(terminal.has_drawn_zoom_tiles);
 
     // 拡大タイルを書くと印が立ち、続きのセルに書けば拡大タイルが消える
     original_tiles::double_map_size = true;
     original_tiles::queue_map_tile(4, 2, tile);
-    CHECK(terminal.has_drawn_zoom_tiles);
-    CHECK(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
+    CHECK_UNARY(terminal.has_drawn_zoom_tiles);
+    CHECK_UNARY(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
     term_putstr(6, 3, 1, 1, "X");
-    CHECK_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
+    CHECK_UNARY_FALSE(term_tile_block_at(*terminal.scr, 4, 2).zoomed());
 
     // 拡大をやめても印は戻らない
     original_tiles::double_map_size = false;
     original_tiles::queue_map_tile(4, 2, tile);
-    CHECK(terminal.has_drawn_zoom_tiles);
+    CHECK_UNARY(terminal.has_drawn_zoom_tiles);
 }
 
 TEST_CASE("Original tiles keep pending text separate across the lower zoom row")
@@ -261,19 +261,19 @@ TEST_CASE("Original tiles keep pending text separate across the lower zoom row")
         term_fresh();
         const DisplaySymbolPair blank{ { 0, ' ' }, {} };
         const auto symbol = original_tiles::tile_symbol(0, 0);
-        CHECK(original_tiles::queue_map_tile(0, 1, blank));
-        CHECK(original_tiles::queue_map_tile(4, 1, { symbol, symbol }));
-        CHECK(original_tiles::queue_map_tile(8, 1, blank));
+        CHECK_UNARY(original_tiles::queue_map_tile(0, 1, blank));
+        CHECK_UNARY(original_tiles::queue_map_tile(4, 1, { symbol, symbol }));
+        CHECK_UNARY(original_tiles::queue_map_tile(8, 1, blank));
         if (mode == 2) {
             term_putstr(0, 2, 4, 2, "ABCD");
             term_putstr(8, 2, 4, 2, "EFGH");
         }
         term_fresh();
         INFO(mode);
-        CHECK(std::string(probe.pixels[0].begin(), probe.pixels[0].end()) == "XXXXXXXXXXXXXXXX");
-        CHECK(std::string(probe.pixels[1].begin(), probe.pixels[1].end()) == "    @@@@    XXXX");
-        CHECK(std::string(probe.pixels[2].begin(), probe.pixels[2].end()) == (mode == 2 ? "ABCD@@@@EFGHXXXX" : "    @@@@    XXXX"));
-        CHECK(std::string(probe.pixels[3].begin(), probe.pixels[3].end()) == "XXXXXXXXXXXXXXXX");
+        CHECK_EQ(std::string(probe.pixels[0].begin(), probe.pixels[0].end()), "XXXXXXXXXXXXXXXX");
+        CHECK_EQ(std::string(probe.pixels[1].begin(), probe.pixels[1].end()), "    @@@@    XXXX");
+        CHECK_EQ(std::string(probe.pixels[2].begin(), probe.pixels[2].end()), (mode == 2 ? "ABCD@@@@EFGHXXXX" : "    @@@@    XXXX"));
+        CHECK_EQ(std::string(probe.pixels[3].begin(), probe.pixels[3].end()), "XXXXXXXXXXXXXXXX");
     }
 }
 
@@ -283,22 +283,28 @@ TEST_CASE("Original tiles distinguish permanent glass walls from permanent rock"
     use_graphics = true;
     ANGBAND_GRAF = "original32";
     // terrain_symbol() は MapVisibilityContext を作るので、プレイヤーにフロアを持たせておく
-    auto floor = std::make_unique<FloorType>();
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    player.current_floor_ptr = &floor;
     TerrainType terrain;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
             const Pos2D pos{ 2, static_cast<POSITION>(x) };
             terrain.tag = "GLASS_WALL";
-            const auto glass = original_tiles::terrain_symbol(*player, pos, terrain, lighting, { 1, '#' });
+            const auto glass = original_tiles::terrain_symbol(player, pos, terrain, lighting, { 1, '#' });
             terrain.tag = "PERMANENT_GLASS_WALL";
-            const auto permanent_glass = original_tiles::terrain_symbol(*player, pos, terrain, lighting, { 1, '#' });
-            CHECK(permanent_glass.color == glass.color);
-            CHECK(permanent_glass.character == glass.character);
+            const auto permanent_glass = original_tiles::terrain_symbol(player, pos, terrain, lighting, { 1, '#' });
+            CHECK_EQ(permanent_glass.color, glass.color);
+            CHECK_EQ(permanent_glass.character, glass.character);
             terrain.tag = "PERMANENT_WALL";
-            const auto rock = original_tiles::terrain_symbol(*player, pos, terrain, lighting, { 1, '#' });
-            CHECK((permanent_glass.color != rock.color || permanent_glass.character != rock.character));
+            const auto rock = original_tiles::terrain_symbol(player, pos, terrain, lighting, { 1, '#' });
+            CAPTURE(permanent_glass.color);
+            CAPTURE(permanent_glass.character);
+            CAPTURE(rock.color);
+            CAPTURE(rock.character);
+            CHECK_UNARY_FALSE(permanent_glass.color == rock.color && permanent_glass.character == rock.character);
         }
     }
 }
@@ -309,16 +315,18 @@ TEST_CASE("Original tiles keep stair directions and shaft palettes in separate s
     use_graphics = true;
     ANGBAND_GRAF = "original32";
     // terrain_symbol() は MapVisibilityContext を作るので、プレイヤーにフロアを持たせておく
-    auto floor = std::make_unique<FloorType>();
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    player.current_floor_ptr = &floor;
     TerrainType terrain;
     auto errors = 0;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
             const auto matches = [&](std::string_view tag, int first, int count) {
                 terrain.tag = tag;
-                const auto symbol = original_tiles::terrain_symbol(*player, { 2, static_cast<POSITION>(x) }, terrain, lighting, { 1, '<' });
+                const auto symbol = original_tiles::terrain_symbol(player, { 2, static_cast<POSITION>(x) }, terrain, lighting, { 1, '<' });
                 const auto slot = ((symbol.color & 0x7f) - lighting * original_tiles::LIGHTING_ROWS) * original_tiles::COLUMNS + (symbol.character & 0x7f);
                 return slot >= first && slot < first + count;
             };
@@ -330,7 +338,7 @@ TEST_CASE("Original tiles keep stair directions and shaft palettes in separate s
             errors += !matches("QUEST_DOWN", 176, 8);
         }
     }
-    CHECK(errors == 0);
+    CHECK_EQ(errors, 0);
 }
 
 TEST_CASE("Original tiles catalog codes fit unused terrain columns without collisions")
@@ -348,20 +356,20 @@ TEST_CASE("Original tiles catalog codes fit unused terrain columns without colli
             }
         }
     }
-    CHECK(errors == 0);
-    CHECK(payloads.size() == original_tiles::CATALOG_FRAMES);
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(payloads.size(), original_tiles::CATALOG_FRAMES);
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto tile = 0; tile < 288; ++tile) {
             errors += original_tiles::decode_catalog_tile(original_tiles::tile_symbol(tile, lighting)).has_value();
         }
     }
-    CHECK(errors == 0);
-    CHECK_FALSE(original_tiles::decode_catalog_tile(original_tiles::item_tile_symbol(95, 15)).has_value());
-    CHECK_FALSE(original_tiles::decode_catalog_tile(original_tiles::monster_tile_symbol(95, 15)).has_value());
-    CHECK_FALSE(original_tiles::decode_catalog_tile({ 0xf0, static_cast<char>(0xff) }).has_value());
-    CHECK_FALSE(original_tiles::decode_catalog_tile({ 0xb5, static_cast<char>(0xff) }).has_value());
-    CHECK(original_tiles::catalog_tile_symbol(-1, 1) == DisplaySymbol{});
-    CHECK(original_tiles::catalog_tile_symbol(original_tiles::CATALOG_ICONS, 1) == DisplaySymbol{});
+    CHECK_EQ(errors, 0);
+    CHECK_UNARY_FALSE(original_tiles::decode_catalog_tile(original_tiles::item_tile_symbol(95, 15)).has_value());
+    CHECK_UNARY_FALSE(original_tiles::decode_catalog_tile(original_tiles::monster_tile_symbol(95, 15)).has_value());
+    CHECK_UNARY_FALSE(original_tiles::decode_catalog_tile({ 0xf0, static_cast<char>(0xff) }).has_value());
+    CHECK_UNARY_FALSE(original_tiles::decode_catalog_tile({ 0xb5, static_cast<char>(0xff) }).has_value());
+    CHECK_EQ(original_tiles::catalog_tile_symbol(-1, 1), DisplaySymbol{});
+    CHECK_EQ(original_tiles::catalog_tile_symbol(original_tiles::CATALOG_ICONS, 1), DisplaySymbol{});
 }
 
 TEST_CASE("Original tiles catalog keeps unknown artifact identities hidden")
@@ -369,17 +377,17 @@ TEST_CASE("Original tiles catalog keeps unknown artifact identities hidden")
     const auto base = original_tiles::catalog_base_index(30);
     const auto appearance = original_tiles::catalog_base_index(31);
     const auto artifact = original_tiles::catalog_artifact_index(1);
-    REQUIRE(base >= 0);
-    REQUIRE(appearance >= 0);
-    REQUIRE(artifact >= 0);
-    CHECK(original_tiles::catalog_visible_index(30, 31, 1, false) == appearance);
-    CHECK(original_tiles::catalog_visible_index(30, 31, 2, false) == appearance);
-    CHECK(original_tiles::catalog_visible_index(30, 31, 0, true) == appearance);
-    CHECK(original_tiles::catalog_visible_index(30, 31, 1, true) == artifact);
-    CHECK(original_tiles::catalog_visible_index(30, 0, 1, false) == base);
-    CHECK(original_tiles::catalog_visible_index(30, 0, 1, true) == artifact);
-    CHECK(original_tiles::catalog_base_index(-1) == -1);
-    CHECK(original_tiles::catalog_artifact_index(0) == -1);
+    REQUIRE_GE(base, 0);
+    REQUIRE_GE(appearance, 0);
+    REQUIRE_GE(artifact, 0);
+    CHECK_EQ(original_tiles::catalog_visible_index(30, 31, 1, false), appearance);
+    CHECK_EQ(original_tiles::catalog_visible_index(30, 31, 2, false), appearance);
+    CHECK_EQ(original_tiles::catalog_visible_index(30, 31, 0, true), appearance);
+    CHECK_EQ(original_tiles::catalog_visible_index(30, 31, 1, true), artifact);
+    CHECK_EQ(original_tiles::catalog_visible_index(30, 0, 1, false), base);
+    CHECK_EQ(original_tiles::catalog_visible_index(30, 0, 1, true), artifact);
+    CHECK_EQ(original_tiles::catalog_base_index(-1), -1);
+    CHECK_EQ(original_tiles::catalog_artifact_index(0), -1);
 }
 
 TEST_CASE("Original monster catalog covers every species without colliding with items or terrain")
@@ -400,9 +408,9 @@ TEST_CASE("Original monster catalog covers every species without colliding with 
             codes.insert((symbol.color << 8) | static_cast<unsigned char>(symbol.character));
         }
     }
-    CHECK(errors == 0);
-    CHECK(payloads.size() == original_tiles::MONSTER_CATALOG_FRAMES);
-    CHECK(codes.size() == payloads.size());
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(payloads.size(), original_tiles::MONSTER_CATALOG_FRAMES);
+    CHECK_EQ(codes.size(), payloads.size());
     for (auto icon = 0; icon < original_tiles::CATALOG_ICONS; ++icon) {
         for (auto color = 0; color < 16; ++color) {
             errors += original_tiles::decode_monster_catalog_tile(original_tiles::catalog_tile_symbol(icon, color)).has_value();
@@ -425,11 +433,11 @@ TEST_CASE("Original monster catalog covers every species without colliding with 
             errors += original_tiles::decode_monster_catalog_tile({ static_cast<uint8_t>(0x80 + original_tiles::GLYPH_ROW + color), static_cast<char>(0x80 + ch) }).has_value();
         }
     }
-    CHECK(errors == 0);
-    CHECK_FALSE(original_tiles::decode_monster_catalog_tile({ 0xf0, static_cast<char>(0xff) }));
-    CHECK(original_tiles::monster_catalog_index(-1) == -1);
-    CHECK(original_tiles::monster_catalog_index(1420) == -1);
-    CHECK(original_tiles::decode_monster_catalog_tile(original_tiles::monster_catalog_tile_symbol(1419, 1)) == 2529);
+    CHECK_EQ(errors, 0);
+    CHECK_UNARY_FALSE(original_tiles::decode_monster_catalog_tile({ 0xf0, static_cast<char>(0xff) }));
+    CHECK_EQ(original_tiles::monster_catalog_index(-1), -1);
+    CHECK_EQ(original_tiles::monster_catalog_index(1420), -1);
+    CHECK_EQ(original_tiles::decode_monster_catalog_tile(original_tiles::monster_catalog_tile_symbol(1419, 1)), 2529);
 }
 
 TEST_CASE("Original monster additions use appended frames and fall back for old images")
@@ -441,20 +449,20 @@ TEST_CASE("Original monster additions use appended frames and fall back for old 
     original_tiles::monster_catalog_missing_frames.reset();
     const DisplaySymbol fallback{ 1, 'H' };
     const auto added = original_tiles::monster_catalog_tile_symbol(1419, 1);
-    CHECK(original_tiles::monster_catalog_symbol(1419, fallback) == added);
+    CHECK_EQ(original_tiles::monster_catalog_symbol(1419, fallback), added);
     original_tiles::monster_catalog_missing_frames.set(2529);
-    CHECK(original_tiles::monster_catalog_symbol(1419, fallback) == original_tiles::monster_catalog_generic(fallback));
-    CHECK(original_tiles::monster_catalog_symbol(1419, fallback) != added);
-    CHECK(original_tiles::monster_catalog_symbol(1418, { 9, 'B' }) == original_tiles::monster_catalog_tile_symbol(1418, 9));
+    CHECK_EQ(original_tiles::monster_catalog_symbol(1419, fallback), original_tiles::monster_catalog_generic(fallback));
+    CHECK_NE(original_tiles::monster_catalog_symbol(1419, fallback), added);
+    CHECK_EQ(original_tiles::monster_catalog_symbol(1418, { 9, 'B' }), original_tiles::monster_catalog_tile_symbol(1418, 9));
     original_tiles::monster_catalog_available = false;
-    CHECK(original_tiles::monster_catalog_symbol(1419, fallback) == original_tiles::monster_symbol(fallback));
+    CHECK_EQ(original_tiles::monster_catalog_symbol(1419, fallback), original_tiles::monster_symbol(fallback));
 }
 
 TEST_CASE("Original tiles improve actor silhouettes without touching neighboring cells")
 {
     original_tiles::ActorTile empty;
     empty.fill(original_tiles::ACTOR_TRANSPARENT);
-    CHECK(original_tiles::readable_actor_tile(empty, false) == empty);
+    CHECK_EQ(original_tiles::readable_actor_tile(empty, false), empty);
     auto actor = empty;
     for (auto y = 3; y < 29; ++y) {
         for (auto x = 3; x < 29; ++x) {
@@ -465,13 +473,13 @@ TEST_CASE("Original tiles improve actor silhouettes without touching neighboring
     actor[10 * 32 + 11] = 0;
     const auto player = original_tiles::readable_actor_tile(actor, true);
     const auto monster = original_tiles::readable_actor_tile(actor, false);
-    CHECK(player == original_tiles::readable_actor_tile(actor, true));
-    CHECK(player != actor);
-    CHECK(player != monster);
-    CHECK(std::count(player.begin(), player.end(), 0x00f0d890U) > 0);
-    CHECK(std::count(monster.begin(), monster.end(), 0x009cacb8U) > 0);
-    CHECK(std::count(monster.begin(), monster.end(), original_tiles::ACTOR_TRANSPARENT) > 0);
-    CHECK(std::count(player.begin(), player.end(), 0x00141820U) > 0);
+    CHECK_EQ(player, original_tiles::readable_actor_tile(actor, true));
+    CHECK_NE(player, actor);
+    CHECK_NE(player, monster);
+    CHECK_GT(std::count(player.begin(), player.end(), 0x00f0d890U), 0);
+    CHECK_GT(std::count(monster.begin(), monster.end(), 0x009cacb8U), 0);
+    CHECK_GT(std::count(monster.begin(), monster.end(), original_tiles::ACTOR_TRANSPARENT), 0);
+    CHECK_GT(std::count(player.begin(), player.end(), 0x00141820U), 0);
 
     std::vector<uint32_t> pixels(512 * 64, original_tiles::ACTOR_TRANSPARENT);
     for (auto y = 0; y < 32; ++y) {
@@ -481,7 +489,7 @@ TEST_CASE("Original tiles improve actor silhouettes without touching neighboring
         }
     }
     const auto before = pixels;
-    REQUIRE(original_tiles::make_actor_region_readable(pixels, 512, 64, 0, 1, false));
+    REQUIRE_UNARY(original_tiles::make_actor_region_readable(pixels, 512, 64, 0, 1, false));
     auto changed = 0;
     auto unrelated = 0;
     for (auto y = 0; y < 64; ++y) {
@@ -492,14 +500,14 @@ TEST_CASE("Original tiles improve actor silhouettes without touching neighboring
             }
         }
     }
-    CHECK(changed > 0);
-    CHECK(unrelated == 0);
+    CHECK_GT(changed, 0);
+    CHECK_EQ(unrelated, 0);
     const auto valid = pixels;
-    CHECK_FALSE(original_tiles::make_actor_region_readable(pixels, 511, 64, 0, 1, false));
-    CHECK_FALSE(original_tiles::make_actor_region_readable(pixels, 512, 64, -1, 1, false));
-    CHECK_FALSE(original_tiles::make_actor_region_readable(pixels, 512, 64, 0, 33, false));
-    CHECK_FALSE(original_tiles::make_actor_region_readable(pixels, 512, 64, 0, 2147483647, false));
-    CHECK(pixels == valid);
+    CHECK_UNARY_FALSE(original_tiles::make_actor_region_readable(pixels, 511, 64, 0, 1, false));
+    CHECK_UNARY_FALSE(original_tiles::make_actor_region_readable(pixels, 512, 64, -1, 1, false));
+    CHECK_UNARY_FALSE(original_tiles::make_actor_region_readable(pixels, 512, 64, 0, 33, false));
+    CHECK_UNARY_FALSE(original_tiles::make_actor_region_readable(pixels, 512, 64, 0, 2147483647, false));
+    CHECK_EQ(pixels, valid);
 }
 
 TEST_CASE("Original tiles restrict player readability to player and legacy avatar frames")
@@ -513,7 +521,7 @@ TEST_CASE("Original tiles restrict player readability to player and legacy avata
     }
     const auto monster = original_tiles::readable_actor_tile(source, false);
     const auto player = original_tiles::readable_actor_tile(source, true);
-    REQUIRE(monster != player);
+    REQUIRE_NE(monster, player);
     auto monster_errors = 0;
     auto legacy_errors = 0;
     auto player_errors = 0;
@@ -532,7 +540,7 @@ TEST_CASE("Original tiles restrict player readability to player and legacy avata
                 }
             }
         }
-        REQUIRE(original_tiles::make_actor_region_readable(pixels, 512, height, base_row, count, family == 2, family == 1));
+        REQUIRE_UNARY(original_tiles::make_actor_region_readable(pixels, 512, height, base_row, count, family == 2, family == 1));
         for (auto frame = 0; frame < count; ++frame) {
             const auto &expected = family == 2 || (family == 1 && frame % original_tiles::MONSTER_ICONS == 76) ? player : monster;
             for (auto y = 0; y < 32; ++y) {
@@ -557,10 +565,10 @@ TEST_CASE("Original tiles restrict player readability to player and legacy avata
             }
         }
     }
-    CHECK(monster_errors == 0);
-    CHECK(legacy_errors == 0);
-    CHECK(player_errors == 0);
-    CHECK(unrelated_errors == 0);
+    CHECK_EQ(monster_errors, 0);
+    CHECK_EQ(legacy_errors, 0);
+    CHECK_EQ(player_errors, 0);
+    CHECK_EQ(unrelated_errors, 0);
 }
 
 TEST_CASE("Original tiles survive incremental terminal refresh without continuation collisions")
@@ -635,10 +643,10 @@ TEST_CASE("Original tiles survive incremental terminal refresh without continuat
             repaint_errors += probe.calls != 1 || probe.x != 4 || probe.symbols != expected;
         }
     }
-    CHECK(collisions == 0);
-    CHECK(errors == 0);
-    CHECK(repaint_errors == 0);
-    CHECK(original_tiles::is_bigtile_continuation({ 0xf0, static_cast<char>(0xff) }));
+    CHECK_EQ(collisions, 0);
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(repaint_errors, 0);
+    CHECK_UNARY(original_tiles::is_bigtile_continuation({ 0xf0, static_cast<char>(0xff) }));
 
 #ifdef JP
     // Tile rows also contain 0x10/0x20, but these are not Shift-JIS halves.
@@ -646,14 +654,14 @@ TEST_CASE("Original tiles survive incremental terminal refresh without continuat
     term_queue_char(3, 1, { { 1, 'L' }, {} });
     term_fresh();
     term_queue_char(4, 1, { original_tiles::tile_symbol(0, 2), background });
-    CHECK(terminal.x1[1] == 4);
+    CHECK_EQ(terminal.x1[1], 4);
     term_fresh();
     term_putstr(4, 1, 1, 1, "X");
-    CHECK(terminal.scr->c[1][3].front() == 'L');
-    CHECK(terminal.scr->a[1][3] == 1);
+    CHECK_EQ(terminal.scr->c[1][3].front(), 'L');
+    CHECK_EQ(terminal.scr->a[1][3], 1);
     term_putstr(4, 1, 2, 1, "あ");
     term_putstr(5, 1, 1, 1, "X");
-    CHECK(terminal.scr->c[1][4].front() == ' ');
+    CHECK_EQ(terminal.scr->c[1][4].front(), ' ');
 #endif
 }
 
@@ -662,13 +670,13 @@ TEST_CASE("Original tiles normalize diagonals to 47 connected shapes")
     std::set<int> shapes;
     for (auto mask = 0; mask < 256; ++mask) {
         const auto normalized = original_tiles::normalize_pit_mask(mask);
-        CHECK(original_tiles::normalize_pit_mask(normalized) == normalized);
+        CHECK_EQ(original_tiles::normalize_pit_mask(normalized), normalized);
         shapes.insert(normalized);
     }
-    CHECK(shapes.size() == 47);
-    CHECK(original_tiles::normalize_pit_mask(16) == 0);
-    CHECK(original_tiles::normalize_pit_mask(1 | 2 | 16) == (1 | 2 | 16));
-    CHECK(original_tiles::normalize_pit_mask(255) == 255);
+    CHECK_EQ(shapes.size(), 47);
+    CHECK_EQ(original_tiles::normalize_pit_mask(16), 0);
+    CHECK_EQ(original_tiles::normalize_pit_mask(1 | 2 | 16), (1 | 2 | 16));
+    CHECK_EQ(original_tiles::normalize_pit_mask(255), 255);
 }
 
 TEST_CASE("Original tiles select all player classes and sexes without reserved attributes")
@@ -692,14 +700,14 @@ TEST_CASE("Original tiles select all player classes and sexes without reserved a
             }
         }
     }
-    CHECK(errors == 0);
-    CHECK(appearances.size() == 58);
-    CHECK(images.size() == 928);
-    CHECK(original_tiles::player_tile_index(PlayerClassType::MAX, SEX_FEMALE) == -1);
-    CHECK(original_tiles::player_tile_index(PlayerClassType::WARRIOR, MAX_SEXES) == -1);
-    CHECK_FALSE(original_tiles::decode_player_tile(original_tiles::monster_tile_symbol(0, 0)));
-    CHECK_FALSE(original_tiles::decode_player_tile({ 1, '@' }));
-    CHECK_FALSE(original_tiles::decode_player_tile({ static_cast<uint8_t>(0x80 + original_tiles::PLAYER_ROW + 7), static_cast<char>(0xff) }));
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(appearances.size(), 58);
+    CHECK_EQ(images.size(), 928);
+    CHECK_EQ(original_tiles::player_tile_index(PlayerClassType::MAX, SEX_FEMALE), -1);
+    CHECK_EQ(original_tiles::player_tile_index(PlayerClassType::WARRIOR, MAX_SEXES), -1);
+    CHECK_UNARY_FALSE(original_tiles::decode_player_tile(original_tiles::monster_tile_symbol(0, 0)));
+    CHECK_UNARY_FALSE(original_tiles::decode_player_tile({ 1, '@' }));
+    CHECK_UNARY_FALSE(original_tiles::decode_player_tile({ static_cast<uint8_t>(0x80 + original_tiles::PLAYER_ROW + 7), static_cast<char>(0xff) }));
 }
 
 TEST_CASE("Original tiles cover public monster appearances and preserve animated silhouettes")
@@ -714,9 +722,9 @@ TEST_CASE("Original tiles cover public monster appearances and preserve animated
         ++mapped;
         errors += icon < 0 || icon >= original_tiles::MONSTER_ICONS;
     }
-    CHECK(std::size(definitions) == 1420);
-    CHECK(mapped == 1420);
-    CHECK(errors == 0);
+    CHECK_EQ(std::size(definitions), 1420);
+    CHECK_EQ(mapped, 1420);
+    CHECK_EQ(errors, 0);
     std::set<int> images;
     auto roundtrip_errors = 0;
     for (auto color = 0; color < original_tiles::MONSTER_COLORS; ++color) {
@@ -730,10 +738,10 @@ TEST_CASE("Original tiles cover public monster appearances and preserve animated
             }
         }
     }
-    CHECK(roundtrip_errors == 0);
-    CHECK(images.size() == 1536);
-    CHECK_FALSE(original_tiles::decode_monster_tile({ 1, 'D' }));
-    CHECK_FALSE(original_tiles::decode_monster_tile(original_tiles::item_tile_symbol(0, 15)));
+    CHECK_EQ(roundtrip_errors, 0);
+    CHECK_EQ(images.size(), 1536);
+    CHECK_UNARY_FALSE(original_tiles::decode_monster_tile({ 1, 'D' }));
+    CHECK_UNARY_FALSE(original_tiles::decode_monster_tile(original_tiles::item_tile_symbol(0, 15)));
     const auto graphics_restore = test::scoped_restore(use_graphics, ANGBAND_GRAF);
     use_graphics = true;
     ANGBAND_GRAF = "original32";
@@ -746,12 +754,12 @@ TEST_CASE("Original tiles cover public monster appearances and preserve animated
             animated_errors += !decoded || *decoded % 96 != silhouette || *decoded / 96 != color;
         }
     }
-    CHECK(animated_errors == 0);
+    CHECK_EQ(animated_errors, 0);
     const DisplaySymbol mimic{ 4, '!' };
-    CHECK(original_tiles::decode_monster_tile(original_tiles::monster_symbol(mimic)).has_value());
+    CHECK_UNARY(original_tiles::decode_monster_tile(original_tiles::monster_symbol(mimic)).has_value());
     ANGBAND_GRAF = "ne2";
     const DisplaySymbol original{ 4, 'D' };
-    CHECK(original_tiles::monster_symbol(original) == original);
+    CHECK_EQ(original_tiles::monster_symbol(original), original);
 }
 
 TEST_CASE("Original tiles give every defined item and monster symbol an image")
@@ -785,22 +793,22 @@ TEST_CASE("Original tiles give every defined item and monster symbol an image")
             errors += !decoded || *decoded % 96 != entry.icon;
         }
     }
-    CHECK(errors == 0);
-    CHECK(items.size() == 21);
-    CHECK(monsters.size() == 74);
-    CHECK(original_tiles::decode_item_tile(original_tiles::item_symbol(ItemEntity{}, { 1, '&' })).has_value());
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(items.size(), 21);
+    CHECK_EQ(monsters.size(), 74);
+    CHECK_UNARY(original_tiles::decode_item_tile(original_tiles::item_symbol(ItemEntity{}, { 1, '&' })).has_value());
     const DisplaySymbol blank{ 1, ' ' };
-    CHECK(original_tiles::item_symbol_fallback(blank) == blank);
-    CHECK(original_tiles::monster_symbol(blank) == blank);
+    CHECK_EQ(original_tiles::item_symbol_fallback(blank), blank);
+    CHECK_EQ(original_tiles::monster_symbol(blank), blank);
 }
 
 TEST_CASE("Original tiles vary liquid frames deterministically within their eight images")
 {
     for (const auto tag : { "SHALLOW_WATER", "DEEP_WATER", "SHALLOW_LAVA", "DEEP_LAVA" }) {
-        CHECK(original_tiles::is_animated_liquid(tag));
+        CHECK_UNARY(original_tiles::is_animated_liquid(tag));
     }
     for (const auto tag : { "FLOOR", "MAGMA_VEIN", "DARK_PIT", "MAGMA_TREASURE", "RUBBLE_ON_SHALLOW_WATER" }) {
-        CHECK_FALSE(original_tiles::is_animated_liquid(tag));
+        CHECK_UNARY_FALSE(original_tiles::is_animated_liquid(tag));
     }
     std::set<int> frames;
     auto errors = 0;
@@ -809,8 +817,8 @@ TEST_CASE("Original tiles vary liquid frames deterministically within their eigh
         errors += variant < 0 || variant >= 8 || variant != original_tiles::liquid_variant({ 7, 13 }, frame);
         frames.insert(variant);
     }
-    CHECK(errors == 0);
-    CHECK(frames.size() == 8);
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(frames.size(), 8);
 }
 
 TEST_CASE("Original tiles cover item definitions without revealing flavored item effects")
@@ -827,8 +835,8 @@ TEST_CASE("Original tiles cover item definitions without revealing flavored item
         const auto icon = original_tiles::item_tile_index(static_cast<ItemKindType>(definition.type), definition.subtype, 0);
         mapping_errors += definition.type == 0 ? icon != -1 : icon < 0 || icon >= original_tiles::ITEM_ICONS;
     }
-    CHECK(std::size(definitions) == 644);
-    CHECK(mapping_errors == 0);
+    CHECK_EQ(std::size(definitions), 644);
+    CHECK_EQ(mapping_errors, 0);
     auto flavor_errors = 0;
     for (const auto type : { ItemKindType::POTION, ItemKindType::RING, ItemKindType::AMULET, ItemKindType::SCROLL, ItemKindType::WAND, ItemKindType::ROD, ItemKindType::STAFF, ItemKindType::FOOD }) {
         const auto appearance = original_tiles::item_tile_index(type, 0, 17);
@@ -836,7 +844,7 @@ TEST_CASE("Original tiles cover item definitions without revealing flavored item
             flavor_errors += original_tiles::item_tile_index(type, effect, 17) != appearance;
         }
     }
-    CHECK(flavor_errors == 0);
+    CHECK_EQ(flavor_errors, 0);
     auto encoding_errors = 0;
     std::set<int> images;
     for (auto color = 0; color < original_tiles::ITEM_COLORS; ++color) {
@@ -850,10 +858,10 @@ TEST_CASE("Original tiles cover item definitions without revealing flavored item
             }
         }
     }
-    CHECK(encoding_errors == 0);
-    CHECK(images.size() == original_tiles::ITEM_TILES);
-    CHECK_FALSE(original_tiles::decode_item_tile({ 1, '!' }));
-    CHECK_FALSE(original_tiles::decode_item_tile(original_tiles::tile_symbol(0, 0)));
+    CHECK_EQ(encoding_errors, 0);
+    CHECK_EQ(images.size(), original_tiles::ITEM_TILES);
+    CHECK_UNARY_FALSE(original_tiles::decode_item_tile({ 1, '!' }));
+    CHECK_UNARY_FALSE(original_tiles::decode_item_tile(original_tiles::tile_symbol(0, 0)));
 }
 
 TEST_CASE("Original tiles distribute floor wear smoothly and independently of redraws")
@@ -882,24 +890,24 @@ TEST_CASE("Original tiles distribute floor wear smoothly and independently of re
             }
         }
     }
-    CHECK(out_of_range == 0);
-    CHECK(repeated_mismatches == 0);
-    CHECK(changed_seed_samples > 0);
-    CHECK(maximum_jump <= 1);
+    CHECK_EQ(out_of_range, 0);
+    CHECK_EQ(repeated_mismatches, 0);
+    CHECK_GT(changed_seed_samples, 0);
+    CHECK_LE(maximum_jump, 1);
     for (const auto count : counts) {
-        CHECK(count > 0);
+        CHECK_GT(count, 0);
     }
     const auto quiet = counts[0] + counts[1] + counts[2] + counts[3] + counts[4] + counts[5] + counts[6] + counts[7];
-    CHECK(quiet > 8 * 64 * 96 * 7 / 10);
+    CHECK_GT(quiet, 8 * 64 * 96 * 7 / 10);
     const auto light = counts[4] + counts[5] + counts[6] + counts[7];
-    CHECK(light > 8 * 64 * 96 / 10);
-    CHECK(light < 8 * 64 * 96 / 5);
-    CHECK(original_tiles::floor_tile_index(0) == 0);
-    CHECK(original_tiles::floor_tile_index(7) == 7);
-    CHECK(original_tiles::floor_tile_index(8) == 20);
-    CHECK(original_tiles::floor_tile_index(11) == 23);
-    CHECK(original_tiles::floor_tile_index(12) == 28);
-    CHECK(original_tiles::floor_tile_index(15) == 31);
+    CHECK_GT(light, 8 * 64 * 96 / 10);
+    CHECK_LT(light, 8 * 64 * 96 / 5);
+    CHECK_EQ(original_tiles::floor_tile_index(0), 0);
+    CHECK_EQ(original_tiles::floor_tile_index(7), 7);
+    CHECK_EQ(original_tiles::floor_tile_index(8), 20);
+    CHECK_EQ(original_tiles::floor_tile_index(11), 23);
+    CHECK_EQ(original_tiles::floor_tile_index(12), 28);
+    CHECK_EQ(original_tiles::floor_tile_index(15), 31);
 }
 
 TEST_CASE("Original tiles place complete expanded fractures without overlap")
@@ -957,13 +965,13 @@ TEST_CASE("Original tiles place complete expanded fractures without overlap")
             }
         }
     }
-    CHECK(centers > 0);
-    CHECK(errors == 0);
-    CHECK(patterns.size() == 16);
-    CHECK(patch_counts[1] > patch_counts[0] * 2);
-    CHECK(patch_counts[2] + patch_counts[3] > patch_counts[0] * 2);
-    CHECK(patch_counts[2] * 2 > patch_counts[3]);
-    CHECK(patch_counts[3] * 2 > patch_counts[2]);
+    CHECK_GT(centers, 0);
+    CHECK_EQ(errors, 0);
+    CHECK_EQ(patterns.size(), 16);
+    CHECK_GT(patch_counts[1], patch_counts[0] * 2);
+    CHECK_GT(patch_counts[2] + patch_counts[3], patch_counts[0] * 2);
+    CHECK_GT(patch_counts[2] * 2, patch_counts[3]);
+    CHECK_GT(patch_counts[3] * 2, patch_counts[2]);
 }
 
 TEST_CASE("Original tiles isolate equally weighted medium and heavy damage")
@@ -1001,12 +1009,12 @@ TEST_CASE("Original tiles isolate equally weighted medium and heavy damage")
             }
         }
     }
-    CHECK(heavy > 0);
-    CHECK(medium > 0);
-    CHECK(heavy * 2 > medium);
-    CHECK(medium * 2 > heavy);
-    CHECK(suppressed > 0);
-    CHECK(adjacency_errors == 0);
+    CHECK_GT(heavy, 0);
+    CHECK_GT(medium, 0);
+    CHECK_GT(heavy * 2, medium);
+    CHECK_GT(medium * 2, heavy);
+    CHECK_GT(suppressed, 0);
+    CHECK_EQ(adjacency_errors, 0);
 }
 
 TEST_CASE("Original tiles select prepainted directional cracks with matching masks")
@@ -1038,10 +1046,10 @@ TEST_CASE("Original tiles select prepainted directional cracks with matching mas
             }
         }
     }
-    CHECK(mismatches == 0);
-    CHECK(image_slots.size() == 384);
-    CHECK_FALSE(original_tiles::decode_connected_floor({ 1, '.' }));
-    CHECK_FALSE(original_tiles::decode_connected_floor(original_tiles::tile_symbol(20, 0)));
+    CHECK_EQ(mismatches, 0);
+    CHECK_EQ(image_slots.size(), 384);
+    CHECK_UNARY_FALSE(original_tiles::decode_connected_floor({ 1, '.' }));
+    CHECK_UNARY_FALSE(original_tiles::decode_connected_floor(original_tiles::tile_symbol(20, 0)));
 }
 TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs")
 {
@@ -1064,63 +1072,66 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
             symbol = { 1, id == pit_id ? ' ' : '.' };
         }
     }
-    auto floor = std::make_unique<FloorType>();
-    floor->height = 5;
-    floor->width = 5;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.height = 5;
+    floor.width = 5;
     for (auto y = 0; y < 5; ++y) {
         for (auto x = 0; x < 5; ++x) {
-            auto &grid = floor->get_grid({ y, x });
+            auto &grid = floor.get_grid({ y, x });
             grid.feat = floor_id;
             grid.info = CAVE_MARK;
         }
     }
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
-    player->y = 4;
-    player->x = 4;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    auto *const player_ptr = &player;
+    player.current_floor_ptr = &floor;
+    player.y = 4;
+    player.x = 4;
     const Pos2D pos{ 2, 2 };
-    floor->get_grid(pos).feat = pit_id;
-    auto &north = floor->get_grid({ 1, 2 });
+    floor.get_grid(pos).feat = pit_id;
+    auto &north = floor.get_grid({ 1, 2 });
     north.info = 0;
     const auto pit_symbol = [&] {
-        return original_tiles::terrain_symbol(*player, pos, terrains.get_terrain(pit_id), 0, { 1, ' ' });
+        return original_tiles::terrain_symbol(player, pos, terrains.get_terrain(pit_id), 0, { 1, ' ' });
     };
     const auto hidden_floor = pit_symbol();
     north.feat = pit_id;
-    CHECK(pit_symbol() == hidden_floor);
+    CHECK_EQ(pit_symbol(), hidden_floor);
     north.info = CAVE_MARK;
-    CHECK(pit_symbol() != hidden_floor);
+    CHECK_NE(pit_symbol(), hidden_floor);
 
-    const auto terrain_symbol = original_tiles::terrain_symbol(*player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
-    const auto repeated_symbol = original_tiles::terrain_symbol(*player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
-    CHECK(terrain_symbol == repeated_symbol);
+    const auto terrain_symbol = original_tiles::terrain_symbol(player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
+    const auto repeated_symbol = original_tiles::terrain_symbol(player, { 3, 3 }, terrains.get_terrain(floor_id), 0, { 1, '.' });
+    CHECK_EQ(terrain_symbol, repeated_symbol);
     auto entrance = terrains.get_terrain(floor_id);
     entrance.tag = "QUEST_ENTER";
-    const auto quest_entry = original_tiles::terrain_symbol(*player, pos, entrance, 0, { 11, '>' });
+    const auto quest_entry = original_tiles::terrain_symbol(player, pos, entrance, 0, { 11, '>' });
     entrance.tag = "ENTRANCE";
-    const auto dungeon_entry = original_tiles::terrain_symbol(*player, pos, entrance, 0, { 14, '>' });
+    const auto dungeon_entry = original_tiles::terrain_symbol(player, pos, entrance, 0, { 14, '>' });
     entrance.tag = "DOWN_STAIR";
-    const auto normal_stair = original_tiles::terrain_symbol(*player, pos, entrance, 0, { 1, '>' });
-    CHECK(quest_entry != dungeon_entry);
-    CHECK(quest_entry != normal_stair);
-    CHECK(dungeon_entry != normal_stair);
-    CHECK((quest_entry.character & 0x7f) >= original_tiles::QUEST_ENTRANCE_TILE % original_tiles::COLUMNS);
-    CHECK((dungeon_entry.character & 0x7f) >= original_tiles::DUNGEON_ENTRANCE_TILE % original_tiles::COLUMNS);
-    const auto glyph = original_tiles::encode_foreground(*player, pos, { { 12, 'o' }, terrain_symbol });
-    CHECK(glyph.symbol_background == terrain_symbol);
-    CHECK((glyph.symbol_foreground.color & 0x7f) == original_tiles::GLYPH_ROW + 12);
-    CHECK((glyph.symbol_foreground.character & 0x7f) == 'o');
+    const auto normal_stair = original_tiles::terrain_symbol(player, pos, entrance, 0, { 1, '>' });
+    CHECK_NE(quest_entry, dungeon_entry);
+    CHECK_NE(quest_entry, normal_stair);
+    CHECK_NE(dungeon_entry, normal_stair);
+    CHECK_GE((quest_entry.character & 0x7f), original_tiles::QUEST_ENTRANCE_TILE % original_tiles::COLUMNS);
+    CHECK_GE((dungeon_entry.character & 0x7f), original_tiles::DUNGEON_ENTRANCE_TILE % original_tiles::COLUMNS);
+    const auto glyph = original_tiles::encode_foreground(player, pos, { { 12, 'o' }, terrain_symbol });
+    CHECK_EQ(glyph.symbol_background, terrain_symbol);
+    CHECK_EQ((glyph.symbol_foreground.color & 0x7f), original_tiles::GLYPH_ROW + 12);
+    CHECK_EQ((glyph.symbol_foreground.character & 0x7f), 'o');
     const DisplaySymbolPair unknown{ { 0, ' ' }, { 0, ' ' } };
-    CHECK(original_tiles::encode_foreground(*player, pos, unknown) == unknown);
+    CHECK_EQ(original_tiles::encode_foreground(player, pos, unknown), unknown);
     const DisplaySymbolPair unknown_white{ { 1, ' ' }, { 1, ' ' } };
-    CHECK(original_tiles::encode_foreground(*player, pos, unknown_white) == unknown_white);
-    const auto telepathic = original_tiles::encode_foreground(*player, pos, { { 12, 'o' }, { 1, ' ' } });
-    CHECK(telepathic.symbol_background == DisplaySymbol{});
-    CHECK((telepathic.symbol_foreground.color & 0x7f) == original_tiles::GLYPH_ROW + 12);
+    CHECK_EQ(original_tiles::encode_foreground(player, pos, unknown_white), unknown_white);
+    const auto telepathic = original_tiles::encode_foreground(player, pos, { { 12, 'o' }, { 1, ' ' } });
+    CHECK_EQ(telepathic.symbol_background, DisplaySymbol{});
+    CHECK_EQ((telepathic.symbol_foreground.color & 0x7f), original_tiles::GLYPH_ROW + 12);
     const auto item_icon = original_tiles::item_tile_symbol(40, 4);
-    const auto item_pair = original_tiles::encode_foreground(*player, pos, { item_icon, terrain_symbol });
-    CHECK(item_pair.symbol_foreground == item_icon);
-    CHECK(item_pair.symbol_background == terrain_symbol);
+    const auto item_pair = original_tiles::encode_foreground(player, pos, { item_icon, terrain_symbol });
+    CHECK_EQ(item_pair.symbol_foreground, item_icon);
+    CHECK_EQ(item_pair.symbol_background, terrain_symbol);
 
     {
         test::MonraceListTestAccess monrace_restore;
@@ -1133,31 +1144,31 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         apparent.idx = appearance_id;
         real.symbol_config = { 12, 'D' };
         apparent.symbol_config = { 5, 'p' };
-        floor->m_list.resize(2);
-        auto &monster = floor->m_list[1];
+        floor.m_list.resize(2);
+        auto &monster = floor.m_list[1];
         monster.r_idx = real_id;
         monster.ap_r_idx = appearance_id;
         monster.ml = true;
         const auto autopick_restore = test::scoped_restore(display_autopick, feat_priority);
         display_autopick.clear();
-        const auto underlying = map_info(player.get(), pos);
-        floor->get_grid(pos).m_idx = 1;
-        const auto visible = map_info(player.get(), pos);
-        CHECK(visible.symbol_foreground == original_tiles::monster_symbol(apparent.symbol_config));
-        CHECK(visible.symbol_background == underlying.symbol_background);
+        const auto underlying = map_info(player_ptr, pos);
+        floor.get_grid(pos).m_idx = 1;
+        const auto visible = map_info(player_ptr, pos);
+        CHECK_EQ(visible.symbol_foreground, original_tiles::monster_symbol(apparent.symbol_config));
+        CHECK_EQ(visible.symbol_background, underlying.symbol_background);
         real.symbol_config = { 11, 'U' };
-        CHECK(map_info(player.get(), pos) == visible);
+        CHECK_EQ(map_info(player_ptr, pos), visible);
         {
             const auto catalog_restore = test::scoped_restore(original_tiles::monster_catalog_available);
             original_tiles::monster_catalog_available = true;
-            const auto catalog_visible = map_info(player.get(), pos);
-            CHECK(catalog_visible.symbol_foreground == original_tiles::monster_catalog_symbol(static_cast<int>(appearance_id), apparent.symbol_config));
-            CHECK(catalog_visible.symbol_background == underlying.symbol_background);
+            const auto catalog_visible = map_info(player_ptr, pos);
+            CHECK_EQ(catalog_visible.symbol_foreground, original_tiles::monster_catalog_symbol(static_cast<int>(appearance_id), apparent.symbol_config));
+            CHECK_EQ(catalog_visible.symbol_background, underlying.symbol_background);
             real.symbol_config = { 4, 'D' };
-            CHECK(map_info(player.get(), pos) == catalog_visible);
+            CHECK_EQ(map_info(player_ptr, pos), catalog_visible);
         }
         monster.ml = false;
-        CHECK(map_info(player.get(), pos) == underlying);
+        CHECK_EQ(map_info(player_ptr, pos), underlying);
         monster.ml = true;
         apparent.visual_flags.set(MonsterVisualType::MULTI_COLOR);
         auto &world = AngbandWorld::get_instance();
@@ -1166,54 +1177,54 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         auto animation_errors = 0;
         for (auto turn = 0; turn < 64; ++turn) {
             ++world.game_turn;
-            const auto frame = map_info(player.get(), pos);
+            const auto frame = map_info(player_ptr, pos);
             const auto decoded = original_tiles::decode_monster_tile(frame.symbol_foreground);
             if (!decoded) {
                 ++animation_errors;
                 continue;
             }
             animation_errors += *decoded % 96 != original_tiles::monster_tile_index('p', 5);
-            animation_errors += frame != map_info(player.get(), pos);
+            animation_errors += frame != map_info(player_ptr, pos);
             colors.insert(*decoded / 96);
         }
-        CHECK(animation_errors == 0);
-        CHECK(colors.size() > 1);
+        CHECK_EQ(animation_errors, 0);
+        CHECK_GT(colors.size(), 1);
         apparent.visual_flags.clear();
         apparent.visual_flags.set(MonsterVisualType::CLEAR_COLOR);
-        CHECK(original_tiles::decode_monster_tile(map_info(player.get(), pos).symbol_foreground).has_value());
+        CHECK_UNARY(original_tiles::decode_monster_tile(map_info(player_ptr, pos).symbol_foreground).has_value());
         apparent.visual_flags.set(MonsterVisualType::CLEAR);
-        const auto transparent = map_info(player.get(), pos);
-        CHECK(transparent.symbol_foreground == transparent.symbol_background);
-        floor->get_grid(pos).m_idx = 0;
+        const auto transparent = map_info(player_ptr, pos);
+        CHECK_EQ(transparent.symbol_foreground, transparent.symbol_background);
+        floor.get_grid(pos).m_idx = 0;
         auto &avatar = monraces.emplace(static_cast<MonraceId>(0));
         avatar.symbol_config = { 1, '@' };
-        const auto location_restore = test::scoped_restore(player->y, player->x);
-        player->y = pos.y;
-        player->x = pos.x;
+        const auto location_restore = test::scoped_restore(player.y, player.x);
+        player.y = pos.y;
+        player.x = pos.x;
         auto class_errors = 0;
-        const auto profession_restore = test::scoped_restore(player->pclass, player->psex);
+        const auto profession_restore = test::scoped_restore(player.pclass, player.psex);
         for (auto job = 0; job < PLAYER_CLASS_TYPE_MAX; ++job) {
             for (auto sex = 0; sex < MAX_SEXES; ++sex) {
-                player->pclass = static_cast<PlayerClassType>(job);
-                player->psex = static_cast<player_sex>(sex);
-                const auto actual = map_info(player.get(), pos);
+                player.pclass = static_cast<PlayerClassType>(job);
+                player.psex = static_cast<player_sex>(sex);
+                const auto actual = map_info(player_ptr, pos);
                 class_errors += actual.symbol_foreground != original_tiles::player_tile_symbol(job * MAX_SEXES + sex, 1);
                 class_errors += actual.symbol_background != underlying.symbol_background;
             }
         }
-        CHECK(class_errors == 0);
+        CHECK_EQ(class_errors, 0);
     }
 
-    floor->get_grid(pos).feat = floor_id;
+    floor.get_grid(pos).feat = floor_id;
     north.feat = floor_id;
     north.info = CAVE_MARK;
     const auto floor_symbol = [&] {
-        return original_tiles::terrain_symbol(*player, pos, terrains.get_terrain(floor_id), 0, { 1, '.' });
+        return original_tiles::terrain_symbol(player, pos, terrains.get_terrain(floor_id), 0, { 1, '.' });
     };
     north.info = 0;
     const auto hidden_neighbor = floor_symbol();
     north.feat = pit_id;
-    CHECK(floor_symbol() == hidden_neighbor);
+    CHECK_EQ(floor_symbol(), hidden_neighbor);
 
     constexpr std::pair<std::string_view, bool> definitions[] = {
 #include "test/view/original-terrain-coverage.inc"
@@ -1227,7 +1238,7 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
             const auto character = tag == "NONE" ? ' ' : tag == "UNDETECTED" ? 'x'
                                                                              : '.';
             const DisplaySymbol original{ 1, character };
-            const auto symbol = original_tiles::terrain_symbol(*player, pos, candidate, lighting, original);
+            const auto symbol = original_tiles::terrain_symbol(player, pos, candidate, lighting, original);
             coverage_errors += symbol.is_ascii_graphics() == expects_tile;
             const auto index = original_tiles::supplemental_tile_index(tag);
             if (index >= 0) {
@@ -1236,43 +1247,43 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
             }
         }
     }
-    CHECK(std::size(definitions) == 190);
-    CHECK(coverage_errors == 0);
-    CHECK(supplement_errors == 0);
-    CHECK(original_tiles::supplemental_tile_index("NONE") == -1);
-    CHECK(original_tiles::supplemental_tile_index("INVIS") == -1);
-    CHECK(original_tiles::supplemental_tile_index("MAGMA_HIDDEN") == -1);
+    CHECK_EQ(std::size(definitions), 190);
+    CHECK_EQ(coverage_errors, 0);
+    CHECK_EQ(supplement_errors, 0);
+    CHECK_EQ(original_tiles::supplemental_tile_index("NONE"), -1);
+    CHECK_EQ(original_tiles::supplemental_tile_index("INVIS"), -1);
+    CHECK_EQ(original_tiles::supplemental_tile_index("MAGMA_HIDDEN"), -1);
 
-    auto &liquid_grid = floor->get_grid(pos);
+    auto &liquid_grid = floor.get_grid(pos);
     liquid_grid.info = CAVE_MARK | CAVE_VIEW | CAVE_LITE;
     // The underlying synthetic grid stays FLOOR, so advancing does not invoke a terminal.
-    REQUIRE(original_tiles::is_liquid_animation_visible(*player, pos));
+    REQUIRE_UNARY(original_tiles::is_liquid_animation_visible(player, pos));
     candidate.tag = "SHALLOW_WATER";
     std::set<int> liquid_images;
     auto redraw_mismatches = 0;
     const auto static_floor = floor_symbol();
     for (auto frame = 0; frame < 32; ++frame) {
-        const auto symbol = original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' });
-        redraw_mismatches += symbol != original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' });
+        const auto symbol = original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' });
+        redraw_mismatches += symbol != original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' });
         liquid_images.insert(symbol.character & 0x7f);
-        original_tiles::advance_liquid_animation(*player);
+        original_tiles::advance_liquid_animation(player);
     }
-    CHECK(redraw_mismatches == 0);
-    CHECK(liquid_images.size() > 1);
-    CHECK(floor_symbol() == static_floor);
+    CHECK_EQ(redraw_mismatches, 0);
+    CHECK_GT(liquid_images.size(), 1);
+    CHECK_EQ(floor_symbol(), static_floor);
     liquid_grid.info = CAVE_MARK;
-    CHECK_FALSE(original_tiles::is_liquid_animation_visible(*player, pos));
-    const auto remembered = original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' });
-    original_tiles::advance_liquid_animation(*player);
-    CHECK(original_tiles::terrain_symbol(*player, pos, candidate, 0, { 1, '~' }) == remembered);
+    CHECK_UNARY_FALSE(original_tiles::is_liquid_animation_visible(player, pos));
+    const auto remembered = original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' });
+    original_tiles::advance_liquid_animation(player);
+    CHECK_EQ(original_tiles::terrain_symbol(player, pos, candidate, 0, { 1, '~' }), remembered);
     liquid_grid.info = CAVE_MARK | CAVE_VIEW;
-    CHECK_FALSE(original_tiles::is_liquid_animation_visible(*player, pos));
+    CHECK_UNARY_FALSE(original_tiles::is_liquid_animation_visible(player, pos));
 
     ANGBAND_GRAF = "ne2";
     const DisplaySymbol fallback{ 1, '.' };
-    CHECK(original_tiles::terrain_symbol(*player, pos, terrains.get_terrain(floor_id), 0, fallback) == fallback);
+    CHECK_EQ(original_tiles::terrain_symbol(player, pos, terrains.get_terrain(floor_id), 0, fallback), fallback);
     const DisplaySymbolPair original{ { 12, 'o' }, fallback };
-    CHECK(original_tiles::encode_foreground(*player, pos, original) == original);
+    CHECK_EQ(original_tiles::encode_foreground(player, pos, original), original);
 }
 
 TEST_CASE("Original tiles locate the source tile of each encoded symbol")
@@ -1283,10 +1294,10 @@ TEST_CASE("Original tiles locate the source tile of each encoded symbol")
     const auto check_source = [](std::string_view label, DisplaySymbol symbol, int base_row, int index, bool transparent) {
         INFO(label);
         const auto source = original_tiles::tile_source(symbol);
-        REQUIRE(source.has_value());
-        CHECK(source->column == index % original_tiles::COLUMNS);
-        CHECK(source->row == base_row + index / original_tiles::COLUMNS);
-        CHECK(source->transparent == transparent);
+        REQUIRE_UNARY(source.has_value());
+        CHECK_EQ(source->column, index % original_tiles::COLUMNS);
+        CHECK_EQ(source->row, base_row + index / original_tiles::COLUMNS);
+        CHECK_EQ(source->transparent, transparent);
     };
 
     // 地形は明るさごとの行から不透明で描く
@@ -1309,12 +1320,12 @@ TEST_CASE("Original tiles locate the source tile of each encoded symbol")
     // 補助の地形と広い床は、範囲外の番号なら何も描かない
     check_source("supplement", { static_cast<uint8_t>(0x80 + original_tiles::SUPPLEMENT_ROW), static_cast<char>(0x80 + 5) }, original_tiles::SUPPLEMENT_BASE_ROW, 5, false);
     const auto supplement_end = original_tiles::SUPPLEMENT_TILES * 3;
-    CHECK_FALSE(original_tiles::tile_source({ static_cast<uint8_t>(0x80 + original_tiles::SUPPLEMENT_ROW + supplement_end / 128), static_cast<char>(0x80 + supplement_end % 128) }));
+    CHECK_UNARY_FALSE(original_tiles::tile_source({ static_cast<uint8_t>(0x80 + original_tiles::SUPPLEMENT_ROW + supplement_end / 128), static_cast<char>(0x80 + supplement_end % 128) }));
     check_source("expanded floor", { static_cast<uint8_t>(0x80 + original_tiles::EXPANDED_FLOOR_ROW), static_cast<char>(0x80 + 9) }, original_tiles::EXPANDED_FLOOR_BASE_ROW, 9, false);
 
     // 文字の記号と普通の文字にはタイルが無い
-    CHECK_FALSE(original_tiles::tile_source({ static_cast<uint8_t>(0x80 + original_tiles::GLYPH_ROW + 4), static_cast<char>(0x80 | 'x') }));
-    CHECK_FALSE(original_tiles::tile_source({ 1, '#' }));
+    CHECK_UNARY_FALSE(original_tiles::tile_source({ static_cast<uint8_t>(0x80 + original_tiles::GLYPH_ROW + 4), static_cast<char>(0x80 | 'x') }));
+    CHECK_UNARY_FALSE(original_tiles::tile_source({ 1, '#' }));
 
     // 追加画像があれば、追加画像の記号はその行から透過して描く
     const auto catalog = original_tiles::catalog_tile_symbol(11, 6);
@@ -1330,13 +1341,15 @@ TEST_CASE("Original tiles decode the color of real-font glyphs")
     const auto restore = test::scoped_restore(use_graphics, ANGBAND_GRAF);
     use_graphics = true;
     ANGBAND_GRAF = "original32";
-    auto floor = std::make_unique<FloorType>();
-    auto player = std::make_unique<PlayerType>();
-    player->current_floor_ptr = floor.get();
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    player.current_floor_ptr = &floor;
     const DisplaySymbolPair symbols{ { 12, 'o' }, original_tiles::tile_symbol(0, 0) };
-    const auto encoded = original_tiles::encode_foreground(*player, { 1, 1 }, symbols);
-    CHECK(original_tiles::decode_glyph_color(encoded.symbol_foreground) == 12);
-    CHECK(static_cast<char>(encoded.symbol_foreground.character & 0x7f) == 'o');
-    CHECK_FALSE(original_tiles::decode_glyph_color(original_tiles::tile_symbol(0, 0)));
-    CHECK_FALSE(original_tiles::decode_glyph_color({ 12, 'o' }));
+    const auto encoded = original_tiles::encode_foreground(player, { 1, 1 }, symbols);
+    CHECK_EQ(original_tiles::decode_glyph_color(encoded.symbol_foreground), 12);
+    CHECK_EQ(static_cast<char>(encoded.symbol_foreground.character & 0x7f), 'o');
+    CHECK_UNARY_FALSE(original_tiles::decode_glyph_color(original_tiles::tile_symbol(0, 0)));
+    CHECK_UNARY_FALSE(original_tiles::decode_glyph_color({ 12, 'o' }));
 }

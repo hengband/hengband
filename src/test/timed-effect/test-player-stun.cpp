@@ -1,4 +1,5 @@
 /*!
+ * @file test-player-stun.cpp
  * @brief PlayerStunクラスのテスト
  *
  * 朦朧のランク判定、ランクに応じた各種ペナルティ、
@@ -50,7 +51,7 @@ TEST_CASE("PlayerStun::get_rank returns the rank for the boundary value")
     for (const auto &expectation : STUN_RANKS) {
         for (const auto value : { expectation.value_min, expectation.value_max }) {
             CAPTURE(value);
-            CHECK(PlayerStun::get_rank(value) == expectation.rank);
+            CHECK_EQ(PlayerStun::get_rank(value), expectation.rank);
         }
     }
 }
@@ -64,11 +65,11 @@ TEST_CASE("PlayerStun reports the rank of the value set with its penalties and c
         CAPTURE(expectation.value_min);
         player_stun.set(expectation.value_min);
 
-        CHECK(player_stun.get_rank() == expectation.rank);
-        CHECK(player_stun.get_magic_chance_penalty() == expectation.magic_chance_penalty);
-        CHECK(player_stun.get_item_chance_penalty() == expectation.item_chance_penalty);
-        CHECK(player_stun.get_damage_penalty() == expectation.damage_penalty);
-        CHECK(std::get<0>(player_stun.get_expr()) == expectation.color);
+        CHECK_EQ(player_stun.get_rank(), expectation.rank);
+        CHECK_EQ(player_stun.get_magic_chance_penalty(), expectation.magic_chance_penalty);
+        CHECK_EQ(player_stun.get_item_chance_penalty(), expectation.item_chance_penalty);
+        CHECK_EQ(player_stun.get_damage_penalty(), expectation.damage_penalty);
+        CHECK_EQ(std::get<0>(player_stun.get_expr()), expectation.color);
     }
 }
 
@@ -78,23 +79,23 @@ TEST_CASE("PlayerStun is active exactly when its rank is above NONE")
 {
     PlayerStun player_stun;
 
-    CHECK(player_stun.is_active() == (player_stun.get_rank() > PlayerStunRank::NONE));
+    CHECK_EQ(player_stun.is_active(), (player_stun.get_rank() > PlayerStunRank::NONE));
 
     player_stun.set(1);
-    CHECK(player_stun.is_active() == (player_stun.get_rank() > PlayerStunRank::NONE));
+    CHECK_EQ(player_stun.is_active(), (player_stun.get_rank() > PlayerStunRank::NONE));
 }
 
 TEST_CASE("PlayerStun is knocked out only above the KNOCKED threshold")
 {
     PlayerStun player_stun;
 
-    CHECK_FALSE(player_stun.is_knocked_out());
+    CHECK_UNARY_FALSE(player_stun.is_knocked_out());
 
     player_stun.set(200);
-    CHECK_FALSE(player_stun.is_knocked_out());
+    CHECK_UNARY_FALSE(player_stun.is_knocked_out());
 
     player_stun.set(201);
-    CHECK(player_stun.is_knocked_out());
+    CHECK_UNARY(player_stun.is_knocked_out());
 }
 
 TEST_CASE("PlayerStun::get_stun_mes rejects an invalid rank")
@@ -106,10 +107,10 @@ TEST_CASE("PlayerStun::get_stun_mes rejects an invalid rank")
 TEST_CASE("PlayerStun::get_accumulation_rank returns the rank for the boundary damage")
 {
     // 最大ダメージの19/20未満の打撃では朦朧しない
-    CHECK(PlayerStun::get_accumulation_rank(100, 50) == 0);
+    CHECK_EQ(PlayerStun::get_accumulation_rank(100, 50), 0);
 
     // ダメージ20以下では朦朧しない
-    CHECK(PlayerStun::get_accumulation_rank(20, 20) == 0);
+    CHECK_EQ(PlayerStun::get_accumulation_rank(20, 20), 0);
 
     // これ以降は damage == total とすることで 19/20 の判定を通し、ダメージ量だけを見る
     struct DamageToRank {
@@ -137,7 +138,7 @@ TEST_CASE("PlayerStun::get_accumulation_rank returns the rank for the boundary d
 
     for (const auto &expectation : DAMAGE_TO_RANK) {
         CAPTURE(expectation.damage);
-        CHECK(PlayerStun::get_accumulation_rank(expectation.damage, expectation.damage) == expectation.rank);
+        CHECK_EQ(PlayerStun::get_accumulation_rank(expectation.damage, expectation.damage), expectation.rank);
     }
 }
 
@@ -145,7 +146,7 @@ TEST_CASE("PlayerStun::get_accumulation returns a value within the range of the 
 {
     const auto restore_rng = test::scoped_rng();
 
-    CHECK(PlayerStun::get_accumulation(0) == 0);
+    CHECK_EQ(PlayerStun::get_accumulation(0), 0);
 
     // ランクnの蓄積値は randnum1(10) + 10 * (n - 1)、すなわち [10n-9, 10n]。
     // ランク8以上は全て同じ値域になるので、ランク9も8として扱う
@@ -155,8 +156,8 @@ TEST_CASE("PlayerStun::get_accumulation returns a value within the range of the 
 
         for (auto i = 0; i < ACCUMULATION_TRIAL_COUNT; i++) {
             const auto accumulation = PlayerStun::get_accumulation(rank);
-            CHECK(accumulation >= 10 * capped_rank - 9);
-            CHECK(accumulation <= 10 * capped_rank);
+            CHECK_GE(accumulation, 10 * capped_rank - 9);
+            CHECK_LE(accumulation, 10 * capped_rank);
         }
     }
 }

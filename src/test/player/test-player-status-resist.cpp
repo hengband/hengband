@@ -1,4 +1,5 @@
 /*!
+ * @file test-player-status-resist.cpp
  * @brief 耐性によるダメージ倍率の計算のテスト
  *
  * player/player-status-resist.h のダメージ倍率が、耐性・一時耐性・免疫に応じて減り、弱点・突然変異に応じて増えることを確かめる。
@@ -15,6 +16,7 @@
 #include "test/scoped-vector-wrapper.h"
 #include <array>
 #include <doctest/doctest.h>
+#include <memory>
 
 namespace {
 /*!
@@ -32,29 +34,31 @@ TEST_CASE("calc_nexus_damage_rate and calc_disenchant_damage_rate depend only on
 {
     test::ScopedVectorWrapper<BaseitemList> saved_items{ BaseitemList::get_instance() };
     BaseitemList::get_instance().resize(2);
-    PlayerType player;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    auto *const player_ptr = &player;
 
     SUBCASE("without resistance")
     {
-        CHECK(calc_nexus_damage_rate(&player, CALC_MAX) == 100);
-        CHECK(calc_disenchant_damage_rate(&player, CALC_MAX) == 100);
+        CHECK_EQ(calc_nexus_damage_rate(player_ptr, CALC_MAX), 100);
+        CHECK_EQ(calc_disenchant_damage_rate(player_ptr, CALC_MAX), 100);
     }
 
     SUBCASE("resistance to nexus reduces only nexus damage")
     {
         wear_helm_with(player, TR_RES_NEXUS);
         // 6 / (d4 + 7) 倍。最小は 6/11、最大は 6/8
-        CHECK(calc_nexus_damage_rate(&player, CALC_MIN) == 54);
-        CHECK(calc_nexus_damage_rate(&player, CALC_MAX) == 75);
-        CHECK(calc_disenchant_damage_rate(&player, CALC_MAX) == 100);
+        CHECK_EQ(calc_nexus_damage_rate(player_ptr, CALC_MIN), 54);
+        CHECK_EQ(calc_nexus_damage_rate(player_ptr, CALC_MAX), 75);
+        CHECK_EQ(calc_disenchant_damage_rate(player_ptr, CALC_MAX), 100);
     }
 
     SUBCASE("resistance to disenchantment reduces only disenchantment damage")
     {
         wear_helm_with(player, TR_RES_DISEN);
-        CHECK(calc_nexus_damage_rate(&player, CALC_MAX) == 100);
-        CHECK(calc_disenchant_damage_rate(&player, CALC_MIN) == 54);
-        CHECK(calc_disenchant_damage_rate(&player, CALC_MAX) == 75);
+        CHECK_EQ(calc_nexus_damage_rate(player_ptr, CALC_MAX), 100);
+        CHECK_EQ(calc_disenchant_damage_rate(player_ptr, CALC_MIN), 54);
+        CHECK_EQ(calc_disenchant_damage_rate(player_ptr, CALC_MAX), 75);
     }
 }
 
@@ -62,38 +66,40 @@ TEST_CASE("the damage rates of the basic elements are zero with immunity even if
 {
     test::ScopedVectorWrapper<BaseitemList> saved_items{ BaseitemList::get_instance() };
     BaseitemList::get_instance().resize(2);
-    PlayerType player;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto &player = *player_unique;
+    auto *const player_ptr = &player;
 
     SUBCASE("acid")
     {
         wear_helm_with(player, TR_VUL_ACID);
-        CHECK(calc_acid_damage_rate(&player) == 133);
+        CHECK_EQ(calc_acid_damage_rate(player_ptr), 133);
         wear_helm_with(player, TR_IM_ACID);
-        CHECK(calc_acid_damage_rate(&player) == 0);
+        CHECK_EQ(calc_acid_damage_rate(player_ptr), 0);
     }
 
     SUBCASE("elec")
     {
         wear_helm_with(player, TR_VUL_ELEC);
-        CHECK(calc_elec_damage_rate(&player) == 133);
+        CHECK_EQ(calc_elec_damage_rate(player_ptr), 133);
         wear_helm_with(player, TR_IM_ELEC);
-        CHECK(calc_elec_damage_rate(&player) == 0);
+        CHECK_EQ(calc_elec_damage_rate(player_ptr), 0);
     }
 
     SUBCASE("fire")
     {
         wear_helm_with(player, TR_VUL_FIRE);
-        CHECK(calc_fire_damage_rate(&player) == 133);
+        CHECK_EQ(calc_fire_damage_rate(player_ptr), 133);
         wear_helm_with(player, TR_IM_FIRE);
-        CHECK(calc_fire_damage_rate(&player) == 0);
+        CHECK_EQ(calc_fire_damage_rate(player_ptr), 0);
     }
 
     SUBCASE("cold")
     {
         wear_helm_with(player, TR_VUL_COLD);
-        CHECK(calc_cold_damage_rate(&player) == 133);
+        CHECK_EQ(calc_cold_damage_rate(player_ptr), 133);
         wear_helm_with(player, TR_IM_COLD);
-        CHECK(calc_cold_damage_rate(&player) == 0);
+        CHECK_EQ(calc_cold_damage_rate(player_ptr), 0);
     }
 }
 
@@ -125,14 +131,16 @@ TEST_CASE("the damage rates of the basic elements combine resistance and vulnera
     BaseitemList::get_instance().resize(2);
     for (const auto &element : BASIC_ELEMENTS) {
         CAPTURE(element.name);
-        PlayerType player;
-        CHECK(element.calc_damage_rate(&player) == 100);
+        auto player_unique = std::make_unique<PlayerType>();
+        auto &player = *player_unique;
+        auto *const player_ptr = &player;
+        CHECK_EQ(element.calc_damage_rate(player_ptr), 100);
 
         // 耐性で 1/3 (切り上げ)、弱点で 4/3 倍してから耐性で 1/3
         wear_helm_with(player, element.resist);
-        CHECK(element.calc_damage_rate(&player) == 34);
+        CHECK_EQ(element.calc_damage_rate(player_ptr), 34);
         wear_helm_with(player, element.vuln);
-        CHECK(element.calc_damage_rate(&player) == 45);
+        CHECK_EQ(element.calc_damage_rate(player_ptr), 45);
     }
 }
 
@@ -142,13 +150,15 @@ TEST_CASE("the damage rates of the basic elements double with the mutation")
     BaseitemList::get_instance().resize(2);
     for (const auto &element : BASIC_ELEMENTS) {
         CAPTURE(element.name);
-        PlayerType player;
+        auto player_unique = std::make_unique<PlayerType>();
+        auto &player = *player_unique;
+        auto *const player_ptr = &player;
         player.muta.set(PlayerMutationType::VULN_ELEM);
-        CHECK(element.calc_damage_rate(&player) == 200);
+        CHECK_EQ(element.calc_damage_rate(player_ptr), 200);
 
         // 兜の弱点で 4/3 倍、突然変異で 2 倍と、要因ごとに重なる
         wear_helm_with(player, element.vuln);
-        CHECK(element.calc_damage_rate(&player) == 266);
+        CHECK_EQ(element.calc_damage_rate(player_ptr), 266);
     }
 }
 
@@ -158,15 +168,17 @@ TEST_CASE("temporary resistance reduces only the damage rate of its own basic el
     BaseitemList::get_instance().resize(2);
     for (const auto &element : BASIC_ELEMENTS) {
         CAPTURE(element.name);
-        PlayerType player;
+        auto player_unique = std::make_unique<PlayerType>();
+        auto &player = *player_unique;
+        auto *const player_ptr = &player;
         player.*element.oppose = 10;
         for (const auto &other : BASIC_ELEMENTS) {
             CAPTURE(other.name);
-            CHECK(other.calc_damage_rate(&player) == (&other == &element ? 34 : 100));
+            CHECK_EQ(other.calc_damage_rate(player_ptr), (&other == &element ? 34 : 100));
         }
 
         // 一時耐性と耐性は重なる
         wear_helm_with(player, element.resist);
-        CHECK(element.calc_damage_rate(&player) == 12);
+        CHECK_EQ(element.calc_damage_rate(player_ptr), 12);
     }
 }

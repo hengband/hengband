@@ -18,10 +18,10 @@ TEST_CASE("Baseitem records serialize 32768 entries independently of definitions
     BaseitemList::get_instance().resize(1);
     auto &records = BaseitemRecords::get_instance();
     records.initialize(32768);
-    REQUIRE(records.size() == 32768);
+    REQUIRE_EQ(records.size(), 32768);
     records.get_record(32767).mark_awareness(true);
     records.get_record(32767).mark_trial(true);
-    CHECK(records.get_record(32767).is_aware());
+    CHECK_UNARY(records.get_record(32767).is_aware());
     CHECK_THROWS_AS(records.get_record(-1), std::logic_error);
 
     std::stringstream file;
@@ -35,9 +35,9 @@ TEST_CASE("Baseitem records serialize 32768 entries independently of definitions
     loading_savefile = &file;
     load_xor_byte = 0;
     v_check = x_check = 0;
-    CHECK(rd_u16b() == 32768);
-    CHECK(rd_byte() == 0);
+    CHECK_EQ(rd_u16b(), 32768);
+    CHECK_EQ(rd_byte(), 0);
     strip_bytes(32766);
-    CHECK(rd_byte() == 0x03);
-    CHECK(rd_u16b() == 0x1234);
+    CHECK_EQ(rd_byte(), 0x03);
+    CHECK_EQ(rd_u16b(), 0x1234);
 }

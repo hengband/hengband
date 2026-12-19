@@ -1,4 +1,5 @@
 /*!
+ * @file test-finalizer.cpp
  * @brief Finalizerクラスのテスト
  *
  * util/finalizer.h の Finalizer と make_finalizer を検証する。
@@ -154,9 +155,9 @@ TEST_CASE("Finalizer runs the function once when leaving the scope")
     auto calls = 0;
     {
         const auto finalizer = util::make_finalizer([&calls] { ++calls; });
-        CHECK(calls == 0);
+        CHECK_EQ(calls, 0);
     }
-    CHECK(calls == 1);
+    CHECK_EQ(calls, 1);
 }
 
 TEST_CASE("Finalizer runs the function during stack unwinding")
@@ -167,7 +168,7 @@ TEST_CASE("Finalizer runs the function during stack unwinding")
         throw std::runtime_error("test");
     }(),
         std::runtime_error);
-    CHECK(calls == 1);
+    CHECK_EQ(calls, 1);
 }
 
 TEST_CASE("Finalizers run in reverse order of construction")
@@ -179,7 +180,7 @@ TEST_CASE("Finalizers run in reverse order of construction")
         const auto third = util::make_finalizer([&order] { order.push_back(3); });
     }
     const std::vector<int> expected{ 3, 2, 1 };
-    CHECK(order == expected);
+    CHECK_EQ(order, expected);
 }
 
 TEST_CASE("make_finalizer copies an lvalue and moves an rvalue")
@@ -193,20 +194,20 @@ TEST_CASE("make_finalizer copies an lvalue and moves an rvalue")
         CountingCallable callable(calls, copies, moves);
         {
             const auto finalizer = util::make_finalizer(callable);
-            CHECK(copies == 1);
-            CHECK(moves == 0);
+            CHECK_EQ(copies, 1);
+            CHECK_EQ(moves, 0);
         }
-        CHECK(calls == 1);
+        CHECK_EQ(calls, 1);
     }
 
     SUBCASE("rvalue is moved")
     {
         {
             const auto finalizer = util::make_finalizer(CountingCallable(calls, copies, moves));
-            CHECK(copies == 0);
-            CHECK(moves == 1);
+            CHECK_EQ(copies, 0);
+            CHECK_EQ(moves, 1);
         }
-        CHECK(calls == 1);
+        CHECK_EQ(calls, 1);
     }
 }
 
@@ -215,7 +216,7 @@ TEST_CASE("Finalizer accepts a function pointer")
     function_pointer_calls = 0;
     {
         const auto finalizer = util::make_finalizer(&increment_function_pointer_calls);
-        CHECK(function_pointer_calls == 0);
+        CHECK_EQ(function_pointer_calls, 0);
     }
-    CHECK(function_pointer_calls == 1);
+    CHECK_EQ(function_pointer_calls, 1);
 }

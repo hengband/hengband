@@ -1,4 +1,5 @@
 /*!
+ * @file test-sha256.cpp
  * @brief sha256ハッシュ値計算クラスのテスト
  *
  * RFC 6234 のテストドライバより抜粋した SHA-256 のテストパターンのハッシュ値を計算して比較する
@@ -89,7 +90,7 @@ TEST_CASE("SHA256 RFC 6234 test vectors")
         }
         hash.final_bits(test.extra_bits, test.num_of_extra_bits);
 
-        CHECK(util::to_string(hash.digest()) == test.expected);
+        CHECK_EQ(util::to_string(hash.digest()), test.expected);
     }
 }
 
@@ -102,7 +103,7 @@ TEST_CASE("SHA256 can be reused after reset")
     hash.reset();
     hash.update(std::string_view("abc"));
 
-    CHECK(util::to_string(hash.digest()) == first);
+    CHECK_EQ(util::to_string(hash.digest()), first);
 }
 
 TEST_CASE("SHA256 accepts a message split into multiple updates")
@@ -114,5 +115,5 @@ TEST_CASE("SHA256 accepts a message split into multiple updates")
     split.update(std::string_view("abc"));
     split.update(std::string_view("def"));
 
-    CHECK(util::to_string(split.digest()) == util::to_string(whole.digest()));
+    CHECK_EQ(util::to_string(split.digest()), util::to_string(whole.digest()));
 }

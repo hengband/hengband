@@ -1,4 +1,5 @@
 /*!
+ * @file main-window-wipe-probe.cpp
  * @brief メッセージ消去の入力待ち中に追加された描画要求の回帰プローブ
  * @details ゲーム本体の処理とメモリ上の端末を使う独立プロセス。doctest の対象ではない。
  */
@@ -14,6 +15,7 @@
 #include "window/main-window-row-column.h"
 #include "world/world.h"
 #include <iostream>
+#include <memory>
 #include <string>
 
 namespace {
@@ -66,10 +68,11 @@ int main(int argc, char **argv)
     }
 
     reenter = mode == "reenter";
-    PlayerType player;
-    p_ptr = &player;
-    player.au = 123456;
-    player.playing = true;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    p_ptr = player_ptr;
+    player_ptr->au = 123456;
+    player_ptr->playing = true;
     auto &world = AngbandWorld::get_instance();
     world.character_generated = true;
     world.character_dungeon = false;
@@ -95,15 +98,15 @@ int main(int argc, char **argv)
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.set_flag(MainWindowRedrawingFlag::WIPE);
     dur.set_flag(MainWindowRedrawingFlag::GOLD);
-    redraw_stuff(&player);
+    redraw_stuff(player_ptr);
 
     const auto consumed = !dur.has(MainWindowRedrawingFlag::WIPE);
     const auto drawn = gold_visible(term, "123456");
-    redraw_stuff(&player);
+    redraw_stuff(player_ptr);
     const auto preserved = gold_visible(term, "123456");
-    player.au = 654321;
+    player_ptr->au = 654321;
     dur.set_flag(MainWindowRedrawingFlag::GOLD);
-    redraw_stuff(&player);
+    redraw_stuff(player_ptr);
     const auto guard_released = gold_visible(term, "654321");
     const auto expected_input = injected == (mode != "plain");
     const auto passed = expected_input && consumed && drawn && preserved && guard_released;

@@ -1301,8 +1301,9 @@ TEST_CASE("TownMapReader typed building application rejects embedded NUL before 
 TEST_CASE("TownMapReader applies typed feature values and random flags")
 {
     TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<FloorType>();
-    floor_ptr->quest_number = QuestId::NONE;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.quest_number = QuestId::NONE;
     for (const bool random : { false, true }) {
         auto data = make_town_map();
         auto &fields = data["featureRules"][0]["definition"];
@@ -1318,7 +1319,7 @@ TEST_CASE("TownMapReader applies typed feature values and random flags")
         const short value = random ? short{ 0 } : short{ 32767 };
         const dungeon_grid expected{ .feature = state.floor_id(), .monster = value, .object = value, .ego = EgoType::NONE, .artifact = i2enum<FixedArtifactId>(value), .trap = 0, .cave_info = 31, .special = -32768, .random = random ? RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_ARTIFACT : 0 };
         letter['#'] = {};
-        REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+        REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
         check_same_grid(letter['#'], expected);
     }
 }
@@ -1326,7 +1327,8 @@ TEST_CASE("TownMapReader applies typed feature values and random flags")
 TEST_CASE("TownMapReader typed features reject unsafe bytes before touching letters")
 {
     const TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<const FloorType>();
+    auto floor_unique = std::make_unique<const FloorType>();
+    auto &floor = *floor_unique;
     for (const auto byte : { 0x00, 0x1f, 0x7f, 0x80, 0xfe, 0xff }) {
         CAPTURE(byte);
         TownMapFeatureRule feature;
@@ -1338,12 +1340,12 @@ TEST_CASE("TownMapReader typed features reject unsafe bytes before touching lett
             std::copy(std::begin(letter), std::end(letter), result.begin());
             return result;
         }();
-        CHECK_EQ(test::to_error_code(apply_town_map_feature(*floor_ptr, feature)), ParseErrorType::INVALID_VALUE);
+        CHECK_EQ(test::to_error_code(apply_town_map_feature(floor, feature)), ParseErrorType::INVALID_VALUE);
         for (size_t i = 0; i < original.size(); ++i) {
             check_same_grid(letter[i], original[i]);
         }
         init_flags = INIT_ONLY_BUILDINGS;
-        CHECK_UNARY(apply_town_map_feature(*floor_ptr, feature).has_value());
+        CHECK_UNARY(apply_town_map_feature(floor, feature).has_value());
         for (size_t i = 0; i < original.size(); ++i) {
             check_same_grid(letter[i], original[i]);
         }
@@ -1354,14 +1356,15 @@ TEST_CASE("TownMapReader typed features reject unsafe bytes before touching lett
 TEST_CASE("TownMapReader typed features retain printable ASCII boundaries")
 {
     const TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<const FloorType>();
+    auto floor_unique = std::make_unique<const FloorType>();
+    auto &floor = *floor_unique;
     for (const auto symbol : { ' ', '~' }) {
         CAPTURE(symbol);
         TownMapFeatureRule feature;
         feature.symbol = symbol;
         feature.terrain = "TOWN_FEATURE_TEST_FLOOR";
         feature.trap = "TOWN_FEATURE_TEST_TRAP";
-        REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, feature).has_value());
+        REQUIRE_UNARY(apply_town_map_feature(floor, feature).has_value());
         CHECK_EQ(letter[static_cast<unsigned char>(symbol)].feature, state.floor_id());
         CHECK_EQ(letter[static_cast<unsigned char>(symbol)].trap, state.trap_id());
     }
@@ -1370,8 +1373,9 @@ TEST_CASE("TownMapReader typed features retain printable ASCII boundaries")
 TEST_CASE("TownMapReader applies random terrain trap clones and reward placeholders")
 {
     TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<FloorType>();
-    floor_ptr->quest_number = QuestId::NONE;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.quest_number = QuestId::NONE;
     auto data = make_town_map();
     auto &fields = data["featureRules"][0]["definition"];
     fields["terrain"] = "*";
@@ -1383,7 +1387,7 @@ TEST_CASE("TownMapReader applies random terrain trap clones and reward placehold
     REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
     const dungeon_grid expected{ .feature = 0, .monster = -32767, .object = 0, .ego = EgoType::NONE, .artifact = FixedArtifactId::NONE, .trap = 0, .cave_info = 0, .special = 32767, .random = RANDOM_FEATURE | RANDOM_TRAP };
     letter['#'] = {};
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     check_same_grid(letter['#'], expected);
     CHECK_EQ(letter['#'].monster, -32767);
     CHECK_EQ(letter['#'].random, (RANDOM_FEATURE | RANDOM_TRAP));
@@ -1394,8 +1398,9 @@ TEST_CASE("TownMapReader applies random terrain trap clones and reward placehold
 TEST_CASE("TownMapReader defers terrain resolution and publishes feature only on success")
 {
     TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<FloorType>();
-    floor_ptr->quest_number = QuestId::NONE;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.quest_number = QuestId::NONE;
     for (const auto *field : { "terrain", "trap" }) {
         auto data = make_town_map();
         data["featureRules"][0]["definition"]["terrain"] = "TOWN_FEATURE_TEST_FLOOR";
@@ -1409,10 +1414,10 @@ TEST_CASE("TownMapReader defers terrain resolution and publishes feature only on
         letter['#'].monster = 456;
         letter['#'].random = RANDOM_EGO;
         const auto original = letter['#'];
-        CHECK_EQ(test::to_error_code(apply_town_map_feature(*floor_ptr, definition.features.front())), ParseErrorType::UNDEFINED_TERRAIN_TAG);
+        CHECK_EQ(test::to_error_code(apply_town_map_feature(floor, definition.features.front())), ParseErrorType::UNDEFINED_TERRAIN_TAG);
         check_same_grid(letter['#'], original);
         init_flags = INIT_ONLY_BUILDINGS;
-        CHECK_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+        CHECK_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
         check_same_grid(letter['#'], original);
         init_flags = static_cast<init_flags_type>(0);
     }
@@ -1425,20 +1430,21 @@ TEST_CASE("TownMapReader resolves quest rewards at feature application time")
     const test::ArtifactListTestAccess artifact_state;
     ArtifactDefinition artifact;
     artifact.gen_flags.set(ItemGenerationTraitType::INSTA_ART);
-    auto floor_ptr = std::make_unique<FloorType>();
-    const auto definition = read_reward_town_map(*floor_ptr, std::move(artifact));
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    const auto definition = read_reward_town_map(floor, std::move(artifact));
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     CHECK_EQ(letter['#'].object, 0);
     CHECK_EQ(letter['#'].artifact, FixedArtifactId::NONE);
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
     const dungeon_grid expected{ .feature = state.floor_id(), .monster = 0, .object = 0, .ego = EgoType::NONE, .artifact = FixedArtifactId::GALADRIEL_PHIAL, .trap = 0, .cave_info = 0, .special = 0, .random = 0 };
     letter['#'] = {};
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     check_same_grid(letter['#'], expected);
     CHECK_EQ(letter['#'].object, 0); // Instant artifacts do not generate a base item.
     CHECK_EQ(letter['#'].artifact, FixedArtifactId::GALADRIEL_PHIAL);
-    floor_ptr->quest_number = QuestId::NONE;
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+    floor.quest_number = QuestId::NONE;
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     CHECK_EQ(letter['#'].artifact, FixedArtifactId::NONE);
 }
 
@@ -1453,8 +1459,9 @@ TEST_CASE("TownMapReader applies resolved ordinary quest reward baseitem and art
     ArtifactDefinition artifact;
     artifact.bi_key = reward_key;
     REQUIRE_UNARY_FALSE(artifact.is_instant_artifact());
-    auto floor_ptr = std::make_unique<FloorType>();
-    const auto definition = read_reward_town_map(*floor_ptr, std::move(artifact));
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    const auto definition = read_reward_town_map(floor, std::move(artifact));
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
 
     items.resize(8);
@@ -1462,11 +1469,11 @@ TEST_CASE("TownMapReader applies resolved ordinary quest reward baseitem and art
     original.name = "Town reward original";
     original.bi_key = reward_key;
     items.replace_baseitem(7, std::move(original));
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     CHECK_EQ(letter['#'].object, 7);
     CHECK_EQ(letter['#'].artifact, FixedArtifactId::GALADRIEL_PHIAL);
     auto grid = definition.features.front().cell.grid;
-    resolve_legend_reward(grid, definition.features.front().cell, QuestList::get_instance().get_quest(floor_ptr->quest_number));
+    resolve_legend_reward(grid, definition.features.front().cell, QuestList::get_instance().get_quest(floor.quest_number));
     CHECK_EQ(grid.object, 7);
     CHECK_EQ(grid.artifact, FixedArtifactId::GALADRIEL_PHIAL);
     CHECK_EQ(letter['#'].feature, state.floor_id());
@@ -1483,8 +1490,9 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
     ArtifactDefinition artifact;
     artifact.bi_key = { ItemKindType::SWORD, 37 };
     REQUIRE_UNARY_FALSE(artifact.is_instant_artifact());
-    auto floor_ptr = std::make_unique<FloorType>();
-    auto definition = read_reward_town_map(*floor_ptr, std::move(artifact));
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto definition = read_reward_town_map(floor, std::move(artifact));
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
 
     SUBCASE("missing reward baseitem") {}
@@ -1493,12 +1501,12 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
         auto &reward = *ArtifactList::get_instance().begin();
         REQUIRE_EQ(reward.first, FixedArtifactId::GALADRIEL_PHIAL);
         reward.second.bi_key = BaseitemKey{ ItemKindType::SWORD };
-        REQUIRE_THROWS_AS(QuestList::get_instance().get_quest(floor_ptr->quest_number).get_reward_bi_id(), std::logic_error);
+        REQUIRE_THROWS_AS(QuestList::get_instance().get_quest(floor.quest_number).get_reward_bi_id(), std::logic_error);
     }
     SUBCASE("missing quest")
     {
-        floor_ptr->quest_number = QuestId::SEWER;
-        REQUIRE_UNARY_FALSE(QuestList::get_instance().contains(floor_ptr->quest_number));
+        floor.quest_number = QuestId::SEWER;
+        REQUIRE_UNARY_FALSE(QuestList::get_instance().contains(floor.quest_number));
         SUBCASE("both placeholders") {}
         SUBCASE("only object placeholder")
         {
@@ -1535,7 +1543,7 @@ TEST_CASE("TownMapReader returns an error and preserves the feature when quest r
     letter['#'].random = RANDOM_EGO;
     letter['#'].cave_info = CAVE_GLOW;
     const auto original = letter['#'];
-    CHECK_EQ(test::to_error_code(apply_town_map_feature(*floor_ptr, definition.features.front())), ParseErrorType::INVALID_VALUE);
+    CHECK_EQ(test::to_error_code(apply_town_map_feature(floor, definition.features.front())), ParseErrorType::INVALID_VALUE);
     check_same_grid(letter['#'], original);
 }
 
@@ -1546,15 +1554,16 @@ TEST_CASE("TownMapReader preserves an artifact-only quest reward with a fixed tr
     const test::ArtifactListTestAccess artifact_state;
     ArtifactDefinition artifact;
     artifact.gen_flags.set(ItemGenerationTraitType::INSTA_ART);
-    auto floor_ptr = std::make_unique<FloorType>();
-    const auto definition = read_reward_town_map(*floor_ptr, std::move(artifact), true);
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    const auto definition = read_reward_town_map(floor, std::move(artifact), true);
     const auto &feature = definition.features.front();
     CHECK_UNARY(feature.cell.artifact_is_quest_reward);
     CHECK_UNARY_FALSE(feature.cell.object_is_quest_reward);
     CHECK_EQ(feature.cell.grid.object, 0);
     CHECK_EQ(feature.trap, "TOWN_FEATURE_TEST_TRAP");
     test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, feature).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, feature).has_value());
     CHECK_EQ(letter['#'].artifact, FixedArtifactId::GALADRIEL_PHIAL);
     CHECK_EQ(letter['#'].trap, state.trap_id());
     CHECK_EQ(letter['#'].object, 0);
@@ -1570,8 +1579,9 @@ TEST_CASE("TownMapReader applies an artifact-only reward without resolving its b
     ArtifactDefinition artifact;
     artifact.bi_key = { ItemKindType::SWORD, 37 };
     REQUIRE_UNARY_FALSE(artifact.is_instant_artifact());
-    auto floor_ptr = std::make_unique<FloorType>();
-    auto definition = read_reward_town_map(*floor_ptr, std::move(artifact));
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    auto definition = read_reward_town_map(floor, std::move(artifact));
     auto &cell = definition.features.front().cell;
     cell.object_is_quest_reward = false;
     cell.grid.object = 19;
@@ -1581,8 +1591,8 @@ TEST_CASE("TownMapReader applies an artifact-only reward without resolving its b
     {
         test::QuestFeatureTestAccess::set_resolved_reward(FixedArtifactId::GALADRIEL_PHIAL);
     }
-    const auto reward = QuestList::get_instance().get_quest(floor_ptr->quest_number).get_reward();
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features.front()).has_value());
+    const auto reward = QuestList::get_instance().get_quest(floor.quest_number).get_reward();
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features.front()).has_value());
     CHECK_EQ(letter['#'].object, 19);
     CHECK_EQ(letter['#'].artifact, reward.value_or(FixedArtifactId::NONE));
     CHECK_EQ(letter['#'].feature, state.floor_id());
@@ -1656,8 +1666,9 @@ static const auto town_v2_expected = nlohmann::json::parse(
 TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
 {
     TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<FloorType>();
-    floor_ptr->quest_number = QuestId::NONE;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.quest_number = QuestId::NONE;
     auto &terrains = TerrainList::get_instance();
     const test::ScopedVectorWrapper terrain_state(terrains);
     std::map<std::string, short> tags;
@@ -1764,7 +1775,7 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
             expected.special = row[9].get<int16_t>();
             expected.random = row[10].get<int>();
             // 全規則を単独で適用し、条件の成否によらず固定期待値と比較する。
-            REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, feature).has_value());
+            REQUIRE_UNARY(apply_town_map_feature(floor, feature).has_value());
             check_same_grid(fixed_map_letter_at(static_cast<unsigned char>(feature.symbol)), expected);
         }
         // 各ファイルの異なる条件式を固定コンテキストで一度ずつ評価し、解析エラーを検出する。
@@ -1801,8 +1812,9 @@ TEST_CASE("TownMapReader bundled v3 cells preserve all v2 letter values")
 TEST_CASE("TownMapReader later v3 rules replace the whole cell")
 {
     TownFeatureStateGuard state;
-    auto floor_ptr = std::make_unique<FloorType>();
-    floor_ptr->quest_number = QuestId::NONE;
+    auto floor_unique = std::make_unique<FloorType>();
+    auto &floor = *floor_unique;
+    floor.quest_number = QuestId::NONE;
     auto data = make_town_map();
     data["featureRules"][0]["definition"] = {
         { "terrain", "*" }, { "trap", { { "random", true } } },
@@ -1814,10 +1826,10 @@ TEST_CASE("TownMapReader later v3 rules replace the whole cell")
     data["featureRules"].push_back({ { "symbol", "#" }, { "definition", { { "terrain", "TOWN_FEATURE_TEST_FLOOR" }, { "trap", "TOWN_FEATURE_TEST_TRAP" } } } });
     TownMapDefinition definition;
     REQUIRE_UNARY(TownMapReader(data).read(definition, 3, 3).has_value());
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features[0]).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features[0]).has_value());
     CHECK_EQ(letter['#'].object, 25);
     CHECK_EQ(letter['#'].random, (RANDOM_FEATURE | RANDOM_MONSTER | RANDOM_OBJECT | RANDOM_ARTIFACT | RANDOM_TRAP));
-    REQUIRE_UNARY(apply_town_map_feature(*floor_ptr, definition.features[1]).has_value());
+    REQUIRE_UNARY(apply_town_map_feature(floor, definition.features[1]).has_value());
     dungeon_grid expected{};
     expected.feature = state.floor_id();
     expected.trap = state.trap_id();

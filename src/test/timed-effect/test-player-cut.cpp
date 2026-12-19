@@ -1,4 +1,5 @@
 /*!
+ * @file test-player-cut.cpp
  * @brief PlayerCutクラスのテスト
  *
  * 切り傷のランク判定、ランクに応じた出血ダメージ・表示色、
@@ -49,7 +50,7 @@ TEST_CASE("PlayerCut::get_rank returns the rank for the boundary value")
     for (const auto &expectation : CUT_RANKS) {
         for (const auto value : { expectation.value_min, expectation.value_max }) {
             CAPTURE(value);
-            CHECK(PlayerCut::get_rank(value) == expectation.rank);
+            CHECK_EQ(PlayerCut::get_rank(value), expectation.rank);
         }
     }
 }
@@ -63,9 +64,9 @@ TEST_CASE("PlayerCut reports the rank of the value set with its damage and color
         CAPTURE(expectation.value_min);
         player_cut.set(expectation.value_min);
 
-        CHECK(player_cut.get_rank() == expectation.rank);
-        CHECK(player_cut.get_damage() == expectation.damage);
-        CHECK(std::get<0>(player_cut.get_expr()) == expectation.color);
+        CHECK_EQ(player_cut.get_rank(), expectation.rank);
+        CHECK_EQ(player_cut.get_damage(), expectation.damage);
+        CHECK_EQ(std::get<0>(player_cut.get_expr()), expectation.color);
     }
 }
 
@@ -77,7 +78,7 @@ TEST_CASE("PlayerCut::get_cut_mes rejects an invalid rank")
 TEST_CASE("PlayerCut::get_accumulation gives no cut for a weak hit")
 {
     // ダメージが最大ダメージの19/20未満ならば、乱数を引くまでもなく切り傷を負わない
-    CHECK(PlayerCut::get_accumulation(100, 50) == 0);
+    CHECK_EQ(PlayerCut::get_accumulation(100, 50), 0);
 }
 
 TEST_CASE("PlayerCut::get_accumulation returns a value within the range of the rank")
@@ -85,12 +86,12 @@ TEST_CASE("PlayerCut::get_accumulation returns a value within the range of the r
     const auto restore_rng = test::scoped_rng();
 
     // damage >= total かつ damage >= 40 かつ damage > 45 なので、蓄積ランクは乱数によらず必ず7以上
-    CHECK(PlayerCut::get_accumulation(46, 46) == 500);
+    CHECK_EQ(PlayerCut::get_accumulation(46, 46), 500);
 
     // damage > 25 なので蓄積ランクは4以上。one_in_(50) で更に上がる場合があるため上限は500
     for (auto i = 0; i < ACCUMULATION_TRIAL_COUNT; i++) {
         const auto accumulation = PlayerCut::get_accumulation(26, 26);
-        CHECK(accumulation >= 51);
-        CHECK(accumulation <= 500);
+        CHECK_GE(accumulation, 51);
+        CHECK_LE(accumulation, 500);
     }
 }

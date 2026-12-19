@@ -4,16 +4,16 @@
 
 TEST_CASE("I2AD continues the labels with digits after z")
 {
-    CHECK(I2AD(0) == 'a');
-    CHECK(I2AD(25) == 'z');
-    CHECK(I2AD(26) == '0');
-    CHECK(I2AD(31) == '5');
+    CHECK_EQ(I2AD(0), 'a');
+    CHECK_EQ(I2AD(25), 'z');
+    CHECK_EQ(I2AD(26), '0');
+    CHECK_EQ(I2AD(31), '5');
 }
 
 TEST_CASE("AD2I turns the labels of I2AD back into the positions")
 {
     for (auto i = 0; i < AD_LABEL_COUNT; i++) {
-        CHECK(AD2I(I2AD(i)) == i);
+        CHECK_EQ(AD2I(I2AD(i)), i);
     }
 
     CHECK_UNARY_FALSE(AD2I(I2AD(AD_LABEL_COUNT)));
@@ -30,17 +30,17 @@ TEST_CASE("AD2I returns nullopt for characters that are not labels")
 
 TEST_CASE("I2AU continues the labels with capital letters after z")
 {
-    CHECK(I2AU(0) == 'a');
-    CHECK(I2AU(25) == 'z');
-    CHECK(I2AU(26) == 'A');
-    CHECK(I2AU(51) == 'Z');
+    CHECK_EQ(I2AU(0), 'a');
+    CHECK_EQ(I2AU(25), 'z');
+    CHECK_EQ(I2AU(26), 'A');
+    CHECK_EQ(I2AU(51), 'Z');
 }
 
 TEST_CASE("AU2I turns the labels of I2AU back into the positions")
 {
     // ラベルは a〜z・A〜Z の 52 個
     for (auto i = 0; i < 26 + 26; i++) {
-        CHECK(AU2I(I2AU(i)) == i);
+        CHECK_EQ(AU2I(I2AU(i)), i);
     }
 }
 

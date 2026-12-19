@@ -1,4 +1,5 @@
 /*!
+ * @file test-gameterm.cpp
  * @brief 端末の表示に使う表と変換のテスト
  */
 
@@ -48,11 +49,11 @@ std::set<TERM_COLOR> collect_bolt_colors(std::string_view colors)
 
 TEST_CASE("bolt_pict uses the spell colors in the pref file")
 {
-    CHECK(collect_bolt_colors("ry") == std::set<TERM_COLOR>{ TERM_RED, TERM_YELLOW });
+    CHECK_EQ(collect_bolt_colors("ry"), (std::set<TERM_COLOR>{ TERM_RED, TERM_YELLOW }));
 }
 
 TEST_CASE("bolt_pict uses white for a character which is not a color")
 {
-    CHECK(collect_bolt_colors("x") == std::set<TERM_COLOR>{ TERM_WHITE });
-    CHECK(collect_bolt_colors("rx") == std::set<TERM_COLOR>{ TERM_RED, TERM_WHITE });
+    CHECK_EQ(collect_bolt_colors("x"), std::set<TERM_COLOR>{ TERM_WHITE });
+    CHECK_EQ(collect_bolt_colors("rx"), (std::set<TERM_COLOR>{ TERM_RED, TERM_WHITE }));
 }

@@ -23,6 +23,6 @@ TEST_CASE("Baseitem allocation counts remain in range beyond 32767 entries")
 
     auto &table = BaseitemAllocationTable::get_instance();
     table.initialize();
-    REQUIRE(table.size() == 32769);
-    CHECK(table.get_entry(32768).index == 32767);
+    REQUIRE_EQ(table.size(), 32769);
+    CHECK_EQ(table.get_entry(32768).index, 32767);
 }

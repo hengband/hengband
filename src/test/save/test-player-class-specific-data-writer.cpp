@@ -1,4 +1,5 @@
 /*!
+ * @file test-player-class-specific-data-writer.cpp
  * @brief 職業ごとのデータのセーブと読み込みのテスト
  */
 
@@ -43,7 +44,7 @@ std::shared_ptr<spell_hex_data_type> write_and_read(const std::function<void()> 
     loading_savefile_version = version;
     auto loaded = std::make_shared<spell_hex_data_type>();
     PlayerClassSpecificDataLoader()(loaded);
-    CHECK(rd_u16b() == 0x1234);
+    CHECK_EQ(rd_u16b(), 0x1234);
     return loaded;
 }
 }
@@ -61,11 +62,11 @@ TEST_CASE("Hex spells interrupted by dispel magic survive a save and load")
     {
         const auto write = [&spell_hex_data] { PlayerClassSpecificDataWriter()(std::make_shared<spell_hex_data_type>(spell_hex_data)); };
         const auto loaded = write_and_read(write, SAVEFILE_VERSION);
-        CHECK(loaded->casting_spells == spell_hex_data.casting_spells);
-        CHECK(loaded->interrupting_spells == spell_hex_data.interrupting_spells);
-        CHECK(loaded->revenge_type == SpellHexRevengeType::REVENGE);
-        CHECK(loaded->revenge_power == 123);
-        CHECK(loaded->revenge_turn == 4);
+        CHECK_EQ(loaded->casting_spells, spell_hex_data.casting_spells);
+        CHECK_EQ(loaded->interrupting_spells, spell_hex_data.interrupting_spells);
+        CHECK_EQ(loaded->revenge_type, SpellHexRevengeType::REVENGE);
+        CHECK_EQ(loaded->revenge_power, 123);
+        CHECK_EQ(loaded->revenge_turn, 4);
     }
 
     SUBCASE("A save older than version 31 has no interrupted spells")
@@ -78,10 +79,10 @@ TEST_CASE("Hex spells interrupted by dispel magic survive a save and load")
             wr_byte(spell_hex_data.revenge_turn);
         };
         const auto loaded = write_and_read(write, 30);
-        CHECK(loaded->casting_spells == spell_hex_data.casting_spells);
-        CHECK(loaded->interrupting_spells.none());
-        CHECK(loaded->revenge_type == SpellHexRevengeType::REVENGE);
-        CHECK(loaded->revenge_power == 123);
-        CHECK(loaded->revenge_turn == 4);
+        CHECK_EQ(loaded->casting_spells, spell_hex_data.casting_spells);
+        CHECK_UNARY(loaded->interrupting_spells.none());
+        CHECK_EQ(loaded->revenge_type, SpellHexRevengeType::REVENGE);
+        CHECK_EQ(loaded->revenge_power, 123);
+        CHECK_EQ(loaded->revenge_turn, 4);
     }
 }

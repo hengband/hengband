@@ -1,7 +1,6 @@
 /*!
+ * @file display-lore.cpp
  * @brief モンスターの思い出を表示する処理
- * @date 2020/06/09
- * @author Hourier
  */
 
 #include "view/display-lore.h"
@@ -32,6 +31,7 @@
 #include "world/world.h"
 #include <cstdint>
 #include <fmt/format.h>
+#include <memory>
 
 /*!
  * @brief モンスター情報のヘッダを記述する
@@ -114,11 +114,12 @@ void display_roff(PlayerType *player_ptr)
  */
 void output_monster_spoiler(MonraceId r_idx, LoreOutputBase &output)
 {
-    PlayerType dummy;
+    auto dummy_unique = std::make_unique<PlayerType>();
+    auto *const dummy_ptr = dummy_unique.get();
 
-    dummy.lev = 1;
-    dummy.max_plv = 1;
-    process_monster_lore(&dummy, r_idx, MONSTER_LORE_DEBUG, output);
+    dummy_ptr->lev = 1;
+    dummy_ptr->max_plv = 1;
+    process_monster_lore(dummy_ptr, r_idx, MONSTER_LORE_DEBUG, output);
 }
 
 static void display_killed(lore_type *lore_ptr)

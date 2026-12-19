@@ -1,4 +1,5 @@
 /*!
+ * @file test-timed-effect.cpp
  * @brief TimedEffectクラステンプレートのテスト
  *
  * 時限効果の共通部分 (値の保持、有効判定、負値ガード) を検証する。
@@ -32,8 +33,8 @@ TEST_CASE("TimedEffect is inactive just after construction")
 {
     const TestEffect effect;
 
-    CHECK(effect.current() == 0);
-    CHECK_FALSE(effect.is_active());
+    CHECK_EQ(effect.current(), 0);
+    CHECK_UNARY_FALSE(effect.is_active());
 }
 
 TEST_CASE("TimedEffect holds the value set and is active only when it is positive")
@@ -43,8 +44,8 @@ TEST_CASE("TimedEffect holds the value set and is active only when it is positiv
     for (const auto value : TEST_VALUES) {
         CAPTURE(value);
         effect.set(value);
-        CHECK(effect.current() == value);
-        CHECK(effect.is_active() == (value > 0));
+        CHECK_EQ(effect.current(), value);
+        CHECK_EQ(effect.is_active(), (value > 0));
     }
 }
 
@@ -52,12 +53,12 @@ TEST_CASE("TimedEffect is cleared by reset")
 {
     TestEffect effect;
     effect.set(100);
-    REQUIRE(effect.is_active());
+    REQUIRE_UNARY(effect.is_active());
 
     effect.reset();
 
-    CHECK(effect.current() == 0);
-    CHECK_FALSE(effect.is_active());
+    CHECK_EQ(effect.current(), 0);
+    CHECK_UNARY_FALSE(effect.is_active());
 }
 
 TEST_CASE("TimedEffect rejects a negative value and keeps the previous one")
@@ -68,5 +69,5 @@ TEST_CASE("TimedEffect rejects a negative value and keeps the previous one")
     CHECK_THROWS_AS(effect.set(-1), std::invalid_argument);
     CHECK_THROWS_AS(effect.set(std::numeric_limits<short>::min()), std::invalid_argument);
 
-    CHECK(effect.current() == 50);
+    CHECK_EQ(effect.current(), 50);
 }

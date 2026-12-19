@@ -31,14 +31,14 @@ struct TownLoadFailure {
     std::string message;
 };
 
-void check_town_load_failure(PlayerType *player, ParseErrorType error, std::string_view filename, std::string_view diagnostic = {})
+void check_town_load_failure(PlayerType &player, ParseErrorType error, std::string_view filename, std::string_view diagnostic = {})
 {
     // 既存の終了フックで終了文を受け取り、テストプロセスの終了だけを避ける。
     const auto restore_quit = test::scoped_restore(quit_aux);
     quit_aux = [](std::string_view message) { throw TownLoadFailure{ std::string(message) }; };
     const auto history_size = message_num();
     try {
-        load_town_map(player);
+        load_town_map(&player);
         FAIL("Town load must quit on failure");
     } catch (const TownLoadFailure &failure) {
         const auto summary = fmt::format("Error {} ({}) loading '{}'.", enum2i(error), describe_parse_error(error), filename);
@@ -73,13 +73,13 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
     SUBCASE("missing preferences in floor generation")
     {
         init_flags = INIT_CREATE_DUNGEON;
-        check_town_load_failure(&term.player(), ParseErrorType::GENERIC, TOWN_PREFERENCES);
+        check_town_load_failure(term.player(), ParseErrorType::GENERIC, TOWN_PREFERENCES);
     }
     SUBCASE("invalid preferences in floor generation")
     {
         init_flags = INIT_CREATE_DUNGEON;
         files.write(TOWN_PREFERENCES, nlohmann::json::object());
-        check_town_load_failure(&term.player(), ParseErrorType::TOO_FEW_ARGUMENTS, TOWN_PREFERENCES);
+        check_town_load_failure(term.player(), ParseErrorType::TOO_FEW_ARGUMENTS, TOWN_PREFERENCES);
     }
     SUBCASE("incompatible preferences ego preserves detail before the summary")
     {
@@ -93,18 +93,18 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
         data["legend"]["!"]["object"] = 54;
         data["legend"]["!"]["ego"] = static_cast<int>(EgoType::DF);
         files.write(TOWN_PREFERENCES, data);
-        check_town_load_failure(&term.player(), ParseErrorType::INVALID_VALUE, TOWN_PREFERENCES,
+        check_town_load_failure(term.player(), ParseErrorType::INVALID_VALUE, TOWN_PREFERENCES,
             _("町のエゴ指定が不正です: legend['!'].ego 65 (object 54): 品の種類と相性が合わない",
                 "Invalid town ego: legend['!'].ego 65 (object 54): incompatible object kind"));
     }
     SUBCASE("missing list at startup")
     {
-        check_town_load_failure(&term.player(), ParseErrorType::GENERIC, TOWN_DEFINITION_LIST);
+        check_town_load_failure(term.player(), ParseErrorType::GENERIC, TOWN_DEFINITION_LIST);
     }
     SUBCASE("pending message does not make diagnostics wait")
     {
         msg_print("Pending message");
-        check_town_load_failure(&term.player(), ParseErrorType::GENERIC, TOWN_DEFINITION_LIST);
+        check_town_load_failure(term.player(), ParseErrorType::GENERIC, TOWN_DEFINITION_LIST);
         // テストが表示した通常メッセージは、入力を待たないプレイ中の設定で片付ける。
         term.player().playing = true;
         skip_more = true;
@@ -113,7 +113,7 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
     SUBCASE("invalid list at startup")
     {
         files.write(TOWN_DEFINITION_LIST, nlohmann::json::object());
-        check_town_load_failure(&term.player(), ParseErrorType::TOO_FEW_ARGUMENTS, TOWN_DEFINITION_LIST);
+        check_town_load_failure(term.player(), ParseErrorType::TOO_FEW_ARGUMENTS, TOWN_DEFINITION_LIST);
     }
     SUBCASE("selected map failures at startup")
     {
@@ -121,17 +121,17 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
         files.write(TOWN_DEFINITION_LIST, { { "version", 1 }, { "towns", { { "1", filename } } } });
         SUBCASE("missing file")
         {
-            check_town_load_failure(&term.player(), ParseErrorType::GENERIC, filename);
+            check_town_load_failure(term.player(), ParseErrorType::GENERIC, filename);
         }
         SUBCASE("JSON syntax error")
         {
             files.write_raw(filename, "{");
-            check_town_load_failure(&term.player(), ParseErrorType::INVALID_VALUE, filename);
+            check_town_load_failure(term.player(), ParseErrorType::INVALID_VALUE, filename);
         }
         SUBCASE("invalid structure")
         {
             files.write(filename, nlohmann::json::object());
-            check_town_load_failure(&term.player(), ParseErrorType::TOO_FEW_ARGUMENTS, filename);
+            check_town_load_failure(term.player(), ParseErrorType::TOO_FEW_ARGUMENTS, filename);
         }
         SUBCASE("incompatible map ego preserves detail before the summary")
         {
@@ -146,7 +146,7 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
             data["startingPositions"][0]["y"] = 0;
             data["startingPositions"][0]["x"] = 0;
             files.write(filename, data);
-            check_town_load_failure(&term.player(), ParseErrorType::INVALID_VALUE, filename,
+            check_town_load_failure(term.player(), ParseErrorType::INVALID_VALUE, filename,
                 _("町のエゴ指定が不正です: featureRules[0] (記号 '!').ego 65 (object 54): 品の種類と相性が合わない",
                     "Invalid town ego: featureRules[0] (symbol '!').ego 65 (object 54): incompatible object kind"));
         }
@@ -161,7 +161,7 @@ TEST_CASE("Town load failures collect diagnostics and quit without requesting in
                                       { "buildingRules", { { { "index", 0 }, { "locale", "en" }, { "command", "Z" },
                                                              { "fields", nlohmann::json::array() }, { "when", expression } } } },
                                   });
-            check_town_load_failure(&term.player(), ParseErrorType::INVALID_VALUE, filename,
+            check_town_load_failure(term.player(), ParseErrorType::INVALID_VALUE, filename,
                 format_town_map_condition_error(filename, "buildingRules[0].when", expression, "RANDOM0"));
         }
     }

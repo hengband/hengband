@@ -34,10 +34,10 @@ TEST_CASE("apply_ego skips probability rolls at zero and certain percent")
         item.bi_key = BaseitemKey(ItemKindType::SWORD, 1);
         auto expected_rng = get_game_rng();
         apply_ego(&item, 10);
-        CHECK(item.art_flags.has(TR_RES_FIRE) == (chance == 100));
+        CHECK_EQ(item.art_flags.has(TR_RES_FIRE), (chance == 100));
         const auto expected = expected_rng();
         const auto actual = get_game_rng()();
-        CHECK(actual == expected);
+        CHECK_EQ(actual, expected);
     }
 }
 
@@ -62,10 +62,10 @@ TEST_CASE("apply_ego saturates composed bonuses to save storage")
     item.to_a = -1;
     item.pval = -32768;
     apply_ego(&item, 10);
-    CHECK(item.to_h == 32767);
-    CHECK(item.to_d == 32767);
-    CHECK(item.to_a == -32768);
-    CHECK(item.pval == -32768);
+    CHECK_EQ(item.to_h, 32767);
+    CHECK_EQ(item.to_d, 32767);
+    CHECK_EQ(item.to_a, -32768);
+    CHECK_EQ(item.pval, -32768);
 }
 
 /*!
@@ -83,19 +83,19 @@ TEST_CASE("apply_ego bounds extra attacks at wizard wilderness generation levels
     item.ego_idx = EgoType::ATTACKS;
     item.bi_key = BaseitemKey(ItemKindType::SWORD, 1);
     apply_ego(&item, std::numeric_limits<DEPTH>::max());
-    CHECK(item.pval == 3);
+    CHECK_EQ(item.pval, 3);
 }
 
 TEST_CASE("is_worthless_ego detects zero rating and each curse flag")
 {
     EgoItemDefinition ego;
-    CHECK(is_worthless_ego(ego));
+    CHECK_UNARY(is_worthless_ego(ego));
     ego.rating = 10;
-    CHECK(!is_worthless_ego(ego));
+    CHECK_UNARY_FALSE(is_worthless_ego(ego));
     for (const auto curse : { ItemGenerationTraitType::CURSED, ItemGenerationTraitType::HEAVY_CURSE, ItemGenerationTraitType::PERMA_CURSE }) {
         ego.gen_flags.clear();
         ego.gen_flags.set(curse);
-        CHECK(is_worthless_ego(ego));
+        CHECK_UNARY(is_worthless_ego(ego));
     }
 }
 
@@ -195,13 +195,13 @@ TEST_CASE("can_apply_ego checks slots, kind exclusions and undefined IDs")
         CAPTURE(static_cast<int>(entry.kind));
         CAPTURE(entry.sval);
         CAPTURE(static_cast<int>(entry.ego));
-        CHECK(can_apply_ego(BaseitemKey(entry.kind, entry.sval), entry.ego) == entry.allowed);
+        CHECK_EQ(can_apply_ego(BaseitemKey(entry.kind, entry.sval), entry.ego), entry.allowed);
     }
-    CHECK(egos_info.size() == size_before);
+    CHECK_EQ(egos_info.size(), size_before);
     for (const auto curse : { ItemGenerationTraitType::CURSED, ItemGenerationTraitType::HEAVY_CURSE, ItemGenerationTraitType::PERMA_CURSE }) {
         auto &ego = egos_info.at(EgoType::DF);
         ego.gen_flags.clear();
         ego.gen_flags.set(curse);
-        CHECK(!can_apply_ego(BaseitemKey(ItemKindType::SWORD, SV_LONG_SWORD), EgoType::DF));
+        CHECK_UNARY_FALSE(can_apply_ego(BaseitemKey(ItemKindType::SWORD, SV_LONG_SWORD), EgoType::DF));
     }
 }

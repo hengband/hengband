@@ -1,4 +1,5 @@
 /*!
+ * @file test-display-lore.cpp
  * @brief モンスターの思い出の表示のテスト
  */
 
@@ -37,7 +38,7 @@ std::string kind_tags_of(MonsterSex sex, bool is_unique = false)
     std::string text;
     const auto output = LoreOutputFactory::create_text(text);
     lore_type lore(static_cast<MonraceId>(1), MONSTER_LORE_NORMAL, *output);
-    REQUIRE(lore.msex == sex);
+    REQUIRE_EQ(lore.msex, sex);
     if (is_unique) {
         lore.kind_flags.set(MonsterKindType::UNIQUE);
     }
@@ -54,12 +55,12 @@ TEST_CASE("display_monster_kind_tags shows the sex of the monster")
     test::MonraceRecordsTestAccess records;
     MonraceList::get_instance().emplace(static_cast<MonraceId>(1));
 
-    CHECK(kind_tags_of(MonsterSex::MALE) == test::cat(TAG_MALE, "\n"));
-    CHECK(kind_tags_of(MonsterSex::FEMALE) == test::cat(TAG_FEMALE, "\n"));
-    CHECK(kind_tags_of(MonsterSex::NONE) == "\n");
+    CHECK_EQ(kind_tags_of(MonsterSex::MALE), test::cat(TAG_MALE, "\n"));
+    CHECK_EQ(kind_tags_of(MonsterSex::FEMALE), test::cat(TAG_FEMALE, "\n"));
+    CHECK_EQ(kind_tags_of(MonsterSex::NONE), "\n");
 
     // ユニークでは性別をユニークのタグの直後に表示する
-    CHECK(kind_tags_of(MonsterSex::MALE, true) == test::cat(TAG_UNIQUE, TAG_MALE, "\n"));
-    CHECK(kind_tags_of(MonsterSex::FEMALE, true) == test::cat(TAG_UNIQUE, TAG_FEMALE, "\n"));
-    CHECK(kind_tags_of(MonsterSex::NONE, true) == test::cat(TAG_UNIQUE, "\n"));
+    CHECK_EQ(kind_tags_of(MonsterSex::MALE, true), test::cat(TAG_UNIQUE, TAG_MALE, "\n"));
+    CHECK_EQ(kind_tags_of(MonsterSex::FEMALE, true), test::cat(TAG_UNIQUE, TAG_FEMALE, "\n"));
+    CHECK_EQ(kind_tags_of(MonsterSex::NONE, true), test::cat(TAG_UNIQUE, "\n"));
 }

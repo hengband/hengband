@@ -29,6 +29,7 @@
 #include "world/world.h"
 #include <doctest/doctest.h>
 #include <exception>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -87,9 +88,9 @@ public:
      */
     ScopedInputTerm()
     {
-        REQUIRE(current == nullptr);
-        REQUIRE_FALSE(get_input_context());
-        p_ptr = &this->player_;
+        REQUIRE_EQ(current, nullptr);
+        REQUIRE_UNARY_FALSE(get_input_context());
+        p_ptr = this->player_.get();
         term_init(&this->term, 80, 24, 64);
         this->term.xtra_hook = event_hook;
         this->term.never_bored = true;
@@ -154,8 +155,8 @@ public:
 
         // テストが失敗して例外で抜けるときは、残ったキーや文脈で失敗を重ねて報告しない
         if (std::uncaught_exceptions() == 0) {
-            CHECK(this->consumed_all_keys());
-            CHECK_FALSE(get_input_context());
+            CHECK_UNARY(this->consumed_all_keys());
+            CHECK_UNARY_FALSE(get_input_context());
         }
     }
 
@@ -169,7 +170,7 @@ public:
      */
     PlayerType &player()
     {
-        return this->player_;
+        return *this->player_;
     }
 
     /*!
@@ -180,7 +181,7 @@ public:
      */
     void expect(const InputContext &context, std::string_view keys)
     {
-        CHECK(this->consumed_all_keys());
+        CHECK_UNARY(this->consumed_all_keys());
         this->steps.clear();
         this->step_index = 0;
         this->then_expect(context, keys);
@@ -195,7 +196,7 @@ public:
     void then_expect(const InputContext &context, std::string_view keys)
     {
         // キーが空だと、文脈を確かめる機会が無いまま通ってしまう
-        REQUIRE_FALSE(keys.empty());
+        REQUIRE_UNARY_FALSE(keys.empty());
         for (const auto key : keys) {
             this->steps.emplace_back(context, key);
         }
@@ -204,8 +205,9 @@ public:
 private:
     inline static ScopedInputTerm *current = nullptr; //!< 端末のフックから参照する、使用中のインスタンス
 
-    // 端末を破棄する前にグローバル変数を戻すよう、端末より後に宣言する
-    PlayerType player_;
+    // 端末を破棄する前にグローバル変数を戻すよう、端末より後に宣言する。
+    // PlayerType は大きいので、スタックではなくヒープに置く。
+    std::unique_ptr<PlayerType> player_ = std::make_unique<PlayerType>();
     term_type term;
     decltype(scoped_restore_input_globals()) restore_globals = scoped_restore_input_globals();
     decltype(scoped_restore_input_options()) restore_options = scoped_restore_input_options();
@@ -251,7 +253,7 @@ private:
 
         const auto &[context, key] = current->steps[current->step_index++];
         check_context(context);
-        REQUIRE(term_key_push(key) == 0);
+        REQUIRE_EQ(term_key_push(key), 0);
         return 0;
     }
 
@@ -262,10 +264,10 @@ private:
     static void check_context(const InputContext &expected)
     {
         const auto &context = get_input_context();
-        REQUIRE(context.has_value());
-        CHECK(context->kind == expected.kind);
-        CHECK(context->prompt == expected.prompt);
-        CHECK(context->details == expected.details);
+        REQUIRE_UNARY(context.has_value());
+        CHECK_EQ(context->kind, expected.kind);
+        CHECK_EQ(context->prompt, expected.prompt);
+        CHECK_EQ(context->details, expected.details);
     }
 };
 

@@ -35,14 +35,14 @@ TEST_CASE("TemporaryJsonFiles writes nested JSON and exact raw bytes and closes 
     test::TemporaryJsonFiles files;
     const nlohmann::json data = { { "value", 17 }, { "rows", { "AB", "BA" } } };
     files.write("nested/towns/map.jsonc", data);
-    CHECK(read_raw(files.directory / "nested/towns/map.jsonc") == data.dump());
+    CHECK_EQ(read_raw(files.directory / "nested/towns/map.jsonc"), data.dump());
     const std::string raw("// JSONC\n{\"value\":1}\n\0tail", 26);
     files.write_raw("nested/raw.jsonc", raw);
     const auto renamed = files.directory / "nested/renamed.jsonc";
     REQUIRE_NOTHROW(std::filesystem::rename(files.directory / "nested/raw.jsonc", renamed));
-    CHECK(read_raw(renamed) == raw);
+    CHECK_EQ(read_raw(renamed), raw);
     files.write_raw("nested/renamed.jsonc", "{}");
-    CHECK(read_raw(renamed) == "{}");
+    CHECK_EQ(read_raw(renamed), "{}");
 }
 
 TEST_CASE("TemporaryJsonFiles isolates simultaneous live fixtures and their cleanup")
@@ -69,18 +69,18 @@ TEST_CASE("TemporaryJsonFiles isolates simultaneous live fixtures and their clea
     std::set<std::filesystem::path> directories;
     for (auto &result : pending) {
         fixtures.push_back(result.get());
-        CHECK(directories.insert(fixtures.back()->directory).second);
+        CHECK_UNARY(directories.insert(fixtures.back()->directory).second);
     }
-    REQUIRE(fixtures.size() == 16);
+    REQUIRE_EQ(fixtures.size(), 16);
     const auto removed = fixtures.front()->directory;
     fixtures.front().reset();
-    CHECK_FALSE(std::filesystem::exists(removed));
+    CHECK_UNARY_FALSE(std::filesystem::exists(removed));
     for (std::size_t i = 1; i < fixtures.size(); ++i) {
-        CHECK(read_raw(fixtures[i]->directory / "shared.jsonc") == "isolated");
+        CHECK_EQ(read_raw(fixtures[i]->directory / "shared.jsonc"), "isolated");
     }
     fixtures.clear();
     for (const auto &directory : directories) {
-        CHECK_FALSE(std::filesystem::exists(directory));
+        CHECK_UNARY_FALSE(std::filesystem::exists(directory));
     }
 }
 
@@ -96,8 +96,8 @@ TEST_CASE("TemporaryJsonFiles cleans nested files during exception unwinding")
         throw std::runtime_error("test exception");
     };
     CHECK_THROWS_AS(throw_with_files(), std::runtime_error);
-    CHECK_FALSE(std::filesystem::exists(removed));
-    CHECK(read_raw(survivor.directory / "keep.jsonc") == "untouched");
+    CHECK_UNARY_FALSE(std::filesystem::exists(removed));
+    CHECK_EQ(read_raw(survivor.directory / "keep.jsonc"), "untouched");
     const auto fail_with_files = [&removed] {
         test::TemporaryJsonFiles files;
         removed = files.directory;
@@ -105,8 +105,8 @@ TEST_CASE("TemporaryJsonFiles cleans nested files during exception unwinding")
         files.write_raw("blocked.jsonc", "bad");
     };
     CHECK_THROWS_AS(fail_with_files(), std::ios_base::failure);
-    CHECK_FALSE(std::filesystem::exists(removed));
-    CHECK(read_raw(survivor.directory / "keep.jsonc") == "untouched");
+    CHECK_UNARY_FALSE(std::filesystem::exists(removed));
+    CHECK_EQ(read_raw(survivor.directory / "keep.jsonc"), "untouched");
 }
 
 TEST_CASE("TemporaryJsonFiles rejects escaping paths and reports file errors")
@@ -119,11 +119,11 @@ TEST_CASE("TemporaryJsonFiles rejects escaping paths and reports file errors")
     CHECK_THROWS_AS(files.write_raw("nested/../../escape.jsonc", "bad"), std::invalid_argument);
     CHECK_THROWS_AS(files.write_raw("", "bad"), std::invalid_argument);
     CHECK_THROWS_AS(files.write_raw(".", "bad"), std::invalid_argument);
-    CHECK(read_raw(survivor.directory / "keep.jsonc") == "untouched");
+    CHECK_EQ(read_raw(survivor.directory / "keep.jsonc"), "untouched");
     std::filesystem::create_directory(files.directory / "blocked.jsonc");
     CHECK_THROWS_AS(files.write_raw("blocked.jsonc", "bad"), std::ios_base::failure);
     files.write_raw("parent.jsonc", "not a directory");
     CHECK_THROWS_AS(files.write_raw("parent.jsonc/child.jsonc", "bad"), std::filesystem::filesystem_error);
-    CHECK(read_raw(files.directory / "parent.jsonc") == "not a directory");
-    CHECK_FALSE(std::filesystem::exists(files.directory / "nested"));
+    CHECK_EQ(read_raw(files.directory / "parent.jsonc"), "not a directory");
+    CHECK_UNARY_FALSE(std::filesystem::exists(files.directory / "nested"));
 }

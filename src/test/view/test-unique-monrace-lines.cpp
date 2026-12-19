@@ -1,4 +1,5 @@
 /*!
+ * @file test-unique-monrace-lines.cpp
  * @brief ユニーク一覧の表示行のテスト
  */
 
@@ -71,14 +72,14 @@ TEST_CASE("UniqueMonraceLines pads a short name and omits the defeat time")
 {
     // 知識コマンドの生存ユニーク一覧は、5桁の字下げで撃破時刻を出さない
     const auto lines = UniqueMonraceLines("     ", false, 4).format(make_monrace("Orc", 8, 12, 3723));
-    CHECK(lines == std::vector<std::string>{ line_of("     ", "Orc", 8) });
+    CHECK_EQ(lines, std::vector<std::string>{ line_of("     ", "Orc", 8) });
 }
 
 TEST_CASE("UniqueMonraceLines appends an unpadded defeat time")
 {
     // 3723 秒は 1:02:03。知識コマンドの撃破済み一覧は「時」を桁揃えしない
     const auto lines = UniqueMonraceLines("     ", true).format(make_monrace("Orc", 8, 15, 3723));
-    CHECK(lines == std::vector<std::string>{ line_of("     ", "Orc", 8, defeat_of(15, "1:02:03")) });
+    CHECK_EQ(lines, std::vector<std::string>{ line_of("     ", "Orc", 8, defeat_of(15, "1:02:03")) });
 }
 
 TEST_CASE("UniqueMonraceLines right-aligns defeat hours to the given width")
@@ -86,8 +87,8 @@ TEST_CASE("UniqueMonraceLines right-aligns defeat hours to the given width")
     // キャラクターダンプは 2 桁の字下げで、一覧に出す最大の「時」に揃える
     const auto narrow = UniqueMonraceLines("  ", true, 2).format(make_monrace("Orc", 8, 20, 5 * 60 * 60));
     const auto wide = UniqueMonraceLines("  ", true, 3).format(make_monrace("Orc", 8, 20, 10 * 60 * 60));
-    CHECK(narrow == std::vector<std::string>{ line_of("  ", "Orc", 8, defeat_of(20, " 5:00:00")) });
-    CHECK(wide == std::vector<std::string>{ line_of("  ", "Orc", 8, defeat_of(20, " 10:00:00")) });
+    CHECK_EQ(narrow, std::vector<std::string>{ line_of("  ", "Orc", 8, defeat_of(20, " 5:00:00")) });
+    CHECK_EQ(wide, std::vector<std::string>{ line_of("  ", "Orc", 8, defeat_of(20, " 10:00:00")) });
 }
 
 TEST_CASE("UniqueMonraceLines omits a defeat time that was not recorded")
@@ -95,13 +96,13 @@ TEST_CASE("UniqueMonraceLines omits a defeat time that was not recorded")
     SUBCASE("the defeat level is zero")
     {
         const auto lines = UniqueMonraceLines("  ", true, 2).format(make_monrace("Orc", 8, 0, 3723));
-        CHECK(lines == std::vector<std::string>{ line_of("  ", "Orc", 8) });
+        CHECK_EQ(lines, std::vector<std::string>{ line_of("  ", "Orc", 8) });
     }
 
     SUBCASE("the defeat time is zero")
     {
         const auto lines = UniqueMonraceLines("  ", true, 2).format(make_monrace("Orc", 8, 15, 0));
-        CHECK(lines == std::vector<std::string>{ line_of("  ", "Orc", 8) });
+        CHECK_EQ(lines, std::vector<std::string>{ line_of("  ", "Orc", 8) });
     }
 }
 
@@ -109,7 +110,7 @@ TEST_CASE("UniqueMonraceLines keeps a name that fills the column on one line")
 {
     const auto name = std::string(UniqueMonraceLines::NAME_WIDTH, 'A');
     const auto lines = UniqueMonraceLines("  ", false).format(make_monrace(name, 3));
-    CHECK(lines == std::vector<std::string>{ line_of("  ", name, 3) });
+    CHECK_EQ(lines, std::vector<std::string>{ line_of("  ", name, 3) });
 }
 
 TEST_CASE("UniqueMonraceLines wraps a name and indents the following lines")
@@ -118,16 +119,16 @@ TEST_CASE("UniqueMonraceLines wraps a name and indents the following lines")
     const auto lines = UniqueMonraceLines("  ", true).format(make_monrace(name, 3, 4, 61));
     const auto head = std::string(name, 0, UniqueMonraceLines::NAME_WIDTH);
     const auto tail = std::string(name, UniqueMonraceLines::NAME_WIDTH);
-    CHECK(lines == std::vector<std::string>{
-                       line_of("  ", head, 3, defeat_of(4, "0:01:01")),
-                       "  " + tail,
-                   });
+    CHECK_EQ(lines, (std::vector<std::string>{
+                        line_of("  ", head, 3, defeat_of(4, "0:01:01")),
+                        "  " + tail,
+                    }));
 }
 
 TEST_CASE("UniqueMonraceLines prints the level for an empty name")
 {
     const auto lines = UniqueMonraceLines("", false).format(make_monrace("", 1));
-    CHECK(lines == std::vector<std::string>{ line_of("", "", 1) });
+    CHECK_EQ(lines, std::vector<std::string>{ line_of("", "", 1) });
 }
 
 #ifdef JP
@@ -138,14 +139,14 @@ TEST_CASE("UniqueMonraceLines pads and wraps a multibyte name by display width")
     const auto short_lines = UniqueMonraceLines("", true).format(make_monrace(short_name, 4, 5, 65));
     // 表示幅 2 桁なので、欄の残り 38 桁を空白で埋める (バイト数 3 では 37 桁になる)
     const auto short_expected = cat(short_name, std::string(38, ' '), level_text(4), defeat_of(5, "0:01:05"));
-    CHECK(short_lines == std::vector<std::string>{ short_expected });
+    CHECK_EQ(short_lines, std::vector<std::string>{ short_expected });
 
     // 表示幅 42 桁は、欄の 40 桁と残り 2 桁に分かれる
     const auto long_name = repeat(KANJI_KAN, 21);
     const auto long_lines = UniqueMonraceLines("  ", false).format(make_monrace(long_name, 7));
-    CHECK(long_lines == std::vector<std::string>{
-                            line_of("  ", repeat(KANJI_KAN, 20), 7),
-                            cat("  ", KANJI_KAN),
-                        });
+    CHECK_EQ(long_lines, (std::vector<std::string>{
+                             line_of("  ", repeat(KANJI_KAN, 20), 7),
+                             cat("  ", KANJI_KAN),
+                         }));
 }
 #endif

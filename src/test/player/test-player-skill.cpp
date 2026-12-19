@@ -1,4 +1,5 @@
 /*!
+ * @file test-player-skill.cpp
  * @brief 熟練度の獲得のテスト
  *
  * player/player-skill.h の PlayerSkill の熟練度を加える処理が、能力の再計算 (StatusRecalculatingFlag::BONUS) を
@@ -24,6 +25,7 @@
 #include "util/enum-converter.h"
 #include "util/finalizer.h"
 #include <doctest/doctest.h>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -34,30 +36,31 @@ TEST_CASE("PlayerSkill::gain_melee_weapon_exp requests recalculating the bonuses
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.reset_flag(StatusRecalculatingFlag::BONUS);
 
-    PlayerType player;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
     ItemEntity item;
     item.bi_key = BaseitemKey(ItemKindType::SWORD, 1);
     const auto skilled = PlayerSkill::weapon_exp_at(PlayerSkillRank::SKILLED);
-    player.weapon_exp[ItemKindType::SWORD].fill(skilled);
-    player.weapon_exp_max[ItemKindType::SWORD].fill(PlayerSkill::weapon_exp_at(PlayerSkillRank::MASTER));
-    auto &exp = player.weapon_exp[ItemKindType::SWORD][1];
+    player_ptr->weapon_exp[ItemKindType::SWORD].fill(skilled);
+    player_ptr->weapon_exp_max[ItemKindType::SWORD].fill(PlayerSkill::weapon_exp_at(PlayerSkillRank::MASTER));
+    auto &exp = player_ptr->weapon_exp[ItemKindType::SWORD][1];
 
     SUBCASE("does not request when no proficiency is gained")
     {
         // レベル 19 以下では、熟練 (SKILLED) から先の熟練度は増えない
-        player.lev = 19;
-        PlayerSkill(&player).gain_melee_weapon_exp(&item);
-        CHECK(exp == skilled);
-        CHECK_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
+        player_ptr->lev = 19;
+        PlayerSkill(player_ptr).gain_melee_weapon_exp(&item);
+        CHECK_EQ(exp, skilled);
+        CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
     }
 
     SUBCASE("requests when the proficiency increases")
     {
-        player.lev = 20;
-        PlayerSkill(&player).gain_melee_weapon_exp(&item);
-        CHECK(exp == skilled + 1);
-        CHECK(player.weapon_exp[ItemKindType::SWORD][0] == skilled);
-        CHECK(dur.has(StatusRecalculatingFlag::BONUS));
+        player_ptr->lev = 20;
+        PlayerSkill(player_ptr).gain_melee_weapon_exp(&item);
+        CHECK_EQ(exp, skilled + 1);
+        CHECK_EQ(player_ptr->weapon_exp[ItemKindType::SWORD][0], skilled);
+        CHECK_UNARY(dur.has(StatusRecalculatingFlag::BONUS));
     }
 }
 
@@ -70,12 +73,13 @@ TEST_CASE("PlayerSkill::gain_spell_skill_exp_over_learning requests redrawing th
     dur.reset_flag(SubWindowRedrawingFlag::SPELL);
     dur.reset_flag(SubWindowRedrawingFlag::ITEM_KNOWLEDGE);
 
-    PlayerType player;
-    player.spell_exp[0] = PlayerSkill::spell_exp_at(PlayerSkillRank::UNSKILLED);
-    CHECK(PlayerSkill(&player).gain_spell_skill_exp_over_learning(0) == PlayerSkillRank::BEGINNER);
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
-    CHECK(dur.has(SubWindowRedrawingFlag::SPELL));
-    CHECK(dur.has(SubWindowRedrawingFlag::ITEM_KNOWLEDGE));
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->spell_exp[0] = PlayerSkill::spell_exp_at(PlayerSkillRank::UNSKILLED);
+    CHECK_EQ(PlayerSkill(player_ptr).gain_spell_skill_exp_over_learning(0), PlayerSkillRank::BEGINNER);
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY(dur.has(SubWindowRedrawingFlag::SPELL));
+    CHECK_UNARY(dur.has(SubWindowRedrawingFlag::ITEM_KNOWLEDGE));
 }
 
 TEST_CASE("PlayerSkill::gain_spell_skill_exp requests redrawing the spell info only when the proficiency increases")
@@ -91,33 +95,35 @@ TEST_CASE("PlayerSkill::gain_spell_skill_exp requests redrawing the spell info o
     player_magic magic;
     magic.info[enum2i(RealmType::LIFE)][0].set_learn_level(1);
     mp_ptr = &magic;
-    FloorType floor;
-    PlayerType player;
-    player.current_floor_ptr = &floor;
-    player.realm1 = RealmType::LIFE;
-    player.lev = 10;
-    auto &exp = player.spell_exp[0];
+    auto floor_unique = std::make_unique<FloorType>();
+    auto *const floor_ptr = floor_unique.get();
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
+    player_ptr->current_floor_ptr = floor_ptr;
+    player_ptr->realm1 = RealmType::LIFE;
+    player_ptr->lev = 10;
+    auto &exp = player_ptr->spell_exp[0];
 
     SUBCASE("does not request when no proficiency is gained")
     {
         // 入門者 (BEGINNER) から先の熟練度は、5 階より浅いところでは増えない
         exp = PlayerSkill::spell_exp_at(PlayerSkillRank::BEGINNER);
-        PlayerSkill(&player).gain_spell_skill_exp(RealmType::LIFE, 0);
-        CHECK(exp == PlayerSkill::spell_exp_at(PlayerSkillRank::BEGINNER));
-        CHECK_FALSE(dur.has(SubWindowRedrawingFlag::SPELL));
-        CHECK_FALSE(dur.has(SubWindowRedrawingFlag::ITEM_KNOWLEDGE));
+        PlayerSkill(player_ptr).gain_spell_skill_exp(RealmType::LIFE, 0);
+        CHECK_EQ(exp, PlayerSkill::spell_exp_at(PlayerSkillRank::BEGINNER));
+        CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::SPELL));
+        CHECK_UNARY_FALSE(dur.has(SubWindowRedrawingFlag::ITEM_KNOWLEDGE));
     }
 
     SUBCASE("requests redrawing the spell info when the proficiency increases")
     {
         exp = PlayerSkill::spell_exp_at(PlayerSkillRank::UNSKILLED);
-        PlayerSkill(&player).gain_spell_skill_exp(RealmType::LIFE, 0);
-        CHECK(exp > PlayerSkill::spell_exp_at(PlayerSkillRank::UNSKILLED));
-        CHECK(dur.has(SubWindowRedrawingFlag::SPELL));
-        CHECK(dur.has(SubWindowRedrawingFlag::ITEM_KNOWLEDGE));
+        PlayerSkill(player_ptr).gain_spell_skill_exp(RealmType::LIFE, 0);
+        CHECK_GT(exp, PlayerSkill::spell_exp_at(PlayerSkillRank::UNSKILLED));
+        CHECK_UNARY(dur.has(SubWindowRedrawingFlag::SPELL));
+        CHECK_UNARY(dur.has(SubWindowRedrawingFlag::ITEM_KNOWLEDGE));
     }
 
-    CHECK_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
+    CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
 }
 
 /*!
@@ -132,16 +138,16 @@ TEST_CASE("PlayerSkill::skill_rank_abbrev keeps whole characters within 3 column
         const std::string_view rank_str = PlayerSkill::skill_rank_str(rank);
         const auto abbrev = PlayerSkill::skill_rank_abbrev(rank);
         const auto body_length = abbrev.size() - 1;
-        CHECK(str_display_width(abbrev) == 4);
-        CHECK(abbrev.back() == ']');
-        CHECK(rank_str.starts_with(std::string_view(abbrev).substr(0, body_length)));
-        CHECK(is_mb_char_boundary(rank_str, body_length));
+        CHECK_EQ(str_display_width(abbrev), 4);
+        CHECK_EQ(abbrev.back(), ']');
+        CHECK_UNARY(rank_str.starts_with(std::string_view(abbrev).substr(0, body_length)));
+        CHECK_UNARY(is_mb_char_boundary(rank_str, body_length));
     }
 
 #ifdef JP
-    CHECK(PlayerSkill::skill_rank_abbrev(PlayerSkillRank::UNSKILLED) == "[\xe5\x88\x9d]"); // [初]
+    CHECK_EQ(PlayerSkill::skill_rank_abbrev(PlayerSkillRank::UNSKILLED), "[\xe5\x88\x9d]"); // [初]
 #else
-    CHECK(PlayerSkill::skill_rank_abbrev(PlayerSkillRank::UNSKILLED) == "[Un]");
-    CHECK(PlayerSkill::skill_rank_abbrev(PlayerSkillRank::MASTER) == "[Ma]");
+    CHECK_EQ(PlayerSkill::skill_rank_abbrev(PlayerSkillRank::UNSKILLED), "[Un]");
+    CHECK_EQ(PlayerSkill::skill_rank_abbrev(PlayerSkillRank::MASTER), "[Ma]");
 #endif
 }

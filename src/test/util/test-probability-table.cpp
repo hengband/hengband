@@ -1,4 +1,5 @@
 /*!
+ * @file test-probability-table.cpp
  * @brief ProbabilityTableクラスのテスト
  *
  * 確率テーブルからの抽選が、登録した確率どおりの分布になっているかを検証する。
@@ -75,7 +76,7 @@ void simulate(const ProbabilityTable<int> &table, const TestList &test_list, int
         // 取らないことによる端数の補正。
         const auto allowable_error = 6.0 * std::sqrt(calc_rate * (1.0 - calc_rate) / lottery_count) + 0.5 / lottery_count;
 
-        CHECK(std::abs(item_rate - calc_rate) <= allowable_error);
+        CHECK_LE(std::abs(item_rate - calc_rate), allowable_error);
     }
 }
 
@@ -87,15 +88,15 @@ void simulate(const ProbabilityTable<int> &table, const TestList &test_list, int
 void test_table(TestList test_list, int lottery_count)
 {
     ProbabilityTable<int> table;
-    REQUIRE(table.empty());
+    REQUIRE_UNARY(table.empty());
     for (const auto &[id, prob] : test_list) {
         table.entry_item(id, prob);
     }
 
-    REQUIRE(table.item_count() == test_list.size());
+    REQUIRE_EQ(table.item_count(), test_list.size());
     const auto total_prob = std::accumulate(
         test_list.begin(), test_list.end(), 0, [](int sum, const auto &item) { return sum + std::get<1>(item); });
-    REQUIRE(table.total_prob() == total_prob);
+    REQUIRE_EQ(table.total_prob(), total_prob);
 
     // test_list をテスト
     simulate(table, test_list, lottery_count);
@@ -175,9 +176,9 @@ TEST_CASE("ProbabilityTable ignores an item which has non-positive prob")
     table.entry_item(1, 0);
     table.entry_item(2, -1);
 
-    CHECK(table.empty());
-    CHECK(table.item_count() == 0);
-    CHECK(table.total_prob() == 0);
+    CHECK_UNARY(table.empty());
+    CHECK_EQ(table.item_count(), 0);
+    CHECK_EQ(table.total_prob(), 0);
 }
 
 TEST_CASE("ProbabilityTable throws an exception when it is empty")

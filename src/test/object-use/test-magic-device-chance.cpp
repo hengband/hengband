@@ -1,4 +1,5 @@
 /*!
+ * @file test-magic-device-chance.cpp
  * @brief 魔道具の成否判定のテスト
  */
 
@@ -12,21 +13,21 @@
 TEST_CASE("Rod and activation weights preserve normal difficulty and domain boundaries")
 {
     auto weights = calc_rod_activation_weights(80, 128);
-    CHECK(weights.success == 3);
-    CHECK(weights.failure == 133);
+    CHECK_EQ(weights.success, 3);
+    CHECK_EQ(weights.failure, 133);
     weights = calc_rod_activation_weights(80, 30);
-    CHECK(weights.success == 80);
-    CHECK(weights.failure == 3);
+    CHECK_EQ(weights.success, 80);
+    CHECK_EQ(weights.failure, 3);
     weights = calc_rod_activation_weights(80, 100);
-    CHECK(weights.success == 30);
-    CHECK(weights.failure == 105);
+    CHECK_EQ(weights.success, 30);
+    CHECK_EQ(weights.failure, 105);
 
     weights = calc_rod_activation_weights(std::numeric_limits<ACTION_SKILL_POWER>::max(), 0);
-    CHECK(weights.success == 32767);
-    CHECK(weights.failure == 3);
+    CHECK_EQ(weights.success, 32767);
+    CHECK_EQ(weights.failure, 3);
     weights = calc_rod_activation_weights(std::numeric_limits<ACTION_SKILL_POWER>::min(), 128);
-    CHECK(weights.success == 3);
-    CHECK(weights.failure == 133);
+    CHECK_EQ(weights.success, 3);
+    CHECK_EQ(weights.failure, 133);
 }
 
 /*!
@@ -34,9 +35,9 @@ TEST_CASE("Rod and activation weights preserve normal difficulty and domain boun
  */
 TEST_CASE("Wand and staff levels above 50 are halved for the excess")
 {
-    CHECK(calc_wand_staff_level(0) == 0);
-    CHECK(calc_wand_staff_level(50) == 50);
-    CHECK(calc_wand_staff_level(51) == 50);
-    CHECK(calc_wand_staff_level(52) == 51);
-    CHECK(calc_wand_staff_level(127) == 88);
+    CHECK_EQ(calc_wand_staff_level(0), 0);
+    CHECK_EQ(calc_wand_staff_level(50), 50);
+    CHECK_EQ(calc_wand_staff_level(51), 50);
+    CHECK_EQ(calc_wand_staff_level(52), 51);
+    CHECK_EQ(calc_wand_staff_level(127), 88);
 }

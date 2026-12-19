@@ -1,3 +1,8 @@
+/*!
+ * @file items-spoiler.cpp
+ * @brief アイテムのスポイラーを出力する
+ */
+
 #include "wizard/items-spoiler.h"
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
@@ -15,6 +20,7 @@
 #include "wizard/spoiler-util.h"
 #include <algorithm>
 #include <fmt/format.h>
+#include <memory>
 #include <sstream>
 
 /*!
@@ -166,9 +172,10 @@ SpoilerOutputResultType spoil_obj_desc()
         ofs << "\n\n"
             << name << "\n\n";
         for (const auto &bi_id : whats) {
-            PlayerType dummy;
+            auto dummy_unique = std::make_unique<PlayerType>();
+            auto *const dummy_ptr = dummy_unique.get();
             const auto item = prepare_item_for_obj_desc(bi_id);
-            const auto item_name = describe_flavor(&dummy, item, OD_NAME_ONLY | OD_STORE);
+            const auto item_name = describe_flavor(dummy_ptr, item, OD_NAME_ONLY | OD_STORE);
             const auto &[depth, price] = get_info(item);
             const auto dam_or_ac = describe_dam_or_ac(item);
             const auto weight = describe_weight(item);

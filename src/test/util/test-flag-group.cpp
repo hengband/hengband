@@ -1,4 +1,5 @@
 /*!
+ * @file test-flag-group.cpp
  * @brief FlagGroupクラステンプレートのテスト
  *
  * モンスター・アイテム・地形などのフラグ集合を扱う土台であり、
@@ -94,11 +95,11 @@ TEST_CASE("FlagGroup has no flag just after default construction")
 {
     const SmallFlagGroup flags;
 
-    CHECK(flags.size() == 7);
-    CHECK(flags.count() == 0);
-    CHECK(flags.none());
-    CHECK_FALSE(flags.any());
-    CHECK_FALSE(flags.first().has_value());
+    CHECK_EQ(flags.size(), 7);
+    CHECK_EQ(flags.count(), 0);
+    CHECK_UNARY(flags.none());
+    CHECK_UNARY_FALSE(flags.any());
+    CHECK_UNARY_FALSE(flags.first().has_value());
 }
 
 TEST_CASE("FlagGroup can be constructed from a list of flags")
@@ -106,36 +107,36 @@ TEST_CASE("FlagGroup can be constructed from a list of flags")
     SUBCASE("initializer list")
     {
         const SmallFlagGroup flags = { SmallFlag::ONE, SmallFlag::THREE };
-        CHECK(flags.count() == 2);
-        CHECK(flags.has(SmallFlag::ONE));
-        CHECK(flags.has(SmallFlag::THREE));
-        CHECK(flags.has_not(SmallFlag::ZERO));
+        CHECK_EQ(flags.count(), 2);
+        CHECK_UNARY(flags.has(SmallFlag::ONE));
+        CHECK_UNARY(flags.has(SmallFlag::THREE));
+        CHECK_UNARY(flags.has_not(SmallFlag::ZERO));
     }
 
     SUBCASE("input iterators")
     {
         const std::vector<SmallFlag> list = { SmallFlag::ZERO, SmallFlag::SIX };
         const SmallFlagGroup flags(list.begin(), list.end());
-        CHECK(flags.count() == 2);
-        CHECK(flags.has(SmallFlag::ZERO));
-        CHECK(flags.has(SmallFlag::SIX));
+        CHECK_EQ(flags.count(), 2);
+        CHECK_UNARY(flags.has(SmallFlag::ZERO));
+        CHECK_UNARY(flags.has(SmallFlag::SIX));
     }
 
     SUBCASE("enum range")
     {
         // EnumRange は終端を含まない
         const SmallFlagGroup flags(EnumRange(SmallFlag::ONE, SmallFlag::FOUR));
-        CHECK(flags.count() == 3);
-        CHECK(flags.has(SmallFlag::ONE));
-        CHECK(flags.has(SmallFlag::THREE));
-        CHECK(flags.has_not(SmallFlag::FOUR));
+        CHECK_EQ(flags.count(), 3);
+        CHECK_UNARY(flags.has(SmallFlag::ONE));
+        CHECK_UNARY(flags.has(SmallFlag::THREE));
+        CHECK_UNARY(flags.has_not(SmallFlag::FOUR));
     }
 
     SUBCASE("inclusive enum range")
     {
         const SmallFlagGroup flags(EnumRangeInclusive(SmallFlag::ONE, SmallFlag::FOUR));
-        CHECK(flags.count() == 4);
-        CHECK(flags.has(SmallFlag::FOUR));
+        CHECK_EQ(flags.count(), 4);
+        CHECK_UNARY(flags.has(SmallFlag::FOUR));
     }
 }
 
@@ -146,21 +147,21 @@ TEST_CASE("FlagGroup which has more flags than the bits of a long long can be co
     SUBCASE("initializer list")
     {
         const LargeFlagGroup flags = { LargeFlag::FIRST, LargeFlag::AFTER_BOUNDARY, LargeFlag::LAST };
-        CHECK(flags.size() == 100);
-        CHECK(flags.count() == 3);
-        CHECK(flags.has(LargeFlag::FIRST));
-        CHECK(flags.has(LargeFlag::AFTER_BOUNDARY));
-        CHECK(flags.has(LargeFlag::LAST));
-        CHECK(flags.has_not(LargeFlag::BEFORE_BOUNDARY));
+        CHECK_EQ(flags.size(), 100);
+        CHECK_EQ(flags.count(), 3);
+        CHECK_UNARY(flags.has(LargeFlag::FIRST));
+        CHECK_UNARY(flags.has(LargeFlag::AFTER_BOUNDARY));
+        CHECK_UNARY(flags.has(LargeFlag::LAST));
+        CHECK_UNARY(flags.has_not(LargeFlag::BEFORE_BOUNDARY));
     }
 
     SUBCASE("input iterators")
     {
         const std::vector<LargeFlag> list = { LargeFlag::BEFORE_BOUNDARY, LargeFlag::AFTER_BOUNDARY };
         const LargeFlagGroup flags(list.begin(), list.end());
-        CHECK(flags.count() == 2);
-        CHECK(flags.has(LargeFlag::BEFORE_BOUNDARY));
-        CHECK(flags.has(LargeFlag::AFTER_BOUNDARY));
+        CHECK_EQ(flags.count(), 2);
+        CHECK_UNARY(flags.has(LargeFlag::BEFORE_BOUNDARY));
+        CHECK_UNARY(flags.has(LargeFlag::AFTER_BOUNDARY));
     }
 }
 
@@ -171,8 +172,8 @@ TEST_CASE("FlagGroup treats the MAX flag as not being set")
     SmallFlagGroup flags;
     flags.set(SmallFlag::ZERO);
 
-    CHECK_FALSE(flags.has(SmallFlag::MAX));
-    CHECK(flags.has_not(SmallFlag::MAX));
+    CHECK_UNARY_FALSE(flags.has(SmallFlag::MAX));
+    CHECK_UNARY(flags.has_not(SmallFlag::MAX));
 }
 
 TEST_CASE("FlagGroup sets and resets a flag")
@@ -180,17 +181,17 @@ TEST_CASE("FlagGroup sets and resets a flag")
     SmallFlagGroup flags;
 
     flags.set(SmallFlag::TWO);
-    CHECK(flags.has(SmallFlag::TWO));
-    CHECK(flags.count() == 1);
+    CHECK_UNARY(flags.has(SmallFlag::TWO));
+    CHECK_EQ(flags.count(), 1);
 
     // 第2引数で値を指定できる
     flags.set(SmallFlag::TWO, false);
-    CHECK(flags.has_not(SmallFlag::TWO));
-    CHECK(flags.none());
+    CHECK_UNARY(flags.has_not(SmallFlag::TWO));
+    CHECK_UNARY(flags.none());
 
     flags.set(SmallFlag::TWO, true);
     flags.reset(SmallFlag::TWO);
-    CHECK(flags.none());
+    CHECK_UNARY(flags.none());
 }
 
 TEST_CASE("FlagGroup sets and resets flags by another group")
@@ -201,17 +202,17 @@ TEST_CASE("FlagGroup sets and resets flags by another group")
     SUBCASE("set merges the flags of the other group")
     {
         flags.set(others);
-        CHECK(flags.count() == 3);
-        CHECK(flags.has(SmallFlag::ZERO));
-        CHECK(flags.has(SmallFlag::TWO));
+        CHECK_EQ(flags.count(), 3);
+        CHECK_UNARY(flags.has(SmallFlag::ZERO));
+        CHECK_UNARY(flags.has(SmallFlag::TWO));
     }
 
     SUBCASE("reset removes the flags of the other group")
     {
         flags.reset(others);
-        CHECK(flags.count() == 1);
-        CHECK(flags.has(SmallFlag::ZERO));
-        CHECK(flags.has_not(SmallFlag::ONE));
+        CHECK_EQ(flags.count(), 1);
+        CHECK_UNARY(flags.has(SmallFlag::ZERO));
+        CHECK_UNARY(flags.has_not(SmallFlag::ONE));
     }
 
     SUBCASE("set and reset by iterators work the same way")
@@ -219,11 +220,11 @@ TEST_CASE("FlagGroup sets and resets flags by another group")
         const std::vector<SmallFlag> list = { SmallFlag::ONE, SmallFlag::TWO };
 
         flags.set(list.begin(), list.end());
-        CHECK(flags.count() == 3);
+        CHECK_EQ(flags.count(), 3);
 
         flags.reset(list.begin(), list.end());
-        CHECK(flags.count() == 1);
-        CHECK(flags.has(SmallFlag::ZERO));
+        CHECK_EQ(flags.count(), 1);
+        CHECK_UNARY(flags.has(SmallFlag::ZERO));
     }
 }
 
@@ -232,8 +233,8 @@ TEST_CASE("FlagGroup clears all the flags")
     SmallFlagGroup flags = { SmallFlag::ZERO, SmallFlag::SIX };
 
     flags.clear();
-    CHECK(flags.none());
-    CHECK(flags.count() == 0);
+    CHECK_UNARY(flags.none());
+    CHECK_EQ(flags.count(), 0);
 }
 
 TEST_CASE("FlagGroup modifies itself when the modifier is called on an lvalue")
@@ -246,9 +247,9 @@ TEST_CASE("FlagGroup modifies itself when the modifier is called on an lvalue")
         auto &returned = flags.set(SmallFlag::ZERO);
         returned.set(SmallFlag::ONE);
 
-        CHECK(flags.has(SmallFlag::ZERO));
-        CHECK(flags.has(SmallFlag::ONE));
-        CHECK(&returned == &flags);
+        CHECK_UNARY(flags.has(SmallFlag::ZERO));
+        CHECK_UNARY(flags.has(SmallFlag::ONE));
+        CHECK_EQ(&returned, &flags);
     }
 
     // 右辺値版と同じく、フラグ1つを指定する版・FlagGroupを指定する版・
@@ -259,8 +260,8 @@ TEST_CASE("FlagGroup modifies itself when the modifier is called on an lvalue")
 
         auto &returned = flags.clear();
 
-        CHECK(flags.none());
-        CHECK(&returned == &flags);
+        CHECK_UNARY(flags.none());
+        CHECK_EQ(&returned, &flags);
     }
 
     SUBCASE("reset by a flag")
@@ -269,8 +270,8 @@ TEST_CASE("FlagGroup modifies itself when the modifier is called on an lvalue")
 
         auto &returned = flags.reset(SmallFlag::ZERO);
 
-        CHECK(flags == SmallFlagGroup({ SmallFlag::ONE }));
-        CHECK(&returned == &flags);
+        CHECK_EQ(flags, SmallFlagGroup({ SmallFlag::ONE }));
+        CHECK_EQ(&returned, &flags);
     }
 
     SUBCASE("set and reset by another group")
@@ -279,13 +280,13 @@ TEST_CASE("FlagGroup modifies itself when the modifier is called on an lvalue")
 
         SmallFlagGroup set_flags;
         auto &set_returned = set_flags.set(others);
-        CHECK(set_flags == others);
-        CHECK(&set_returned == &set_flags);
+        CHECK_EQ(set_flags, others);
+        CHECK_EQ(&set_returned, &set_flags);
 
         SmallFlagGroup reset_flags = { SmallFlag::ZERO, SmallFlag::ONE };
         auto &reset_returned = reset_flags.reset(others);
-        CHECK(reset_flags == SmallFlagGroup({ SmallFlag::ZERO }));
-        CHECK(&reset_returned == &reset_flags);
+        CHECK_EQ(reset_flags, SmallFlagGroup({ SmallFlag::ZERO }));
+        CHECK_EQ(&reset_returned, &reset_flags);
     }
 
     SUBCASE("set and reset by iterators")
@@ -294,13 +295,13 @@ TEST_CASE("FlagGroup modifies itself when the modifier is called on an lvalue")
 
         SmallFlagGroup set_flags;
         auto &set_returned = set_flags.set(list.begin(), list.end());
-        CHECK(set_flags == SmallFlagGroup({ SmallFlag::ONE, SmallFlag::TWO }));
-        CHECK(&set_returned == &set_flags);
+        CHECK_EQ(set_flags, SmallFlagGroup({ SmallFlag::ONE, SmallFlag::TWO }));
+        CHECK_EQ(&set_returned, &set_flags);
 
         SmallFlagGroup reset_flags = { SmallFlag::ZERO, SmallFlag::ONE };
         auto &reset_returned = reset_flags.reset(list.begin(), list.end());
-        CHECK(reset_flags == SmallFlagGroup({ SmallFlag::ZERO }));
-        CHECK(&reset_returned == &reset_flags);
+        CHECK_EQ(reset_flags, SmallFlagGroup({ SmallFlag::ZERO }));
+        CHECK_EQ(&reset_returned, &reset_flags);
     }
 }
 
@@ -311,22 +312,22 @@ TEST_CASE("FlagGroup returns the modified value when the modifier is called on a
     SUBCASE("chained set")
     {
         const auto flags = SmallFlagGroup().set(SmallFlag::ZERO).set(SmallFlag::TWO);
-        CHECK(flags.count() == 2);
-        CHECK(flags.has(SmallFlag::ZERO));
-        CHECK(flags.has(SmallFlag::TWO));
+        CHECK_EQ(flags.count(), 2);
+        CHECK_UNARY(flags.has(SmallFlag::ZERO));
+        CHECK_UNARY(flags.has(SmallFlag::TWO));
     }
 
     SUBCASE("chained reset")
     {
         const auto flags = SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }).reset(SmallFlag::ZERO);
-        CHECK(flags.count() == 1);
-        CHECK(flags.has(SmallFlag::ONE));
+        CHECK_EQ(flags.count(), 1);
+        CHECK_UNARY(flags.has(SmallFlag::ONE));
     }
 
     SUBCASE("chained clear")
     {
         const auto flags = SmallFlagGroup({ SmallFlag::ZERO }).clear();
-        CHECK(flags.none());
+        CHECK_UNARY(flags.none());
     }
 
     // 以下はフラグ1つを指定する版とは別の関数本体を持つため、個別に確かめる
@@ -335,10 +336,10 @@ TEST_CASE("FlagGroup returns the modified value when the modifier is called on a
         const SmallFlagGroup others = { SmallFlag::ONE, SmallFlag::TWO };
 
         const auto set_flags = SmallFlagGroup().set(others);
-        CHECK(set_flags == others);
+        CHECK_EQ(set_flags, others);
 
         const auto reset_flags = SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }).reset(others);
-        CHECK(reset_flags == SmallFlagGroup({ SmallFlag::ZERO }));
+        CHECK_EQ(reset_flags, SmallFlagGroup({ SmallFlag::ZERO }));
     }
 
     SUBCASE("chained set and reset by iterators")
@@ -346,10 +347,10 @@ TEST_CASE("FlagGroup returns the modified value when the modifier is called on a
         const std::vector<SmallFlag> list = { SmallFlag::ONE, SmallFlag::TWO };
 
         const auto set_flags = SmallFlagGroup().set(list.begin(), list.end());
-        CHECK(set_flags == SmallFlagGroup({ SmallFlag::ONE, SmallFlag::TWO }));
+        CHECK_EQ(set_flags, SmallFlagGroup({ SmallFlag::ONE, SmallFlag::TWO }));
 
         const auto reset_flags = SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }).reset(list.begin(), list.end());
-        CHECK(reset_flags == SmallFlagGroup({ SmallFlag::ZERO }));
+        CHECK_EQ(reset_flags, SmallFlagGroup({ SmallFlag::ZERO }));
     }
 }
 
@@ -360,7 +361,7 @@ TEST_CASE("FlagGroup can be constructed in a constant expression")
     constexpr SmallFlagGroup flags = { SmallFlag::ONE, SmallFlag::THREE };
     static_assert(flags.size() == 7);
 
-    CHECK(flags.has(SmallFlag::ONE));
+    CHECK_UNARY(flags.has(SmallFlag::ONE));
 }
 
 TEST_CASE("FlagGroup tells whether it has all/any/none of the given flags")
@@ -370,49 +371,49 @@ TEST_CASE("FlagGroup tells whether it has all/any/none of the given flags")
     SUBCASE("against another group")
     {
         const SmallFlagGroup subset = { SmallFlag::ZERO, SmallFlag::ONE };
-        CHECK(flags.has_all_of(subset));
-        CHECK(flags.has_any_of(subset));
-        CHECK_FALSE(flags.has_none_of(subset));
+        CHECK_UNARY(flags.has_all_of(subset));
+        CHECK_UNARY(flags.has_any_of(subset));
+        CHECK_UNARY_FALSE(flags.has_none_of(subset));
 
         const SmallFlagGroup partial = { SmallFlag::TWO, SmallFlag::THREE };
-        CHECK_FALSE(flags.has_all_of(partial));
-        CHECK(flags.has_any_of(partial));
-        CHECK_FALSE(flags.has_none_of(partial));
+        CHECK_UNARY_FALSE(flags.has_all_of(partial));
+        CHECK_UNARY(flags.has_any_of(partial));
+        CHECK_UNARY_FALSE(flags.has_none_of(partial));
 
         const SmallFlagGroup disjoint = { SmallFlag::THREE, SmallFlag::FOUR };
-        CHECK_FALSE(flags.has_all_of(disjoint));
-        CHECK_FALSE(flags.has_any_of(disjoint));
-        CHECK(flags.has_none_of(disjoint));
+        CHECK_UNARY_FALSE(flags.has_all_of(disjoint));
+        CHECK_UNARY_FALSE(flags.has_any_of(disjoint));
+        CHECK_UNARY(flags.has_none_of(disjoint));
     }
 
     SUBCASE("against a list of flags")
     {
         const std::vector<SmallFlag> subset = { SmallFlag::ZERO, SmallFlag::TWO };
 
-        CHECK(flags.has_all_of(subset.begin(), subset.end()));
-        CHECK(flags.has_any_of(subset.begin(), subset.end()));
-        CHECK_FALSE(flags.has_none_of(subset.begin(), subset.end()));
+        CHECK_UNARY(flags.has_all_of(subset.begin(), subset.end()));
+        CHECK_UNARY(flags.has_any_of(subset.begin(), subset.end()));
+        CHECK_UNARY_FALSE(flags.has_none_of(subset.begin(), subset.end()));
     }
 
     SUBCASE("an empty group is contained by anything")
     {
         const SmallFlagGroup empty;
-        CHECK(flags.has_all_of(empty));
-        CHECK_FALSE(flags.has_any_of(empty));
-        CHECK(flags.has_none_of(empty));
+        CHECK_UNARY(flags.has_all_of(empty));
+        CHECK_UNARY_FALSE(flags.has_any_of(empty));
+        CHECK_UNARY(flags.has_none_of(empty));
     }
 }
 
 TEST_CASE("FlagGroup returns the flag of the smallest number as the first one")
 {
     SmallFlagGroup flags = { SmallFlag::TWO, SmallFlag::FIVE };
-    CHECK(flags.first() == SmallFlag::TWO);
+    CHECK_EQ(flags.first(), SmallFlag::TWO);
 
     flags.reset(SmallFlag::TWO);
-    CHECK(flags.first() == SmallFlag::FIVE);
+    CHECK_EQ(flags.first(), SmallFlag::FIVE);
 
     flags.clear();
-    CHECK_FALSE(flags.first().has_value());
+    CHECK_UNARY_FALSE(flags.first().has_value());
 }
 
 TEST_CASE("FlagGroup converts itself into a string of 0 and 1")
@@ -421,25 +422,25 @@ TEST_CASE("FlagGroup converts itself into a string of 0 and 1")
     const SmallFlagGroup flags = { SmallFlag::ZERO, SmallFlag::THREE };
 
     const auto str = flags.str();
-    CHECK(str == "0001001");
-    CHECK(str.length() == flags.size());
+    CHECK_EQ(str, "0001001");
+    CHECK_EQ(str.length(), flags.size());
 }
 
 TEST_CASE("FlagGroup converts itself into an integer")
 {
     const SmallFlagGroup flags = { SmallFlag::ZERO, SmallFlag::TWO };
 
-    CHECK(flags.to_ulong() == 0b101);
-    CHECK(flags.to_ullong() == 0b101);
+    CHECK_EQ(flags.to_ulong(), 0b101);
+    CHECK_EQ(flags.to_ullong(), 0b101);
 }
 
 TEST_CASE("FlagGroup compares equal only when the same flags are set")
 {
     const SmallFlagGroup flags = { SmallFlag::ZERO, SmallFlag::ONE };
 
-    CHECK(flags == SmallFlagGroup({ SmallFlag::ONE, SmallFlag::ZERO }));
-    CHECK(flags != SmallFlagGroup({ SmallFlag::ZERO }));
-    CHECK(flags != SmallFlagGroup());
+    CHECK_EQ(flags, SmallFlagGroup({ SmallFlag::ONE, SmallFlag::ZERO }));
+    CHECK_NE(flags, SmallFlagGroup({ SmallFlag::ZERO }));
+    CHECK_NE(flags, SmallFlagGroup());
 }
 
 TEST_CASE("FlagGroup takes the intersection and the union by the operators")
@@ -451,23 +452,23 @@ TEST_CASE("FlagGroup takes the intersection and the union by the operators")
     {
         auto flags = lhs;
         flags &= rhs;
-        CHECK(flags == SmallFlagGroup({ SmallFlag::ONE }));
+        CHECK_EQ(flags, SmallFlagGroup({ SmallFlag::ONE }));
 
         // 元を書き換えない自由関数版もある
         const auto combined = lhs & rhs;
-        CHECK(combined == SmallFlagGroup({ SmallFlag::ONE }));
-        CHECK(lhs == SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }));
+        CHECK_EQ(combined, SmallFlagGroup({ SmallFlag::ONE }));
+        CHECK_EQ(lhs, SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }));
     }
 
     SUBCASE("union")
     {
         auto flags = lhs;
         flags |= rhs;
-        CHECK(flags == SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE, SmallFlag::TWO }));
+        CHECK_EQ(flags, SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE, SmallFlag::TWO }));
 
         const auto combined = lhs | rhs;
-        CHECK(combined == SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE, SmallFlag::TWO }));
-        CHECK(lhs == SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }));
+        CHECK_EQ(combined, SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE, SmallFlag::TWO }));
+        CHECK_EQ(lhs, SmallFlagGroup({ SmallFlag::ZERO, SmallFlag::ONE }));
     }
 }
 
@@ -476,12 +477,12 @@ TEST_CASE("FlagGroup can be accessed by the subscript operator")
     SmallFlagGroup flags;
 
     flags[SmallFlag::ONE] = true;
-    CHECK(flags.has(SmallFlag::ONE));
-    CHECK(static_cast<bool>(flags[SmallFlag::ONE]));
+    CHECK_UNARY(flags.has(SmallFlag::ONE));
+    CHECK_UNARY(static_cast<bool>(flags[SmallFlag::ONE]));
 
     flags[SmallFlag::ONE] = false;
-    CHECK(flags.none());
-    CHECK_FALSE(static_cast<bool>(flags[SmallFlag::ONE]));
+    CHECK_UNARY(flags.none());
+    CHECK_UNARY_FALSE(static_cast<bool>(flags[SmallFlag::ONE]));
 }
 
 TEST_CASE("FlagGroup writes the flags which are set into an output iterator")
@@ -492,9 +493,9 @@ TEST_CASE("FlagGroup writes the flags which are set into an output iterator")
     SmallFlagGroup::get_flags(flags, std::back_inserter(result));
 
     // 番号の小さい順に書き込まれる
-    REQUIRE(result.size() == 2);
-    CHECK(result[0] == SmallFlag::ONE);
-    CHECK(result[1] == SmallFlag::FIVE);
+    REQUIRE_EQ(result.size(), 2);
+    CHECK_EQ(result[0], SmallFlag::ONE);
+    CHECK_EQ(result[1], SmallFlag::FIVE);
 }
 
 TEST_CASE("FlagGroup survives a round trip through the save file format")
@@ -511,8 +512,8 @@ TEST_CASE("FlagGroup survives a round trip through the save file format")
         SmallFlagGroup restored;
         rd_FlagGroup(restored, buffer.reader());
 
-        CHECK(restored == original);
-        CHECK(buffer.read_position == buffer.bytes.size());
+        CHECK_EQ(restored, original);
+        CHECK_EQ(buffer.read_position, buffer.bytes.size());
     }
 
     SUBCASE("flags which cross the boundary of a long long")
@@ -525,8 +526,8 @@ TEST_CASE("FlagGroup survives a round trip through the save file format")
         LargeFlagGroup restored;
         rd_FlagGroup(restored, buffer.reader());
 
-        CHECK(restored == original);
-        CHECK(buffer.read_position == buffer.bytes.size());
+        CHECK_EQ(restored, original);
+        CHECK_EQ(buffer.read_position, buffer.bytes.size());
     }
 
     SUBCASE("no flag is set")
@@ -539,8 +540,8 @@ TEST_CASE("FlagGroup survives a round trip through the save file format")
         SmallFlagGroup restored = { SmallFlag::ONE };
         rd_FlagGroup(restored, buffer.reader());
 
-        CHECK(restored == original);
-        CHECK(buffer.read_position == buffer.bytes.size());
+        CHECK_EQ(restored, original);
+        CHECK_EQ(buffer.read_position, buffer.bytes.size());
     }
 }
 
@@ -555,16 +556,16 @@ TEST_CASE("FlagGroup writes the size header as a little endian value")
     ByteBuffer buffer;
     wr_FlagGroup(flags, buffer.writer());
 
-    REQUIRE(buffer.bytes.size() == 2 + expected_bytes);
-    CHECK(buffer.bytes[0] == 0x02);
-    CHECK(buffer.bytes[1] == 0x01);
+    REQUIRE_EQ(buffer.bytes.size(), 2 + expected_bytes);
+    CHECK_EQ(buffer.bytes[0], 0x02);
+    CHECK_EQ(buffer.bytes[1], 0x01);
 
     // 書いたものをそのまま読み戻せること
     HugeFlagGroup restored;
     rd_FlagGroup(restored, buffer.reader());
 
-    CHECK(restored == flags);
-    CHECK(buffer.read_position == buffer.bytes.size());
+    CHECK_EQ(restored, flags);
+    CHECK_EQ(buffer.read_position, buffer.bytes.size());
 }
 
 TEST_CASE("FlagGroup reads the size header as a little endian value")
@@ -584,8 +585,8 @@ TEST_CASE("FlagGroup reads the size header as a little endian value")
     LargeFlagGroup flags;
     rd_FlagGroup(flags, buffer.reader());
 
-    CHECK(buffer.read_position == 2 + declared_bytes);
-    CHECK(flags == LargeFlagGroup({ LargeFlag::AFTER_BOUNDARY }));
+    CHECK_EQ(buffer.read_position, 2 + declared_bytes);
+    CHECK_EQ(flags, LargeFlagGroup({ LargeFlag::AFTER_BOUNDARY }));
 }
 
 TEST_CASE("FlagGroup writes the number of the bytes of the flags before the flags themselves")
@@ -596,31 +597,31 @@ TEST_CASE("FlagGroup writes the number of the bytes of the flags before the flag
     wr_FlagGroup(small, small_buffer.writer());
 
     // 先頭2バイトがバイト数 (下位バイトが先)、続いてフラグのバイト列
-    REQUIRE(small_buffer.bytes.size() == 2 + 1);
-    CHECK(small_buffer.bytes[0] == 1);
-    CHECK(small_buffer.bytes[1] == 0);
+    REQUIRE_EQ(small_buffer.bytes.size(), 2 + 1);
+    CHECK_EQ(small_buffer.bytes[0], 1);
+    CHECK_EQ(small_buffer.bytes[1], 0);
 
     const LargeFlagGroup large;
     ByteBuffer large_buffer;
     wr_FlagGroup(large, large_buffer.writer());
 
     // 100フラグは13バイト
-    REQUIRE(large_buffer.bytes.size() == 2 + 13);
-    CHECK(large_buffer.bytes[0] == 13);
-    CHECK(large_buffer.bytes[1] == 0);
+    REQUIRE_EQ(large_buffer.bytes.size(), 2 + 13);
+    CHECK_EQ(large_buffer.bytes[0], 13);
+    CHECK_EQ(large_buffer.bytes[1], 0);
 }
 
 TEST_CASE("FlagGroup leaves the padding bits of the last byte off")
 {
     // 7フラグをすべてONにしても、8ビット目は0のまま
     const SmallFlagGroup flags(EnumRange(SmallFlag::ZERO, SmallFlag::MAX));
-    REQUIRE(flags.count() == 7);
+    REQUIRE_EQ(flags.count(), 7);
 
     ByteBuffer buffer;
     wr_FlagGroup(flags, buffer.writer());
 
-    REQUIRE(buffer.bytes.size() == 3);
-    CHECK(buffer.bytes[2] == 0b0111'1111);
+    REQUIRE_EQ(buffer.bytes.size(), 3);
+    CHECK_EQ(buffer.bytes[2], 0b0111'1111);
 }
 
 TEST_CASE("FlagGroup reads and writes a fixed number of bytes")
@@ -631,11 +632,11 @@ TEST_CASE("FlagGroup reads and writes a fixed number of bytes")
     wr_FlagGroup_bytes(original, buffer.writer(), 1);
 
     // バイト数は書き込まれず、指定したバイト数だけが並ぶ
-    CHECK(buffer.bytes.size() == 1);
+    CHECK_EQ(buffer.bytes.size(), 1);
 
     SmallFlagGroup restored;
     rd_FlagGroup_bytes(restored, buffer.reader(), 1);
-    CHECK(restored == original);
+    CHECK_EQ(restored, original);
 }
 
 TEST_CASE("FlagGroup writes the specified bytes even if the flags do not fill them")
@@ -648,10 +649,10 @@ TEST_CASE("FlagGroup writes the specified bytes even if the flags do not fill th
     ByteBuffer buffer;
     wr_FlagGroup_bytes(flags, buffer.writer(), 3);
 
-    REQUIRE(buffer.bytes.size() == 3);
-    CHECK(buffer.bytes[0] == 0b0000'0010);
-    CHECK(buffer.bytes[1] == 0);
-    CHECK(buffer.bytes[2] == 0);
+    REQUIRE_EQ(buffer.bytes.size(), 3);
+    CHECK_EQ(buffer.bytes[0], 0b0000'0010);
+    CHECK_EQ(buffer.bytes[1], 0);
+    CHECK_EQ(buffer.bytes[2], 0);
 }
 
 TEST_CASE("FlagGroup consumes the specified bytes even if they do not fit in the flags")
@@ -664,8 +665,8 @@ TEST_CASE("FlagGroup consumes the specified bytes even if they do not fit in the
     SmallFlagGroup flags;
     rd_FlagGroup_bytes(flags, buffer.reader(), 3);
 
-    CHECK(buffer.read_position == 3);
-    CHECK(flags == SmallFlagGroup({ SmallFlag::ONE }));
+    CHECK_EQ(buffer.read_position, 3);
+    CHECK_EQ(flags, SmallFlagGroup({ SmallFlag::ONE }));
 }
 
 TEST_CASE("FlagGroup keeps the flags which are not covered by the bytes read")
@@ -678,7 +679,7 @@ TEST_CASE("FlagGroup keeps the flags which are not covered by the bytes read")
     buffer.bytes = { 0b0000'0001 };
     rd_FlagGroup_bytes(flags, buffer.reader(), 1);
 
-    CHECK(flags.has(LargeFlag::FIRST));
-    CHECK(flags.has(LargeFlag::LAST));
-    CHECK(flags.count() == 2);
+    CHECK_UNARY(flags.has(LargeFlag::FIRST));
+    CHECK_UNARY(flags.has(LargeFlag::LAST));
+    CHECK_EQ(flags.count(), 2);
 }

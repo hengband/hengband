@@ -85,8 +85,8 @@ TEST_CASE("preference file readers stop and return an error for an invalid condi
         histpref_buf = history;
     });
     ANGBAND_DIR_USER = files.directory;
-    auto player_ptr = std::make_unique<PlayerType>();
-    auto &player = *player_ptr;
+    auto player_unique = std::make_unique<PlayerType>();
+    auto *const player_ptr = player_unique.get();
     player_ptr->lev = 10;
     for (const auto expression : { "[GEQ $LEVEL 2O]", "[IOR 1 [EQU $TYPO x]]", "[FOO a]", "[EQU a a" }) {
         files.write_raw("condition.prf", std::string("# first line\n?:") + expression + "\n?:1\nH:after\n");
@@ -94,9 +94,9 @@ TEST_CASE("preference file readers stop and return an error for an invalid condi
             CAPTURE(expression);
             CAPTURE(mode);
             histpref_buf = "before";
-            const auto result = mode == 0   ? process_pref_file(&player, "condition.prf", true)
-                                : mode == 1 ? process_autopick_file(&player, "condition.prf")
-                                            : process_histpref_file(&player, "condition.prf");
+            const auto result = mode == 0   ? process_pref_file(player_ptr, "condition.prf", true)
+                                : mode == 1 ? process_autopick_file(player_ptr, "condition.prf")
+                                            : process_histpref_file(player_ptr, "condition.prf");
             CHECK_GT(result, 0);
             REQUIRE_UNARY(histpref_buf.has_value());
             CHECK_EQ(*histpref_buf, "before");
@@ -107,16 +107,16 @@ TEST_CASE("preference file readers stop and return an error for an invalid condi
     for (auto mode = 0; mode < 3; ++mode) {
         CAPTURE(mode);
         histpref_buf = "before";
-        const auto result = mode == 0   ? process_pref_file(&player, "parent.prf", true)
-                            : mode == 1 ? process_autopick_file(&player, "parent.prf")
-                                        : process_histpref_file(&player, "parent.prf");
+        const auto result = mode == 0   ? process_pref_file(player_ptr, "parent.prf", true)
+                            : mode == 1 ? process_autopick_file(player_ptr, "parent.prf")
+                                        : process_histpref_file(player_ptr, "parent.prf");
         CHECK_GT(result, 0);
         REQUIRE_UNARY(histpref_buf.has_value());
         CHECK_EQ(*histpref_buf, "before");
     }
     files.write_raw("condition.prf", "?:[GEQ $LEVEL +10]\nH:accepted\n?:[EQU a b]\nH:skipped\n");
     histpref_buf = "";
-    CHECK_EQ(process_pref_file(&player, "condition.prf", true), 0);
+    CHECK_EQ(process_pref_file(player_ptr, "condition.prf", true), 0);
     REQUIRE_UNARY(histpref_buf.has_value());
     CHECK_EQ(*histpref_buf, "accepted");
 }
