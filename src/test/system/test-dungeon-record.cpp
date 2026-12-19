@@ -288,9 +288,9 @@ TEST_CASE("Dungeon recall loader resets records of dungeons that cannot be enter
     auto player_unique = std::make_unique<PlayerType>();
     auto *const player_ptr = player_unique.get();
     CHECK_NOTHROW(rd_dungeons(player_ptr));
-    CHECK_FALSE(records.get_record(DungeonId::WILDERNESS).has_entered());
-    CHECK_FALSE(records.get_record(DungeonId::WILDERNESS).has_visited());
-    CHECK(records.get_record(DungeonId::ANGBAND).get_max_level() == 99);
-    CHECK(records.get_record(DungeonId::ANGBAND).has_visited());
-    CHECK(rd_u32b() == 0x12345678);
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::WILDERNESS).has_entered());
+    CHECK_UNARY_FALSE(records.get_record(DungeonId::WILDERNESS).has_visited());
+    CHECK_EQ(records.get_record(DungeonId::ANGBAND).get_max_level(), 99);
+    CHECK_UNARY(records.get_record(DungeonId::ANGBAND).has_visited());
+    CHECK_EQ(rd_u32b(), 0x12345678);
 }
