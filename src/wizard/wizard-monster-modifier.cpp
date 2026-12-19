@@ -7,11 +7,13 @@
 #include "core/asking-player.h"
 #include "io/input-key-requester.h"
 #include "locale/language-switcher.h"
+#include "monster/monster-timed-effects.h"
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "util/enum-converter.h"
 #include "util/int-char-converter.h"
 #include "view/display-messages.h"
+#include "wizard/wizard-monster-timed-effect.h"
 #include "wizard/wizard-spells.h"
 #include <algorithm>
 #include <array>
@@ -20,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <tl/optional.hpp>
+#include <variant>
 
 namespace {
 
@@ -32,6 +35,15 @@ enum class MonsterAction : uint8_t {
     SUMMON_FLOOR,
 };
 
+struct TimedEffectMenuLine {
+    char symbol;
+    MonsterTimedEffect effect;
+    bool clears;
+
+    std::string format_caption() const;
+    void run(PlayerType *player_ptr) const;
+};
+
 struct MonsterActionMenuLine {
     char symbol;
     MonsterAction action;
@@ -41,13 +53,29 @@ struct MonsterActionMenuLine {
     void run(PlayerType *player_ptr) const;
 };
 
+using MonsterDebugMenuLine = std::variant<TimedEffectMenuLine, MonsterActionMenuLine>;
+
 constexpr std::array monster_debug_menu = {
-    MonsterActionMenuLine{ 'h', MonsterAction::SUMMON_HORDE, _("モンスターの群れ生成", "Summon monsters") },
-    MonsterActionMenuLine{ 'i', MonsterAction::SUMMON_SPECIFIC, _("指定モンスター生成", "Summon target monster") },
-    MonsterActionMenuLine{ 'j', MonsterAction::SUMMON_PET, _("指定モンスターをペットとして生成", "Summon target monster as pet") },
-    MonsterActionMenuLine{ 'k', MonsterAction::SUMMON_CLONE, _("指定モンスターをクローンとして生成", "Summon target monster as clone") },
-    MonsterActionMenuLine{ 'l', MonsterAction::GENERATE_FLOOR, _("フロア相当のモンスター生成", "Generate monsters for this floor") },
-    MonsterActionMenuLine{ 'L', MonsterAction::SUMMON_FLOOR, _("フロア相当のモンスター召喚", "Summon monsters for this floor") },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'a', MonsterTimedEffect::SLEEP, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'A', MonsterTimedEffect::SLEEP, true } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'b', MonsterTimedEffect::FAST, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'B', MonsterTimedEffect::FAST, true } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'c', MonsterTimedEffect::SLOW, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'C', MonsterTimedEffect::SLOW, true } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'd', MonsterTimedEffect::STUN, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'D', MonsterTimedEffect::STUN, true } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'e', MonsterTimedEffect::CONFUSION, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'E', MonsterTimedEffect::CONFUSION, true } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'f', MonsterTimedEffect::FEAR, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'F', MonsterTimedEffect::FEAR, true } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'g', MonsterTimedEffect::INVULNERABILITY, false } },
+    MonsterDebugMenuLine{ TimedEffectMenuLine{ 'G', MonsterTimedEffect::INVULNERABILITY, true } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'h', MonsterAction::SUMMON_HORDE, _("モンスターの群れ生成", "Summon monsters") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'i', MonsterAction::SUMMON_SPECIFIC, _("指定モンスター生成", "Summon target monster") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'j', MonsterAction::SUMMON_PET, _("指定モンスターをペットとして生成", "Summon target monster as pet") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'k', MonsterAction::SUMMON_CLONE, _("指定モンスターをクローンとして生成", "Summon target monster as clone") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'l', MonsterAction::GENERATE_FLOOR, _("フロア相当のモンスター生成", "Generate monsters for this floor") } },
+    MonsterDebugMenuLine{ MonsterActionMenuLine{ 'L', MonsterAction::SUMMON_FLOOR, _("フロア相当のモンスター召喚", "Summon monsters for this floor") } },
 };
 
 constexpr auto menu_line_count = static_cast<int>(monster_debug_menu.size());
@@ -56,6 +84,30 @@ int repeat_count()
 {
     const auto requested = command_arg == 0 ? 1 : static_cast<int>(command_arg);
     return std::clamp(requested, 1, 999);
+}
+
+std::string effect_text(const MonsterTimedEffect effect, const bool clears)
+{
+    const auto &label = effect_type_to_label.at(effect);
+    return clears ? fmt::format(_("{}を解除", "Clear {}"), label) : fmt::format(_("{}を付与", "Grant {}"), label);
+}
+
+/*!
+ * @brief メニューに出す効果の文言を返す
+ * @return 付与または解除の文言
+ */
+std::string TimedEffectMenuLine::format_caption() const
+{
+    return effect_text(this->effect, this->clears);
+}
+
+/*!
+ * @brief この行の時限効果を、視界内のモンスターへ付ける
+ * @param player_ptr プレイヤーへの参照ポインタ
+ */
+void TimedEffectMenuLine::run(PlayerType *player_ptr) const
+{
+    grant_monster_timed_effect(player_ptr, this->effect, this->clears);
 }
 
 /*!
@@ -109,7 +161,9 @@ void display_monster_debug_menu(const int page, const int page_size, const int m
         }
 
         const auto &line = monster_debug_menu[index];
-        put_str(fmt::format("{}) {}", line.symbol, line.format_caption()), row++, 15);
+        const auto symbol = std::visit([](const auto &entry) { return entry.symbol; }, line);
+        const auto caption = std::visit([](const auto &entry) { return entry.format_caption(); }, line);
+        put_str(fmt::format("{}) {}", symbol, caption), row++, 15);
     }
 
     if (max_page > 1) {
@@ -117,10 +171,11 @@ void display_monster_debug_menu(const int page, const int page_size, const int m
     }
 }
 
-tl::optional<MonsterActionMenuLine> menu_line_of(const char symbol)
+tl::optional<MonsterDebugMenuLine> menu_line_of(const char symbol)
 {
     for (const auto &line : monster_debug_menu) {
-        if (line.symbol == symbol) {
+        const auto line_symbol = std::visit([](const auto &entry) { return entry.symbol; }, line);
+        if (line_symbol == symbol) {
             return line;
         }
     }
@@ -168,7 +223,7 @@ void wizard_monster_modifier(PlayerType *player_ptr)
             return;
         }
 
-        chosen->run(player_ptr);
+        std::visit([player_ptr](const auto &entry) { entry.run(player_ptr); }, *chosen);
         return;
     }
 }
