@@ -73,6 +73,8 @@ void MonsterAttackPlayer::make_attack_normal()
         return;
     }
 
+    // 自爆で攻撃者が消えても、開始前の種族へ死亡数を残す。
+    auto &record = this->m_ptr->get_record();
     const auto &monrace = this->m_ptr->get_monrace();
     this->rlev = ((monrace.level >= 1) ? monrace.level : 1);
     angband_strcpy(this->m_name, monster_desc(this->player_ptr, *this->m_ptr, 0), sizeof(this->m_name));
@@ -94,7 +96,7 @@ void MonsterAttackPlayer::make_attack_normal()
         return;
     }
 
-    this->postprocess_monster_blows();
+    this->postprocess_monster_blows(record);
 }
 
 /*!
@@ -470,7 +472,11 @@ void MonsterAttackPlayer::increase_blow_type_seen(const int ap_cnt)
     record.increment_seen_blows_count(ap_cnt);
 }
 
-void MonsterAttackPlayer::postprocess_monster_blows()
+/*!
+ * @brief 打撃の後処理を行う
+ * @param record 攻撃者の種族記録。攻撃の開始前に取得する
+ */
+void MonsterAttackPlayer::postprocess_monster_blows(MonraceRecord &record)
 {
     SpellHex spell_hex(this->player_ptr);
     spell_hex.store_vengeful_damage(this->get_damage);
@@ -478,7 +484,7 @@ void MonsterAttackPlayer::postprocess_monster_blows()
     musou_counterattack(this->player_ptr, this);
     this->process_thief_teleport(spell_hex);
     if (this->player_ptr->is_dead && !this->player_ptr->current_floor_ptr->inside_arena) {
-        this->m_ptr->get_record().increment_killed_player_count();
+        record.increment_killed_player_count();
     }
 
     if (this->m_ptr->ml && this->fear && this->alive && !this->player_ptr->is_dead) {

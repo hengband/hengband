@@ -81,13 +81,17 @@ static void process_special_melee_spell(PlayerType *player_ptr, melee_spell_type
     DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::IMITATION);
 }
 
-static void process_rememberance(melee_spell_type *ms_ptr)
+/*!
+ * @brief 視認できていれば、使った能力と見た魔法の種類数を種族の記録へ残す
+ * @param ms_ptr モンスター同士の魔法攻撃
+ * @param record 術者の種族記録。呪文の実行前に取得する
+ */
+static void process_rememberance(melee_spell_type *ms_ptr, MonraceRecord &record)
 {
     if (!ms_ptr->can_remember) {
         return;
     }
 
-    auto &record = ms_ptr->m_ptr->get_record();
     record.learn_ability(ms_ptr->thrown_spell);
     record.increment_seen_spell_kinds_count();
 }
@@ -120,6 +124,7 @@ bool monst_spell_monst(PlayerType *player_ptr, MONSTER_IDX m_idx)
     }
 
     ms_ptr->can_remember = is_original_ap_and_seen(player_ptr, *ms_ptr->m_ptr);
+    auto &record = ms_ptr->m_ptr->get_record();
     const auto res = monspell_to_monster(player_ptr, ms_ptr->thrown_spell, ms_ptr->y, ms_ptr->x, m_idx, ms_ptr->target_idx, false);
     if (!res.valid) {
         return false;
@@ -127,9 +132,9 @@ bool monst_spell_monst(PlayerType *player_ptr, MONSTER_IDX m_idx)
 
     ms_ptr->dam = res.dam;
     process_special_melee_spell(player_ptr, ms_ptr);
-    process_rememberance(ms_ptr);
+    process_rememberance(ms_ptr, record);
     if (player_ptr->is_dead && !player_ptr->current_floor_ptr->inside_arena) {
-        ms_ptr->m_ptr->get_record().increment_killed_player_count();
+        record.increment_killed_player_count();
     }
 
     return true;
