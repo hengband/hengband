@@ -77,6 +77,7 @@ void end_tsuyoshi(PlayerType *player_ptr)
 
 /*!
  * @brief プレイヤーの全ての時限効果をリセットする。 / reset timed flags
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void reset_tim_flags(PlayerType *player_ptr)
 {
