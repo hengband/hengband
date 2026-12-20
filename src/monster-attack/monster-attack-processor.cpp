@@ -1,20 +1,17 @@
 /*!
  * @brief モンスターの攻撃に関する処理
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "monster-attack/monster-attack-processor.h"
-#include "dungeon/dungeon-flag-types.h"
 #include "melee/monster-attack-monster.h"
 #include "monster-attack/monster-attack-player.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor-util.h"
-#include "monster/monster-timed-effects.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 
@@ -32,13 +29,14 @@ void exe_monster_attack_to_player(PlayerType *player_ptr, turn_flags *turn_flags
     auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     if (!turn_flags_ptr->do_move || !player_ptr->is_located_at(pos)) {
         return;
     }
 
     if (monrace.behavior_flags.has(MonsterBehaviorType::NEVER_BLOW)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_behavior_flags.set(MonsterBehaviorType::NEVER_BLOW);
+            record.learn_habit(MonsterBehaviorType::NEVER_BLOW);
         }
 
         turn_flags_ptr->do_move = false;
@@ -48,7 +46,7 @@ void exe_monster_attack_to_player(PlayerType *player_ptr, turn_flags *turn_flags
         if (monrace.behavior_flags.has_not(MonsterBehaviorType::STUPID)) {
             turn_flags_ptr->do_move = false;
         } else if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_behavior_flags.set(MonsterBehaviorType::STUPID);
+            record.learn_habit(MonsterBehaviorType::STUPID);
         }
     }
 
@@ -74,13 +72,14 @@ static bool exe_monster_attack_to_monster(PlayerType *player_ptr, MONSTER_IDX m_
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     const auto &monster_target = player_ptr->current_floor_ptr->m_list[grid.m_idx];
     if (monrace.behavior_flags.has(MonsterBehaviorType::NEVER_BLOW)) {
         return false;
     }
 
     if (monrace.behavior_flags.has(MonsterBehaviorType::KILL_BODY) && is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::KILL_BODY);
+        record.learn_habit(MonsterBehaviorType::KILL_BODY);
     }
 
     if (!monster_target.is_valid() || (monster_target.hp < 0)) {
@@ -100,7 +99,7 @@ static bool exe_monster_attack_to_monster(PlayerType *player_ptr, MONSTER_IDX m_
     }
 
     if (is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::STUPID);
+        record.learn_habit(MonsterBehaviorType::STUPID);
     }
 
     return true;

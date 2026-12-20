@@ -1,8 +1,6 @@
 #include "definitions-reader/message-reader.h"
-#include "definitions-reader/definitions-reader-util.h"
 #include "definitions-reader/json-reader-util.h"
 #include "definitions-reader/monrace-tokens-table.h"
-#include "definitions-reader/parse-error-types.h"
 #include "locale/character-encoding.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-list.h"
@@ -47,6 +45,7 @@ tl::expected<void, ParseErrorType> set_id_list(const nlohmann::json &id_list_dat
         return result;
     }
 
+    const auto &monraces = MonraceList::get_instance();
     for (const auto &id_data : id_list_data) {
         if (!id_data.is_number()) {
             return tl::make_unexpected(ParseErrorType::INVALID_TYPE);
@@ -57,7 +56,7 @@ tl::expected<void, ParseErrorType> set_id_list(const nlohmann::json &id_list_dat
         }
         // 未定義の種族IDに登録したメッセージは使われないため、定義の誤記として拒否する。
         const auto monrace_id = i2enum<MonraceId>(id);
-        if (!MonraceList::is_valid(monrace_id) || !MonraceList::get_instance().contains(monrace_id)) {
+        if (!MonraceList::is_valid(monrace_id) || !monraces.contains(monrace_id)) {
             return tl::make_unexpected(ParseErrorType::INVALID_VALUE);
         }
         id_list.push_back(id);
@@ -94,13 +93,14 @@ tl::expected<void, ParseErrorType> MessageReader::set_mon_message() const
 
     const auto has_id_list = group_data.contains("id_list");
     const auto publish = [&] {
+        auto &messages = MonraceMessageList::get_instance();
         for (const auto &message : pending_messages) {
             if (has_id_list) {
                 for (const auto id : id_list) {
-                    MonraceMessageList::get_instance().emplace(id, message.action, message.chance, message.use_name, message.text);
+                    messages.emplace(id, message.action, message.chance, message.use_name, message.text);
                 }
             } else {
-                MonraceMessageList::get_instance().emplace_default(message.action, message.chance, message.use_name, message.text);
+                messages.emplace_default(message.action, message.chance, message.use_name, message.text);
             }
         }
     };

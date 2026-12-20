@@ -1,25 +1,18 @@
 /*!
  * @brief モンスター情報のアップデート処理
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "monster/monster-update.h"
 #include "core/disturbance.h"
 #include "core/window-redrawer.h"
-#include "dungeon/dungeon-flag-types.h"
-#include "floor/geometry.h"
 #include "game-option/birth-options.h"
 #include "game-option/disturbance-options.h"
 #include "grid/grid.h"
 #include "mind/drs-types.h"
-#include "monster-race/race-brightness-flags.h"
 #include "monster-race/race-brightness-mask.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor-util.h"
 #include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
 #include "player-base/player-class.h"
 #include "player-info/samurai-data-type.h"
 #include "player-info/sniper-data-type.h"
@@ -27,17 +20,14 @@
 #include "player/player-status-flags.h"
 #include "player/special-defense-types.h"
 #include "status/element-resistance.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
@@ -121,37 +111,37 @@ void update_lite_flags(turn_flags *turn_flags_ptr, const MonraceDefinition &monr
  */
 void update_monster_race_flags(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster)
 {
-    auto &monrace = monster.get_monrace();
     if (!is_original_ap_and_seen(player_ptr, monster)) {
         return;
     }
 
+    auto &record = monster.get_record();
     if (turn_flags_ptr->did_open_door) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::OPEN_DOOR);
+        record.learn_habit(MonsterBehaviorType::OPEN_DOOR);
     }
 
     if (turn_flags_ptr->did_bash_door) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::BASH_DOOR);
+        record.learn_habit(MonsterBehaviorType::BASH_DOOR);
     }
 
     if (turn_flags_ptr->did_take_item) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::TAKE_ITEM);
+        record.learn_habit(MonsterBehaviorType::TAKE_ITEM);
     }
 
     if (turn_flags_ptr->did_kill_item) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::KILL_ITEM);
+        record.learn_habit(MonsterBehaviorType::KILL_ITEM);
     }
 
     if (turn_flags_ptr->did_move_body) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::MOVE_BODY);
+        record.learn_habit(MonsterBehaviorType::MOVE_BODY);
     }
 
     if (turn_flags_ptr->did_pass_wall) {
-        monrace.r_feature_flags.set(MonsterFeatureType::PASS_WALL);
+        record.learn_movement(MonsterFeatureType::PASS_WALL);
     }
 
     if (turn_flags_ptr->did_kill_wall) {
-        monrace.r_feature_flags.set(MonsterFeatureType::KILL_WALL);
+        record.learn_movement(MonsterFeatureType::KILL_WALL);
     }
 }
 
@@ -201,14 +191,15 @@ static POSITION decide_updated_distance(PlayerType *player_ptr, um_type *um_ptr)
     return update_distance(player_ptr, *um_ptr->m_ptr);
 }
 
-static void update_smart_stupid_flags(MonraceDefinition &monrace)
+static void update_smart_stupid_flags(const MonsterEntity &monster, const MonraceDefinition &monrace)
 {
+    auto &record = monster.get_record();
     if (monrace.behavior_flags.has(MonsterBehaviorType::SMART)) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::SMART);
+        record.learn_habit(MonsterBehaviorType::SMART);
     }
 
     if (monrace.behavior_flags.has(MonsterBehaviorType::STUPID)) {
-        monrace.r_behavior_flags.set(MonsterBehaviorType::STUPID);
+        record.learn_habit(MonsterBehaviorType::STUPID);
     }
 }
 
@@ -234,8 +225,8 @@ static bool update_weird_telepathy(PlayerType *player_ptr, um_type *um_ptr, MONS
     um_ptr->flag = true;
     monster.mflag.set(MonsterTemporaryFlagType::ESP);
     if (monster.is_original_ap() && !player_ptr->effects()->hallucination().is_active()) {
-        monrace.r_misc_flags.set(MonsterMiscType::WEIRD_MIND);
-        update_smart_stupid_flags(monrace);
+        monster.get_record().learn_other_trait(MonsterMiscType::WEIRD_MIND);
+        update_smart_stupid_flags(monster, monrace);
     }
 
     return true;
@@ -250,7 +241,7 @@ static void update_telepathy_sight(PlayerType *player_ptr, um_type *um_ptr, MONS
         um_ptr->flag = true;
         um_ptr->m_ptr->mflag.set(MonsterTemporaryFlagType::ESP);
         if (um_ptr->m_ptr->is_original_ap() && !is_hallucinated) {
-            update_smart_stupid_flags(monrace);
+            update_smart_stupid_flags(monster, monrace);
         }
 
         return;
@@ -262,7 +253,7 @@ static void update_telepathy_sight(PlayerType *player_ptr, um_type *um_ptr, MONS
 
     if (monrace.misc_flags.has(MonsterMiscType::EMPTY_MIND)) {
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_misc_flags.set(MonsterMiscType::EMPTY_MIND);
+            monster.get_record().learn_other_trait(MonsterMiscType::EMPTY_MIND);
         }
 
         return;
@@ -275,7 +266,7 @@ static void update_telepathy_sight(PlayerType *player_ptr, um_type *um_ptr, MONS
     um_ptr->flag = true;
     monster.mflag.set(MonsterTemporaryFlagType::ESP);
     if (monster.is_original_ap() && !is_hallucinated) {
-        update_smart_stupid_flags(monrace);
+        update_smart_stupid_flags(monster, monrace);
     }
 }
 
@@ -283,12 +274,13 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
 {
     auto &monster = *um_ptr->m_ptr;
     auto &monrace = monster.get_monrace();
+    auto &record = monster.get_record();
     const auto is_hallucinated = player_ptr->effects()->hallucination().is_active();
     if ((player_ptr->esp_animal) && monrace.kind_flags.has(MonsterKindType::ANIMAL)) {
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::ANIMAL);
+            record.learn_creature_kind(MonsterKindType::ANIMAL);
         }
     }
 
@@ -296,7 +288,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::UNDEAD);
+            record.learn_creature_kind(MonsterKindType::UNDEAD);
         }
     }
 
@@ -304,7 +296,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::DEMON);
+            record.learn_creature_kind(MonsterKindType::DEMON);
         }
     }
 
@@ -312,7 +304,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::ORC);
+            record.learn_creature_kind(MonsterKindType::ORC);
         }
     }
 
@@ -320,7 +312,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::TROLL);
+            record.learn_creature_kind(MonsterKindType::TROLL);
         }
     }
 
@@ -328,7 +320,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::GIANT);
+            record.learn_creature_kind(MonsterKindType::GIANT);
         }
     }
 
@@ -336,7 +328,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::DRAGON);
+            record.learn_creature_kind(MonsterKindType::DRAGON);
         }
     }
 
@@ -344,7 +336,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::HUMAN);
+            record.learn_creature_kind(MonsterKindType::HUMAN);
         }
     }
 
@@ -352,7 +344,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::EVIL);
+            record.learn_creature_kind(MonsterKindType::EVIL);
         }
     }
 
@@ -360,7 +352,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::GOOD);
+            record.learn_creature_kind(MonsterKindType::GOOD);
         }
     }
 
@@ -368,7 +360,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::NONLIVING);
+            record.learn_creature_kind(MonsterKindType::NONLIVING);
         }
     }
 
@@ -376,7 +368,7 @@ static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_p
         um_ptr->flag = true;
         monster.mflag.set(MonsterTemporaryFlagType::ESP);
         if (monster.is_original_ap() && !is_hallucinated) {
-            monrace.r_kind_flags.set(MonsterKindType::UNIQUE);
+            record.learn_creature_kind(MonsterKindType::UNIQUE);
         }
     }
 }
@@ -426,7 +418,6 @@ static void decide_sight_invisible_monster(PlayerType *player_ptr, um_type *um_p
 {
     POSITION distance = decide_updated_distance(player_ptr, um_ptr);
     auto &monster = *um_ptr->m_ptr;
-    auto &monrace = monster.get_monrace();
 
     monster.mflag.reset(MonsterTemporaryFlagType::ESP);
 
@@ -455,12 +446,13 @@ static void decide_sight_invisible_monster(PlayerType *player_ptr, um_type *um_p
         return;
     }
 
+    auto &record = monster.get_record();
     if (do_invisible) {
-        monrace.r_misc_flags.set(MonsterMiscType::INVISIBLE);
+        record.learn_other_trait(MonsterMiscType::INVISIBLE);
     }
 
     if (do_cold_blood) {
-        monrace.r_misc_flags.set(MonsterMiscType::COLD_BLOOD);
+        record.learn_other_trait(MonsterMiscType::COLD_BLOOD);
     }
 }
 
@@ -552,7 +544,7 @@ void update_monster(PlayerType *player_ptr, MONSTER_IDX m_idx, bool full)
     um_type *um_ptr = initialize_um_type(player_ptr, &tmp_um, m_idx, full);
     if (disturb_high) {
         const auto &apparent_monrace = um_ptr->m_ptr->get_apparent_monrace();
-        if (apparent_monrace.r_tkills && apparent_monrace.level >= player_ptr->lev) {
+        if (um_ptr->m_ptr->get_apparent_record().has_been_killed() && apparent_monrace.level >= player_ptr->lev) {
             um_ptr->do_disturb = true;
         }
     }

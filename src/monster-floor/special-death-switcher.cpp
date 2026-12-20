@@ -1,7 +1,5 @@
 /*!
  * @brief モンスター死亡時の特殊処理switch (一般的な処理もdefaultで実施)
- * @date 2020/08/21
- * @author Hourier
  */
 
 #include "monster-floor/special-death-switcher.h"
@@ -28,12 +26,12 @@
 #include "sv-definition/sv-protector-types.h"
 #include "sv-definition/sv-weapon-types.h"
 #include "system/artifact/artifact-record.h"
-#include "system/baseitem/baseitem-allocation.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "view/display-messages.h"
@@ -187,7 +185,8 @@ static void on_dead_can_angel(PlayerType *player_ptr, MonsterDeath *md_ptr)
 {
     auto is_drop_can = md_ptr->drop_chosen_item;
     auto is_silver = md_ptr->m_ptr->r_idx == MonraceId::A_SILVER;
-    is_silver &= md_ptr->monrace->r_akills % 5 == 0;
+    const auto kills_this_game = md_ptr->m_ptr->get_record().get_kills_this_game();
+    is_silver &= kills_this_game % 5 == 0;
     is_drop_can &= (md_ptr->m_ptr->r_idx == MonraceId::A_GOLD) || is_silver;
     if (!is_drop_can) {
         return;

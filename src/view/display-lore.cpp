@@ -11,27 +11,21 @@
 #include "locale/japanese.h"
 #include "lore/lore-calculator.h"
 #include "lore/lore-output-factory.h"
-#include "lore/lore-util.h"
 #include "lore/monster-lore.h"
-#include "monster-attack/monster-attack-table.h"
-#include "monster-race/race-ability-flags.h"
 #include "monster-race/race-sex.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
-#include "system/monrace/monrace-record.h"
 #include "system/player-type-definition.h"
-#include "term/term-color-types.h"
-#include "term/z-term.h"
 #include "tracking/lore-tracker.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
-#include "view/display-symbol.h"
 #include "world/world.h"
 #include <cstdint>
 #include <fmt/format.h>
 #include <memory>
+#include <string>
 
 /*!
  * @brief モンスター情報のヘッダを記述する
@@ -122,32 +116,42 @@ void output_monster_spoiler(MonraceId r_idx, LoreOutputBase &output)
     process_monster_lore(dummy_ptr, r_idx, MONSTER_LORE_DEBUG, output);
 }
 
+/*!
+ * @brief このゲームで見た撃破、全ゲームの撃破、未撃破の順で文を書く
+ * @param lore_ptr 思い出の文の出力先
+ * @param witnessed このゲームで見た撃破数を埋め込む書式
+ * @param ancestors 全ゲームの撃破数を埋め込む書式
+ * @param none まだ倒していないときの文
+ */
+static void write_shown_kills(lore_type *lore_ptr, const char *witnessed, const char *ancestors, std::string none)
+{
+    const auto &record = *lore_ptr->record;
+    if (record.has_witnessed_kill()) {
+        lore_ptr->output.write(fmt::format(fmt::runtime(witnessed), record.get_witnessed_kills_this_game()));
+        return;
+    }
+    if (record.has_been_killed()) {
+        lore_ptr->output.write(fmt::format(fmt::runtime(ancestors), record.get_kills_all_games()));
+        return;
+    }
+    lore_ptr->output.write(std::move(none));
+}
+
 static void display_killed(lore_type *lore_ptr)
 {
+    const auto killed_player_count = lore_ptr->record->get_killed_player_count();
 #ifdef JP
-    lore_ptr->output.write(fmt::format("このモンスターはあなたの先祖を {} 人葬っている", lore_ptr->monrace->r_deaths));
+    lore_ptr->output.write(fmt::format("このモンスターはあなたの先祖を {} 人葬っている", killed_player_count));
 #else
-    const auto present_perfect_tense = lore_ptr->monrace->r_deaths == 1 ? "has" : "have";
-    lore_ptr->output.write(fmt::format("{} of your ancestors {} been killed by this creature, ", lore_ptr->monrace->r_deaths, present_perfect_tense));
+    const auto present_perfect_tense = killed_player_count == 1 ? "has" : "have";
+    lore_ptr->output.write(fmt::format("{} of your ancestors {} been killed by this creature, ", killed_player_count, present_perfect_tense));
 #endif
-    if (lore_ptr->monrace->r_pkills) {
-        lore_ptr->output.write(fmt::format(_("が、あなたはこのモンスターを少なくとも {} 体は倒している。", "and you have exterminated at least {} of the creatures.  "), lore_ptr->monrace->r_pkills));
-    } else if (lore_ptr->monrace->r_tkills) {
-        lore_ptr->output.write(fmt::format(_("が、あなたの先祖はこのモンスターを少なくとも {} 体は倒している。", "and your ancestors have exterminated at least {} of the creatures.  "), lore_ptr->monrace->r_tkills));
-    } else {
-        lore_ptr->output.write(fmt::format(_("が、まだ{}を倒したことはない。", "and {} is not ever known to have been defeated.  "), Who::who(lore_ptr->msex)));
-    }
+    write_shown_kills(lore_ptr, _("が、あなたはこのモンスターを少なくとも {} 体は倒している。", "and you have exterminated at least {} of the creatures.  "), _("が、あなたの先祖はこのモンスターを少なくとも {} 体は倒している。", "and your ancestors have exterminated at least {} of the creatures.  "), fmt::format(_("が、まだ{}を倒したことはない。", "and {} is not ever known to have been defeated.  "), Who::who(lore_ptr->msex)));
 }
 
 static void display_no_killed(lore_type *lore_ptr)
 {
-    if (lore_ptr->monrace->r_pkills) {
-        lore_ptr->output.write(fmt::format(_("あなたはこのモンスターを少なくとも {} 体は殺している。", "You have killed at least {} of these creatures.  "), lore_ptr->monrace->r_pkills));
-    } else if (lore_ptr->monrace->r_tkills) {
-        lore_ptr->output.write(fmt::format(_("あなたの先祖はこのモンスターを少なくとも {} 体は殺している。", "Your ancestors have killed at least {} of these creatures.  "), lore_ptr->monrace->r_tkills));
-    } else {
-        lore_ptr->output.write(_("このモンスターを倒したことはない。", "No battles to the death are recalled.  "));
-    }
+    write_shown_kills(lore_ptr, _("あなたはこのモンスターを少なくとも {} 体は殺している。", "You have killed at least {} of these creatures.  "), _("あなたの先祖はこのモンスターを少なくとも {} 体は殺している。", "Your ancestors have killed at least {} of these creatures.  "), std::string(_("このモンスターを倒したことはない。", "No battles to the death are recalled.  ")));
 }
 
 /*!
@@ -158,7 +162,7 @@ static void display_no_killed(lore_type *lore_ptr)
  */
 static void display_number_of_nazguls(lore_type *lore_ptr)
 {
-    if (lore_ptr->mode != MONSTER_LORE_DEBUG && lore_ptr->monrace->r_tkills == 0) {
+    if (lore_ptr->mode != MONSTER_LORE_DEBUG && !lore_ptr->record->has_been_killed()) {
         return;
     }
     if (!lore_ptr->monrace->population_flags.has(MonsterPopulationType::NAZGUL)) {
@@ -166,7 +170,7 @@ static void display_number_of_nazguls(lore_type *lore_ptr)
     }
 
     const auto remain = lore_ptr->monrace->max_num;
-    const auto killed = lore_ptr->monrace->r_akills;
+    const auto killed = lore_ptr->record->get_kills_this_game();
     if (remain == 0) {
         const auto whom = Who::whom(lore_ptr->msex, (killed > 1));
         lore_ptr->output.write(fmt::format(_("{1}はかつて {0} 体存在した。", "You already killed all {0} of {1}.  "), killed, whom));
@@ -195,7 +199,7 @@ void display_kill_numbers(lore_type *lore_ptr)
         return;
     }
 
-    if (lore_ptr->monrace->r_deaths == 0) {
+    if (!lore_ptr->record->has_killed_player()) {
         display_no_killed(lore_ptr);
     } else {
         display_killed(lore_ptr);
@@ -211,7 +215,7 @@ void display_where_to_appear_summary(lore_type *lore_ptr)
     if (lore_ptr->monrace->level == 0) {
         lore_ptr->output.write(_("出現:町 ", "live:town "));
         lore_ptr->old = true;
-    } else if (lore_ptr->monrace->r_tkills || lore_ptr->know_everything) {
+    } else if (lore_ptr->record->has_been_killed() || lore_ptr->know_everything) {
         if (depth_in_feet) {
             lore_ptr->output.write(fmt::format(_("出現:{} フィート ", "depth:{} ft "), lore_ptr->monrace->level * 50));
         } else {
@@ -231,7 +235,7 @@ bool display_where_to_appear(lore_type *lore_ptr)
     if (lore_ptr->monrace->level == 0) {
         lore_ptr->output.write(fmt::format(_("{}は町に住み", "{} lives in the town"), str_upcase_first(Who::who(lore_ptr->msex))));
         lore_ptr->old = true;
-    } else if (lore_ptr->monrace->r_tkills || lore_ptr->know_everything) {
+    } else if (lore_ptr->record->has_been_killed() || lore_ptr->know_everything) {
         if (depth_in_feet) {
             lore_ptr->output.write(fmt::format(_("{}は通常地下 {} フィートで出現し", "{} is normally found at depths of {} feet"), str_upcase_first(Who::who(lore_ptr->msex)), lore_ptr->monrace->level * 50));
         } else {
@@ -289,7 +293,7 @@ void display_monster_never_move(lore_type *lore_ptr)
 
 void display_monster_exp_summary(lore_type *lore_ptr)
 {
-    if ((lore_ptr->monrace->r_tkills == 0) && !lore_ptr->know_everything) {
+    if (!lore_ptr->record->has_been_killed() && !lore_ptr->know_everything) {
         lore_ptr->output.write(_("経験:??? ", "Exp:??? "));
         return;
     }
@@ -299,7 +303,7 @@ void display_monster_exp_summary(lore_type *lore_ptr)
 void display_monster_kills_summary(lore_type *lore_ptr)
 {
     if (lore_ptr->kind_flags.has(MonsterKindType::UNIQUE)) {
-        if (lore_ptr->monrace->r_pkills == 0) {
+        if (!lore_ptr->record->has_witnessed_kill()) {
             lore_ptr->output.write(TERM_L_GREEN, _("生存 ", "alive "));
             return;
         }
@@ -308,7 +312,7 @@ void display_monster_kills_summary(lore_type *lore_ptr)
         return;
     }
 
-    lore_ptr->output.write(fmt::format(_("殺:{} ", "kill:{} "), lore_ptr->monrace->r_pkills));
+    lore_ptr->output.write(fmt::format(_("殺:{} ", "kill:{} "), lore_ptr->record->get_witnessed_kills_this_game()));
 
     if (!lore_ptr->monrace->population_flags.has(MonsterPopulationType::NAZGUL)) {
         return;
@@ -564,7 +568,7 @@ void display_monster_aura(lore_type *lore_ptr)
 
 void display_lore_this(PlayerType *player_ptr, lore_type *lore_ptr)
 {
-    if ((lore_ptr->monrace->r_tkills == 0) && !lore_ptr->know_everything) {
+    if (!lore_ptr->record->has_been_killed() && !lore_ptr->know_everything) {
         return;
     }
 

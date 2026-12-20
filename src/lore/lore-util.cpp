@@ -1,12 +1,15 @@
+/*!
+ * @file lore-util.cpp
+ * @brief モンスターの思い出の文を組み立てる
+ */
+
 #include "lore/lore-util.h"
 #include "game-option/birth-options.h"
-#include "locale/language-switcher.h"
-#include "monster-attack/monster-attack-table.h"
 #include "monster-race/race-sex.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
-#include "term/term-color-types.h"
+#include "system/monrace/monrace-service.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 
@@ -43,7 +46,7 @@ lore_type::lore_type(MonraceId monrace_id, monster_lore_mode mode, LoreOutputBas
 {
     this->nightmare = ironman_nightmare && (mode != MONSTER_LORE_DEBUG);
     this->monrace = MonraceList::get_instance().get_monrace_shared(monrace_id);
-    this->record = MonraceRecords::get_instance().get_record(monrace_id);
+    this->record = MonraceRecords::get_instance().get_record_shared(monrace_id);
     if (this->monrace->is_male()) {
         this->msex = MonsterSex::MALE;
     } else if (this->monrace->is_female()) {
@@ -51,17 +54,17 @@ lore_type::lore_type(MonraceId monrace_id, monster_lore_mode mode, LoreOutputBas
     }
 
     this->speed = this->nightmare ? this->monrace->speed + 5 : this->monrace->speed;
-    this->drop_gold = this->monrace->r_drop_gold;
-    this->drop_item = this->monrace->r_drop_item;
-    this->ability_flags = (this->monrace->ability_flags & this->monrace->r_ability_flags);
-    this->aura_flags = (this->monrace->aura_flags & this->monrace->r_aura_flags);
-    this->behavior_flags = (this->monrace->behavior_flags & this->monrace->r_behavior_flags);
-    this->drop_flags = (this->monrace->drop_flags & this->monrace->r_drop_flags);
-    this->resistance_flags = (this->monrace->resistance_flags & this->monrace->r_resistance_flags);
-    this->feature_flags = (this->monrace->feature_flags & this->monrace->r_feature_flags);
+    this->drop_gold = this->record->get_most_gold_dropped();
+    this->drop_item = this->record->get_most_items_dropped();
+    this->ability_flags = (this->monrace->ability_flags & this->record->get_known_abilities());
+    this->aura_flags = (this->monrace->aura_flags & this->record->get_known_auras());
+    this->behavior_flags = (this->monrace->behavior_flags & this->record->get_known_habits());
+    this->drop_flags = (this->monrace->drop_flags & this->record->get_known_drops());
+    this->resistance_flags = (this->monrace->resistance_flags & this->record->get_known_resistances());
+    this->feature_flags = (this->monrace->feature_flags & this->record->get_known_movements());
     this->brightness_flags = this->monrace->brightness_flags;
-    this->special_flags = (this->monrace->special_flags & this->monrace->r_special_flags);
-    this->misc_flags = (this->monrace->misc_flags & this->monrace->r_misc_flags);
+    this->special_flags = (this->monrace->special_flags & this->record->get_known_special_traits());
+    this->misc_flags = (this->monrace->misc_flags & this->record->get_known_other_traits());
 }
 
 bool lore_type::has_reinforce() const
@@ -71,12 +74,12 @@ bool lore_type::has_reinforce() const
 
 bool lore_type::is_details_known() const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id).is_details_known();
+    return MonraceService::is_details_known(this->monrace_id);
 }
 
 bool lore_type::is_blow_damage_known(int num_blow) const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id).is_blow_damage_known(num_blow);
+    return MonraceService::is_blow_damage_known(this->monrace_id, num_blow);
 }
 
 term_color_type lore_type::get_speed_color() const
@@ -188,9 +191,9 @@ tl::optional<std::vector<lore_msg>> lore_type::build_kill_unique_description() c
 
     std::vector<lore_msg> texts;
     const auto is_dead = this->monrace->is_dead_unique();
-    if (this->monrace->r_deaths > 0) {
+    if (this->record->has_killed_player()) {
         constexpr auto fmt = _("{}はあなたの先祖を {} 人葬っている", "{} has slain {} of your ancestors");
-        texts.emplace_back(fmt::format(fmt, str_upcase_first(Who::who(this->msex)), this->monrace->r_deaths));
+        texts.emplace_back(fmt::format(fmt, str_upcase_first(Who::who(this->msex)), this->record->get_killed_player_count()));
         texts.emplace_back(this->build_revenge_description(is_dead));
         texts.emplace_back("\n");
     } else {
@@ -211,12 +214,13 @@ std::string lore_type::build_revenge_description(bool has_defeated) const
 #ifdef JP
     return has_defeated ? "が、すでに仇討ちは果たしている！" : "のに、まだ仇討ちを果たしていない。";
 #else
+    const auto killed_one_player = this->record->get_killed_player_count() == 1;
     if (has_defeated) {
-        return fmt::format(", but you have avenged {}!  ", Who::whom(this->msex, this->monrace->r_deaths == 1));
+        return fmt::format(", but you have avenged {}!  ", Who::whom(this->msex, killed_one_player));
     }
 
     std::stringstream ss;
-    ss << ", who remain" << (this->monrace->r_deaths != 1 ? "" : "s") << " unavenged.  ";
+    ss << ", who remain" << (killed_one_player ? "s" : "") << " unavenged.  ";
     return ss.str();
 #endif
 }

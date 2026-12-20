@@ -5,6 +5,7 @@
 #include <vector>
 
 class MonraceDefinition;
+class MonraceRecord;
 
 /*!
  * @brief ユニーク一覧の1体分の表示行
@@ -18,12 +19,12 @@ public:
     static constexpr auto NAME_WIDTH = 40; //!< 名前の欄の表示幅
 
     UniqueMonraceLines(std::string_view indent, bool show_defeat_time, int hour_digits = 0);
-    std::vector<std::string> format(const MonraceDefinition &monrace) const;
+    std::vector<std::string> format(const MonraceDefinition &monrace, const MonraceRecord &record) const;
 
 private:
     std::string indent;
     bool show_defeat_time;
     int hour_digits;
 
-    std::string defeat_text(const MonraceDefinition &monrace) const;
+    std::string defeat_text(const MonraceRecord &record) const;
 };

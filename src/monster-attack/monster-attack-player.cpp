@@ -1,7 +1,6 @@
 /*!
+ * @file monster-attack-player.cpp
  * @brief モンスターからプレイヤーへの直接攻撃処理
- * @date 2020/05/23
- * @author Hourier
  */
 
 #include "monster-attack/monster-attack-player.h"
@@ -10,17 +9,13 @@
 #include "combat/attack-accuracy.h"
 #include "combat/attack-criticality.h"
 #include "combat/aura-counterattack.h"
-#include "combat/combat-options-type.h"
 #include "combat/hallucination-attacks-table.h"
 #include "core/disturbance.h"
-#include "dungeon/dungeon-flag-types.h"
 #include "inventory/inventory-slot-types.h"
-#include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "mind/mind-ninja.h"
 #include "mind/mind-samurai.h"
 #include "monster-attack/monster-attack-describer.h"
-#include "monster-attack/monster-attack-effect.h"
 #include "monster-attack/monster-attack-switcher.h"
 #include "monster-attack/monster-attack-table.h"
 #include "monster/monster-damage.h"
@@ -43,11 +38,12 @@
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
+#include "system/gamevalue.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -77,6 +73,8 @@ void MonsterAttackPlayer::make_attack_normal()
         return;
     }
 
+    // 自爆で攻撃者が消えても、開始前の種族へ死亡数を残す。
+    auto &record = this->m_ptr->get_record();
     const auto &monrace = this->m_ptr->get_monrace();
     this->rlev = ((monrace.level >= 1) ? monrace.level : 1);
     angband_strcpy(this->m_name, monster_desc(this->player_ptr, *this->m_ptr, 0), sizeof(this->m_name));
@@ -98,7 +96,7 @@ void MonsterAttackPlayer::make_attack_normal()
         return;
     }
 
-    this->postprocess_monster_blows();
+    this->postprocess_monster_blows(record);
 }
 
 /*!
@@ -263,7 +261,7 @@ bool MonsterAttackPlayer::effect_protecion_from_evil()
     }
 
     if (is_original_ap_and_seen(this->player_ptr, *this->m_ptr)) {
-        monrace.r_kind_flags.set(MonsterKindType::EVIL);
+        this->m_ptr->get_record().learn_creature_kind(MonsterKindType::EVIL);
     }
 
 #ifdef JP
@@ -466,26 +464,27 @@ void MonsterAttackPlayer::increase_blow_type_seen(const int ap_cnt)
         return;
     }
 
-    auto &monrace = this->m_ptr->get_monrace();
-    if (!this->obvious && (this->damage == 0) && (monrace.r_blows[ap_cnt] <= 10)) {
+    auto &record = this->m_ptr->get_record();
+    if (!this->obvious && (this->damage == 0) && (record.get_seen_blows_count(ap_cnt) <= 10)) {
         return;
     }
 
-    if (monrace.r_blows[ap_cnt] < MAX_UCHAR) {
-        monrace.r_blows[ap_cnt]++;
-    }
+    record.increment_seen_blows_count(ap_cnt);
 }
 
-void MonsterAttackPlayer::postprocess_monster_blows()
+/*!
+ * @brief 打撃の後処理を行う
+ * @param record 攻撃者の種族記録。攻撃の開始前に取得する
+ */
+void MonsterAttackPlayer::postprocess_monster_blows(MonraceRecord &record)
 {
     SpellHex spell_hex(this->player_ptr);
     spell_hex.store_vengeful_damage(this->get_damage);
     spell_hex.eyes_on_eyes(this->m_idx, this->get_damage);
     musou_counterattack(this->player_ptr, this);
     this->process_thief_teleport(spell_hex);
-    auto &monrace = this->m_ptr->get_monrace();
-    if (this->player_ptr->is_dead && (monrace.r_deaths < MAX_SHORT) && !this->player_ptr->current_floor_ptr->inside_arena) {
-        monrace.r_deaths++;
+    if (this->player_ptr->is_dead && !this->player_ptr->current_floor_ptr->inside_arena) {
+        record.increment_killed_player_count();
     }
 
     if (this->m_ptr->ml && this->fear && this->alive && !this->player_ptr->is_dead) {

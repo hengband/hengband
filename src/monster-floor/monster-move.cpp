@@ -1,36 +1,30 @@
 /*!
  * @brief モンスターの移動に関する処理
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "monster-floor/monster-move.h"
 #include "core/disturbance.h"
 #include "core/speed-table.h"
 #include "core/window-redrawer.h"
-#include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "floor/geometry.h"
 #include "game-option/disturbance-options.h"
 #include "grid/grid.h"
 #include "io/files-util.h"
 #include "monster-attack/monster-attack-processor.h"
-#include "monster-floor/monster-movement-direction-list.h"
 #include "monster-floor/monster-object.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor-util.h"
 #include "monster/monster-status.h"
 #include "monster/monster-update.h"
 #include "pet/pet-util.h"
 #include "player/player-status-flags.h"
-#include "system/angband-system.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
@@ -185,7 +179,6 @@ static void bash_glass_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, 
  */
 static bool process_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster, const Pos2D &pos)
 {
-    auto &monrace = monster.get_monrace();
     const auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.has_closed_door_at(pos)) {
         return true;
@@ -205,7 +198,7 @@ static bool process_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, con
         cave_alter_feat(player_ptr, pos.y, pos.x, TerrainCharacteristics::BASH);
         if (!monster.is_valid()) {
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_behavior_flags.set(MonsterBehaviorType::BASH_DOOR);
+                monster.get_record().learn_habit(MonsterBehaviorType::BASH_DOOR);
             }
 
             return false;
@@ -296,7 +289,6 @@ static bool process_explosive_rune(PlayerType *player_ptr, turn_flags *turn_flag
  */
 static bool process_post_dig_wall(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster, const Pos2D &pos)
 {
-    auto &monrace = monster.get_monrace();
     const auto &grid = player_ptr->current_floor_ptr->get_grid(pos);
     const auto &terrain = grid.get_terrain();
     if (!turn_flags_ptr->did_kill_wall || !turn_flags_ptr->do_move) {
@@ -316,7 +308,7 @@ static bool process_post_dig_wall(PlayerType *player_ptr, turn_flags *turn_flags
 
     if (!monster.is_valid()) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_feature_flags.set(MonsterFeatureType::KILL_WALL);
+            monster.get_record().learn_movement(MonsterFeatureType::KILL_WALL);
         }
 
         return false;
@@ -423,7 +415,7 @@ bool process_monster_movement(PlayerType *player_ptr, turn_flags *turn_flags_ptr
 
         if (turn_flags_ptr->do_move && monrace.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE)) {
             if (is_original_ap_and_seen(player_ptr, monster)) {
-                monrace.r_behavior_flags.set(MonsterBehaviorType::NEVER_MOVE);
+                monster.get_record().learn_habit(MonsterBehaviorType::NEVER_MOVE);
             }
 
             turn_flags_ptr->do_move = false;
@@ -455,8 +447,9 @@ bool process_monster_movement(PlayerType *player_ptr, turn_flags *turn_flags_ptr
         const auto m_pos = monster.get_position();
         const auto is_projectable = projectable(floor, p_pos, m_pos);
         const auto can_see = disturb_near && monster.mflag.has(MonsterTemporaryFlagType::VIEW) && is_projectable;
-        const auto is_high_level = disturb_high && (apparent_monrace.r_tkills > 0) && (apparent_monrace.level >= player_ptr->lev);
-        const auto is_unknown_level = disturb_unknown && (apparent_monrace.r_tkills == 0);
+        const auto has_been_killed = monster.get_apparent_record().has_been_killed();
+        const auto is_high_level = disturb_high && has_been_killed && (apparent_monrace.level >= player_ptr->lev);
+        const auto is_unknown_level = disturb_unknown && !has_been_killed;
         if (monster.ml && (disturb_move || can_see || is_high_level || is_unknown_level)) {
             if (monster.is_hostile()) {
                 disturb(player_ptr, false, true);

@@ -6,7 +6,7 @@
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
 #include "lore/monster-lore-snapshot.h"
-#include "system/monrace/monrace-records.h"
+#include "system/gamevalue.h"
 #include "system/player-type-definition.h"
 #include "test/scoped-restore.h"
 #include "test/system/monrace-records-test-access.h"
@@ -36,30 +36,53 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     {
         // 初期化子の写し間違いに気づけるよう、値を 1 つずつ変えて比べる
         const std::vector<std::pair<std::string_view, std::function<void(MonraceDefinition &)>>> changes{
-            { "r_deaths", [](auto &r) { r.r_deaths++; } },
-            { "r_pkills", [](auto &r) { r.r_pkills++; } },
-            { "r_akills", [](auto &r) { r.r_akills++; } },
-            { "r_tkills", [](auto &r) { r.r_tkills++; } },
-            { "r_wake", [](auto &r) { r.r_wake++; } },
-            { "r_ignore", [](auto &r) { r.r_ignore++; } },
-            { "r_can_evolve", [](auto &r) { r.r_can_evolve = true; } },
-            { "r_drop_gold", [](auto &r) { r.r_drop_gold++; } },
-            { "r_drop_item", [](auto &r) { r.r_drop_item++; } },
-            { "r_cast_spell", [](auto &r) { r.r_cast_spell++; } },
-            { "r_blows", [](auto &r) { r.r_blows[MAX_NUM_BLOWS - 1]++; } },
-            { "r_ability_flags", [](auto &r) { r.r_ability_flags.set(MonsterAbilityType::SHRIEK); } },
-            { "r_aura_flags", [](auto &r) { r.r_aura_flags.set(MonsterAuraType::FIRE); } },
-            { "r_behavior_flags", [](auto &r) { r.r_behavior_flags.set(MonsterBehaviorType::NEVER_MOVE); } },
-            { "r_resistance_flags", [](auto &r) { r.r_resistance_flags.set(MonsterResistanceType::RESIST_FIRE); } },
-            { "r_drop_flags", [](auto &r) { r.r_drop_flags.set(MonsterDropType::DROP_GOOD); } },
-            { "r_feature_flags", [](auto &r) { r.r_feature_flags.set(MonsterFeatureType::CAN_FLY); } },
-            { "r_special_flags", [](auto &r) { r.r_special_flags.set(MonsterSpecialType::DIMINISH_MAX_DAMAGE); } },
-            { "r_misc_flags", [](auto &r) { r.r_misc_flags.set(MonsterMiscType::HAS_FRIENDS); } },
+
             { "max_num", [](auto &r) { r.max_num++; } },
         };
         MonraceDefinition other_race;
         other_race.idx = static_cast<MonraceId>(2);
         CHECK_NE(snapshot, MonsterLoreSnapshot(player, other_race));
+
+        auto &kill_record = MonraceRecords::get_instance().get_record(monrace.idx);
+        const std::vector<std::pair<std::string_view, std::function<void()>>> kill_changes{
+            { "killed_player_count", [&] { kill_record.set_killed_player_count(1); } },
+            { "witnessed_kills_this_game", [&] { kill_record.set_witnessed_kills_this_game(1); } },
+            { "kills_this_game", [&] { kill_record.set_kills_this_game(1); } },
+            { "kills_all_games", [&] { kill_record.set_kills_all_games(1); } },
+        };
+        for (const auto &[name, change] : kill_changes) {
+            CAPTURE(name);
+            change();
+            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            kill_record.set_killed_player_count(0);
+            kill_record.set_witnessed_kills_this_game(0);
+            kill_record.set_kills_this_game(0);
+            kill_record.set_kills_all_games(0);
+        }
+
+        const std::vector<std::pair<std::string_view, std::function<void()>>> observation_changes{
+            { "woken_count", [&] { kill_record.increment_woken_count(); } },
+            { "unnoticed_count", [&] { kill_record.increment_unnoticed_count(); } },
+            { "knows_evolution", [&] { kill_record.notice_evolution(); } },
+            { "most_gold_dropped", [&] { kill_record.set_most_gold_dropped(1); } },
+            { "most_items_dropped", [&] { kill_record.set_most_items_dropped(1); } },
+            { "seen_spell_kinds_count", [&] { kill_record.increment_seen_spell_kinds_count(); } },
+            { "seen_blows_count", [&] { kill_record.increment_seen_blows_count(MAX_NUM_BLOWS - 1); } },
+            { "known_abilities", [&] { kill_record.learn_ability(MonsterAbilityType::SHRIEK); } },
+            { "known_auras", [&] { kill_record.learn_aura(MonsterAuraType::FIRE); } },
+            { "known_habits", [&] { kill_record.learn_habit(MonsterBehaviorType::NEVER_MOVE); } },
+            { "known_resistances", [&] { kill_record.learn_resistance(MonsterResistanceType::RESIST_FIRE); } },
+            { "known_drops", [&] { kill_record.learn_drop(MonsterDropType::DROP_GOOD); } },
+            { "known_movements", [&] { kill_record.learn_movement(MonsterFeatureType::CAN_FLY); } },
+            { "known_special_traits", [&] { kill_record.learn_special_trait(MonsterSpecialType::DIMINISH_MAX_DAMAGE); } },
+            { "known_other_traits", [&] { kill_record.learn_other_trait(MonsterMiscType::HAS_FRIENDS); } },
+        };
+        for (const auto &[name, change] : observation_changes) {
+            CAPTURE(name);
+            change();
+            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            kill_record.reset_all();
+        }
 
         for (const auto &[name, change] : changes) {
             CAPTURE(name);
@@ -97,7 +120,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
 
     SUBCASE("The kind flags are not shown, so they are not compared")
     {
-        monrace.r_kind_flags.set(MonsterKindType::EVIL);
+        MonraceRecords::get_instance().get_record(monrace.idx).learn_creature_kind(MonsterKindType::EVIL);
         CHECK_EQ(snapshot, MonsterLoreSnapshot(player, monrace));
     }
 
@@ -111,8 +134,9 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     {
         // 思い出の破滅の手の威力は固定の文言で、HP によらない
         monrace.ability_flags.set(MonsterAbilityType::HAND_DOOM);
-        monrace.r_ability_flags.set(MonsterAbilityType::HAND_DOOM);
-        monrace.r_cast_spell = MAX_UCHAR;
+        auto &doom_record = MonraceRecords::get_instance().get_record(monrace.idx);
+        doom_record.learn_ability(MonsterAbilityType::HAND_DOOM);
+        doom_record.set_seen_spell_kinds_count(MAX_UCHAR);
         const MonsterLoreSnapshot snapshot_doom(player, monrace);
         player.chp = 50;
         CHECK_EQ(snapshot_doom, MonsterLoreSnapshot(player, monrace));

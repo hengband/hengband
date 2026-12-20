@@ -14,31 +14,21 @@
 #include "game-option/runtime-arguments.h"
 #include "game-option/text-display-options.h"
 #include "grid/grid.h"
-#include "inventory/inventory-slot-types.h"
 #include "io/input-key-requester.h"
 #include "locale/character-encoding.h"
 #include "lore/lore-output-factory.h"
-#include "lore/lore-util.h"
 #include "lore/monster-lore.h"
-#include "mutation/mutation-flag-types.h"
-#include "object-enchant/item-feeling.h"
-#include "object-enchant/tr-types.h"
-#include "object/tval-types.h"
-#include "player-ability/player-ability-types.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/alignment.h"
 #include "player-info/class-info.h"
 #include "player-info/equipment-info.h"
 #include "player-info/mane-data-type.h"
-#include "player-info/race-info.h"
-#include "player-info/race-types.h"
 #include "player/attack-defense-types.h"
 #include "player/digestion-processor.h"
 #include "player/player-known-flags.h"
 #include "player/player-personality.h"
 #include "player/player-realm.h"
-#include "player/player-sex.h"
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
 #include "player/player-status-table.h"
@@ -46,15 +36,11 @@
 #include "store/pricing.h"
 #include "store/store-owners.h"
 #include "store/store-screen.h"
-#include "store/store-util.h"
 #include "store/store.h"
 #include "sv-definition/sv-bow-types.h"
-#include "system/angband-exceptions.h"
 #include "system/artifact/artifact-definition.h"
 #include "system/artifact/artifact-list.h"
 #include "system/artifact/artifact-record.h"
-#include "system/baseitem/baseitem-key.h"
-#include "system/baseitem/baseitem-list.h"
 #include "system/baseitem/baseitem-record.h"
 #include "system/baseitem/baseitem-records.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -63,33 +49,23 @@
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/enums/dungeon/dungeon-id.h"
-#include "system/enums/store-sale-type.h"
-#include "system/enums/terrain/terrain-characteristics.h"
-#include "system/enums/terrain/terrain-kind.h"
 #include "system/enums/terrain/terrain-tag.h"
 #include "system/floor/floor-info.h"
 #include "system/floor/town-list.h"
 #include "system/floor/town-records.h"
 #include "system/grid-type-definition.h"
 #include "system/inner-game-data.h"
-#include "system/item/identification-flags.h"
-#include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "target/target-describer.h"
 #include "target/target-preparation.h"
 #include "target/target-types.h"
-#include "timed-effect/player-cut.h"
-#include "timed-effect/player-stun.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
-#include "util/enum-converter.h"
-#include "util/enum-range.h"
 #include "util/int-char-converter.h"
 #include "view/display-characteristic.h"
 #include "view/display-map.h"
@@ -395,7 +371,7 @@ nlohmann::json make_visible_monster_json(short m_idx, const MonsterEntity &monst
     const auto &monrace = monster.get_apparent_monrace();
     // The level is printed (look command, monster list sub-window) only once the
     // race has been killed, and never for a kage; otherwise "Level ???" / "??".
-    const auto level_known = (monrace.r_tkills > 0) && monster.mflag2.has_not(MonsterConstantFlagType::KAGE);
+    const auto level_known = monster.get_apparent_record().has_been_killed() && monster.mflag2.has_not(MonsterConstantFlagType::KAGE);
     return {
         { "index", m_idx },
         { "race_id", enum2i(monrace.idx) },
@@ -2247,10 +2223,12 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
     case BotKnowledgeCategory::ARTIFACTS_IDENTIFIED:
         result["artifacts"] = make_artifacts_knowledge_json(player_ptr, category == BotKnowledgeCategory::ARTIFACTS_IDENTIFIED);
         break;
-    case BotKnowledgeCategory::OBJECTS_KNOWN:
-        for (const auto id : BaseitemList::get_instance().collect_valid_bi_ids()) {
-            const auto &record = BaseitemRecords::get_instance().get_record(id);
-            const auto &baseitem = BaseitemList::get_instance().get_baseitem(id);
+    case BotKnowledgeCategory::OBJECTS_KNOWN: {
+        const auto &baseitems = BaseitemList::get_instance();
+        const auto &baseitem_records = BaseitemRecords::get_instance();
+        for (const auto id : baseitems.collect_valid_bi_ids()) {
+            const auto &record = baseitem_records.get_record(id);
+            const auto &baseitem = baseitems.get_baseitem(id);
             if (!record.is_apparent() || !record.is_aware() || !baseitem.is_knowledge_candidate()) {
                 continue;
             }
@@ -2259,6 +2237,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
         }
         result["objects"] = std::move(rows);
         break;
+    }
     case BotKnowledgeCategory::UNIQUES_ALIVE:
     case BotKnowledgeCategory::UNIQUES_DEAD: {
         const auto alive = category == BotKnowledgeCategory::UNIQUES_ALIVE;
@@ -2269,9 +2248,10 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
             }
             auto row = nlohmann::json{ { "id", enum2i(id) }, { "name", to_json_utf8(monrace->name.string()) }, { "level", monrace->level } };
             // The dead list prints "- level NN - h:mm:ss" (the player's level and play time at the kill).
-            if (!alive && monrace->defeat_level && monrace->defeat_time) {
-                row["defeat_level"] = monrace->defeat_level;
-                row["defeat_time"] = monrace->defeat_time;
+            const auto &record = records.get_record(id);
+            if (!alive && record.has_defeat()) {
+                row["defeat_level"] = record.get_defeat_level();
+                row["defeat_time"] = record.get_defeat_time();
             }
             rows.push_back(std::move(row));
         }
@@ -2280,12 +2260,13 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
     }
     case BotKnowledgeCategory::BOUNTY: {
         const auto &world = AngbandWorld::get_instance();
+        const auto &monraces = MonraceList::get_instance();
         result["today"] = world.knows_daily_bounty
                               ? nlohmann::json{ { "id", enum2i(world.today_mon) }, { "name", to_json_utf8(world.get_today_bounty().name.string()) } }
                               : nlohmann::json(nullptr);
         for (const auto &[id, achieved] : world.bounties) {
             if (!achieved) {
-                rows.push_back({ { "id", enum2i(id) }, { "name", to_json_utf8(MonraceList::get_instance().get_monrace(id).name.string()) } });
+                rows.push_back({ { "id", enum2i(id) }, { "name", to_json_utf8(monraces.get_monrace(id).name.string()) } });
             }
         }
         result["wanted"] = std::move(rows);
@@ -2450,9 +2431,10 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
         result["spells"] = std::move(rows);
         break;
     }
-    case BotKnowledgeCategory::DUNGEONS:
+    case BotKnowledgeCategory::DUNGEONS: {
+        const auto &dungeon_records = DungeonRecords::get_instance();
         for (const auto &[dungeon_id, dungeon] : DungeonList::get_instance()) {
-            const auto &record = DungeonRecords::get_instance().get_record(dungeon_id);
+            const auto &record = dungeon_records.get_record(dungeon_id);
             if (record.has_entered()) {
                 rows.push_back({ { "id", enum2i(dungeon_id) }, { "name", to_json_utf8(dungeon->name) },
                     { "max_level", record.get_max_level() }, { "conquered", dungeon->is_conquered() } });
@@ -2460,6 +2442,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
         }
         result["dungeons"] = std::move(rows);
         break;
+    }
     case BotKnowledgeCategory::MONSTERS: {
         // The monster knowledge browser (~6) lists every race the player has
         // seen (all, with cheat_know) with the kill count, or alive/dead for
@@ -2474,7 +2457,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
             if (monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
                 row["dead"] = monrace->is_dead_unique();
             } else {
-                row["kills"] = monrace->r_pkills;
+                row["kills"] = records.get_record(id).get_witnessed_kills_this_game();
             }
             rows.push_back(std::move(row));
         }
@@ -2484,6 +2467,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
     case BotKnowledgeCategory::KILL_COUNT: {
         // Same content as do_cmd_knowledge_kill_count().
         const auto &monraces = MonraceList::get_instance();
+        const auto &records = MonraceRecords::get_instance();
         result["total"] = monraces.calc_defeat_count();
         for (const auto monrace_id : monraces.get_valid_monrace_ids()) {
             const auto &monrace = monraces.get_monrace(monrace_id);
@@ -2491,18 +2475,20 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
                 if (!monrace.is_dead_unique()) {
                     continue;
                 }
+                const auto &record = records.get_record(monrace_id);
                 auto row = nlohmann::json{ { "id", enum2i(monrace_id) }, { "name", to_json_utf8(monrace.name.string()) }, { "unique", true } };
-                if (monrace.defeat_level && monrace.defeat_time) {
-                    row["defeat_level"] = monrace.defeat_level;
-                    row["defeat_time"] = monrace.defeat_time;
+                if (record.has_defeat()) {
+                    row["defeat_level"] = record.get_defeat_level();
+                    row["defeat_time"] = record.get_defeat_time();
                 }
                 rows.push_back(std::move(row));
                 continue;
             }
-            if (monrace.r_pkills <= 0) {
+            const auto witnessed_kills = records.get_record(monrace_id).get_witnessed_kills_this_game();
+            if (witnessed_kills <= 0) {
                 continue;
             }
-            rows.push_back({ { "id", enum2i(monrace_id) }, { "name", to_json_utf8(monrace.name.string()) }, { "unique", false }, { "kills", monrace.r_pkills } });
+            rows.push_back({ { "id", enum2i(monrace_id) }, { "name", to_json_utf8(monrace.name.string()) }, { "unique", false }, { "kills", witnessed_kills } });
         }
         result["kills"] = std::move(rows);
         break;

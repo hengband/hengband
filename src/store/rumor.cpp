@@ -1,5 +1,4 @@
 #include "store/rumor.h"
-#include "locale/language-switcher.h"
 #include "locale/localized-string.h"
 #include "rumor/rumor-definition.h"
 #include "rumor/rumor-service.h"
@@ -12,7 +11,6 @@
 #include "system/floor/town-list.h"
 #include "system/floor/town-records.h"
 #include "system/monrace/monrace-list.h"
-#include "system/monrace/monrace-record.h"
 #include "system/monrace/monrace-records.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
@@ -58,14 +56,14 @@ void display_dungeon_rumor(const RumorDefinition &rumor)
 void display_monster_rumor(const RumorDefinition &rumor)
 {
     const auto monrace_id = std::get<MonraceId>(rumor.get_id());
-    auto record = MonraceRecords::get_instance().get_record(monrace_id);
+    auto &records = MonraceRecords::get_instance();
     msg_erase();
     msg_print(rumor.get_description());
-    if (record->has_been_seen()) {
+    if (records.has_been_seen(monrace_id)) {
         return;
     }
 
-    record->increment_seen_count();
+    records.increment_seen_count(monrace_id);
     msg_erase();
     constexpr auto fmt = _("{}の名前を書き留めた。", "You note the name of {}.");
     msg_print(fmt, MonraceList::get_instance().get_name(monrace_id));

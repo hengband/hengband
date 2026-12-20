@@ -1,8 +1,6 @@
 /*!
  * 本ファイル内の行数はまともなレベルに落ち着いているので、一旦ここに留め置くこととする
  * @brief 魔法種別による各種処理切り替え
- * @date 2020/04/29
- * @author Hourier
  * @todo どうしても「その他」に分類せざるを得ない魔法種別が残った
  */
 
@@ -20,11 +18,11 @@
 #include "effect/effect-monster-util.h"
 #include "mind/mind-elementalist.h"
 #include "monster/monster-info.h"
-#include "monster/monster-timed-effects.h"
 #include "spell-kind/spells-genocide.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/string-processor.h"
@@ -42,14 +40,15 @@ ProcessResult effect_monster_hypodynamia(PlayerType *player_ptr, EffectMonster *
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
+        auto &record = em_ptr->m_ptr->get_record();
         if (em_ptr->monrace->kind_flags.has(MonsterKindType::DEMON)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::DEMON);
+            record.learn_creature_kind(MonsterKindType::DEMON);
         }
         if (em_ptr->monrace->kind_flags.has(MonsterKindType::UNDEAD)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::UNDEAD);
+            record.learn_creature_kind(MonsterKindType::UNDEAD);
         }
         if (em_ptr->monrace->kind_flags.has(MonsterKindType::NONLIVING)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::NONLIVING);
+            record.learn_creature_kind(MonsterKindType::NONLIVING);
         }
     }
 
@@ -70,14 +69,15 @@ ProcessResult effect_monster_death_ray(PlayerType *player_ptr, EffectMonster *em
 
     if (!em_ptr->m_ptr->has_living_flag()) {
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
+            auto &record = em_ptr->m_ptr->get_record();
             if (em_ptr->monrace->kind_flags.has(MonsterKindType::DEMON)) {
-                em_ptr->monrace->r_kind_flags.set(MonsterKindType::DEMON);
+                record.learn_creature_kind(MonsterKindType::DEMON);
             }
             if (em_ptr->monrace->kind_flags.has(MonsterKindType::UNDEAD)) {
-                em_ptr->monrace->r_kind_flags.set(MonsterKindType::UNDEAD);
+                record.learn_creature_kind(MonsterKindType::UNDEAD);
             }
             if (em_ptr->monrace->kind_flags.has(MonsterKindType::NONLIVING)) {
-                em_ptr->monrace->r_kind_flags.set(MonsterKindType::NONLIVING);
+                record.learn_creature_kind(MonsterKindType::NONLIVING);
             }
         }
 
@@ -113,7 +113,7 @@ ProcessResult effect_monster_kill_wall(PlayerType *player_ptr, EffectMonster *em
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_ROCK);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::HURT_ROCK);
     }
 
     em_ptr->note = _("の皮膚がただれた！", " loses some skin!");
@@ -170,7 +170,7 @@ ProcessResult effect_monster_engetsu(PlayerType *player_ptr, EffectMonster *em_p
         em_ptr->dam = 0;
         em_ptr->skipped = true;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_misc_flags.set(MonsterMiscType::EMPTY_MIND);
+            em_ptr->m_ptr->get_record().learn_other_trait(MonsterMiscType::EMPTY_MIND);
         }
         return ProcessResult::PROCESS_CONTINUE;
     }
@@ -214,7 +214,7 @@ ProcessResult effect_monster_engetsu(PlayerType *player_ptr, EffectMonster *em_p
             if (em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE) || em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF)) {
                 if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF)) {
                     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-                        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+                        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_CONF);
                     }
                 }
                 em_ptr->do_conf = 0;
@@ -229,7 +229,7 @@ ProcessResult effect_monster_engetsu(PlayerType *player_ptr, EffectMonster *em_p
             if (em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE) || em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_SLEEP)) {
                 if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_SLEEP)) {
                     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-                        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_SLEEP);
+                        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_SLEEP);
                     }
                 }
                 em_ptr->do_sleep = 0;
@@ -287,7 +287,7 @@ ProcessResult effect_monster_photo(PlayerType *player_ptr, EffectMonster *em_ptr
         }
 
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_LITE);
+            em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::HURT_LITE);
         }
 
         em_ptr->note = _("は光に身をすくめた！", " cringes from the light!");

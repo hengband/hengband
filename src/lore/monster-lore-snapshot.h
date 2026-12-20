@@ -9,10 +9,9 @@
 
 #pragma once
 
-#include "system/angband.h"
 #include "system/enums/monrace/monrace-id.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
-#include "util/flag-group.h"
 #include <array>
 
 class PlayerType;
@@ -32,23 +31,23 @@ private:
     bool shows_depth_in_feet = false; //!< depth_in_feet なら出現する階をフィートで表示する
     bool has_been_seen = false; //!< オベロンと混沌のサーペントで、倒したい衝動の説明に使う
     MONSTER_NUMBER max_num = 0; //!< ユニークの生死やナズグルの残りの数の説明に使う
-    MONSTER_NUMBER r_deaths = 0;
-    MONSTER_NUMBER r_pkills = 0;
-    MONSTER_NUMBER r_akills = 0;
-    MONSTER_NUMBER r_tkills = 0;
-    byte r_wake = 0;
-    byte r_ignore = 0;
-    bool r_can_evolve = false;
-    ITEM_NUMBER r_drop_gold = 0;
-    ITEM_NUMBER r_drop_item = 0;
-    byte r_cast_spell = 0;
-    std::array<byte, MAX_NUM_BLOWS> r_blows{};
-    EnumClassFlagGroup<MonsterAbilityType> r_ability_flags;
-    EnumClassFlagGroup<MonsterAuraType> r_aura_flags;
-    EnumClassFlagGroup<MonsterBehaviorType> r_behavior_flags;
-    EnumClassFlagGroup<MonsterResistanceType> r_resistance_flags;
-    EnumClassFlagGroup<MonsterDropType> r_drop_flags;
-    EnumClassFlagGroup<MonsterFeatureType> r_feature_flags;
-    EnumClassFlagGroup<MonsterSpecialType> r_special_flags;
-    EnumClassFlagGroup<MonsterMiscType> r_misc_flags;
+    int killed_player_count = 0;
+    int witnessed_kills_this_game = 0;
+    int kills_this_game = 0;
+    int kills_all_games = 0;
+    uint8_t woken_count = 0;
+    uint8_t unnoticed_count = 0;
+    bool knows_evolution = false;
+    int most_gold_dropped = 0;
+    int most_items_dropped = 0;
+    uint8_t seen_spell_kinds_count = 0;
+    std::array<uint8_t, MAX_NUM_BLOWS> seen_blows_count{};
+    EnumClassFlagGroup<MonsterAbilityType> known_abilities;
+    EnumClassFlagGroup<MonsterAuraType> known_auras;
+    EnumClassFlagGroup<MonsterBehaviorType> known_habits;
+    EnumClassFlagGroup<MonsterResistanceType> known_resistances;
+    EnumClassFlagGroup<MonsterDropType> known_drops;
+    EnumClassFlagGroup<MonsterFeatureType> known_movements;
+    EnumClassFlagGroup<MonsterSpecialType> known_special_traits;
+    EnumClassFlagGroup<MonsterMiscType> known_other_traits;
 };

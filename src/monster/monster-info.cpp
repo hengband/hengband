@@ -1,7 +1,5 @@
 /*!
  * @brief モンスター情報の記述 / describe monsters (using monster memory)
- * @date 2013/12/11
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement
@@ -11,17 +9,14 @@
 
 #include "monster/monster-info.h"
 #include "floor/wild.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-status.h"
-#include "monster/smart-learn-types.h"
 #include "player/player-status-flags.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
@@ -216,7 +211,7 @@ TeleportResistance judge_teleport_resistance(PlayerType *player_ptr, const Monst
     }
 
     if (is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_TELEPORT);
+        monster.get_record().learn_resistance(MonsterResistanceType::RESIST_TELEPORT);
     }
 
     return is_immune ? TeleportResistance::IMMUNE : TeleportResistance::RESISTED;

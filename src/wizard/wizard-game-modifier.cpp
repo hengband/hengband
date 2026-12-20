@@ -1,6 +1,6 @@
 /*!
+ * @file wizard-game-modifier.cpp
  * @brief ゲーム属性を変更するデバッグコマンド
- * @date 2021/03/07
  */
 
 #include "wizard/wizard-game-modifier.h"
@@ -12,12 +12,11 @@
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/enums/dungeon/dungeon-id.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
-#include "system/system-variables.h"
 #include "term/screen-processor.h"
 #include "util/bit-flags-calculator.h"
 #include "util/int-char-converter.h"
@@ -145,6 +144,11 @@ void wiz_complete_quest(PlayerType *player_ptr)
     }
 }
 
+/*!
+ * @brief 制限付きモンスターの出現数を戻し、倒した記録を消す
+ * @param monrace_id 戻すモンスター種族ID
+ * @details 出現数を戻すと、そのユニークモンスター、または NAZGUL フラグを持つモンスターは、再び出現できる状態に戻る。そのセーブデータにおける撃破数と撃破レベルと撃破時刻をリセットする。
+ */
 void wiz_restore_monster_max_num(MonraceId monrace_id)
 {
     auto &monraces = MonraceList::get_instance();
@@ -172,8 +176,9 @@ void wiz_restore_monster_max_num(MonraceId monrace_id)
     }
 
     monrace.max_num = *max_num;
-    monrace.r_pkills = 0;
-    monrace.r_akills = 0;
+    auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    record.clear_defeat();
+    record.clear_this_game_kills();
 
     std::stringstream ss;
     ss << monrace.name << _("の出現数を復元しました。", " can appear again now.");

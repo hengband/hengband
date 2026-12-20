@@ -1,3 +1,8 @@
+/*!
+ * @file game-play-initializer.cpp
+ * @brief キャラクター作成時のゲーム状態の初期化
+ */
+
 #include "birth/game-play-initializer.h"
 #include "dungeon/quest.h"
 #include "floor/floor-util.h"
@@ -9,7 +14,6 @@
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/race-info.h"
-#include "player-info/race-types.h"
 #include "player/digestion-processor.h"
 #include "player/player-spell-status.h"
 #include "system/artifact/artifact-definition.h"
@@ -21,7 +25,6 @@
 #include "system/dungeon/quest-definition.h"
 #include "system/dungeon/quest-list.h"
 #include "system/enums/dungeon/dungeon-id.h"
-#include "system/floor/floor-info.h"
 #include "system/floor/floor-list.h"
 #include "system/floor/town-records.h"
 #include "system/floor/wilderness-grid.h"
@@ -29,8 +32,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
-#include "system/player-type-definition.h"
-#include "util/enum-range.h"
+#include "system/monrace/monrace-records.h"
 #include "util/string-processor.h"
 #include "world/world.h"
 #include <algorithm>
@@ -58,14 +60,16 @@ void player_wipe_without_name(PlayerType *player_ptr)
 
     ArtifactRecords::get_instance().reset_all_without_knowledge();
     BaseitemRecords::get_instance().reset_identification_flags();
-    for (auto &[_, monrace] : MonraceList::get_instance()) {
+    auto &records = MonraceRecords::get_instance();
+    for (auto &[monrace_id, monrace] : MonraceList::get_instance()) {
         if (!monrace->is_valid()) {
             continue;
         }
         monrace->reset_current_numbers();
         monrace->reset_max_number();
-        monrace->r_pkills = 0;
-        monrace->r_akills = 0;
+        auto &record = records.get_record(monrace_id);
+        record.clear_defeat();
+        record.clear_this_game_kills();
     }
 
     player_ptr->food = PY_FOOD_FULL - 1;

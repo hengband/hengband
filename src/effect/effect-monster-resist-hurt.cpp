@@ -1,13 +1,11 @@
 #include "effect/effect-monster-resist-hurt.h"
 #include "effect/effect-monster-util.h"
-#include "monster-race/race-brightness-flags.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-info.h"
-#include "monster/monster-timed-effects.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 
@@ -38,7 +36,7 @@ ProcessResult effect_monster_acid(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->note = _("にはかなり耐性がある！", " resists a lot.");
     em_ptr->dam /= 9;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_ACID);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::IMMUNE_ACID);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -57,7 +55,7 @@ ProcessResult effect_monster_elec(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->note = _("にはかなり耐性がある！", " resists a lot.");
     em_ptr->dam /= 9;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_ELEC);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::IMMUNE_ELEC);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -69,11 +67,12 @@ ProcessResult effect_monster_fire(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::IMMUNE_FIRE)) {
         em_ptr->note = _("にはかなり耐性がある！", " resists a lot.");
         em_ptr->dam /= 9;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_FIRE);
+            record.learn_resistance(MonsterResistanceType::IMMUNE_FIRE);
         }
 
         return ProcessResult::PROCESS_CONTINUE;
@@ -86,7 +85,7 @@ ProcessResult effect_monster_fire(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->note = _("はひどい痛手をうけた。", " is hit hard.");
     em_ptr->dam *= 2;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_FIRE);
+        record.learn_resistance(MonsterResistanceType::HURT_FIRE);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -98,11 +97,12 @@ ProcessResult effect_monster_cold(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::IMMUNE_COLD)) {
         em_ptr->note = _("にはかなり耐性がある！", " resists a lot.");
         em_ptr->dam /= 9;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_COLD);
+            record.learn_resistance(MonsterResistanceType::IMMUNE_COLD);
         }
 
         return ProcessResult::PROCESS_CONTINUE;
@@ -115,7 +115,7 @@ ProcessResult effect_monster_cold(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->note = _("はひどい痛手をうけた。", " is hit hard.");
     em_ptr->dam *= 2;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_COLD);
+        record.learn_resistance(MonsterResistanceType::HURT_COLD);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -134,7 +134,7 @@ ProcessResult effect_monster_pois(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->note = _("にはかなり耐性がある！", " resists a lot.");
     em_ptr->dam /= 9;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_POISON);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::IMMUNE_POISON);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -151,7 +151,7 @@ ProcessResult effect_monster_nuke(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->dam *= 3;
         em_ptr->dam /= randint1(6) + 6;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_POISON);
+            em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::IMMUNE_POISON);
         }
 
         return ProcessResult::PROCESS_CONTINUE;
@@ -177,7 +177,7 @@ ProcessResult effect_monster_hell_fire(PlayerType *player_ptr, EffectMonster *em
     em_ptr->note = _("はひどい痛手をうけた。", " is hit hard.");
     em_ptr->dam *= 2;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::GOOD);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::GOOD);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -189,11 +189,12 @@ ProcessResult effect_monster_holy_fire(PlayerType *player_ptr, EffectMonster *em
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (em_ptr->monrace->kind_flags.has(MonsterKindType::GOOD)) {
         em_ptr->note = _("には完全な耐性がある！", " is immune.");
         em_ptr->dam = 0;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::GOOD);
+            record.learn_creature_kind(MonsterKindType::GOOD);
         }
         return ProcessResult::PROCESS_CONTINUE;
     }
@@ -202,7 +203,7 @@ ProcessResult effect_monster_holy_fire(PlayerType *player_ptr, EffectMonster *em
         em_ptr->dam *= 2;
         em_ptr->note = _("はひどい痛手をうけた。", " is hit hard.");
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::EVIL);
+            record.learn_creature_kind(MonsterKindType::EVIL);
         }
         return ProcessResult::PROCESS_CONTINUE;
     }
@@ -228,7 +229,7 @@ ProcessResult effect_monster_plasma(PlayerType *player_ptr, EffectMonster *em_pt
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_PLASMA);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_PLASMA);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -236,6 +237,7 @@ ProcessResult effect_monster_plasma(PlayerType *player_ptr, EffectMonster *em_pt
 
 static bool effect_monster_nether_resist(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
+    auto &record = em_ptr->m_ptr->get_record();
     if (em_ptr->monrace->resistance_flags.has_not(MonsterResistanceType::RESIST_NETHER)) {
         return false;
     }
@@ -244,7 +246,7 @@ static bool effect_monster_nether_resist(PlayerType *player_ptr, EffectMonster *
         em_ptr->note = _("には完全な耐性がある！", " is immune.");
         em_ptr->dam = 0;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::UNDEAD);
+            record.learn_creature_kind(MonsterKindType::UNDEAD);
         }
     } else {
         em_ptr->note = _("には耐性がある。", " resists.");
@@ -253,7 +255,7 @@ static bool effect_monster_nether_resist(PlayerType *player_ptr, EffectMonster *
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_NETHER);
+        record.learn_resistance(MonsterResistanceType::RESIST_NETHER);
     }
 
     return true;
@@ -272,7 +274,7 @@ ProcessResult effect_monster_nether(PlayerType *player_ptr, EffectMonster *em_pt
     em_ptr->note = _("はいくらか耐性を示した。", " resists somewhat.");
     em_ptr->dam /= 2;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::EVIL);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::EVIL);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -298,7 +300,7 @@ ProcessResult effect_monster_water(PlayerType *player_ptr, EffectMonster *em_ptr
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_WATER);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_WATER);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -310,19 +312,20 @@ ProcessResult effect_monster_chaos(PlayerType *player_ptr, EffectMonster *em_ptr
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_CHAOS)) {
         em_ptr->note = _("には耐性がある。", " resists.");
         em_ptr->dam *= 3;
         em_ptr->dam /= randint1(6) + 6;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_CHAOS);
+            record.learn_resistance(MonsterResistanceType::RESIST_CHAOS);
         }
     } else if (em_ptr->monrace->kind_flags.has(MonsterKindType::DEMON) && one_in_(3)) {
         em_ptr->note = _("はいくらか耐性を示した。", " resists somewhat.");
         em_ptr->dam *= 3;
         em_ptr->dam /= randint1(6) + 6;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::DEMON);
+            record.learn_creature_kind(MonsterKindType::DEMON);
         }
     } else {
         em_ptr->do_polymorph = true;
@@ -346,7 +349,7 @@ ProcessResult effect_monster_shards(PlayerType *player_ptr, EffectMonster *em_pt
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_SHARDS);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_SHARDS);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -365,7 +368,7 @@ ProcessResult effect_monster_rocket(PlayerType *player_ptr, EffectMonster *em_pt
     em_ptr->note = _("はいくらか耐性を示した。", " resists somewhat.");
     em_ptr->dam /= 2;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_SHARDS);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_SHARDS);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -386,7 +389,7 @@ ProcessResult effect_monster_sound(PlayerType *player_ptr, EffectMonster *em_ptr
     em_ptr->dam *= 2;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_SOUND);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_SOUND);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -407,7 +410,7 @@ ProcessResult effect_monster_confusion(PlayerType *player_ptr, EffectMonster *em
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_CONF);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -427,7 +430,7 @@ ProcessResult effect_monster_disenchant(PlayerType *player_ptr, EffectMonster *e
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_DISENCHANT);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_DISENCHANT);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -447,7 +450,7 @@ ProcessResult effect_monster_nexus(PlayerType *player_ptr, EffectMonster *em_ptr
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_NEXUS);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_NEXUS);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -468,7 +471,7 @@ ProcessResult effect_monster_force(PlayerType *player_ptr, EffectMonster *em_ptr
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_FORCE);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_FORCE);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -486,7 +489,7 @@ ProcessResult effect_monster_inertial(PlayerType *player_ptr, EffectMonster *em_
         em_ptr->dam *= 3;
         em_ptr->dam /= randint1(6) + 6;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_INERTIA);
+            em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_INERTIA);
         }
 
         return ProcessResult::PROCESS_CONTINUE;
@@ -521,7 +524,7 @@ ProcessResult effect_monster_time(PlayerType *player_ptr, EffectMonster *em_ptr)
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_TIME);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_TIME);
     }
 
     return ProcessResult::PROCESS_CONTINUE;
@@ -588,7 +591,7 @@ ProcessResult effect_monster_gravity(PlayerType *player_ptr, EffectMonster *em_p
         em_ptr->dam /= randint1(6) + 6;
         em_ptr->do_dist = 0;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_GRAVITY);
+            em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_GRAVITY);
         }
         return ProcessResult::PROCESS_CONTINUE;
     }
@@ -611,7 +614,7 @@ ProcessResult effect_monster_disintegration(PlayerType *player_ptr, EffectMonste
     }
 
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_ROCK);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::HURT_ROCK);
     }
 
     em_ptr->note = _("の皮膚がただれた！", " loses some skin!");
@@ -626,6 +629,8 @@ ProcessResult effect_monster_icee_bolt(PlayerType *player_ptr, EffectMonster *em
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
+
     if (em_ptr->monrace->resistance_flags.has_not(MonsterResistanceType::RESIST_SOUND)) {
         em_ptr->do_stun = (randint1(15) + 1) / (em_ptr->r + 1);
     }
@@ -634,13 +639,13 @@ ProcessResult effect_monster_icee_bolt(PlayerType *player_ptr, EffectMonster *em
         em_ptr->note = _("にはかなり耐性がある！", " resists a lot.");
         em_ptr->dam /= 9;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::IMMUNE_COLD);
+            record.learn_resistance(MonsterResistanceType::IMMUNE_COLD);
         }
     } else if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::HURT_COLD)) {
         em_ptr->note = _("はひどい痛手をうけた。", " is hit hard.");
         em_ptr->dam *= 2;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::HURT_COLD);
+            record.learn_resistance(MonsterResistanceType::HURT_COLD);
         }
     }
 
@@ -661,12 +666,14 @@ ProcessResult effect_monster_void(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
+
     if (em_ptr->monrace->kind_flags.has(MonsterKindType::QUANTUM)) {
         em_ptr->note = _("の存在確率が減少した。", "'s wave function is reduced.");
         em_ptr->note_dies = _("は観測されなくなった。", "'s wave function collapses.");
         em_ptr->dam *= 2;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_kind_flags.set(MonsterKindType::QUANTUM);
+            record.learn_creature_kind(MonsterKindType::QUANTUM);
         }
     } else if (em_ptr->monrace->feature_flags.has(MonsterFeatureType::PASS_WALL)) {
         em_ptr->note = _("の存在が薄れていく。", " is fading out.");
@@ -674,7 +681,7 @@ ProcessResult effect_monster_void(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->dam *= 3;
         em_ptr->dam /= 2;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_feature_flags.set(MonsterFeatureType::PASS_WALL);
+            record.learn_movement(MonsterFeatureType::PASS_WALL);
         }
     } else if (em_ptr->monrace->resistance_flags.has_any_of({ MonsterResistanceType::RESIST_TELEPORT, MonsterResistanceType::RESIST_FORCE, MonsterResistanceType::RESIST_GRAVITY })) {
         em_ptr->note = _("には耐性がある！", " resists!");
@@ -682,13 +689,13 @@ ProcessResult effect_monster_void(PlayerType *player_ptr, EffectMonster *em_ptr)
         em_ptr->dam /= randint1(6) + 6;
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
             if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_TELEPORT)) {
-                em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_TELEPORT);
+                record.learn_resistance(MonsterResistanceType::RESIST_TELEPORT);
             }
             if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_FORCE)) {
-                em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_FORCE);
+                record.learn_resistance(MonsterResistanceType::RESIST_FORCE);
             }
             if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_GRAVITY)) {
-                em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_GRAVITY);
+                record.learn_resistance(MonsterResistanceType::RESIST_GRAVITY);
             }
         }
     } else {
@@ -713,6 +720,8 @@ ProcessResult effect_monster_abyss(PlayerType *player_ptr, EffectMonster *em_ptr
         em_ptr->obvious = true;
     }
 
+    auto &record = em_ptr->m_ptr->get_record();
+
     auto dark = { MonsterBrightnessType::SELF_DARK_1, MonsterBrightnessType::SELF_DARK_2, MonsterBrightnessType::HAS_DARK_1, MonsterBrightnessType::HAS_DARK_2 };
 
     if (em_ptr->monrace->brightness_flags.has_any_of(dark)) {
@@ -724,14 +733,14 @@ ProcessResult effect_monster_abyss(PlayerType *player_ptr, EffectMonster *em_ptr
         em_ptr->dam *= 3;
         em_ptr->dam /= (randint1(4) + 5);
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_DARK);
+            record.learn_resistance(MonsterResistanceType::RESIST_DARK);
         }
     } else if (em_ptr->monrace->feature_flags.has_not(MonsterFeatureType::CAN_FLY)) {
         if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_TELEPORT)) {
             em_ptr->dam *= 5;
             em_ptr->dam /= 4;
             if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-                em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_TELEPORT);
+                record.learn_resistance(MonsterResistanceType::RESIST_TELEPORT);
             }
         }
 
@@ -772,7 +781,7 @@ ProcessResult effect_monster_meteor(PlayerType *player_ptr, EffectMonster *em_pt
     em_ptr->dam *= 3;
     em_ptr->dam /= randint1(6) + 6;
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::RESIST_METEOR);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::RESIST_METEOR);
     }
 
     return ProcessResult::PROCESS_CONTINUE;

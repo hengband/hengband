@@ -1,11 +1,14 @@
+/*!
+ * @file mspell-attack.cpp
+ * @brief モンスターからプレイヤーへの魔法
+ */
+
 #include "mspell/mspell-attack.h"
 #include "blue-magic/blue-magic-checker.h"
 #include "core/disturbance.h"
-#include "dungeon/dungeon-flag-types.h"
 #include "monster-floor/monster-move.h"
 #include "monster-race/race-ability-mask.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
 #include "mspell/assign-monster-spell.h"
@@ -21,15 +24,14 @@
 #include "player-info/mane-data-type.h"
 #include "spell-kind/spells-world.h"
 #include "spell-realm/spells-hex.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/dungeon/quest-definition.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
 #include "timed-effect/timed-effects.h"
 #include "util/string-processor.h"
@@ -284,16 +286,19 @@ static void check_mspell_imitation(PlayerType *player_ptr, msa_type *msa_ptr)
     DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::IMITATION);
 }
 
-static void remember_mspell(msa_type *msa_ptr)
+/*!
+ * @brief 視認できていれば、使った能力と見た魔法の種類数を種族の記録へ残す
+ * @param msa_ptr モンスターからプレイヤーへの魔法攻撃
+ * @param record 術者の種族記録。呪文の実行前に取得する
+ */
+static void remember_mspell(msa_type *msa_ptr, MonraceRecord &record)
 {
     if (!msa_ptr->can_remember) {
         return;
     }
 
-    msa_ptr->monrace->r_ability_flags.set(msa_ptr->thrown_spell);
-    if (msa_ptr->monrace->r_cast_spell < MAX_UCHAR) {
-        msa_ptr->monrace->r_cast_spell++;
-    }
+    record.learn_ability(msa_ptr->thrown_spell);
+    record.increment_seen_spell_kinds_count();
 }
 
 /*!
@@ -344,7 +349,8 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
-    // 特技を使う。
+    // 特技を使う。分離や反射で術者が消えても、実行前の種族へ記録する。
+    auto &record = msa_ptr->m_ptr->get_record();
     const auto monspell_res = monspell_to_player(player_ptr, msa_ptr->thrown_spell, msa_ptr->y, msa_ptr->x, m_idx);
     if (!monspell_res.valid) {
         return false;
@@ -352,9 +358,9 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
 
     msa_ptr->dam = monspell_res.dam;
     check_mspell_imitation(player_ptr, msa_ptr);
-    remember_mspell(msa_ptr);
-    if (player_ptr->is_dead && (msa_ptr->monrace->r_deaths < MAX_SHORT) && !player_ptr->current_floor_ptr->inside_arena) {
-        msa_ptr->monrace->r_deaths++;
+    remember_mspell(msa_ptr, record);
+    if (player_ptr->is_dead && !player_ptr->current_floor_ptr->inside_arena) {
+        record.increment_killed_player_count();
     }
 
     return true;

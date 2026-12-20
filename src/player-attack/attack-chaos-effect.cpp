@@ -1,9 +1,7 @@
 /*!
+ * @file attack-chaos-effect.cpp
  * @brief 特殊属性武器で攻撃した際の追加効果処理
- * @date 2020/05/23
- * @author Hourier
- * @details
- * カオス属性、魔術属性、ゴールデンハンマー
+ * @details カオス属性、魔術属性、ゴールデンハンマー
  */
 
 #include "player-attack/attack-chaos-effect.h"
@@ -13,16 +11,12 @@
 #include "inventory/inventory-object.h"
 #include "inventory/inventory-slot-types.h"
 #include "monster-race//race-ability-mask.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
-#include "monster/monster-timed-effects.h"
-#include "object/object-mark-types.h"
 #include "player-attack/player-attack.h"
 #include "player/attack-defense-types.h"
-#include "realm/realm-hex-numbers.h"
 #include "spell-kind/spells-polymorph.h"
 #include "spell-kind/spells-sight.h"
 #include "spell-kind/spells-teleport.h"
@@ -31,11 +25,33 @@
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
+
+/*!
+ * @brief 耐性を判定した種族が、まだその個体の種族なら記録する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pa_ptr 直接攻撃構造体への参照ポインタ
+ * @param resistance 覚える耐性
+ * @details 変身で個体の種族が変わっていたら、別の種族の記録には書かない
+ */
+static void learn_judged_resistance(PlayerType *player_ptr, player_attack_type *pa_ptr, MonsterResistanceType resistance)
+{
+    if (pa_ptr->m_ptr->r_idx != pa_ptr->monrace->idx) {
+        return;
+    }
+
+    if (!is_original_ap_and_seen(player_ptr, *pa_ptr->m_ptr)) {
+        return;
+    }
+
+    pa_ptr->m_ptr->get_record().learn_resistance(resistance);
+}
 
 /*!
  * @brief 打撃でモンスターを混乱させる処理
@@ -55,9 +71,7 @@ static void attack_confuse(PlayerType *player_ptr, player_attack_type *pa_ptr, b
 
     auto &monrace = *pa_ptr->monrace;
     if (monrace.resistance_flags.has(MonsterResistanceType::NO_CONF)) {
-        if (is_original_ap_and_seen(player_ptr, *pa_ptr->m_ptr)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::NO_CONF);
-        }
+        learn_judged_resistance(player_ptr, pa_ptr, MonsterResistanceType::NO_CONF);
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
 
     } else if (can_resist && evaluate_percent(monrace.level)) {
@@ -80,9 +94,7 @@ static void attack_stun(PlayerType *player_ptr, player_attack_type *pa_ptr, bool
 {
     auto &monrace = *pa_ptr->monrace;
     if (monrace.resistance_flags.has(MonsterResistanceType::NO_STUN)) {
-        if (is_original_ap_and_seen(player_ptr, *pa_ptr->m_ptr)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::NO_STUN);
-        }
+        learn_judged_resistance(player_ptr, pa_ptr, MonsterResistanceType::NO_STUN);
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
     } else if (can_resist && evaluate_percent(monrace.level)) {
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
@@ -104,9 +116,7 @@ static void attack_scare(PlayerType *player_ptr, player_attack_type *pa_ptr, boo
 {
     auto &monrace = *pa_ptr->monrace;
     if (monrace.resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
-        if (is_original_ap_and_seen(player_ptr, *pa_ptr->m_ptr)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::NO_FEAR);
-        }
+        learn_judged_resistance(player_ptr, pa_ptr, MonsterResistanceType::NO_FEAR);
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
     } else if (can_resist && evaluate_percent(monrace.level)) {
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
@@ -161,7 +171,7 @@ static void attack_probe(PlayerType *player_ptr, player_attack_type *pa_ptr)
     msg_erase();
     msg_print(probed_monster_info(player_ptr, *pa_ptr->m_ptr, *pa_ptr->monrace));
     msg_erase();
-    const auto mes = pa_ptr->monrace->probe_lore();
+    const auto mes = MonraceService::probe_lore(pa_ptr->r_idx);
     if (mes) {
         msg_print(*mes);
         msg_erase();

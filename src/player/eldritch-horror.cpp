@@ -1,7 +1,5 @@
 /*!
  * @brief エルドリッチホラー処理
- * @date 2020/06/07
- * @author Hourier
  */
 
 #include "player/eldritch-horror.h"
@@ -20,6 +18,7 @@
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
@@ -104,7 +103,7 @@ void sanity_blast(PlayerType *player_ptr, tl::optional<short> m_idx, bool necro)
         }
 
         msg_print(monrace.build_eldritch_horror_message(m_name));
-        monrace.r_misc_flags.set(MonsterMiscType::ELDRITCH_HORROR);
+        monster.get_apparent_record().learn_other_trait(MonsterMiscType::ELDRITCH_HORROR);
         switch (PlayerRace(player_ptr).life()) {
         case PlayerRaceLifeType::DEMON:
             return;
@@ -151,7 +150,7 @@ void sanity_blast(PlayerType *player_ptr, tl::optional<short> m_idx, bool necro)
         }
 
         msg_print(monrace.build_eldritch_horror_message(desc));
-        monrace.r_misc_flags.set(MonsterMiscType::ELDRITCH_HORROR);
+        MonraceRecords::get_instance().get_record(monrace_id).learn_other_trait(MonsterMiscType::ELDRITCH_HORROR);
         switch (PlayerRace(player_ptr).life()) {
         case PlayerRaceLifeType::DEMON:
             if (evaluate_percent(20 + player_ptr->lev)) {

@@ -37,13 +37,14 @@ static std::string birth_class_label(int cs, concptr sym)
 
 static void enumerate_class_list(char *sym)
 {
+    const auto &inner_game = InnerGameData::get_instance();
     for (auto n = 0; n < PLAYER_CLASS_TYPE_MAX; n++) {
         cp_ptr = &class_info.at(i2enum<PlayerClassType>(n));
         mp_ptr = &class_magics_info[n];
         sym[n] = I2AU(n);
 
         auto cs = i2enum<PlayerClassType>(n);
-        c_put_str(InnerGameData::get_instance().get_birth_class_color(cs), birth_class_label(n, sym), 13 + (n / 4), 2 + 19 * (n % 4));
+        c_put_str(inner_game.get_birth_class_color(cs), birth_class_label(n, sym), 13 + (n / 4), 2 + 19 * (n % 4));
     }
 }
 

@@ -2,11 +2,11 @@
 #include "artifact/fixed-art-types.h"
 #include "dungeon/quest.h"
 #include "grid/grid.h"
-#include "monster/monster-flag-types.h"
 #include "system/artifact/artifact-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/terrain/terrain-definition.h"
 
@@ -52,6 +52,8 @@ bool TargetSorter::compare_importance(const FloorType &floor, const Pos2D &pos_a
     if (can_see_grid1 && can_see_grid2) {
         const auto &appearent_monrace1 = monster_a.get_apparent_monrace();
         const auto &appearent_monrace2 = monster_b.get_apparent_monrace();
+        const auto killed1 = monster_a.get_apparent_record().has_been_killed();
+        const auto killed2 = monster_b.get_apparent_record().has_been_killed();
         if (appearent_monrace1.kind_flags.has(MonsterKindType::UNIQUE) && appearent_monrace2.kind_flags.has_not(MonsterKindType::UNIQUE)) {
             return true;
         }
@@ -68,15 +70,15 @@ bool TargetSorter::compare_importance(const FloorType &floor, const Pos2D &pos_a
             return false;
         }
 
-        if (!appearent_monrace1.r_tkills && appearent_monrace2.r_tkills) {
+        if (!killed1 && killed2) {
             return true;
         }
 
-        if (appearent_monrace1.r_tkills && !appearent_monrace2.r_tkills) {
+        if (killed1 && !killed2) {
             return false;
         }
 
-        if (appearent_monrace1.r_tkills && appearent_monrace2.r_tkills) {
+        if (killed1 && killed2) {
             const auto order_level = appearent_monrace1.order_level(appearent_monrace2);
             if (order_level) {
                 return *order_level;

@@ -32,6 +32,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/services/baseitem-monrace-service.h"
@@ -262,7 +263,8 @@ static int decide_drop_numbers(MonsterDeath *md_ptr, const bool drop_item, const
         drop_numbers = 0;
     }
 
-    if (md_ptr->monrace->misc_flags.has(MonsterMiscType::MULTIPLY) && (md_ptr->monrace->r_akills > 1024)) {
+    const auto kills_this_game = md_ptr->m_ptr->get_record().get_kills_this_game();
+    if (md_ptr->monrace->misc_flags.has(MonsterMiscType::MULTIPLY) && (kills_this_game > 1024)) {
         drop_numbers = 0;
     }
 
@@ -359,8 +361,9 @@ void monster_death(PlayerType *player_ptr, MONSTER_IDX m_idx, bool drop_item, At
     // プレイヤーしかユニークを倒せないのでここで時間を記録
     if (md.monrace->kind_flags.has(MonsterKindType::UNIQUE) && md.m_ptr->mflag2.has_not(MonsterConstantFlagType::CLONED)) {
         world.play_time.update();
-        md.monrace->defeat_time = world.play_time.elapsed_sec();
-        md.monrace->defeat_level = player_ptr->lev;
+        auto &record = md.m_ptr->get_record();
+        record.set_defeat_time(world.play_time.elapsed_sec());
+        record.set_defeat_level(player_ptr->lev);
     }
 
     if (md.monrace->brightness_flags.has_any_of(ld_mask)) {

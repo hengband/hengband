@@ -1,11 +1,14 @@
+/*!
+ * @file display-lore-attacks.cpp
+ * @brief モンスターの思い出のうち、打撃の表示
+ */
+
 #include "view/display-lore-attacks.h"
 #include "locale/japanese.h"
 #include "lore/combat-types-setter.h"
 #include "lore/lore-calculator.h"
 #include "lore/lore-util.h"
-#include "monster-attack/monster-attack-table.h"
 #include "system/monrace/monrace-definition.h"
-#include "term/term-color-types.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 #include <string>
@@ -175,7 +178,7 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
             continue;
         }
 
-        if (!lore_ptr->know_everything && (lore_ptr->monrace->r_blows[m] == 0)) {
+        if (!lore_ptr->know_everything && !lore_ptr->record->has_seen_blow(m)) {
             continue;
         }
 
@@ -194,7 +197,7 @@ void display_monster_melee_summary_line(lore_type *lore_ptr)
         // 手段（pc）
         lore_ptr->output.write(lore_ptr->pc, method_abbrev);
 
-        const bool blow_seen = lore_ptr->know_everything || (lore_ptr->monrace->r_blows[m] != 0);
+        const bool blow_seen = lore_ptr->know_everything || lore_ptr->record->has_seen_blow(m);
         const bool dmg_known = lore_ptr->know_everything || lore_ptr->is_blow_damage_known(m);
 
         // ダイスあり
@@ -333,14 +336,14 @@ void display_monster_blows(lore_type *lore_ptr)
             continue;
         }
 
-        if (lore_ptr->monrace->r_blows[m] || lore_ptr->know_everything) {
+        if (lore_ptr->record->has_seen_blow(m) || lore_ptr->know_everything) {
             lore_ptr->count++;
         }
     }
 
     int attack_numbers = 0;
     for (int m = 0; m < max_attack_numbers; m++) {
-        if (lore_ptr->monrace->blows[m].method == RaceBlowMethodType::NONE || (((lore_ptr->monrace->r_blows[m] == 0) && !lore_ptr->know_everything))) {
+        if (lore_ptr->monrace->blows[m].method == RaceBlowMethodType::NONE || (!lore_ptr->record->has_seen_blow(m) && !lore_ptr->know_everything)) {
             continue;
         }
 

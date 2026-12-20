@@ -1,8 +1,12 @@
+/*!
+ * @file spells-sight.cpp
+ * @brief 視界とモンスター調査の魔法
+ */
+
 #include "spell-kind/spells-sight.h"
 #include "avatar/avatar.h"
 #include "core/asking-player.h"
 #include "core/window-redrawer.h"
-#include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
 #include "grid/grid.h"
@@ -11,11 +15,10 @@
 #include "monster-race/monster-kind-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-flag-types.h"
-#include "monster/monster-timed-effects.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
@@ -461,7 +464,7 @@ bool probing(PlayerType *player_ptr)
         move_cursor_relative(monster.fy, monster.fx);
         (void)input_key_with_context(InputKind::ANY_KEY, probe_result);
         term_erase(0, 0);
-        const auto mes = monrace.probe_lore();
+        const auto mes = MonraceService::probe_lore(monster.r_idx);
         if (mes) {
             msg_print(*mes);
             msg_erase();

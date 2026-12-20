@@ -24,7 +24,6 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/player-type-definition.h"
-#include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/screen-processor.h"
 #include "term/term-color-types.h"
@@ -425,7 +424,7 @@ void do_cmd_visuals(PlayerType *player_ptr)
                     tl::optional<short> new_terrain_id;
                     const auto previous_terrain_id = terrain_id;
                     while (true) {
-                        new_terrain_id = input_new_visual_id(ch, terrain_id, static_cast<int>(TerrainList::get_instance().size()));
+                        new_terrain_id = input_new_visual_id(ch, terrain_id, static_cast<int>(terrains.size()));
                         if (!new_terrain_id) {
                             terrain_id = previous_terrain_id;
                             break;

@@ -9,6 +9,7 @@ class PlayerType;
 class SpellHex;
 class MonsterEntity;
 class ItemEntity;
+class MonraceRecord;
 class MonsterAttackPlayer {
 public:
     MonsterAttackPlayer(PlayerType *player_ptr, short m_idx);
@@ -58,6 +59,6 @@ private:
     void describe_attack_evasion();
     void gain_armor_exp();
     void increase_blow_type_seen(const int ap_cnt);
-    void postprocess_monster_blows();
+    void postprocess_monster_blows(MonraceRecord &record);
     void process_thief_teleport(const SpellHex &spell_hex);
 };

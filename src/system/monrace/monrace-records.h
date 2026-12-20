@@ -1,16 +1,14 @@
 #pragma once
 
 /*!
- * @brief モンスター種族に関するプレイ中の動的な記録を集合論的に取り扱うリポジトリ
- * @author Hourier
- * @date 2026/05/26
+ * @file monrace-records.h
+ * @brief モンスター種族のプレイ中の記録をまとめて扱う
  */
 
 #include "system/enums/monrace/monrace-id.h"
+#include "system/monrace/monrace-record.h"
 #include <memory>
 #include <vector>
-
-class MonraceRecord;
 namespace test {
 class MonraceRecordsTestAccess;
 }
@@ -23,8 +21,10 @@ public:
     static MonraceRecords &get_instance();
 
     void initialize(size_t size);
-    std::shared_ptr<MonraceRecord> get_record(MonraceId monrace_id);
-    std::shared_ptr<const MonraceRecord> get_record(MonraceId monrace_id) const;
+    MonraceRecord &get_record(MonraceId monrace_id);
+    const MonraceRecord &get_record(MonraceId monrace_id) const;
+    std::shared_ptr<MonraceRecord> get_record_shared(MonraceId monrace_id);
+    std::shared_ptr<const MonraceRecord> get_record_shared(MonraceId monrace_id) const;
 
     bool has_been_seen(MonraceId monrace_id) const;
     void increment_seen_count(MonraceId monrace_id);

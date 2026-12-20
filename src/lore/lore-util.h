@@ -13,9 +13,7 @@
 #include "monster-race/race-misc-flags.h"
 #include "monster-race/race-special-flags.h"
 #include "monster-race/race-visual-flags.h"
-#include "system/angband.h"
-#include "term/term-color-types.h"
-#include "util/flag-group.h"
+#include "system/monrace/monrace-record.h"
 #include <memory>
 #include <string>
 #include <string_view>
@@ -35,7 +33,6 @@ enum monster_lore_mode {
 };
 
 class MonraceDefinition;
-class MonraceRecord;
 struct lore_msg {
     lore_msg(std::string_view msg, byte color = TERM_WHITE);
     std::string msg;

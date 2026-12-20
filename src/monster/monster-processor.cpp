@@ -1,22 +1,12 @@
 /*!
- * @brief モンスターの特殊技能とターン経過処理 (移動等)/ Monster spells and movement for passaging a turn
- * @date 2014/01/17
- * @author
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
- * This software may be copied and distributed for educational, research,\n
- * and not for profit purposes provided that this copyright and statement\n
- * are included in all such copies.  Other copyrights may also apply.\n
- * 2014 Deskull rearranged comment for Doxygen.\n
- * @details
- * This file has several additions to it by Keldon Jones (keldon@umr.edu)
- * to improve the general quality of the AI (version 0.1.1).
+ * @file monster-processor.cpp
+ * @brief モンスターの特殊技能とターン経過処理
  */
 
 #include "monster/monster-processor.h"
 #include "avatar/avatar.h"
 #include "core/disturbance.h"
 #include "core/speed-table.h"
-#include "floor/geometry.h"
 #include "game-option/birth-options.h"
 #include "game-option/play-record-options.h"
 #include "grid/grid.h"
@@ -32,14 +22,11 @@
 #include "monster-floor/place-monster-types.h"
 #include "monster-floor/quantum-effect.h"
 #include "monster-race/race-brightness-mask.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-list.h"
 #include "monster/monster-processor-util.h"
-#include "monster/monster-timed-effects.h"
 #include "monster/monster-update.h"
 #include "monster/monster-util.h"
 #include "mspell/mspell-attack.h"
@@ -52,14 +39,13 @@
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "spell/summon-types.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -356,8 +342,7 @@ bool vanish_summoned_children(PlayerType *player_ptr, MONSTER_IDX m_idx, bool se
  */
 bool awake_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
 {
-    const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
-    auto &monrace = monster.get_monrace();
+    auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
     if (!monster.has_timed_effect(MonsterTimedEffect::SLEEP)) {
         return true;
     }
@@ -372,8 +357,8 @@ bool awake_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
         msg_print(_("{}が目を覚ました。", "{} wakes up."), str_upcase_first(m_name));
     }
 
-    if (is_original_ap_and_seen(player_ptr, monster) && (monrace.r_wake < MAX_UCHAR)) {
-        monrace.r_wake++;
+    if (is_original_ap_and_seen(player_ptr, monster)) {
+        monster.get_record().increment_woken_count();
     }
 
     return true;
@@ -476,7 +461,7 @@ void process_special(PlayerType *player_ptr, MONSTER_IDX m_idx)
     }
 
     if (count && is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_ability_flags.set(MonsterAbilityType::SPECIAL);
+        monster.get_record().learn_ability(MonsterAbilityType::SPECIAL);
     }
 }
 
@@ -526,7 +511,7 @@ bool decide_monster_multiplication(PlayerType *player_ptr, MONSTER_IDX m_idx, PO
     }
 
     if (floor.m_list[*multiplied_m_idx].ml && is_original_ap_and_seen(player_ptr, monster)) {
-        monrace.r_misc_flags.set(MonsterMiscType::MULTIPLY);
+        monster.get_record().learn_other_trait(MonsterMiscType::MULTIPLY);
     }
 
     return true;

@@ -9,6 +9,7 @@
 #include "system/floor/floor-info.h"
 #include "system/inner-game-data.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
@@ -76,6 +77,8 @@ static bool is_high_rate(PlayerType *player_ptr, MONSTER_IDX m_idx1, MONSTER_IDX
     const auto &monster2 = floor.m_list[m_idx2];
     const auto &apparent_monrace1 = monster1.get_apparent_monrace();
     const auto &apparent_monrace2 = monster2.get_apparent_monrace();
+    const auto killed1 = monster1.get_apparent_record().has_been_killed();
+    const auto killed2 = monster2.get_apparent_record().has_been_killed();
 
     /* Unique monsters first */
     if (apparent_monrace1.kind_flags.has(MonsterKindType::UNIQUE) != apparent_monrace2.kind_flags.has(MonsterKindType::UNIQUE)) {
@@ -88,12 +91,12 @@ static bool is_high_rate(PlayerType *player_ptr, MONSTER_IDX m_idx1, MONSTER_IDX
     }
 
     /* Unknown monsters first */
-    if ((apparent_monrace1.r_tkills == 0) != (apparent_monrace2.r_tkills == 0)) {
-        return apparent_monrace1.r_tkills == 0;
+    if (killed1 != killed2) {
+        return !killed1;
     }
 
     /* Higher level monsters first (if known) */
-    if (apparent_monrace1.r_tkills && apparent_monrace2.r_tkills && apparent_monrace1.level != apparent_monrace2.level) {
+    if (killed1 && killed2 && apparent_monrace1.level != apparent_monrace2.level) {
         return apparent_monrace1.level > apparent_monrace2.level;
     }
 
@@ -165,8 +168,8 @@ static bool scene_unique(PlayerType *player_ptr, scene_type *value)
 
 static bool scene_unknown(PlayerType *player_ptr, scene_type *value)
 {
-    (void)player_ptr;
-    if (scene_target_monster.apparent_monrace->r_tkills == 0) {
+    const auto &monster = player_ptr->current_floor_ptr->m_list[scene_target_monster.m_idx];
+    if (!monster.get_apparent_record().has_been_killed()) {
         value->type = TERM_XTRA_MUSIC_BASIC;
         value->val = MUSIC_BASIC_UNKNOWN_MONSTER;
         return true;
@@ -177,7 +180,8 @@ static bool scene_unknown(PlayerType *player_ptr, scene_type *value)
 
 static bool scene_high_level(PlayerType *player_ptr, scene_type *value)
 {
-    if (scene_target_monster.apparent_monrace->r_tkills > 0 && (scene_target_monster.apparent_monrace->level >= player_ptr->lev)) {
+    const auto &monster = player_ptr->current_floor_ptr->m_list[scene_target_monster.m_idx];
+    if (monster.get_apparent_record().has_been_killed() && (scene_target_monster.apparent_monrace->level >= player_ptr->lev)) {
         value->type = TERM_XTRA_MUSIC_BASIC;
         value->val = MUSIC_BASIC_HIGHER_LEVEL_MONSTER;
         return true;

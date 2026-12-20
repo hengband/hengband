@@ -5,11 +5,11 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
-#include "monster/monster-timed-effects.h"
 #include "monster/monster-util.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/string-processor.h"
@@ -67,10 +67,11 @@ ProcessResult effect_monster_mind_blast(PlayerType *player_ptr, EffectMonster *e
     has_immute |= em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF);
     has_immute |= em_ptr->monrace->try_saving_throw(em_ptr->caster_lev);
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (has_immute) {
         if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF)) {
             if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-                em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+                record.learn_resistance(MonsterResistanceType::NO_CONF);
             }
         }
 
@@ -78,13 +79,13 @@ ProcessResult effect_monster_mind_blast(PlayerType *player_ptr, EffectMonster *e
         em_ptr->dam = 0;
     } else if (em_ptr->monrace->misc_flags.has(MonsterMiscType::EMPTY_MIND)) {
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_misc_flags.set(MonsterMiscType::EMPTY_MIND);
+            record.learn_other_trait(MonsterMiscType::EMPTY_MIND);
         }
         em_ptr->note = _("には完全な耐性がある！", " is immune.");
         em_ptr->dam = 0;
     } else if (em_ptr->monrace->misc_flags.has(MonsterMiscType::WEIRD_MIND)) {
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_misc_flags.set(MonsterMiscType::WEIRD_MIND);
+            record.learn_other_trait(MonsterMiscType::WEIRD_MIND);
         }
         em_ptr->note = _("には耐性がある。", " resists.");
         em_ptr->dam /= 3;
@@ -115,10 +116,11 @@ ProcessResult effect_monster_brain_smash(PlayerType *player_ptr, EffectMonster *
     has_immute |= em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF);
     has_immute |= em_ptr->monrace->try_saving_throw(em_ptr->caster_lev);
 
+    auto &record = em_ptr->m_ptr->get_record();
     if (has_immute) {
         if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF)) {
             if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-                em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+                record.learn_resistance(MonsterResistanceType::NO_CONF);
             }
         }
 
@@ -126,14 +128,14 @@ ProcessResult effect_monster_brain_smash(PlayerType *player_ptr, EffectMonster *
         em_ptr->dam = 0;
     } else if (em_ptr->monrace->misc_flags.has(MonsterMiscType::EMPTY_MIND)) {
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_misc_flags.set(MonsterMiscType::EMPTY_MIND);
+            record.learn_other_trait(MonsterMiscType::EMPTY_MIND);
         }
 
         em_ptr->note = _("には完全な耐性がある！", " is immune.");
         em_ptr->dam = 0;
     } else if (em_ptr->monrace->misc_flags.has(MonsterMiscType::WEIRD_MIND)) {
         if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_misc_flags.set(MonsterMiscType::WEIRD_MIND);
+            record.learn_other_trait(MonsterMiscType::WEIRD_MIND);
         }
 
         em_ptr->note = _("には耐性がある！", " resists!");

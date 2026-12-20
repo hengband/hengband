@@ -2,7 +2,6 @@
 #include "floor/floor-save-util.h"
 #include "grid/grid.h"
 #include "grid/trap.h"
-#include "monster/monster-flag-types.h"
 #include "monster/monster-update.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -10,6 +9,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "util/string-processor.h"
@@ -411,7 +411,7 @@ bool detect_monsters_evil(PlayerType *player_ptr, POSITION range, DetectionNotic
         }
 
         if (monster.is_original_ap()) {
-            monrace.r_kind_flags.set(MonsterKindType::EVIL);
+            monster.get_record().learn_creature_kind(MonsterKindType::EVIL);
         }
 
         return true;

@@ -1,7 +1,5 @@
 /*!
  * @brief テレポート魔法全般
- * @date 2020/06/04
- * @author Hourier
  */
 
 #include "spell-kind/spells-teleport.h"
@@ -15,7 +13,6 @@
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster/monster-info.h"
-#include "monster/monster-timed-effects.h"
 #include "monster/monster-util.h"
 #include "player-base/player-class.h"
 #include "player/player-move.h"
@@ -25,8 +22,8 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "target/grid-selector.h"
 #include "view/display-messages.h"
 #include "world/world.h"
@@ -65,7 +62,7 @@ bool teleport_swap(PlayerType *player_ptr, const Direction &dir)
     if (monrace.resistance_flags.has(MonsterResistanceType::RESIST_TELEPORT)) {
         msg_print(_("テレポートを邪魔された！", "Your teleportation is blocked!"));
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(MonsterResistanceType::RESIST_TELEPORT);
+            monster.get_record().learn_resistance(MonsterResistanceType::RESIST_TELEPORT);
         }
         return false;
     }

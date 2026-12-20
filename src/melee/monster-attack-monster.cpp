@@ -1,14 +1,12 @@
 /*!
+ * @file monster-attack-monster.cpp
  * @brief モンスター同士が乱闘する処理
- * @date 2020/05/23
- * @author Hourier
  */
 
 #include "melee/monster-attack-monster.h"
 #include "combat/attack-accuracy.h"
 #include "combat/hallucination-attacks-table.h"
 #include "core/disturbance.h"
-#include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
 #include "main/sound-definitions-table.h"
@@ -20,12 +18,13 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
-#include "monster/monster-timed-effects.h"
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
+#include "system/gamevalue.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "tracking/health-bar-tracker.h"
@@ -88,7 +87,7 @@ static void aura_by_melee(PlayerType *player_ptr, mam_type *mam_ptr, MonsterAura
 
     if (monrace.resistance_flags.has_any_of(immune_mask)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
-            monrace.r_resistance_flags.set(monrace.resistance_flags & immune_mask);
+            monster.get_record().learn_resistances(monrace.resistance_flags & immune_mask);
         }
 
         return;
@@ -99,7 +98,7 @@ static void aura_by_melee(PlayerType *player_ptr, mam_type *mam_ptr, MonsterAura
     }
 
     if (monster.ml && is_original_ap_and_seen(player_ptr, *mam_ptr->t_ptr)) {
-        monrace_target.r_aura_flags.set(aura);
+        mam_ptr->t_ptr->get_record().learn_aura(aura);
     }
 
     const auto dam = Dice::roll(1 + ((monrace_target.level) / 26), 1 + ((monrace_target.level) / 17));
@@ -238,6 +237,7 @@ static void repeat_melee(PlayerType *player_ptr, mam_type *mam_ptr)
 {
     const auto &monster = *mam_ptr->m_ptr;
     auto &monrace = monster.get_monrace();
+    auto &record = mam_ptr->m_ptr->get_record();
     for (int ap_cnt = 0; ap_cnt < MAX_NUM_BLOWS; ap_cnt++) {
         mam_ptr->effect = monrace.blows[ap_cnt].effect;
         mam_ptr->method = monrace.blows[ap_cnt].method;
@@ -259,13 +259,11 @@ static void repeat_melee(PlayerType *player_ptr, mam_type *mam_ptr)
             continue;
         }
 
-        if (!mam_ptr->obvious && !mam_ptr->damage && (monrace.r_blows[ap_cnt] <= 10)) {
+        if (!mam_ptr->obvious && !mam_ptr->damage && (record.get_seen_blows_count(ap_cnt) <= 10)) {
             continue;
         }
 
-        if (monrace.r_blows[ap_cnt] < MAX_UCHAR) {
-            monrace.r_blows[ap_cnt]++;
-        }
+        record.increment_seen_blows_count(ap_cnt);
     }
 }
 

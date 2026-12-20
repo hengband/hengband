@@ -33,12 +33,32 @@ MonraceRecords &MonraceRecords::get_instance()
     return instance;
 }
 
-std::shared_ptr<MonraceRecord> MonraceRecords::get_record(MonraceId monrace_id)
+MonraceRecord &MonraceRecords::get_record(MonraceId monrace_id)
+{
+    return *this->get_record_ref(monrace_id);
+}
+
+const MonraceRecord &MonraceRecords::get_record(MonraceId monrace_id) const
+{
+    return *this->get_record_ref(monrace_id);
+}
+
+/*!
+ * @brief 種族IDの記録を shared_ptr で返す
+ * @param monrace_id モンスター種族ID
+ * @return 記録。呼び出し側で別の種族へ付け替えられる
+ */
+std::shared_ptr<MonraceRecord> MonraceRecords::get_record_shared(MonraceId monrace_id)
 {
     return this->get_record_ref(monrace_id);
 }
 
-std::shared_ptr<const MonraceRecord> MonraceRecords::get_record(MonraceId monrace_id) const
+/*!
+ * @brief 種族IDの記録を shared_ptr で返す
+ * @param monrace_id モンスター種族ID
+ * @return 記録。呼び出し側で別の種族へ付け替えられる
+ */
+std::shared_ptr<const MonraceRecord> MonraceRecords::get_record_shared(MonraceId monrace_id) const
 {
     return this->get_record_ref(monrace_id);
 }

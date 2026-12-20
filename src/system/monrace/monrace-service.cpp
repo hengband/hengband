@@ -1,9 +1,27 @@
+/*!
+ * @file monrace-service.cpp
+ * @brief モンスター種族定義とプレイ中の記録を組み合わせる
+ */
+
 #include "system/monrace/monrace-service.h"
-#include "system/enums/monrace/monrace-id.h"
+#include "monster-attack/monster-attack-table.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "util/string-processor.h"
+#include <fmt/format.h>
+#ifndef JP
+#include "locale/english.h"
+#endif
+
+namespace {
+template <class T>
+int count_lore_mflag_group(const EnumClassFlagGroup<T> &flags, const EnumClassFlagGroup<T> &r_flags)
+{
+    auto result_flags = flags;
+    return result_flags.reset(r_flags).count();
+}
+}
 
 /*!
  * @brief モンスターを引数で与えたフィルタ関数で検索する
@@ -74,4 +92,172 @@ std::vector<MonraceId> MonraceService::search_by_symbol(char symbol, bool is_kno
     };
 
     return search(std::move(filter), is_known_only);
+}
+
+/*!
+ * @brief 調査で、この種族の思い出を埋める
+ * @param monrace_id 調査する種族ID。定義とプレイ中の記録は、このIDでリストから取る
+ * @return 新しく知ったことがあるときのメッセージ。既に全部知っているときは値なし
+ */
+tl::optional<std::string> MonraceService::probe_lore(MonraceId monrace_id)
+{
+    auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    auto learned = false;
+    if (record.get_woken_count() != MAX_UCHAR) {
+        learned = true;
+    }
+
+    if (record.get_unnoticed_count() != MAX_UCHAR) {
+        learned = true;
+    }
+
+    record.set_woken_count(MAX_UCHAR);
+    record.set_unnoticed_count(MAX_UCHAR);
+    for (auto i = 0; i < std::ssize(monrace.blows); i++) {
+        const auto &blow = monrace.blows[i];
+        if ((blow.effect != RaceBlowEffectType::NONE) || (blow.method != RaceBlowMethodType::NONE)) {
+            if (record.get_seen_blows_count(i) != MAX_UCHAR) {
+                learned = true;
+            }
+
+            record.set_seen_blows_count(i, MAX_UCHAR);
+        }
+    }
+
+    using Mdt = MonsterDropType;
+    auto num_drops = (monrace.drop_flags.has(Mdt::DROP_4D2) ? 8 : 0);
+    num_drops += (monrace.drop_flags.has(Mdt::DROP_3D2) ? 6 : 0);
+    num_drops += (monrace.drop_flags.has(Mdt::DROP_2D2) ? 4 : 0);
+    num_drops += (monrace.drop_flags.has(Mdt::DROP_1D2) ? 2 : 0);
+    num_drops += (monrace.drop_flags.has(Mdt::DROP_90) ? 1 : 0);
+    num_drops += (monrace.drop_flags.has(Mdt::DROP_60) ? 1 : 0);
+    if (monrace.drop_flags.has_not(Mdt::ONLY_GOLD)) {
+        if (record.get_most_items_dropped() != num_drops) {
+            learned = true;
+        }
+
+        record.set_most_items_dropped(num_drops);
+    }
+
+    if (monrace.drop_flags.has_not(Mdt::ONLY_ITEM)) {
+        if (record.get_most_gold_dropped() != num_drops) {
+            learned = true;
+        }
+
+        record.set_most_gold_dropped(num_drops);
+    }
+
+    if (record.get_seen_spell_kinds_count() != MAX_UCHAR) {
+        learned = true;
+    }
+
+    record.set_seen_spell_kinds_count(MAX_UCHAR);
+    learned |= count_lore_mflag_group(monrace.resistance_flags, record.get_known_resistances()) > 0;
+    learned |= count_lore_mflag_group(monrace.ability_flags, record.get_known_abilities()) > 0;
+    learned |= count_lore_mflag_group(monrace.aura_flags, record.get_known_auras()) > 0;
+    learned |= count_lore_mflag_group(monrace.behavior_flags, record.get_known_habits()) > 0;
+    learned |= count_lore_mflag_group(monrace.drop_flags, record.get_known_drops()) > 0;
+    learned |= count_lore_mflag_group(monrace.feature_flags, record.get_known_movements()) > 0;
+    learned |= count_lore_mflag_group(monrace.special_flags, record.get_known_special_traits()) > 0;
+    learned |= count_lore_mflag_group(monrace.misc_flags, record.get_known_other_traits()) > 0;
+
+    record.set_known_resistances(monrace.resistance_flags);
+    record.set_known_abilities(monrace.ability_flags);
+    record.set_known_auras(monrace.aura_flags);
+    record.set_known_habits(monrace.behavior_flags);
+    record.set_known_drops(monrace.drop_flags);
+    record.set_known_movements(monrace.feature_flags);
+    record.set_known_special_traits(monrace.special_flags);
+    record.set_known_other_traits(monrace.misc_flags);
+    if (!record.knows_evolution()) {
+        learned = true;
+    }
+
+    record.notice_evolution();
+    if (!learned) {
+        return tl::nullopt;
+    }
+
+#ifdef JP
+    return fmt::format("{}についてさらに詳しくなった気がする。", monrace.name);
+#else
+    constexpr auto preamble = "You now know more about ";
+    if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
+        return fmt::format("{}{}.", preamble, monrace.name);
+    }
+    const auto nm = pluralize(monrace.name);
+    return fmt::format("{}{}.", preamble, nm);
+#endif
+}
+
+/*!
+ * @brief モンスターの打撃威力を知ることができるかどうかを返す
+ * @param monrace_id 判定する種族ID
+ * @param blow_index 確認したい攻撃手番
+ * @return 敵のダメージダイスを知る条件が満たされているか否か
+ * @details レベルの高いモンスターほど被打撃数が少なくても打撃威力が分かる
+ */
+bool MonraceService::is_blow_damage_known(MonraceId monrace_id, int blow_index)
+{
+    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    const auto seen_blows = record.get_seen_blows_count(blow_index);
+    auto max_damage = monrace.blows[blow_index].damage_dice.maxroll();
+    if (max_damage >= ((4 + monrace.level) * MAX_UCHAR) / 80) {
+        max_damage = ((4 + monrace.level) * MAX_UCHAR - 1) / 80;
+    }
+
+    if ((4 + monrace.level) * seen_blows > 80 * max_damage) {
+        return true;
+    }
+
+    if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
+        return false;
+    }
+
+    return (4 + monrace.level) * (2 * seen_blows) > 80 * max_damage;
+}
+
+/*!
+ * @brief 撃破時に落ちた数の最大と、上質な品の有無を覚える
+ * @param monrace_id 覚える種族ID
+ * @param num_item 今回落としたアイテム数
+ * @param num_gold 今回落とした財宝の数
+ */
+void MonraceService::make_lore_treasure(MonraceId monrace_id, int num_item, int num_gold)
+{
+    auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    record.raise_most_items_dropped(num_item);
+    record.raise_most_gold_dropped(num_gold);
+    if (monrace.drop_flags.has(MonsterDropType::DROP_GOOD)) {
+        record.learn_drop(MonsterDropType::DROP_GOOD);
+    }
+
+    if (monrace.drop_flags.has(MonsterDropType::DROP_GREAT)) {
+        record.learn_drop(MonsterDropType::DROP_GREAT);
+    }
+}
+
+/*!
+ * @brief 詳細情報(HP,AC,スキルダメージの量)を得ることができるかを返す
+ * @param monrace_id 判定する種族ID。定義とプレイ中の記録は、このIDでリストから取る
+ * @return モンスターの詳細情報を得る条件が満たされているか否か
+ * @details 高レベルモンスターほど撃破数は少なくても詳細を知ることができる
+ */
+bool MonraceService::is_details_known(MonraceId monrace_id)
+{
+    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &record = MonraceRecords::get_instance().get_record(monrace_id);
+    const auto kills_all_games = record.get_kills_all_games();
+    if ((record.get_seen_spell_kinds_count() == MAX_UCHAR) || (kills_all_games > 304 / (4 + monrace.level))) {
+        return true;
+    }
+
+    if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
+        return false;
+    }
+
+    return kills_all_games > 304 / (38 + (5 * monrace.level) / 4);
 }

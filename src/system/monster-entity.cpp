@@ -1,7 +1,5 @@
 /*!
  * @file monster-entity.cpp
- * @date 2026/12/09
- * @author Hourier
  * @brief フロア上のモンスター個体の実装
  */
 
@@ -9,15 +7,13 @@
 #include "core/speed-table.h"
 #include "game-option/birth-options.h"
 #include "monster-race/race-brightness-mask.h"
-#include "monster-race/race-kind-flags.h"
 #include "monster/monster-pain-describer.h"
 #include "monster/monster-status.h"
-#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
-#include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "term/term-color-types.h"
 #include "tracking/health-bar-tracker.h"
 #include "util/bit-flags-calculator.h"
@@ -290,6 +286,14 @@ MonraceDefinition &MonsterEntity::get_apparent_monrace() const
     return MonraceList::get_instance().get_monrace(this->ap_r_idx);
 }
 
+/*!
+ * @brief モンスターの外見上の種族の記録を返す
+ */
+MonraceRecord &MonsterEntity::get_apparent_record() const
+{
+    return MonraceRecords::get_instance().get_record(this->ap_r_idx);
+}
+
 std::shared_ptr<MonraceDefinition> MonsterEntity::get_apparent_monrace_shared()
 {
     return MonraceList::get_instance().get_monrace_shared(this->ap_r_idx);
@@ -303,6 +307,22 @@ std::shared_ptr<const MonraceDefinition> MonsterEntity::get_apparent_monrace_sha
 MonraceDefinition &MonsterEntity::get_monrace() const
 {
     return MonraceList::get_instance().get_monrace(this->r_idx);
+}
+
+/*!
+ * @brief モンスターの実種族の記録を返す
+ */
+MonraceRecord &MonsterEntity::get_record()
+{
+    return MonraceRecords::get_instance().get_record(this->r_idx);
+}
+
+/*!
+ * @brief モンスターの実種族の記録を返す
+ */
+MonraceRecord &MonsterEntity::get_record() const
+{
+    return MonraceRecords::get_instance().get_record(this->r_idx);
 }
 
 std::shared_ptr<MonraceDefinition> MonsterEntity::get_monrace_shared()
@@ -546,12 +566,11 @@ std::string MonsterEntity::get_pronoun_of_summoned_kin() const
 
 void MonsterEntity::make_lore_treasure(int num_item, int num_gold) const
 {
-    auto &monrace = this->get_monrace();
     if (!this->is_original_ap()) {
         return;
     }
 
-    monrace.make_lore_treasure(num_item, num_gold);
+    MonraceService::make_lore_treasure(this->r_idx, num_item, num_gold);
 }
 
 tl::optional<bool> MonsterEntity::order_pet_named(const MonsterEntity &other) const
@@ -642,7 +661,7 @@ std::string MonsterEntity::build_looking_description(bool needs_attitude) const
     const auto attitude = needs_attitude ? this->build_attitude_description() : "";
     const std::string clone(this->mflag2.has(MonsterConstantFlagType::CLONED) ? ", clone" : "");
     const auto &apparent_monrace = this->get_apparent_monrace();
-    if ((apparent_monrace.r_tkills > 0) && this->mflag2.has_not(MonsterConstantFlagType::KAGE)) {
+    if (this->get_apparent_record().has_been_killed() && this->mflag2.has_not(MonsterConstantFlagType::KAGE)) {
         constexpr auto fmt = _("レベル{}, {}{}{}", "Level {}, {}{}{}");
         return fmt::format(fmt, apparent_monrace.level, description, attitude, clone);
     }

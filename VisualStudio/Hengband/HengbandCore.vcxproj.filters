@@ -2815,6 +2815,9 @@
     <ClCompile Include="..\..\src\system\monrace\monrace-message.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\system\monrace\monrace-record-knowledge.cpp">
+      <Filter>system\monrace</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\system\monrace\monrace-record.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>

@@ -6,7 +6,6 @@
 #include "monster-race/monster-kind-mask.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
-#include "monster/monster-timed-effects.h"
 #include "pet/pet-fall-off.h"
 #include "pet/pet-util.h"
 #include "player-base/player-class.h"
@@ -18,6 +17,7 @@
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -292,7 +292,7 @@ ProcessResult effect_monster_domination(PlayerType *player_ptr, EffectMonster *e
     const auto is_no_confusion = em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF);
     if (is_unique || is_questor || is_no_confusion || (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
         if ((em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF)) && is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-            em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_CONF);
+            em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_CONF);
         }
 
         em_ptr->do_conf = 0;
@@ -350,7 +350,7 @@ static bool effect_monster_crusade_domination(PlayerType *player_ptr, EffectMons
     set_pet(player_ptr, *em_ptr->m_ptr);
     (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FAST, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FAST) + 100);
     if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_kind_flags.set(MonsterKindType::GOOD);
+        em_ptr->m_ptr->get_record().learn_creature_kind(MonsterKindType::GOOD);
     }
 
     return true;
@@ -370,7 +370,7 @@ ProcessResult effect_monster_crusade(PlayerType *player_ptr, EffectMonster *em_p
     if (em_ptr->monrace->resistance_flags.has_not(MonsterResistanceType::NO_FEAR)) {
         em_ptr->do_fear = randint1(90) + 10;
     } else if (is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
-        em_ptr->monrace->r_resistance_flags.set(MonsterResistanceType::NO_FEAR);
+        em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_FEAR);
     }
 
     em_ptr->dam = 0;
