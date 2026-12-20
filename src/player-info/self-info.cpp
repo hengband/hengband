@@ -312,6 +312,7 @@ static const std::vector<std::string> report_magic_durations = { _("ごく短い
 
 /*!
  * @brief 現在の一時的効果一覧を返す / Report all currently active magical effects.
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void report_magics(PlayerType *player_ptr)
 {

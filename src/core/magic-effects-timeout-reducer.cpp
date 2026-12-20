@@ -29,6 +29,7 @@
 /*!
  * @brief 10ゲームターンが進行するごとに魔法効果の残りターンを減らしていく処理
  * / Handle timeout every 10 game turns
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void reduce_magic_effects_timeout(PlayerType *player_ptr)
 {

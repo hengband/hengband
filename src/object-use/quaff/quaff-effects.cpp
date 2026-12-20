@@ -48,6 +48,11 @@ QuaffEffects::QuaffEffects(PlayerType *player_ptr)
 {
 }
 
+/*!
+ * @brief 飲んだ薬の種類に応じた効果を及ぼす
+ * @param item 飲んだ薬
+ * @return 効果が分かり、薬の種類を識別できるなら true
+ */
 bool QuaffEffects::influence(const ItemEntity &item)
 {
     if (item.bi_key.tval() != ItemKindType::POTION) {

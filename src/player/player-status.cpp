@@ -3035,6 +3035,11 @@ bool is_fast(PlayerType *player_ptr)
     return player_ptr->effects()->acceleration().is_active() || music_singing(player_ptr, MUSIC_SPEED) || music_singing(player_ptr, MUSIC_SHERO);
 }
 
+/*!
+ * @brief プレイヤーが無敵状態かを判定する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 無敵状態の時限効果が続いているか、無敵の歌を歌っていれば true
+ */
 bool is_invuln(PlayerType *player_ptr)
 {
     return player_ptr->effects()->invulnerability().is_active() || music_singing(player_ptr, MUSIC_INVULN);
