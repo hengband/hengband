@@ -6154,6 +6154,9 @@
     <ClInclude Include="..\..\src\tracking\lore-tracker.h">
       <Filter>tracking</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\util\abstract-flat-map-wrapper.h">
+      <Filter>util</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\util\abstract-map-wrapper.h">
       <Filter>util</Filter>
     </ClInclude>
