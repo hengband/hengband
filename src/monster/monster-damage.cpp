@@ -126,6 +126,88 @@ void write_unique_defeat_diary(PlayerType *player_ptr, const MonsterEntity &mons
  * @param attribute 与えたダメージの種類 (単一属性)
  * @param note モンスターが倒された際の特別なメッセージ述語
  */
+/*!
+ * @brief たぬき、カメレオン、ナズグル、ユニークの撃破の記録を付ける
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param m_idx 撃破したモンスターの床上リストの番号
+ * @details 通常の撃破 (MonsterDamageProcessor) と、憑依術師の憑依の両方から呼ぶ
+ */
+void process_defeat_special_flags(PlayerType *player_ptr, MONSTER_IDX m_idx)
+{
+    auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
+    auto monrace_id = monster.r_idx;
+    auto &monrace = monster.get_monrace();
+    auto &monrace_records = MonraceRecords::get_instance();
+    if (monrace.misc_flags.has(MonsterMiscType::TANUKI)) {
+        monster.ap_r_idx = monrace_id;
+        monrace_records.increment_seen_count(monrace_id);
+    }
+
+    if (monster.mflag2.has(MonsterConstantFlagType::CHAMELEON)) {
+        monrace_id = monster.get_real_monrace_id();
+        monrace_records.increment_seen_count(monrace_id);
+    }
+
+    if (monster.mflag2.has(MonsterConstantFlagType::CLONED)) {
+        return;
+    }
+
+    if (monrace.population_flags.has(MonsterPopulationType::NAZGUL)) {
+        monrace.max_num--;
+        return;
+    }
+
+    if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
+        return;
+    }
+
+    MonraceList::get_instance().kill_unique_monster(monrace_id);
+}
+
+/*!
+ * @brief 撃破数を増やす
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param m_idx 撃破したモンスターの床上リストの番号
+ */
+void increase_defeat_counts(PlayerType *player_ptr, MONSTER_IDX m_idx)
+{
+    auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
+    auto &monrace = monster.get_real_monrace();
+    monrace.increment_akills();
+
+    const auto is_hallucinated = player_ptr->effects()->hallucination().is_active();
+    if (((monster.ml == 0) || is_hallucinated) && monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
+        return;
+    }
+
+    auto &monraces = MonraceList::get_instance();
+    if (monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
+        auto &shadower = monraces.get_monrace(MonraceId::KAGE);
+        shadower.increment_pkills();
+        shadower.increment_tkills();
+    } else {
+        monrace.increment_pkills();
+        monrace.increment_tkills();
+    }
+
+    LoreTracker::get_instance().set_trackee(monster.ap_r_idx);
+}
+
+/*!
+ * @brief ユニークの撃破を日記に書く
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monster 撃破したモンスター
+ */
+void write_unique_defeat_diary(PlayerType *player_ptr, const MonsterEntity &monster)
+{
+    const auto &monrace = monster.get_real_monrace();
+    if (monrace.kind_flags.has(MonsterKindType::UNIQUE) && record_destroy_uniq) {
+        std::stringstream ss;
+        ss << monrace.name << (monster.mflag2.has(MonsterConstantFlagType::CLONED) ? _("(クローン)", "(Clone)") : "");
+        exe_write_diary(*player_ptr->current_floor_ptr, DiaryKind::UNIQUE, 0, ss.str());
+    }
+}
+
 MonsterDamageProcessor::MonsterDamageProcessor(PlayerType *player_ptr, MONSTER_IDX m_idx, int dam, bool *fear, AttributeType attribute)
     : player_ptr(player_ptr)
     , m_idx(m_idx)
