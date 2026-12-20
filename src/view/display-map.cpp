@@ -1,3 +1,8 @@
+/*!
+ * @file display-map.cpp
+ * @brief マップのマスに出すシンボルを決める
+ */
+
 #include "view/display-map.h"
 #include "autopick/autopick-finder.h"
 #include "autopick/autopick-methods-table.h"
@@ -394,7 +399,7 @@ static DisplaySymbolPair map_info_impl(PlayerType *player_ptr, const MapVisibili
     }
 
     const auto &monrace_ap = monster.get_apparent_monrace();
-    const auto &appearance = MonraceConfigs::get_instance().get_symbol(monrace_ap.idx);
+    const auto appearance = MonraceConfigs::get_instance().get_symbol(monrace_ap.idx);
     const auto monster_symbol = [&](DisplaySymbol symbol) {
         const auto appearance_color = monrace_ap.visual_flags.has(MonsterVisualType::SHAPECHANGER) ? symbol.color : appearance.color;
         if (original_tiles::monster_catalog_available && !monrace_ap.visual_flags.has(MonsterVisualType::SHAPECHANGER)) {

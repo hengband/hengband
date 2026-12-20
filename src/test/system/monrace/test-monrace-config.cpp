@@ -35,11 +35,16 @@ TEST_CASE("MonraceConfigs keeps a symbol for each monster race")
 {
     auto &configs = MonraceConfigs::get_instance();
     test::MonraceListTestAccess monraces_access;
+    auto &monraces = MonraceList::get_instance();
     const auto dragon = static_cast<MonraceId>(1);
     const auto person = static_cast<MonraceId>(2);
+    auto &dragon_race = monraces.emplace(dragon);
+    auto &person_race = monraces.emplace(person);
+    dragon_race.idx = dragon;
+    person_race.idx = person;
 
-    configs.get_symbol(dragon) = { 12, 'D' };
-    configs.get_symbol(person) = { 5, 'p' };
+    configs.get_config(dragon).set_symbol({ 12, 'D' });
+    configs.get_config(person).set_symbol({ 5, 'p' });
 
     CHECK_EQ(configs.get_symbol(dragon), DisplaySymbol{ 12, 'D' });
     CHECK_EQ(configs.get_symbol(person), DisplaySymbol{ 5, 'p' });
@@ -53,7 +58,7 @@ TEST_CASE("MonraceConfigs::reset_from_definitions() copies the defined symbol")
     auto &monrace = MonraceList::get_instance().emplace(monrace_id);
     monrace.idx = monrace_id;
     monrace.symbol_definition = { 4, 'D' };
-    configs.get_symbol(monrace_id) = { 9, 'Z' };
+    configs.get_config(monrace_id).set_symbol({ 9, 'Z' });
 
     configs.reset_from_definitions();
 

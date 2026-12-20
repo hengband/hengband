@@ -1,3 +1,8 @@
+/*!
+ * @file main-window-left-frame.cpp
+ * @brief メインウィンドウ左側のステータスを表示する
+ */
+
 #include "window/main-window-left-frame.h"
 #include "floor/dungeon-feeling.h"
 #include "game-option/special-options.h"
@@ -290,7 +295,7 @@ static void print_health_monster_in_arena_for_wizard(PlayerType *player_ptr)
         auto &monster = player_ptr->current_floor_ptr->m_list[monster_list_index];
         if (monster.is_valid()) {
             const auto &monrace = monster.get_monrace();
-            const auto &symbol_config = monrace_configs.get_symbol(monrace.idx);
+            const auto symbol_config = monrace_configs.get_symbol(monrace.idx);
             term_putstr(col - 2, row + row_offset, 2, symbol_config.color, fmt::format("{:c}", symbol_config.character));
             term_putstr(col - 1, row + row_offset, 5, TERM_WHITE, fmt::format("{:5}", monster.hp));
             term_putstr(col + 5, row + row_offset, 6, TERM_WHITE, fmt::format("{:5}", monster.max_maxhp));

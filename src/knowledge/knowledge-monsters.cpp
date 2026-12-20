@@ -225,7 +225,7 @@ static void display_monster_list(int col, int row, int per_page, const std::vect
         const auto &monrace = monraces.get_monrace(monrace_id);
         const auto color = ((i + mon_top == mon_cur) ? TERM_L_BLUE : TERM_WHITE);
         c_prt(color, (monrace.name.data()), row + i, col);
-        const auto &symbol_config = monrace_configs.get_symbol(monrace.idx);
+        const auto symbol_config = monrace_configs.get_symbol(monrace.idx);
         if (per_page == 1) {
             c_prt(color, fmt::format("{:02x}/{:02x}", symbol_config.color, static_cast<uint8_t>(symbol_config.character)), row + i, (is_wizard || visual_only) ? 56 : 61);
         }
@@ -293,9 +293,12 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
     } else {
         monrace_ids.push_back(*direct_r_idx);
         auto &monrace = monraces.get_monrace(*direct_r_idx);
-        auto &symbol_config = MonraceConfigs::get_instance().get_symbol(monrace.idx);
+        auto symbol = MonraceConfigs::get_instance().get_symbol(monrace.idx);
+        auto color = symbol.color;
+        auto character = symbol.character;
         (void)visual_mode_command('v', &visual_list, browser_rows - 1, wid - (max + 3),
-            &color_top, &character_left, &symbol_config.color, &symbol_config.character, need_redraw);
+            &color_top, &character_left, &color, &character, need_redraw);
+        MonraceConfigs::get_instance().get_config(monrace.idx).set_symbol({ color, character });
     }
 
     mode = visual_only ? MONSTER_LORE_RESEARCH : MONSTER_LORE_NONE;
@@ -376,19 +379,19 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
         const auto key_guide = fmt::format(_("<方向>{}{}{}, ESC", "<dir>{}{}{}, ESC"), (!visual_list && !visual_only) ? _(", 'r'で思い出を見る", ", 'r' to recall") : "", visual_list ? _(", ENTERで決定", ", ENTER to accept") : _(", 'v'でシンボル変更", ", 'v' for visuals"), (symbols_cb.symbol != DisplaySymbol()) ? _(", 'c', 'p'でペースト", ", 'c', 'p' to paste") : _(", 'c'でコピー", ", 'c' to copy"));
         prt(key_guide, hgt - 1, 0);
 
-        DisplaySymbol symbol_dummy;
-        auto *symbol_ptr = &symbol_dummy;
+        tl::optional<MonraceId> edited_monrace_id;
+        DisplaySymbol edited_symbol{};
         if (!monrace_ids.empty()) {
             auto &monrace = monraces.get_monrace(monrace_ids[mon_cur]);
-            symbol_ptr = &monrace_configs.get_symbol(monrace.idx);
+            edited_monrace_id = monrace.idx;
+            edited_symbol = monrace_configs.get_symbol(monrace.idx);
             if (!visual_only) {
                 tracker.set_trackee(monrace_ids[mon_cur]);
                 window_stuff(player_ptr);
             }
 
             if (visual_list) {
-                const auto &symbol_config = monrace_configs.get_symbol(monrace.idx);
-                place_visual_list_cursor(max + 3, 7, symbol_config.color, symbol_config.character, color_top, character_left);
+                place_visual_list_cursor(max + 3, 7, edited_symbol.color, edited_symbol.character, color_top, character_left);
             } else if (!column) {
                 term_gotoxy(0, 6 + (grp_cur - grp_top));
             } else {
@@ -396,8 +399,14 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
             }
         }
 
+        auto color = edited_symbol.color;
+        auto character = edited_symbol.character;
         char ch = input_key_with_context(InputKind::BROWSER, key_guide);
-        if (visual_mode_command(ch, &visual_list, browser_rows - 1, wid - (max + 3), &color_top, &character_left, &symbol_ptr->color, &symbol_ptr->character, need_redraw)) {
+        if (visual_mode_command(ch, &visual_list, browser_rows - 1, wid - (max + 3), &color_top, &character_left, &color, &character, need_redraw)) {
+            if (edited_monrace_id) {
+                monrace_configs.get_config(*edited_monrace_id).set_symbol({ color, character });
+            }
+
             if (direct_r_idx) {
                 switch (ch) {
                 case '\n':

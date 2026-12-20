@@ -1,3 +1,8 @@
+/*!
+ * @file test-original-tiles.cpp
+ * @brief オリジナルタイルの表示を決める処理のテスト
+ */
+
 #include "game-option/special-options.h"
 #include "io/cursor.h"
 #include "io/screen-util.h"
@@ -1134,6 +1139,8 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
     CHECK_EQ(item_pair.symbol_foreground, item_icon);
     CHECK_EQ(item_pair.symbol_background, terrain_symbol);
 
+    auto &configs = MonraceConfigs::get_instance();
+
     {
         test::MonraceListTestAccess monrace_restore;
         auto &monraces = MonraceList::get_instance();
@@ -1143,10 +1150,9 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         auto &apparent = monraces.emplace(appearance_id);
         real.idx = real_id;
         apparent.idx = appearance_id;
-        auto &real_symbol = MonraceConfigs::get_instance().get_symbol(real.idx);
-        auto &apparent_symbol = MonraceConfigs::get_instance().get_symbol(apparent.idx);
-        real_symbol = { 12, 'D' };
-        apparent_symbol = { 5, 'p' };
+        configs.get_config(real.idx).set_symbol({ 12, 'D' });
+        configs.get_config(apparent.idx).set_symbol({ 5, 'p' });
+        const auto apparent_symbol = configs.get_symbol(apparent.idx);
         floor.m_list.resize(2);
         auto &monster = floor.m_list[1];
         monster.r_idx = real_id;
@@ -1159,7 +1165,7 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         const auto visible = map_info(player_ptr, pos);
         CHECK_EQ(visible.symbol_foreground, original_tiles::monster_symbol(apparent_symbol));
         CHECK_EQ(visible.symbol_background, underlying.symbol_background);
-        real_symbol = { 11, 'U' };
+        configs.get_config(real.idx).set_symbol({ 11, 'U' });
         CHECK_EQ(map_info(player_ptr, pos), visible);
         {
             const auto catalog_restore = test::scoped_restore(original_tiles::monster_catalog_available);
@@ -1167,7 +1173,7 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
             const auto catalog_visible = map_info(player_ptr, pos);
             CHECK_EQ(catalog_visible.symbol_foreground, original_tiles::monster_catalog_symbol(static_cast<int>(appearance_id), apparent_symbol));
             CHECK_EQ(catalog_visible.symbol_background, underlying.symbol_background);
-            real_symbol = { 4, 'D' };
+            configs.get_config(real.idx).set_symbol({ 4, 'D' });
             CHECK_EQ(map_info(player_ptr, pos), catalog_visible);
         }
         monster.ml = false;
@@ -1200,7 +1206,7 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         CHECK_EQ(transparent.symbol_foreground, transparent.symbol_background);
         floor.get_grid(pos).m_idx = 0;
         auto &avatar = monraces.emplace(static_cast<MonraceId>(0));
-        MonraceConfigs::get_instance().get_symbol(avatar.idx) = { 1, '@' };
+        configs.get_config(avatar.idx).set_symbol({ 1, '@' });
         const auto location_restore = test::scoped_restore(player.y, player.x);
         player.y = pos.y;
         player.x = pos.x;

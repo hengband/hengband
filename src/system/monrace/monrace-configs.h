@@ -27,8 +27,7 @@ public:
     void ensure(MonraceId monrace_id);
     const MonraceConfig &get_config(MonraceId monrace_id) const;
     MonraceConfig &get_config(MonraceId monrace_id);
-    const DisplaySymbol &get_symbol(MonraceId monrace_id) const;
-    DisplaySymbol &get_symbol(MonraceId monrace_id);
+    DisplaySymbol get_symbol(MonraceId monrace_id) const;
     void reset_from_definitions();
 
 private:

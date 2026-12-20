@@ -12,16 +12,9 @@ MonraceConfig::MonraceConfig(const DisplaySymbol &symbol)
 
 /*!
  * @brief 表示シンボルを返す
+ * @return 色と文字のコピー
  */
-DisplaySymbol &MonraceConfig::get_symbol()
-{
-    return this->symbol;
-}
-
-/*!
- * @brief 表示シンボルを返す
- */
-const DisplaySymbol &MonraceConfig::get_symbol() const
+DisplaySymbol MonraceConfig::get_symbol() const
 {
     return this->symbol;
 }
