@@ -1,7 +1,13 @@
+/*!
+ * @file body-improvement.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief 肉体を強化する時限効果を設定する処理の実装
+ */
+
 #include "status/body-improvement.h"
 #include "avatar/avatar.h"
 #include "core/speed-table.h"
-#include "core/window-redrawer.h"
 #include "player/player-status.h"
 #include "realm/realm-song-numbers.h"
 #include "spell-realm/spells-song.h"
@@ -67,10 +73,11 @@ void BodyImprovement::set_protection(short v, bool is_decrease)
 }
 
 /*!
- * @brief 無傷球の継続時間をセットする / Set "invuln", notice observable changes
+ * @brief 無敵状態の継続時間をセットする
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param v 継続時間
- * @param do_dec 現在の継続時間より長い値のみ上書きする
- * @return ステータスに影響を及ぼす変化があった場合TRUEを返す。
+ * @param do_dec 効果が続いているときに、今より短い継続時間でも上書きするか (ターン経過による減少か魔力消去の場合のみ true)
+ * @return 無敵状態が始まったか終わったことを伝えたら true
  */
 bool set_invuln(PlayerType *player_ptr, short v, bool do_dec)
 {
@@ -82,7 +89,7 @@ bool set_invuln(PlayerType *player_ptr, short v, bool do_dec)
         .on_start = start_invuln,
         .on_end = end_invuln,
     };
-    return set_timed_effect(player_ptr, player_ptr->invuln, v, do_dec, setting);
+    return set_timed_effect(player_ptr, player_ptr->effects()->invulnerability(), v, do_dec, setting);
 }
 
 /*!

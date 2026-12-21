@@ -1,3 +1,10 @@
+/*!
+ * @file player-type-definition.h
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief プレイヤーの状態を保持する PlayerType の定義
+ */
+
 #pragma once
 
 #include "mutation/mutation-flag-types.h"
@@ -103,7 +110,6 @@ public:
 
     uint32_t count{};
 
-    TIME_EFFECT invuln{}; /* Timed -- Invulnerable */
     TIME_EFFECT ult_res{}; /* Timed -- Ultimate Resistance */
     TIME_EFFECT hero{}; /* Timed -- Heroism */
     TIME_EFFECT berserk{}; /* Timed -- Super Heroism */

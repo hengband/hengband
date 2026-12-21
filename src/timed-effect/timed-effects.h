@@ -1,3 +1,10 @@
+/*!
+ * @file timed-effects.h
+ * @date 2026/12/20
+ * @author Slimebreath6078
+ * @brief プレイヤーの時限効果を保持する TimedEffects の定義
+ */
+
 #pragma once
 
 #include "timed-effect/player-cut.h"
@@ -14,6 +21,7 @@ using PlayerAcceleration = TimedEffect<struct TagPlayerAcceleration>;
 using PlayerDeceleration = TimedEffect<struct TagPlayerDeceleration>;
 using PlayerProtection = TimedEffect<struct TagPlayerProtection>;
 using PlayerExpand = TimedEffect<struct TagPlayerExpand>;
+using PlayerInvulnerability = TimedEffect<struct TagPlayerInvulnerability>;
 
 class TimedEffects {
 public:
@@ -48,6 +56,8 @@ public:
     const PlayerProtection &protection() const;
     PlayerExpand &expand();
     const PlayerExpand &expand() const;
+    PlayerInvulnerability &invulnerability();
+    const PlayerInvulnerability &invulnerability() const;
 
 private:
     PlayerBlindness player_blindness{};
@@ -62,4 +72,5 @@ private:
     PlayerPoison player_poison{};
     PlayerProtection player_protection{};
     PlayerExpand player_expand{};
+    PlayerInvulnerability player_invulnerability{};
 };

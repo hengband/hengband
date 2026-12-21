@@ -1,5 +1,7 @@
 /*!
  * @file arena-status-probe.cpp
+ * @date 2026/12/20
+ * @author Slimebreath6078
  * @brief アリーナの状態解除を、本体の終了処理とメモリ上の端末で検証する。
  * @details 各ケースを独立プロセスで実行する。通常のユニットテストには登録しない。
  */
@@ -238,9 +240,9 @@ int main(int argc, char **argv)
         check(player_ptr->action == ACTION_NONE, "Hex action ended");
         check(count_message(_(u8"稲妻のオーラが消え去った。", u8"The electrical aura disappeared.")) == ((mode == "hex-interrupted") || (mode == "hex-dispel") ? 0 : 1), "real Hex STOP runs exactly once");
     } else if (mode == "dispel-invuln") {
-        player_ptr->invuln = 20;
+        player_ptr->effects()->invulnerability().set(20);
         dispel();
-        check(player_ptr->invuln == 0 && player_ptr->energy_need > 42, "normal dispel retains invulnerability ending energy penalty");
+        check(!player_ptr->effects()->invulnerability().is_active() && player_ptr->energy_need > 42, "normal dispel retains invulnerability ending energy penalty");
     } else if ((mode == "song-active") || (mode == "song-interrupted")) {
         player_ptr->pclass = PlayerClassType::BARD;
         auto data = std::make_shared<bard_data_type>();
@@ -256,7 +258,8 @@ int main(int argc, char **argv)
         check(data->singing_song == MUSIC_NONE && data->interrputing_song == MUSIC_NONE && data->singing_song_spell_idx == 0, "song and restart discarded");
         check(count_message(_(u8"高潔な気分が消え失せた。", u8"The prayer has expired.")) == (mode == "song-active" ? 1 : 0), "real song STOP runs exactly once");
     } else if ((mode == "ordinary") || (mode == "tsuyoshi") || (mode == "arena-normal") || (mode == "arena-silent") || (mode == "arena-metal") || (mode == "arena-cancel") || (mode == "arena-watch")) {
-        player_ptr->hero = player_ptr->berserk = player_ptr->shield = player_ptr->blessed = player_ptr->invuln = 20;
+        player_ptr->hero = player_ptr->berserk = player_ptr->shield = player_ptr->blessed = 20;
+        player_ptr->effects()->invulnerability().set(20);
         player_ptr->effects()->expand().set(20);
         player_ptr->oppose_acid = player_ptr->oppose_elec = player_ptr->oppose_fire = player_ptr->oppose_cold = player_ptr->oppose_pois = 20;
         player_ptr->tsuyoshi = ((mode == "ordinary") || (mode == "arena-silent")) ? 0 : 20;
@@ -285,7 +288,7 @@ int main(int argc, char **argv)
         if (mode == "arena-cancel") {
             check(player_ptr->tsuyoshi == 20 && player_ptr->hero == 20 && player_ptr->stat_max[A_STR] == 18 && player_ptr->virtues[0] == 0, "cancel preserves buffs and stats");
         } else {
-            check(player_ptr->hero == 0 && player_ptr->berserk == 0 && player_ptr->shield == 0 && player_ptr->blessed == 0 && player_ptr->invuln == 0 && !player_ptr->effects()->expand().is_active(), "ordinary timed buffs cleared");
+            check(player_ptr->hero == 0 && player_ptr->berserk == 0 && player_ptr->shield == 0 && player_ptr->blessed == 0 && !player_ptr->effects()->invulnerability().is_active() && !player_ptr->effects()->expand().is_active(), "ordinary timed buffs cleared");
             check(player_ptr->oppose_acid == 0 && player_ptr->oppose_elec == 0 && player_ptr->oppose_fire == 0 && player_ptr->oppose_cold == 0 && player_ptr->oppose_pois == 0, "resistances cleared");
             check(player_ptr->energy_need == 42, "no invulnerability ending energy penalty");
             if ((mode == "ordinary") || (mode == "arena-silent")) {
