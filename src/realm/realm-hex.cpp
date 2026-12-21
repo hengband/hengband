@@ -1,6 +1,6 @@
 /*!
+ * @file realm-hex.cpp
  * @brief 呪術の処理実装 / Hex code
- * 2014 Deskull rearranged comment for Doxygen.\n
  */
 
 #include "realm/realm-hex.h"

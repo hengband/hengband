@@ -1,9 +1,6 @@
 /*!
+ * @file wild.h
  * @brief 荒野マップの生成とルール管理定義
- * Robert A. Koeneke, 1983
- * James E. Wilson, 1989
- * Deskull, 2013
- * Hourier, 2025
  */
 
 #pragma once

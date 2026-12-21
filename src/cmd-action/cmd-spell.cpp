@@ -1,6 +1,6 @@
 /*!
+ * @file cmd-spell.cpp
  * @brief 魔法のインターフェイスと発動 / Purpose: Do everything for each spell
- * 2013 Deskull rearranged comment for Doxygen.
  */
 
 #include "cmd-action/cmd-spell.h"

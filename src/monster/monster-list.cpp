@@ -1,10 +1,6 @@
 /*!
+ * @file monster-list.cpp
  * @brief モンスター処理 / misc code for monsters
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply.
- * 2014 Deskull rearranged comment for Doxygen.
  */
 
 #include "monster/monster-list.h"

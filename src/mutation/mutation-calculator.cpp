@@ -1,12 +1,6 @@
 /*!
+ * @file mutation-calculator.cpp
  * @brief 突然変異の各種計算 / Calculations for mutation
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- *
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply
- * 2014 Deskull rearranged comment for Doxygen
- * 2020 Hourier rearranged for dividing processes.
  */
 
 #include "mutation/mutation-calculator.h"

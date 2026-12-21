@@ -1,10 +1,6 @@
 /*!
- *  @brief オブジェクトの記述処理 / Mbject flavor code
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
- *\n
- * This software may be copied and distributed for educational, research,\n
- * and not for profit purposes provided that this copyright and statement\n
- * are included in all such copies.  Other copyrights may also apply.\n
+ * @file object-flavor.cpp
+ * @brief オブジェクトの記述処理 / Mbject flavor code
  */
 
 #include "flavor/object-flavor.h"

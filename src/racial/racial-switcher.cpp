@@ -1,10 +1,6 @@
 /*!
+ * @file racial-switcher.cpp
  * @brief レイシャルと突然変異の技能処理 / Racial powers (and mutations)
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
- * This software may be copied and distributed for educational, research,\n
- * and not for profit purposes provided that this copyright and statement\n
- * are included in all such copies.  Other copyrights may also apply.\n
- * 2014 Deskull rearranged comment for Doxygen. \n
  */
 
 #include "racial/racial-switcher.h"

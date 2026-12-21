@@ -1,9 +1,6 @@
 /*!
+ * @file floor-streams.cpp
  * @brief ダンジョン生成に利用する関数群 / Used by dungeon generation.
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply.
  * @details
  * Purpose:  This file holds all the
  * functions that are applied to a level after the rest has been

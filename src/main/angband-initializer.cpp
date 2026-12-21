@@ -1,13 +1,6 @@
 /*!
  * @file angband-initializer.cpp
  * @brief 変愚蛮怒のシステム初期化
- * <pre>
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply.
- * 2014 Deskull rearranged comment for Doxygen.\n
- * </pre>
  */
 
 #include "main/angband-initializer.h"

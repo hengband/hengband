@@ -1,7 +1,6 @@
 /*!
- * @brief ゲームデータ初期化1 / Initialization (part 1) -BEN-
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- * 2014 Deskull rearranged comment for Doxygen
+ * @file town-map-loader.cpp
+ * @brief ゲームデータ初期化1 / Initialization (part 1)
  */
 
 #include "definitions-reader/town-map-loader.h"

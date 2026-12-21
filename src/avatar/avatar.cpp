@@ -1,13 +1,6 @@
 /*!
+ * @file avatar.cpp
  * @brief ウルティマ4を参考にした徳のシステムの実装 / Enable an Ultima IV style "avatar" game where you try to achieve perfection in various virtues.
- * Topi Ylinen 1998
- * f1toyl@uta.fi
- * topi.ylinen@noodi.fi
- *
- * Copyright (c) 1989 James E. Wilson, Christopher J. Stuart
- * This software may be copied and distributed for educational, research, and
- * not for profit purposes provided that this copyright and statement are
- * included in all such copies.
  */
 
 #include "avatar/avatar.h"

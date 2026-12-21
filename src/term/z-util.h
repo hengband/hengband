@@ -1,21 +1,16 @@
 #pragma once
 
-/*
- * Copyright (c) 1997 Ben Harrison
- *
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.
- */
-
-#include <cstdint>
-#include <string_view>
-
-/*
+/*!
+ * @file z-util.h
+ * @brief 文字列比較などの低水準ユーティリティ
+ * @details
  * Extremely basic stuff, like global temp and constant variables.
  * Also, some very useful low level functions, such as "streq()".
  * All variables and functions in this file are "addressable".
  */
+
+#include <cstdint>
+#include <string_view>
 
 /**** Available variables ****/
 
