@@ -8,7 +8,6 @@
 #include "status/body-improvement.h"
 #include "avatar/avatar.h"
 #include "core/speed-table.h"
-#include "core/window-redrawer.h"
 #include "player/player-status.h"
 #include "realm/realm-song-numbers.h"
 #include "spell-realm/spells-song.h"
