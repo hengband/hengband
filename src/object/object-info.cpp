@@ -1,7 +1,5 @@
 /*!
  * @brief オブジェクトの実装 / Object code, part 1
- * @date 2014/01/10
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
  *\n
  * This software may be copied and distributed for educational, research,\n

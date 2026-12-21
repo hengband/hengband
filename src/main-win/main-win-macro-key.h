@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-macro-key.h
- * @date 2026/12/10
- * @author Hourier
  * @brief マクロにする仮想キーと、修飾があってもマクロにしない仮想キー
  * @details windows.h はここには置かない。仮想キーの一覧は cpp に置く。
  */

@@ -1,7 +1,5 @@
 /*!
  * @brief 自動拾いにアイテムを登録する
- * @date 2020/04/26
- * @author Hourier
  */
 
 #include "autopick/autopick-registry.h"

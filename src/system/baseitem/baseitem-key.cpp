@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムキー (IDと1対1対応するアイテム種別)実装
- * @author Hourier
- * @date 2024/11/16
  */
 
 #include "system/baseitem/baseitem-key.h"

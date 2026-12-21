@@ -1,7 +1,5 @@
 /*!
  * @brief 掘削武器に耐性等の追加効果を付与する処理
- * @date 2022/03/11
- * @author Hourier
  */
 
 #include "object-enchant/weapon/apply-magic-digging.h"

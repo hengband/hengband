@@ -1,7 +1,5 @@
 /*!
  * @brief monster-processのための構造体群初期化処理と共通性の極めて高い処理
- * @date 2020/03/07
- * @author Hourier
  * @details
  * 概ね、PlayerType 構造体が引数でない場合はここへ移動させることを検討しても良い
  * 引数に入っていたらここには移動させないこと

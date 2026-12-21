@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーのステータス (麻痺等)に影響を与えるモンスターの打撃処理
- * @date 2020/05/31
- * @author Hourier
  */
 
 #include "monster-attack/monster-attack-status.h"

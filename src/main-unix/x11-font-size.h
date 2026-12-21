@@ -1,7 +1,5 @@
 /*!
  * @file x11-font-size.h
- * @date 2026/12/18
- * @author Habu
  * @brief X11 版のフォントの大きさや書体を変えるときの、大きさとフォント名の計算
  * @details X には依存しない。Windows では使わない
  */

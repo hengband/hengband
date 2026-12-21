@@ -1,7 +1,5 @@
 /*!
  * @brief 剣に耐性等の追加効果を付与する処理
- * @date 2022/03/22
- * @author Hourier
  */
 
 #include "object-enchant/weapon/apply-magic-sword.h"

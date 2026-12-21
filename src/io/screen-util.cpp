@@ -1,7 +1,5 @@
 /*!
  * @brief 画面描画のユーティリティ
- * @date 2018/09/25
- * @author
  * Copyright (c) 1989 James E. Wilson, Robert A. Koeneke\n
  * This software may be copied and distributed for educational, research, and\n
  * not for profit purposes provided that this copyright and statement are\n

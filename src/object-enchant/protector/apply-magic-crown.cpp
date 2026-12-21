@@ -1,7 +1,5 @@
 /*
  * @brief 冠に耐性等の追加効果を付与する処理
- * @date 2021/08/01
- * @author Hourier
  */
 
 #include "object-enchant/protector/apply-magic-crown.h"

@@ -1,8 +1,6 @@
 /*!
  * @file horror-descriptions.cpp
  * @brief エルドリッチホラーの形容詞テーブル定義
- * @date 2023/04/29
- * @author Hourier
  * @deitals
  * いくら増やしてもよいが、horror_desc_evil とhorror_desc_neutralの個数は同一にすること
  */

@@ -1,7 +1,5 @@
 /*!
  * @brief 自動拾いエディタを表示させる
- * @date 2020/04/26
- * @author Hourier
  */
 
 #include "autopick/autopick-drawer.h"

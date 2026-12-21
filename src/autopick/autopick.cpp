@@ -1,8 +1,6 @@
 /*!
  * @file autopick.c
  * @brief 自動拾い機能の実装 / Object Auto-picker/Destroyer
- * @date 2014/01/02
- * @author
  * Copyright (c) 2002  Mogami\n
  *\n
  * This software may be copied and distributed for educational, research, and\n

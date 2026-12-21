@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーの食べるコマンド実装
- * @date 2018/09/07
- @ @author deskull
  */
 
 #include "cmd-item/cmd-eat.h"

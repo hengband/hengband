@@ -4,8 +4,6 @@
 /*!
  * @brief 加速値による実質速度修正倍率テーブル /
  * This table allows quick conversion from "speed" to "energy"
- * @date 2019/05/10
- * @author deskull
  * @details
  * The basic function WAS ((S>=110) ? (S-110) : (100 / (120-S)))
  * Note that table access is *much* quicker than computation.

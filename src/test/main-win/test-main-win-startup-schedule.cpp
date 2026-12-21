@@ -1,7 +1,5 @@
 /*!
  * @file test-main-win-startup-schedule.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief 起動手続きの順と、画面を用意する順のテスト
  * @details 手続きは呼ばない。ウィンドウは作らない。Windows だけで実行する。
  */

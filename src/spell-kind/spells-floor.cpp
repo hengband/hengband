@@ -1,7 +1,5 @@
 /*!
  * @brief フロアに影響のある魔法の処理
- * @date 2019/02/21
- * @author deskull
  */
 
 #include "spell-kind/spells-floor.h"

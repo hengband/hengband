@@ -1,7 +1,5 @@
 /*!
  * @brief 自動拾いのユーティリティ
- * @date 2020/04/25
- * @author Hourier
  */
 
 #include "autopick/autopick-menu-data-table.h"

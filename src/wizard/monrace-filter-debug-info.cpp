@@ -1,7 +1,5 @@
 /*!
  * @brief モンスター生成フィルタのデバッグ用統計情報実装
- * @author Hourier
- * @date 2024/12/28
  */
 
 #include "wizard/monrace-filter-debug-info.h"

@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムの集合論的処理定義
- * @author Hourier
- * @date 2024/11/16
  */
 
 #pragma once

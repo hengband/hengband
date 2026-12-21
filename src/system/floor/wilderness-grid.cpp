@@ -1,7 +1,5 @@
 /*!
  * @brief 広域マップ実装
- * @author Hourier
- * @date 2025/02/06
  */
 
 #include "system/floor/wilderness-grid.h"

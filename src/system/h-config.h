@@ -1,7 +1,5 @@
 /*!
  * @file h-config.h
- * @date 2026/12/19
- * @author Habu
  * @brief OSごとの差異を吸収してコンパイルするためのプリプロ群
  * @details The most basic "include" file.
  * This file simply includes other low level header files.

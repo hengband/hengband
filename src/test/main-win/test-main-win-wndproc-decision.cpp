@@ -1,7 +1,5 @@
 /*!
  * @file test-main-win-wndproc-decision.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定のテスト
  * @details キー入力、選択範囲、寸法、リサイズ、ウィンドウを閉じる判断を確かめる。終了と緊急セーブの実行は含めない。Windows だけで実行する。
  */

@@ -1,8 +1,6 @@
 /*!
  * @brief ボルトでもボールでもブレスでもなく、ダメージを与える特殊なスペルの実行 /
  * Performing special spells that take damage, not bolts, balls or breaths
- * @date 2020/05/16
- * @author Hourier
  * @details 肥大化しやすいファイル名なので、関数の追加時は共通部分を別ファイルに抜き出せるか検討すること /
  * This is a filename that tends to be bloated.
  * So when adding a function, please consider whether you can extract the common part to another file.

@@ -1,7 +1,5 @@
 /*!
  * @brief ウィザードモードの処理(特別処理中心) / Wizard commands
- * @date 2014/09/07
- * @author
  * Copyright (c) 1997 Ben Harrison, and others<br>
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement

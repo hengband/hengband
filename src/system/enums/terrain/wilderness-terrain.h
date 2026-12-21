@@ -1,7 +1,5 @@
 /*!
  * @brief 広域マップ地形ID
- * @author Hourier
- * @date 2025/01/31
  */
 
 #pragma once

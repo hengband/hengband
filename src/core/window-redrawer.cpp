@@ -1,7 +1,5 @@
 /*!
  * @brief ウィンドウの再描画処理
- * @date 2020/06/27
- * @author Hourier
  */
 #include "core/window-redrawer.h"
 #include "floor/floor-util.h"

@@ -1,7 +1,5 @@
 /*!
  * @brief ダンジョンID定義
- * @author Hourier
- * @date 2024/12/14
  */
 
 #pragma once

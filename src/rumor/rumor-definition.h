@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @brief 噂定義
- * @date 2026/05/06
- * @author Hourier
  */
 
 #include <string>

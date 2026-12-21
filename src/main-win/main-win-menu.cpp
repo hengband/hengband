@@ -1,7 +1,5 @@
 /*!
  * @file main-win-menu.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief Windows版のメニュー表示とメニューコマンド
  */
 

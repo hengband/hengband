@@ -1,7 +1,5 @@
 /*!
  * @file commandline-win.cpp
- * @date 2026/12/10
- * @author Hourier
  * @brief Windows版のコマンドライン。スポイラー出力もここから行う
  */
 

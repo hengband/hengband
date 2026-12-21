@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-window-frame.h
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウの寸法、描画、BGM、サブウィンドウの表示
  * @details 寸法と BGM の判定は wndproc-decision が行う。ここは Win32 の反映を行う。
  */

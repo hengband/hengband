@@ -1,8 +1,6 @@
 /*
  * @file game-closer.cpp
  * @brief ゲーム終了処理
- * @author Hourier
- * @date 2020/03/09
  */
 
 #include "core/game-closer.h"

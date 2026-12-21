@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-wndproc.h
- * @date 2026/12/10
- * @author Hourier
  * @brief Windows版のウィンドウ手続き
  */
 

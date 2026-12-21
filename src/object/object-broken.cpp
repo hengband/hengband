@@ -1,7 +1,5 @@
 /*!
  * @brief アイテム破壊処理
- * @date 2019/03/06
- * @author deskull
  */
 #include "object/object-broken.h"
 #include "effect/attribute-types.h"

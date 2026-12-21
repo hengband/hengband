@@ -1,7 +1,5 @@
 /*!
  * @file x11-settings-menu.h
- * @date 2026/12/19
- * @author Habu
  * @brief X11 版の設定のメニューの項目とキー操作
  * @details X には依存しない。描画とメニューのウィンドウは main-x11.cpp が受け持つ。Windows では使わない
  */

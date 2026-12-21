@@ -2,8 +2,6 @@
 
 /*!
  * @brief 町の記録を管理するクラス
- * @author Hourier
- * @date 2026/05/29
  */
 
 #include "util/flag-group.h"

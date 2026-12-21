@@ -1,7 +1,5 @@
 /*!
  * @brief 薬を飲んだ時の各種効果処理
- * @date 2022/03/10
- * @author Hourier
  */
 
 #include "object-use/quaff/quaff-execution.h"

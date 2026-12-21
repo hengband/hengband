@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムキー (IDと1対1対応するアイテム種別)定義
- * @author Hourier
- * @date 2024/11/16
  */
 
 #pragma once

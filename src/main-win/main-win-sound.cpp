@@ -1,7 +1,5 @@
 /*!
  * @file main-win-sound.cpp
- * @date 2026/12/11
- * @author Hourier
  * @brief Windows版の効果音
  */
 

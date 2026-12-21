@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file graphics-mode.h
- * @date 2026/12/12
- * @author Hourier
  * @brief タイル描画のモード
  * @details
  * windows.h はここには置かない。

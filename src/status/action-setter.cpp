@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーの継続行動処理
- * @date 2014/01/01
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  *
  * This software may be copied and distributed for educational, research,

@@ -1,7 +1,5 @@
 /*!
  * @brief 魔法効果の実装/ Spell code (part 3)
- * @date 2014/07/26
- * @author
  * <pre>
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,

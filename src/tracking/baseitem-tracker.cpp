@@ -1,7 +1,5 @@
 /*!
  * @brief サブウィンドウに表示するベースアイテムIDを保持するクラス
- * @author Hourier
- * @date 2024/06/08
  */
 
 #include "tracking/baseitem-tracker.h"

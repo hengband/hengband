@@ -1,7 +1,5 @@
 /*!
  * @brief キー入力に応じてゲーム内コマンドを実行する
- * @date 2022/02/20
- * @author Hourier
  */
 
 #include "io/input-key-processor.h"

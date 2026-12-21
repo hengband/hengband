@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターが移動した結果、床のアイテムに重なった時の処理と、モンスターがアイテムを落とす処理
- * @date 2020/03/07
- * @author Hourier
  */
 
 #include "monster-floor/monster-object.h"

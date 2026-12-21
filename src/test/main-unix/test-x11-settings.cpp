@@ -1,7 +1,5 @@
 /*!
  * @file test-x11-settings.cpp
- * @date 2026/12/19
- * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせのテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
  */

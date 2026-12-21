@@ -1,7 +1,5 @@
 /*!
  * @brief グリッドの実装 / low level dungeon routines -BEN-
- * @date 2013/12/30
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
  *\n
  * This software may be copied and distributed for educational, research,\n

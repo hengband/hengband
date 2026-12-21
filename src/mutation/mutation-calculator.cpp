@@ -1,7 +1,5 @@
 /*!
  * @brief 突然変異の各種計算 / Calculations for mutation
- * @date 2014/01/11
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  *
  * This software may be copied and distributed for educational, research,

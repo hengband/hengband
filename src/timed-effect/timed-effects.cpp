@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーの時限効果を表すオブジェクト群を保持する
- * @date 2022/08/05
- * @author Hourier
  */
 
 #include "timed-effect/timed-effects.h"

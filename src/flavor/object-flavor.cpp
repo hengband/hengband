@@ -1,7 +1,5 @@
 /*!
  *  @brief オブジェクトの記述処理 / Mbject flavor code
- *  @date 2014/01/03
- *  @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
  *\n
  * This software may be copied and distributed for educational, research,\n

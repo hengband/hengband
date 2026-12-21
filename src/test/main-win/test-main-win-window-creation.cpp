@@ -1,7 +1,5 @@
 /*!
  * @file test-main-win-window-creation.cpp
- * @date 2026/12/10
- * @author Hourier
  * @brief ウィンドウ作成の判断と、作る前の初期値のテスト
  * @details ウィンドウは作らない。Windows だけで実行する。
  */

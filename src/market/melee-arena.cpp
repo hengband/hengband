@@ -1,7 +1,5 @@
 /*!
  * @brief モンスター闘技場関連処理
- * @author Hourier
- * @date 2024/06/22
  */
 
 #include "market/melee-arena.h"

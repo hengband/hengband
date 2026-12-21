@@ -1,7 +1,5 @@
 /*!
  * @file x11-settings.cpp
- * @date 2026/12/19
- * @author Habu
  * @brief X11 版のウィンドウの設定 (x11.json) の読み書きと重ね合わせの実装
  * @details X には依存しない。Windows では使わない
  */

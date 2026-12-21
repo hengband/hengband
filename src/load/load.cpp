@@ -1,7 +1,5 @@
 /*!
  * @brief セーブファイル読み込み処理 / Purpose: support for loading savefiles -BEN-
- * @date 2014/07/07
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  *
  * This software may be copied and distributed for educational, research,

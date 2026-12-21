@@ -1,8 +1,6 @@
 /*!
  * @file birth.c
  * @brief プレイヤーの作成を行う / Create a player character
- * @date 2013/12/28
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
  *\n
  * This software may be copied and distributed for educational, research,\n

@@ -1,7 +1,5 @@
 /*!
  * @file main-win-wndproc-decision.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定
  */
 

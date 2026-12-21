@@ -1,7 +1,5 @@
 /*!
  * @brief 同種のアイテムをインベントリや床に重ね合わせたり、その判断を行う処理
- * @date 2020/06/03
- * @author Hourier
  */
 
 #include "object/object-stack.h"

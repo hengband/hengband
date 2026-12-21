@@ -3,8 +3,6 @@
  * @brief 変愚蛮怒用システムヘッダーファイル /
  * The most basic "include" file.
  * This file simply includes other low level header files.
- * @date 2021/08/26
- * @author Hourier
  */
 
 #pragma once

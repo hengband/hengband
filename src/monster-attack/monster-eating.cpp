@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーのHP/MP、アイテム、お金・明かりの残りターン、充填魔力を盗んだり減少させたりする処理
- * @date 2020/05/31
- * @author Hourier
  */
 
 #include "monster-attack/monster-eating.h"

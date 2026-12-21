@@ -1,7 +1,5 @@
 /*!
  * @brief ダイス目により様々な効果を及ぼす魔法の処理
- * @date 2020/06/05
- * @author Hourier
  */
 
 #include "spell-kind/spells-random.h"

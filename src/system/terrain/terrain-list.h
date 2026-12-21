@@ -1,7 +1,5 @@
 /*!
  * @brief 地形特性の集合論的処理定義
- * @author Hourier
- * @date 2024/12/08
  */
 
 #pragma once

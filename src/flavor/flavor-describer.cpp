@@ -1,7 +1,5 @@
 /*!
  * @brief 武器/防具/アクセサリアイテムにおける、耐性やスレイ等の表記
- * @date 2020/07/06
- * @author Hourier
  */
 
 #include "flavor/flavor-describer.h"

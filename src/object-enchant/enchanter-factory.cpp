@@ -1,7 +1,5 @@
 /*!
  * @brief アイテムの強化/弱化処理クラスを選択するファクトリクラス
- * @date 2022/03/22
- * @author Hourier
  */
 
 #include "object-enchant/enchanter-factory.h"

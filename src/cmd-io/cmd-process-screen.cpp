@@ -1,7 +1,5 @@
 /*!
  * @brief 記念撮影のセーブとロード
- * @date 2020/04/22
- * @Author Hourier
  */
 
 #include "cmd-io/cmd-process-screen.h"

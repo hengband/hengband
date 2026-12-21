@@ -1,7 +1,5 @@
 /*!
  * @brief ダンジョン生成に利用する関数群 / Used by dungeon generation.
- * @date 2014/07/15
- * @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement

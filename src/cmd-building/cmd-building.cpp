@@ -1,7 +1,5 @@
 /*!
  * @brief 町の施設処理 / Building commands
- * @date 2013/12/23
- * @author
  * Created by Ken Wigle for Kangband - a variant of Angband 2.8.3
  * -KMW-
  *

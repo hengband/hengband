@@ -1,7 +1,5 @@
 /*!
  * @brief 吸血処理
- * @date 2020/05/23
- * @author Hourier
  */
 
 #include "player-attack/blood-sucking-processor.h"

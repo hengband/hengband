@@ -1,7 +1,5 @@
 /*!
  * @brief エゴアイテムに関する処理
- * @date 2019/05/02
- * @author deskull
  */
 #include "object-enchant/object-ego.h"
 #include "artifact/random-art-effects.h"

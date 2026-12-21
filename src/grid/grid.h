@@ -3,8 +3,6 @@
 /*!
  * @file grid.h
  * @brief グリッドに関するコントローラ的処理定義
- * @author Hourier
- * @date 2015/01/25
  */
 
 #include "object/object-index-list.h"

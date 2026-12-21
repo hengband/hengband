@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-wndproc-decision.h
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウ手続きの、ウィンドウを使わない判定
  * @details
  * windows.h はここには置かない。キー入力、選択範囲、寸法、リサイズ、ウィンドウを閉じる判断を決める。

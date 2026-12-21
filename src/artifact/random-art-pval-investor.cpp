@@ -1,8 +1,6 @@
 /*!
  * @file random-art-pval-investor.cpp
  * @brief ランダムアーティファクトにpvalを追加する処理
- * @date 2020/07/14
- * @author Hourier
  */
 
 #include "artifact/random-art-pval-investor.h"

@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-music.h
- * @date 2026/12/11
- * @author Hourier
  * @brief Windows版の BGM
  * @details プロセスに 1 つ。曲のディレクトリは起動時に set_directory() で覚える。
  */

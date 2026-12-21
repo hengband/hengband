@@ -1,8 +1,6 @@
 /*!
  * @file save.c
  * @brief セーブファイル書き込み処理 / Purpose: interact with savefiles
- * @date 2014/07/12
- * @author
  * <pre>
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,

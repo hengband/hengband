@@ -1,7 +1,5 @@
 /*!
  * @file main-win-window-creation.cpp
- * @date 2026/12/10
- * @author Hourier
  * @brief ウィンドウを作る順番と、作る前の初期値
  */
 

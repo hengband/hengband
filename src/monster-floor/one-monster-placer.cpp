@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターをフロアに1体配置する処理
- * @date 2020/06/13
- * @author Hourier
  */
 
 #include "monster-floor/one-monster-placer.h"

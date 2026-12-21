@@ -1,7 +1,5 @@
 /*!
  * @brief 矢類のアイテムを強化する処理
- * @date 2022/03/11
- * @author Hourier
  */
 
 #include "object-enchant/weapon/apply-magic-arrow.h"

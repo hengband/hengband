@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-game-main.h
- * @date 2026/12/12
- * @author Hourier
  * @brief ゲームのメインルーチン
  */
 

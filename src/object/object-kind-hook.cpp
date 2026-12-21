@@ -1,7 +1,5 @@
 /*!
  * @brief アイテムが特定種別のものであるかどうかの判定関数群
- * @date 2018/12/15
- * @author deskull
  */
 
 #include "object/object-kind-hook.h"

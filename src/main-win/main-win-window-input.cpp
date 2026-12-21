@@ -1,7 +1,5 @@
 /*!
  * @file main-win-window-input.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウのキー入力と、マウス選択のコピー
  */
 

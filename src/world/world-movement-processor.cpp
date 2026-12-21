@@ -1,7 +1,5 @@
 /*!
  * @file world-movement-processor.cpp
- * @date 2026/12/18
- * @author dis-
  * @brief 帰還・フロア・リセットなど、時間経過で起きるフロア移動の処理
  */
 

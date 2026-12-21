@@ -1,7 +1,5 @@
 /*
  * @brief オブジェクト種別を表すテキストの配列群
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "knowledge/item-group-table.h"

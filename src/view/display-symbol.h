@@ -1,7 +1,5 @@
 /*!
  * @brief 文字種と文字色の組み合わせを表すデータクラス
- * @author Hourier
- * @date 2024/04/25
  */
 
 #pragma once

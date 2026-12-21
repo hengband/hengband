@@ -1,7 +1,5 @@
 /*!
  * @file monster-timed-effects.h
- * @date 2026/12/08
- * @author Hourier
  * @brief モンスターの時限効果の種類と、残りターンの上限
  */
 

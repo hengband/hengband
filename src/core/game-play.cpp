@@ -1,7 +1,5 @@
 /*!
  * @brief ゲームプレイのメインルーチン
- * @date 2020/05/10
- * @author Hourier
  * @details
  * Copyright (c) 1989 James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research, and

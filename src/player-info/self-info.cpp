@@ -1,7 +1,5 @@
 /*!
  * @brief 自己分析処理/ Self knowledge
- * @date 2018/09/07
- * @author deskull
  * <pre>
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,

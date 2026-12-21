@@ -1,7 +1,5 @@
 /*!
  * @brief 地形特性の集合論的処理実装
- * @author Hourier
- * @date 2024/12/08
  */
 
 #include "system/terrain/terrain-list.h"

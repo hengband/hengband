@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムの定義
- * @date 2024/11/16
- * @author deskull, Hourier
  */
 
 #pragma once

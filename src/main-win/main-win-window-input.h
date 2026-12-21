@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-window-input.h
- * @date 2026/12/10
- * @author Hourier
  * @brief ウィンドウのキー入力と、マウス選択のコピー
  */
 

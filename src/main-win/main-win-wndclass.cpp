@@ -1,7 +1,5 @@
 /*!
  * @file main-win-wndclass.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief メインウィンドウとサブウィンドウのウィンドウクラス
  */
 

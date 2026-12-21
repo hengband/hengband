@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-bg.h
- * @date 2026/12/12
- * @author Hourier
  * @brief Windows版の壁紙
  * @details プロセスに 1 つ。表示方法とファイルは ini とメニューが覚える。
  */

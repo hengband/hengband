@@ -1,7 +1,5 @@
 /*!
  * @brief 地形定義トークン辞書定義
- * @author Hourier
- * @date 2024/12/08
  */
 
 #pragma once

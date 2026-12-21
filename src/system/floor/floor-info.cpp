@@ -1,7 +1,5 @@
 /*!
  * @file floor-info.cpp
- * @date 2026/12/09
- * @author Hourier
  * @brief フロアの地形、モンスター、アイテムを扱う
  */
 

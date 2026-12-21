@@ -1,7 +1,5 @@
 /*!
  * @file movement-execution.cpp
- * @date 2026/12/06
- * @author Hourier
  * @brief プレイヤーの歩行処理実装
  */
 

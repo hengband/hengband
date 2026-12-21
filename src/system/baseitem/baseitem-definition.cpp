@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテム定義の実装
- * @date 2024/11/16
- * @author deskull, Hourier
  */
 
 #include "system/baseitem/baseitem-definition.h"

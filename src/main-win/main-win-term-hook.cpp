@@ -1,7 +1,5 @@
 /*!
  * @file main-win-term-hook.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief セル描画以外のターミナルフック
  */
 

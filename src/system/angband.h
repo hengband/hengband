@@ -4,8 +4,6 @@
  * @file angband.h
  * @brief Angband(変愚蛮怒)メインヘッダファイル
  * Main "Angband" header file
- * @date 2014/08/08
- * @author
  * Copyright (c) 1989 James E. Wilson
  * @details *
  * This software may be copied and distributed for educational, research, and

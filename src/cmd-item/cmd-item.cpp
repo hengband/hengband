@@ -1,7 +1,5 @@
 /*!
  *  @brief プレイヤーのアイテムに関するコマンドの実装1 / Inventory and equipment commands
- *  @date 2014/01/02
- *  @author
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  *
  * This software may be copied and distributed for educational, research,

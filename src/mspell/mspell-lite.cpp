@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターの魔法によってフロアを明るくする処理及びその判定
- * @date 2020/07/23
- * @author Hourier
  */
 
 #include "mspell/mspell-lite.h"
