@@ -1,10 +1,10 @@
 /*!
  * @file main-win.cpp
  * @brief Windows版の固有実装。メインエントリポイントを含む。
- * @date 2026/10/02
- * @author Hengband Team
  *
  * @details
+ *
+ * Copyright (c) Hengband Dev Team, 2000 - 2026
  *
  * 【全体の概要】
  * このファイルは、変愚蛮怒およびそのフォークを Windows 環境で動作させるための Windows 固有部分を実装する。

@@ -1,16 +1,28 @@
-/* File: main-gcu.c */
-
-/*
- * Copyright (c) 1997 Ben Harrison, and others
+/*!
+ * @file main-gcu.cpp
+ * @brief GCU (ncurses) 版のフロントエンド
+ *
+ * @details
+ *
+ * Copyright (c) Hengband Dev Team, 2000 - 2026
+ *
+ * 【全体の概要】
+ * このファイルは、変愚蛮怒およびそのフォークを Unix/Linux 環境で動作させるための ncurses 固有部分を実装する。
+ *
+ * 【ライセンス条項】
+ * Moria/Angband使用許諾
+ * Copyright (c) 1997 Ben Harrison, Skirmantas Kligys, and others
  *
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.
- */
+ * are included in all such copies.  Other copyrights may also apply.
+ *
+ * このソフトウェアは教育や研究のためならば、そして利益を目的としないのならば複写および配布してよい。
+ * ただし、配布する全てのコピーにこの著作権表記と使用許諾文章が記載されていなければならない。
+ * この表記に加えて別の著作権も適用する事ができる。
+ *
+ * 【GCU 固有実装】
 
-/* Purpose: Allow use of Unix "curses" with Angband -BEN- */
-
-/*
  * This file has been modified to use multiple text windows if your screen
  * is larger than 80x25.  By Keldon Jones (keldon@umr.edu).
  *
@@ -133,9 +145,6 @@
  *
  *    Keldon
  *
- */
-
-/*
  * To use this file, you must define "USE_GCU" in the Makefile.
  *
  * Hack -- note that "angband.h" is included AFTER the #ifdef test.
@@ -155,6 +164,18 @@
  * "termcap" information and sends direct vt100 escape sequences.
  *
  * XXX XXX XXX Consider the use of "savetty()" and "resetty()".
+ *
+ * 【フォーク元の開発者】
+ * 原著作者 (Moria; written in VMS Pascal)：(The late) Robert Alan Koeneke, 1983
+ * Unix版への移植 (UMoria; written in C)：James E. Wilson, 1987
+ * Angband：Alex Cutler, Andy Astrand, 1990
+ * PC Angband：Charles Teague, 1993
+ * Zangband：Topi Ylinen, Robert Ruehlmann, Paul Sexton, Heino Vander Sanden, and others, 1994
+ * Angband Windows版：
+ * Ben Harrison (benh@phial.com),
+ * Skirmantas Kligys (kligys@scf.usc.edu),
+ * Ross E. Becker (beckerr@cis.ohio-state.edu),
+ * Chris R. Martin (crm7479@tam2000.tamu.edu), and others, 1997
  */
 
 #include "bot/bot-control-server.h"
