@@ -205,7 +205,10 @@ const std::vector<std::string_view> class_explanations = {
         "Snipers are good at shooting, and they can kill targets by a few shots. After they concentrate deeply, they can demonstrate their shooting talents. You can see the incredible firepower of their shots."),
 
     _("元素使いはエレメンタルの力を駆使して戦う魔法使いです。扱える属性は限られますが、その力を十二分に引き出すことができます。魔法に必要な能力は賢さです。",
-        "An Elementalist is a spell caster that specializes in tapping elemental forces.  They have a limited, but powerful, repertoire of spells.  Wisdom determines an Elementalist's spell casting ability.")
+        "An Elementalist is a spell caster that specializes in tapping elemental forces.  They have a limited, but powerful, repertoire of spells.  Wisdom determines an Elementalist's spell casting ability."),
+
+    _("憑依術師は、弱らせた敵の身体を乗っ取り、その身体の魔法やブレスを使う恐るべき術者です。一度憑依した身体は、二度と元に戻せません。魔法に必要な能力は知能です。",
+        "A Snatcher is a fearsome spirit who takes over the bodies of weakened monsters and uses the spells and breaths of the current body.  A body once taken can never be exchanged back.  Intelligence determines a Snatcher's spell casting ability.")
 };
 
 /*! 性格の解説メッセージテーブル */

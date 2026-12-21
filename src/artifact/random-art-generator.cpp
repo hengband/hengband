@@ -87,6 +87,7 @@ static void set_artifact_bias(PlayerType *player_ptr, ItemEntity *o_ptr, int *wa
     case PlayerClassType::SORCERER:
     case PlayerClassType::MAGIC_EATER:
     case PlayerClassType::BLUE_MAGE:
+    case PlayerClassType::SNATCHER:
         o_ptr->artifact_bias = RandomArtifactBias::MAGE;
         break;
     case PlayerClassType::PRIEST:

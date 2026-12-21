@@ -159,6 +159,8 @@
     <ClCompile Include="..\..\src\test\market\test-building-craft-fix.cpp" />
     <ClCompile Include="..\..\src\test\market\test-building-recharger.cpp" />
     <ClCompile Include="..\..\src\test\mind\test-mind-priest.cpp" />
+    <ClCompile Include="..\..\src\test\mind\test-snatcher-body-change.cpp" />
+    <ClCompile Include="..\..\src\test\mind\test-snatcher-body.cpp" />
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp" />
     <ClCompile Include="..\..\src\test\monster\test-monster-status-setter.cpp" />
     <ClCompile Include="..\..\src\test\monster\test-monster-status.cpp" />
@@ -174,6 +176,7 @@
     <ClCompile Include="..\..\src\test\object\test-object-info.cpp" />
     <ClCompile Include="..\..\src\test\object\test-object-value-calc.cpp" />
     <ClCompile Include="..\..\src\test\object\test-object-value.cpp" />
+    <ClCompile Include="..\..\src\test\player-attack\test-snatcher-blow-effect.cpp" />
     <ClCompile Include="..\..\src\test\player-base\test-player-class.cpp" />
     <ClCompile Include="..\..\src\test\player-status\test-player-speed.cpp" />
     <ClCompile Include="..\..\src\test\player-status\test-player-status-base.cpp" />

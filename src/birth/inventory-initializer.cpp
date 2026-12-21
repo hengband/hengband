@@ -176,7 +176,7 @@ void player_outfit(PlayerType *player_ptr)
         ItemEntity item({ ItemKindType::ARROW, SV_AMMO_NORMAL });
         item.number = rand_range(15, 20);
         add_outfit(player_ptr, item);
-    } else if (pc.equals(PlayerClassType::HIGH_MAGE) || pc.equals(PlayerClassType::ELEMENTALIST)) {
+    } else if (pc.equals(PlayerClassType::HIGH_MAGE) || pc.equals(PlayerClassType::ELEMENTALIST) || pc.equals(PlayerClassType::SNATCHER)) {
         ItemEntity item({ ItemKindType::WAND, SV_WAND_MAGIC_MISSILE });
         item.number = 1;
         item.pval = static_cast<short>(rand_range(25, 30));

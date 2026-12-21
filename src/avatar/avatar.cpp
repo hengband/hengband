@@ -260,6 +260,11 @@ void initialize_virtues(PlayerType *player_ptr)
         player_ptr->vir_types[i++] = Virtue::CHANCE;
         player_ptr->vir_types[i++] = Virtue::KNOWLEDGE;
         break;
+    case PlayerClassType::SNATCHER:
+        // 他者の身体を奪って魔法を使う、知能の職業。自我 (個人主義) と知識の徳を持つ
+        player_ptr->vir_types[i++] = Virtue::INDIVIDUALISM;
+        player_ptr->vir_types[i++] = Virtue::KNOWLEDGE;
+        break;
     case PlayerClassType::BEASTMASTER:
         player_ptr->vir_types[i++] = Virtue::NATURE;
         player_ptr->vir_types[i++] = Virtue::CHANCE;

@@ -1629,6 +1629,18 @@
     <ClCompile Include="..\..\src\mind\monk-attack.cpp">
       <Filter>mind</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher-body-change.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher-body.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher-spell-caster.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\mind\snatcher.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\mind\stances-table.cpp">
       <Filter>mind</Filter>
     </ClCompile>
@@ -2133,10 +2145,25 @@
     <ClCompile Include="..\..\src\player-attack\blood-sucking-processor.cpp">
       <Filter>player-attack</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\mutation-attack.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\player-attack\player-attack.cpp">
       <Filter>player-attack</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\player-melee-attack.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\snatcher-blow-effect.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-attack\snatcher-body-attack.cpp">
+      <Filter>player-attack</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\player-base\player-class.cpp">
+      <Filter>player-base</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-base\player-diet.cpp">
       <Filter>player-base</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-base\player-race.cpp">
@@ -2185,6 +2212,9 @@
       <Filter>player-info</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-info\self-info.cpp">
+      <Filter>player-info</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\player-info\snatcher-data.cpp">
       <Filter>player-info</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\player-info\weapon-effect-info.cpp">
@@ -4572,6 +4602,18 @@
     <ClInclude Include="..\..\src\mind\monk-attack.h">
       <Filter>mind</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher-body-change.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher-body.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher-spell-caster.h">
+      <Filter>mind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\mind\snatcher.h">
+      <Filter>mind</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\mind\snipe-types.h">
       <Filter>mind</Filter>
     </ClInclude>
@@ -5181,10 +5223,28 @@
     <ClInclude Include="..\..\src\player-attack\blood-sucking-processor.h">
       <Filter>player-attack</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\melee-attack-result.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\mutation-attack.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\player-attack\player-attack.h">
       <Filter>player-attack</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\player-melee-attack.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\snatcher-blow-effect.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-attack\snatcher-body-attack.h">
+      <Filter>player-attack</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\player-base\player-class.h">
+      <Filter>player-base</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-base\player-diet.h">
       <Filter>player-base</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-base\player-race.h">
@@ -5263,6 +5323,9 @@
       <Filter>player-info</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-info\smith-data-type.h">
+      <Filter>player-info</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\player-info\snatcher-data.h">
       <Filter>player-info</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\player-info\sniper-data-type.h">

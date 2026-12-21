@@ -18,6 +18,7 @@
 #include "locale/english.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
+#include "mind/snatcher.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
@@ -180,6 +181,14 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
     const auto &riding_monster = floor.m_list[player_ptr->riding];
     const auto &riding_monrace = riding_monster.get_monrace();
     PlayerEnergy energy(player_ptr);
+    // 憑依術師の身体が動けない場合は歩けない (近接攻撃は上の monster 分岐で処理済み。騎乗中は乗馬が動くのでここでは見ない)
+    if (can_move && (player_ptr->riding == 0) && Snatcher(player_ptr).is_snatcher() && !Snatcher(player_ptr).get_body().can_move()) {
+        msg_print(_("この身体では動けない！", "Can't move with this body!"));
+        energy.reset_player_turn();
+        can_move = false;
+        disturb(player_ptr, false, true);
+    }
+
     if (can_move && player_ptr->riding) {
         if (riding_monrace.behavior_flags.has(MonsterBehaviorType::NEVER_MOVE)) {
             msg_print(_("動けない！", "Can't move!"));

@@ -1,4 +1,5 @@
 #include "player-status/player-infravision.h"
+#include "mind/snatcher.h"
 #include "mutation/mutation-flag-types.h"
 #include "player-base/player-race.h"
 #include "player-info/mimic-info-table.h"
@@ -32,7 +33,12 @@ void PlayerInfravision::set_locals()
  */
 int16_t PlayerInfravision::race_bonus()
 {
-    return PlayerRace(this->player_ptr).get_info()->infra;
+    auto bonus = PlayerRace(this->player_ptr).get_info()->infra;
+    if (Snatcher(this->player_ptr).is_snatcher()) {
+        bonus += Snatcher(this->player_ptr).get_infravision_bonus();
+    }
+
+    return bonus;
 }
 
 /*!

@@ -79,6 +79,7 @@ There are eleven class-specific magics (or techniques):
 - Ninjutsu            (for Ninja)
 - Shooting            (for Sniper)
 - Hex                 (for High-Mage)
+- Possession          (for Snatcher)
 
 See raceclas.txt#TheClasses [a] for more details.
 

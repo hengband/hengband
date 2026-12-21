@@ -1,7 +1,7 @@
 # 職業技能定義
 
-`lib/edit/ClassSkillDefinitions.jsonc` は29職業の技能初期値と上限を定義します。
-`classes` は `PlayerClassType` のID順（0から28）に全職業を記載します。
+`lib/edit/ClassSkillDefinitions.jsonc` は30職業の技能初期値と上限を定義します。
+`classes` は `PlayerClassType` のID順（0から29）に全職業を記載します。
 
 - `weapons`: `BOW` / `DIGGING` / `HAFTED` / `POLEARM` / `SWORD`。
   各 `start_ranks` / `max_ranks` は添字がsvalに対応する64要素の配列です。
