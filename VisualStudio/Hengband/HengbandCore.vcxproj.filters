@@ -1266,6 +1266,9 @@
     <ClCompile Include="..\..\src\load\old\load-v1-7-0.cpp">
       <Filter>load\old</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\load\old\lore-flags-before-v21.cpp">
+      <Filter>load\old</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\load\old\monster-loader-savefile50.cpp">
       <Filter>load\old</Filter>
     </ClCompile>
@@ -2806,6 +2809,12 @@
     <ClCompile Include="..\..\src\system\monrace\monrace-allocation.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\system\monrace\monrace-config.cpp">
+      <Filter>system\monrace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\system\monrace\monrace-configs.cpp">
+      <Filter>system\monrace</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\system\monrace\monrace-definition.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>
@@ -4165,6 +4174,9 @@
       <Filter>load\old</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\load\old\load-v1-7-0.h">
+      <Filter>load\old</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\load\old\lore-flags-before-v21.h">
       <Filter>load\old</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\load\old\monster-flag-types-savefile50.h">
@@ -6028,6 +6040,12 @@
     <ClInclude Include="..\..\src\system\monrace\monrace-allocation.h">
       <Filter>system\monrace</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\system\monrace\monrace-config.h">
+      <Filter>system\monrace</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\system\monrace\monrace-configs.h">
+      <Filter>system\monrace</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\system\monrace\monrace-definition.h">
       <Filter>system\monrace</Filter>
     </ClInclude>
@@ -6147,6 +6165,9 @@
     </ClInclude>
     <ClInclude Include="..\..\src\tracking\lore-tracker.h">
       <Filter>tracking</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\util\abstract-flat-map-wrapper.h">
+      <Filter>util</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\util\abstract-map-wrapper.h">
       <Filter>util</Filter>

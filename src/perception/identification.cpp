@@ -19,6 +19,7 @@
 #include "system/baseitem/baseitem-definition.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/item/item-entity.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "term/screen-processor.h"
 #include "util/bit-flags-calculator.h"
@@ -784,7 +785,7 @@ bool screen_object(PlayerType *player_ptr, const ItemEntity &item, BIT_FLAGS mod
         const auto &monrace = item.get_monrace();
         const auto name_length = str_display_width(monrace.name);
         prt(fmt::format("{}: '", monrace.name), 1, 15);
-        term_queue_bigchar(18 + name_length, 1, { monrace.symbol_config, {} });
+        term_queue_bigchar(18 + name_length, 1, { MonraceConfigs::get_instance().get_symbol(monrace.idx), {} });
         prt("'", 1, (use_bigtile ? 20 : 19) + name_length);
     } else {
         prt(_("     アイテムの能力:", "     Item Attributes:"), 1, 15);

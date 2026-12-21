@@ -1,8 +1,6 @@
 /*!
  * @file angband-initializer.cpp
  * @brief 変愚蛮怒のシステム初期化
- * @date 2014/01/28
- * @author
  * <pre>
  * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
  * This software may be copied and distributed for educational, research,
@@ -27,6 +25,7 @@
 #include "system/baseitem/baseitem-service.h"
 #include "system/dungeon/quest-list.h"
 #include "system/floor/town-list.h"
+#include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
 #include "system/services/baseitem-monrace-service.h"
@@ -187,6 +186,7 @@ void init_angband(PlayerType *player_ptr, bool no_term)
 
     init_note(_("[データの初期化中... (モンスター)]", "[Initializing arrays... (monsters)]"));
     init_monrace_definitions();
+    MonraceConfigs::get_instance().initialize();
     const auto monraces_size = MonraceList::get_instance().size();
     MonraceRecords::get_instance().initialize(monraces_size);
     const auto error = BaseitemMonraceService::check_specific_drop_gold_flags_duplication();
