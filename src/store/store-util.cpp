@@ -1,7 +1,5 @@
 /*!
  * @brief 店舗処理関係のユーティリティ
- * @date 2020/03/20
- * @author Hourier
  */
 
 #include "store/store-util.h"

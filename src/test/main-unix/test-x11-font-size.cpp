@@ -1,7 +1,5 @@
 /*!
  * @file test-x11-font-size.cpp
- * @date 2026/12/18
- * @author Habu
  * @brief X11 版のフォントの大きさを変えるときの、大きさとフォント名の計算のテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
  */

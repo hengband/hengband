@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-menu-policy.h
- * @date 2026/12/11
- * @author Hourier
  * @brief メニュー項目の表示と、コマンドを実行してよいか
  * @details
  * windows.h はここには置かない。状態を持つ型が、表示と実行前の分岐を決める。

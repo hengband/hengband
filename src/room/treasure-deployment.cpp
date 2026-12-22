@@ -1,7 +1,5 @@
 /*!
  * @brief 部屋にアイテム・モンスター・罠を配置する処理
- * @date 2020/07/24
- * @author Hourier
  */
 
 #include "room/treasure-deployment.h"

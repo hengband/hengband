@@ -1,16 +1,47 @@
 /*!
  * @file main.cpp
- * @date 2026/12/12
- * @author Hengband Dev Team
  * @brief Unix 系のエントリポイント
- */
-
-/*
- * Copyright (c) 1997 Ben Harrison, and others
+ *
+ * @details
+ *
+ * Copyright (c) Hengband Dev Team, 2000 - 2026
+ *
+ * 【全体の概要】
+ * このファイルは、変愚蛮怒およびそのフォークを Unix/Linux 環境で動作させるための Unix/Linux 固有部分を実装する。
+ * ゲームエンジンや DirectX のような、現在では一般的となっている描画ライブラリは使用していない。
+ *
+ * 【ライセンス条項】
+ * Moria/Angband使用許諾
+ * Copyright (c) 1997 Ben Harrison, Skirmantas Kligys, and others
  *
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.
+ * are included in all such copies.  Other copyrights may also apply.
+ *
+ * このソフトウェアは教育や研究のためならば、そして利益を目的としないのならば複写および配布してよい。
+ * ただし、配布する全てのコピーにこの著作権表記と使用許諾文章が記載されていなければならない。
+ * この表記に加えて別の著作権も適用する事ができる。
+ *
+ * 【コンパイル】
+ * このファイルで変愚蛮怒およびそのフォークをコンパイルするには、GCC・Clang を利用する必要がある。
+ * MSVC・Borland 系コンパイラなどでは、API の一部が正しく解釈されない可能性がある (未検証)。
+ * 公式のコンパイル環境は、本記事執筆時点で GitHub Runners の仮想環境 GCC 16 / Clang 21 / Apple Clang 21 である。
+ * この環境には専用のプロジェクトファイル群 (configure.ac 他) と、プリコンパイル済ヘッダ (stdafx.h) を含む。
+ * GitHub Runners は時間と共にバージョンアップされ、また仮想環境定義 (GitHub Actions) もソースコードとは別に保守される。
+ * このため、最新のビルド環境は最新の Pull Request マージ記録を確認すること。
+ * GitHub リポジトリ：https://github.com/hengband/hengband/
+ *
+ * 【フォーク元の開発者】
+ * 原著作者 (Moria; written in VMS Pascal)：(The late) Robert Alan Koeneke, 1983
+ * Unix版への移植 (UMoria; written in C)：James E. Wilson, 1987
+ * Angband：Alex Cutler, Andy Astrand, 1990
+ * PC Angband：Charles Teague, 1993
+ * Zangband：Topi Ylinen, Robert Ruehlmann, Paul Sexton, Heino Vander Sanden, and others, 1994
+ * Angband Windows版：
+ * Ben Harrison (benh@phial.com),
+ * Skirmantas Kligys (kligys@scf.usc.edu),
+ * Ross E. Becker (beckerr@cis.ohio-state.edu),
+ * Chris R. Martin (crm7479@tam2000.tamu.edu), and others, 1997
  */
 
 #include "bot/bot-control-server.h"

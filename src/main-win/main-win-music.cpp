@@ -1,7 +1,5 @@
 /*!
  * @file main-win-music.cpp
- * @date 2026/12/11
- * @author Hourier
  * @brief Windows版の BGM
  */
 

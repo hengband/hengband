@@ -1,7 +1,5 @@
 /*
  * @brief マクロ設定実装
- * @author Hourier
- * @date 2024/02/19
  */
 
 #include "io/macro-configurations-store.h"

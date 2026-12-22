@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-term.h
- * @date 2026/12/12
- * @author Hourier
  * @brief Windows版固有実装(ターミナル)ヘッダ
  */
 

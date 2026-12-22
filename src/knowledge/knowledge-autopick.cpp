@@ -1,7 +1,5 @@
 /*!
  * @brief 自動拾いの登録状況を表示する
- * @date 2020/04/23
- * @author Hourier
  */
 
 #include "knowledge/knowledge-autopick.h"

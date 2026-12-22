@@ -1,7 +1,5 @@
 /*!
  * @file graphics-win.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief Windows版のタイル読み込みとモード管理
  */
 

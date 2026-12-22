@@ -1,7 +1,5 @@
 /*!
  * @file main-win-window-frame.cpp
- * @date 2026/12/12
- * @author Hourier
  * @brief ウィンドウの寸法、描画、BGM、サブウィンドウの表示
  */
 

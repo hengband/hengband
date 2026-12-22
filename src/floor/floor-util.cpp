@@ -1,7 +1,5 @@
 /*!
  * @brief フロア全体の処理に関するユーティリティ
- * @date 2019/04/24
- * @author deskull
  */
 #include "floor/floor-util.h"
 #include "effect/effect-characteristics.h"

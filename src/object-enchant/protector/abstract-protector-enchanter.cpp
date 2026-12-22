@@ -1,7 +1,5 @@
 /*
  * @brief 防具類に耐性等を付与する処理の共通部分
- * @date 2021/08/01
- * @author Hourier
  */
 
 #include "object-enchant/protector/abstract-protector-enchanter.h"

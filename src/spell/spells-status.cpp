@@ -1,7 +1,5 @@
 /*!
  * @brief スピード等のステータスに影響のある魔法の処理
- * @date 2019/01/22
- * @author deskull
  */
 
 #include "spell/spells-status.h"

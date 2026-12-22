@@ -1,7 +1,5 @@
 /*!
  * @file world-loader.cpp
- * @date 2026/12/18
- * @author dis-
  * @brief ゲーム世界の状態 (ダンジョンの記録・日時など) の読み込み
  */
 

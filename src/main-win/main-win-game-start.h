@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-game-start.h
- * @date 2026/12/11
- * @author Hourier
  * @brief 端末の準備が済んだ後のゲーム初期化と、進行中かどうか
  * @details 進行のフラグはプロセスに 1 つ。メニューへ渡す値は、その場のコピーである。
  */

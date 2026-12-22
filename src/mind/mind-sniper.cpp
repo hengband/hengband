@@ -1,6 +1,6 @@
 /*!
+ * @file mind-sniper.cpp
  * @brief スナイパー技能の実装 / Sniping
- * 2014 Deskull rearranged comment for Doxygen.\n
  */
 
 #include "mind/mind-sniper.h"

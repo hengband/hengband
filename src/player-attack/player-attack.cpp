@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーからモンスターへの打撃処理
- * @date 2020/05/22
- * @author Hourier
  */
 
 #include "player-attack/player-attack.h"

@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-lib-directory.h
- * @date 2026/12/11
- * @author Hourier
  * @brief lib 以下のディレクトリを確かめる順番と、無いときの扱い
  * @details windows.h はここには置かない。ディレクトリの作成と終了は validate() が行う。
  */

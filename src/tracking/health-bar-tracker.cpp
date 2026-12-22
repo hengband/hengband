@@ -1,7 +1,5 @@
 /*!
  * @brief メインウィンドウ左にあるモンスターのヘルスバーを表示させる対象のモンスターインデックスを管理するクラス
- * @author Hourier
- * @date 2024/06/08
  */
 
 #include "tracking/health-bar-tracker.h"

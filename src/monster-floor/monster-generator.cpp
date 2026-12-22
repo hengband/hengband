@@ -1,8 +1,6 @@
 /*!
  * todo 後で再分割する
  * @brief モンスター生成処理
- * @date 2020/06/10
- * @author Hourier
  */
 
 #include "monster-floor/monster-generator.h"

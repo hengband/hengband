@@ -1,7 +1,5 @@
 /*!
  * @file main-win-game-start.cpp
- * @date 2026/12/11
- * @author Hourier
  * @brief 端末の準備が済んだ後のゲーム初期化と、進行中かどうか
  */
 

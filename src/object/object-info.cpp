@@ -1,13 +1,6 @@
 /*!
+ * @file object-info.cpp
  * @brief オブジェクトの実装 / Object code, part 1
- * @date 2014/01/10
- * @author
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke\n
- *\n
- * This software may be copied and distributed for educational, research,\n
- * and not for profit purposes provided that this copyright and statement\n
- * are included in all such copies.  Other copyrights may also apply.\n
- * 2014 Deskull rearranged comment for Doxygen.\n
  */
 
 #include "object/object-info.h"

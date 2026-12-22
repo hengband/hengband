@@ -1,7 +1,5 @@
 /*!
  * @file main-win-wndproc.cpp
- * @date 2026/12/11
- * @author Hourier
  * @brief Windows版のウィンドウ手続き
  * @details メッセージの振り分けと、終了の実行を行う。キー、選択、寸法、描画は別の型に置く。
  */

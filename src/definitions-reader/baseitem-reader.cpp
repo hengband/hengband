@@ -1,7 +1,5 @@
 /*
  * @brief ベースアイテム定義の読み込み処理
- * @author Hourier
- * @date 2022/10/10
  */
 
 #include "definitions-reader/baseitem-reader.h"

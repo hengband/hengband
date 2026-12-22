@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムの確率分布及び選択処理実装
- * @author Hourier
- * @date 2024/12/03
  */
 
 #include "system/baseitem/baseitem-allocation.h"

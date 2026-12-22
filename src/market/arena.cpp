@@ -1,7 +1,5 @@
 /*!
  * @brief アリーナのUI処理
- * @author Hourier
- * @date 2024/06/22
  */
 
 #include "market/arena.h"

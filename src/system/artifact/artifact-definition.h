@@ -3,8 +3,6 @@
 /*!
  * @class ArtifactDefinition
  * @brief 読み取り専用の固定アーティファクト定義
- * @author Hourier
- * @date 2026/05/10
  */
 
 #include "object-enchant/tr-flags.h"

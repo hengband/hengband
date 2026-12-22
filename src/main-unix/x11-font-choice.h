@@ -1,7 +1,5 @@
 /*!
  * @file x11-font-choice.h
- * @date 2026/12/18
- * @author Habu
  * @brief X11 版の設定のメニューで選ぶフォントの一覧と、選んだフォントの名前
  * @details X には依存しない。フォントを探すのは main-x11.cpp が受け持つ。Windows では使わない
  */

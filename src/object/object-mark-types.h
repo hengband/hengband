@@ -1,7 +1,5 @@
 /*
  * @brief How an entity of an item is marked (flags in ItemEntity::marked)
- * @date 2020/05/28
- * @author Hourier
  * @details
  * OM_FOUND --- original boolean flag
  * OM_NOMSG --- temporary flag to suppress messages which were

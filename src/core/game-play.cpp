@@ -1,13 +1,6 @@
 /*!
+ * @file game-play.cpp
  * @brief ゲームプレイのメインルーチン
- * @date 2020/05/10
- * @author Hourier
- * @details
- * Copyright (c) 1989 James E. Wilson, Robert A. Koeneke
- * This software may be copied and distributed for educational, research, and
- * not for profit purposes provided that this copyright and statement are
- * included in all such copies.
- * 2013 Deskull rearranged comment for Doxygen.
  */
 
 #include "core/game-play.h"

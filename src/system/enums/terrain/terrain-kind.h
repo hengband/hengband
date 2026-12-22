@@ -1,7 +1,5 @@
 /*!
  * @brief 地形特性種別定義
- * @author Hourier
- * @date 2025/01/24
  */
 
 #pragma once

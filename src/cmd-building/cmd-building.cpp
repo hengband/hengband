@@ -1,14 +1,6 @@
 /*!
+ * @file cmd-building.cpp
  * @brief 町の施設処理 / Building commands
- * @date 2013/12/23
- * @author
- * Created by Ken Wigle for Kangband - a variant of Angband 2.8.3
- * -KMW-
- *
- * Rewritten for Kangband 2.8.3i using Kamband's version of
- * building.c as written by Ivan Tkatchev
- *
- * Changed for ZAngband by Robert Ruehlmann
  */
 
 #include "cmd-building/cmd-building.h"

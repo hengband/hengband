@@ -1,7 +1,5 @@
 /*!
  * @brief モンスター種族の集合論的処理定義
- * @author Hourier
- * @date 2024/12/03
  */
 
 #pragma once

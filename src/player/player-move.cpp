@@ -1,8 +1,6 @@
 /*!
- *  @brief プレイヤーの移動処理 / Movement commands
- *  @date 2014/01/02
- *  @author
- *  Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
+ * @file player-move.cpp
+ * @brief プレイヤーの移動処理 / Movement commands
  */
 
 #include "player/player-move.h"

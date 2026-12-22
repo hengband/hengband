@@ -1,7 +1,5 @@
 /*!
  * @brief 巻物を読んだ際の効果処理
- * @date 2022/02/26
- * @author Hourier
  */
 
 #include "object-use/read/read-execution.h"

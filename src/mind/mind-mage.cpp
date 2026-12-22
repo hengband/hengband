@@ -1,7 +1,5 @@
 /*!
  * @brief 魔力喰い処理
- * @date 2020/06/27
- * @author Hourier
  */
 
 #include "mind/mind-mage.h"

@@ -1,7 +1,5 @@
 /*!
  * @brief 一部職業でのみダンプする能力の出力処理
- * @date 2020/03/07
- * @author Hourier
  */
 
 #include "io-dump/special-class-dump.h"

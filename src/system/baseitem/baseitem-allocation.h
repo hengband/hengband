@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムの確率分布及び選択処理定義
- * @author Hourier
- * @date 2024/12/03
  */
 
 #pragma once

@@ -1,13 +1,6 @@
 /*!
+ * @file magic-item-recharger.cpp
  * @brief 魔法効果の実装/ Spell code (part 3)
- * @date 2014/07/26
- * @author
- * <pre>
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply.
- * </pre>
  */
 
 #include "spell-kind/magic-item-recharger.h"

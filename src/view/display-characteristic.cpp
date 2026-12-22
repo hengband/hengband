@@ -1,9 +1,6 @@
 /*!
+ * @file display-characteristic.cpp
  * @brief キャラクタの特性を表示する
- * @date 2020/02/25
- * @author Hourier
- * @details
- * Arranged by iks 2021/04/23
  */
 
 #include "view/display-characteristic.h"

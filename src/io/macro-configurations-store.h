@@ -1,7 +1,5 @@
 /*
  * @brief マクロ設定定義
- * @author Hourier
- * @date 2024/02/19
  */
 
 #pragma once

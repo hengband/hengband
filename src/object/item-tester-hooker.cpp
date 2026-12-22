@@ -1,7 +1,5 @@
 /*!
  * @brief オブジェクトに関する汎用判定処理
- * @date 2018/09/24
- * @author deskull
  */
 
 #include "object/item-tester-hooker.h"

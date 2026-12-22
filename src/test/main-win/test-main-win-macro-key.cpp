@@ -1,7 +1,5 @@
 /*!
  * @file test-main-win-macro-key.cpp
- * @date 2026/12/10
- * @author Hourier
  * @brief マクロ用の仮想キー表のテスト
  * @details ウィンドウは作らない。Windows だけで実行する。
  */

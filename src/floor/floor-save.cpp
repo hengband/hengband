@@ -1,12 +1,6 @@
 /*!
+ * @file floor-save.cpp
  * @brief 保存された階の管理 / management of the saved floor
- * @date 2014/01/04
- * @author
- * Copyright (c) 2002  Mogami \n
- * This software may be copied and distributed for educational, research, and \n
- * not for profit purposes provided that this copyright and statement are \n
- * included in all such copies. \n
- * 2014 Deskull rearranged comment for Doxygen. \n
  */
 
 #include "floor/floor-save.h"

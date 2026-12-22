@@ -1,7 +1,5 @@
 /*
  * @brief ドラゴン・スケイルメイルに耐性等の追加効果を付与する処理
- * @date 2022/03/12
- * @author Hourier
  */
 
 #include "object-enchant/protector/apply-magic-dragon-armor.h"

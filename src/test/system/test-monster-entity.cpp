@@ -1,7 +1,5 @@
 /*!
  * @file test-monster-entity.cpp
- * @date 2026/12/09
- * @author Hourier
  * @brief モンスターの時限効果は種類が固定で、値だけが変わることのテスト
  */
 

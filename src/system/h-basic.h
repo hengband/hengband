@@ -4,9 +4,6 @@
  * @file h-basic.h
  * @brief 変愚時追加された基本事項のヘッダーファイル /
  * The most basic "include" file. This file simply includes other low level header files.
- * @date 2014/08/15
- * @author
- * 不明(変愚蛮怒スタッフ？)
  */
 
 /* System Configuration */

@@ -1,13 +1,6 @@
 /*!
  * @file blue-magic-checker.cpp
  * @brief 青魔法の処理実装 / Blue magic
- * @date 2014/01/15
- * @author
- * Copyright (c) 1997 Ben Harrison, James E. Wilson, Robert A. Koeneke
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.  Other copyrights may also apply.
- * 2014 Deskull rearranged comment for Doxygen.
  */
 
 #include "blue-magic/blue-magic-checker.h"

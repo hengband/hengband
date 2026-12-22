@@ -1,7 +1,5 @@
 /*!
  * @file main-win-macro-key.cpp
- * @date 2026/12/10
- * @author Hourier
  * @brief マクロにする仮想キーと、修飾があってもマクロにしない仮想キー
  */
 

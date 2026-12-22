@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターが詠唱する魔法を選択する処理
- * @date 2020/07/23
- * @author Hourier
  * @details ba-no-ru/rupa-toの特殊処理はここで実施
  */
 

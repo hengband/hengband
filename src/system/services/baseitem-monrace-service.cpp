@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムとモンスター種族を接続するサービスクラス実装
- * @author Hourier
- * @date 2024/11/26
  */
 
 #include "system/services/baseitem-monrace-service.h"

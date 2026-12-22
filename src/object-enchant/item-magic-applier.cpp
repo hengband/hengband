@@ -1,7 +1,5 @@
 /*!
  * @brief ベースアイテムを強化する処理
- * @date 2022/03/22
- * @author Hourier
  */
 
 #include "object-enchant/item-magic-applier.h"

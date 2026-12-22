@@ -1,7 +1,5 @@
 /*!
  * @file test-x11-settings-menu.cpp
- * @date 2026/12/19
- * @author Habu
  * @brief X11 版の設定のメニューの項目とキー操作のテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
  */

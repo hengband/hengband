@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーの職業に関する諸テーブル定義
- * @date 2019/04/30
- * @author deskull
  */
 
 #include "player-info/class-info.h"

@@ -1,7 +1,5 @@
 /*!
  * @brief ダンジョンにおける集合論的リポジトリの定義
- * @author Hourier
- * @date 2024/12/01
  */
 
 #pragma once

@@ -1,7 +1,5 @@
 /*!
  * @brief フロアの一定範囲に効果を及ぼす (悲鳴、テレポート等)スペルの効果
- * @date 2020/05/16
- * @author Hourier
  */
 
 #include "mspell/mspell-floor.h"

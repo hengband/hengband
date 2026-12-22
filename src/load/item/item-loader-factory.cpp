@@ -1,7 +1,5 @@
 /*!
  * @brief アイテム情報をセーブデータから読み込むクラスを選択するファクトリクラス
- * @date 2021/10/16
- * @author Hourier
  */
 
 #include "load/item/item-loader-factory.h"

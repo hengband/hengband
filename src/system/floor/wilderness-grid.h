@@ -1,7 +1,5 @@
 /*!
  * @brief 広域マップ定義
- * @author Hourier
- * @date 2025/02/06
  */
 
 #pragma once

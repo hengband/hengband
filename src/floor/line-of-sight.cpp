@@ -1,3 +1,8 @@
+/*!
+ * @file line-of-sight.cpp
+ * @brief 視線が通っているかの判定
+ */
+
 #include "floor/line-of-sight.h"
 #include "system/floor/floor-info.h"
 
@@ -8,8 +13,7 @@
  * @param pos_to 終点の座標
  * @return LOSが通っているならTRUEを返す。
  * @details
- * A simple, fast, integer-based line-of-sight algorithm.  By Joseph Hall,\n
- * 4116 Brewster Drive, Raleigh NC 27606.  Email to jnh@ecemwl.ncsu.edu.\n
+ * A simple, fast, integer-based line-of-sight algorithm.\n
  *\n
  * Returns TRUE if a line of sight can be traced from (pos_from.x,pos_from.y) to (pos_to.x,pos_to.y).\n
  *\n

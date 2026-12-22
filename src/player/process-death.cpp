@@ -1,7 +1,5 @@
 /*!
  * @brief 死亡・引退・切腹時の画面表示
- * @date 2020/02/24
- * @author Hourier
  * @details
  * core、files、view-mainwindowの参照禁止。コールバックで対応すること
  */

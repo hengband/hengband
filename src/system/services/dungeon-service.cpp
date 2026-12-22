@@ -1,7 +1,5 @@
 /*!
  * @brief ダンジョンの定義と記録に関するサービス処理実装
- * @author Hourier
- * @date 2024/12/28
  */
 
 #include "system/services/dungeon-service.h"

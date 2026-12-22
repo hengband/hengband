@@ -1,17 +1,7 @@
 /*
  * @file x11-helper.cpp
  * @brief X11に関するヘルパー関数群
- * @date 不明
- * @author 不明
  * @todo ヘルパー関数と呼ぶにはごちゃごちゃしすぎているが、整理は将来の課題とする.
- */
-
-/*
- * Copyright (c) 1997 Ben Harrison, and others
- *
- * This software may be copied and distributed for educational, research,
- * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.
  */
 
 #include "system/angband.h"
@@ -33,12 +23,6 @@
 
 /*
  * This file defines some "XImage" manipulation functions for X11.
- *
- * Original code by Desvignes Sebastien (desvigne@solar12.eerie.fr).
- *
- * BMP format support by Denis Eropkin (denis@dream.homepage.ru).
- *
- * Major fixes and cleanup by Ben Harrison (benh@phial.com).
  *
  * This file is designed to be "included" by "main-x11.c",
  * which will have already "included" several relevant header files.

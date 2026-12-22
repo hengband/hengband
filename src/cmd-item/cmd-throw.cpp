@@ -1,7 +1,5 @@
 /*
  * @brief アイテム投擲コマンドの実装
- * @date 2021/08/20
- * @author Hourier
  */
 #include "cmd-item/cmd-throw.h"
 #include "game-option/special-options.h"

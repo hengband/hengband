@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-sound.h
- * @date 2026/12/11
- * @author Hourier
  * @brief Windows版の効果音
  * @details プロセスに 1 つ。効果音のディレクトリは起動時に set_directory() で覚える。
  * windows.h はここには置かない。波形の再生は cpp が行う。

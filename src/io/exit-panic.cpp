@@ -1,7 +1,5 @@
 /*!
  * @brief 異常発生時のゲーム緊急終了処理
- * @date 2020/03/01
- * @author Hourier
  * @details
  * Windowsのコードからは呼ばれない。よってVSからは見えない
  */

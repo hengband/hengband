@@ -1,8 +1,6 @@
 /*
  * @file player-energy.cpp
  * @brief ゲームターン当たりの行動エネルギー増減処理
- * @author Hourier
- * @date 2021/04/29
  */
 
 #include "player-status/player-energy.h"

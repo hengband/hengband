@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターの逃走・隠匿に関する処理
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "monster-floor/monster-safety-hiding.h"

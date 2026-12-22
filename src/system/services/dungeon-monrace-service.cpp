@@ -1,7 +1,5 @@
 /*!
  * @brief ダンジョンとモンスター種族定義の両方に依存するサービス実装
- * @author Hourier
- * @date 2025/01/11
  */
 
 #include "system/services/dungeon-monrace-service.h"

@@ -1,7 +1,5 @@
 /*!
  * @brief モンスター生成フィルタのデバッグ用統計情報定義
- * @author Hourier
- * @date 2024/12/28
  */
 
 #pragma once

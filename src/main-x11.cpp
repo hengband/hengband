@@ -1,41 +1,45 @@
 /*!
  * @file main-x11.cpp
- * @date 2026/12/19
- * @author Hengband Dev Team
  * @brief X11 版のフロントエンド
- */
-
-/*
- * Copyright (c) 1997 Ben Harrison, and others
+ *
+ * @details
+ *
+ * Copyright (c) Hengband Dev Team, 2000 - 2026
+ *
+ * 【全体の概要】
+ * このファイルは、変愚蛮怒およびそのフォークを Unix/Linux 環境で動作させるための X11 固有部分を実装する。
+ *
+ * 【ライセンス条項】
+ * Moria/Angband使用許諾
+ * Copyright (c) 1997 Ben Harrison, Skirmantas Kligys, and others
  *
  * This software may be copied and distributed for educational, research,
  * and not for profit purposes provided that this copyright and statement
- * are included in all such copies.
- */
-
-/*
- * This file helps Angband work with UNIX/X11 computers.
+ * are included in all such copies.  Other copyrights may also apply.
  *
- * To use this file, compile with "USE_X11" defined, and link against all
- * the various "X11" libraries which may be needed.
+ * このソフトウェアは教育や研究のためならば、そして利益を目的としないのならば複写および配布してよい。
+ * ただし、配布する全てのコピーにこの著作権表記と使用許諾文章が記載されていなければならない。
+ * この表記に加えて別の著作権も適用する事ができる。
  *
- * Part of this file provides a user interface package composed of several
- * pseudo-objects, including "metadpy" (a display), "infowin" (a window),
- * "infoclr" (a color), and "infofnt" (a font).  Actually, the package was
- * originally much more interesting, but it was bastardized to keep this
- * file simple.
- *
- * The rest of this file is an implementation of "main-xxx.c" for X11.
- *
- * Most of this file is by Ben Harrison (benh@phial.com).
- */
-
-/*
+ * 【X11 固有実装】
  * サブウィンドウは 7 つとも作り、閉じるボタンで隠し、Ctrl+Alt+1〜7 で表示と非表示を切り替える。コマンドラインの -n は先頭から表示する数。
  * Ctrl+Alt+`+`・Ctrl+Alt+`-` と Ctrl+ホイールで、そのウィンドウのフォントを一段大きく・小さくする。
  * 表示の有無・フォント・大きさ・位置は、終了時にユーザーディレクトリの x11.json に保存し、次の起動で使う。
  * フォントの種類 (TrueType かビットマップか) も保存し、次の起動で使う。下の環境変数とコマンドラインの -n・-ft・-fb は x11.json より優先する。
  * ただしフォントの環境変数があり、-ft・-fb が無いときは、保存した種類を使わずビルドの既定の種類にする。
+ *
+ *
+ * 【フォーク元の開発者】
+ * 原著作者 (Moria; written in VMS Pascal)：(The late) Robert Alan Koeneke, 1983
+ * Unix版への移植 (UMoria; written in C)：James E. Wilson, 1987
+ * Angband：Alex Cutler, Andy Astrand, 1990
+ * PC Angband：Charles Teague, 1993
+ * Zangband：Topi Ylinen, Robert Ruehlmann, Paul Sexton, Heino Vander Sanden, and others, 1994
+ * Angband Windows版：
+ * Ben Harrison (benh@phial.com),
+ * Skirmantas Kligys (kligys@scf.usc.edu),
+ * Ross E. Becker (beckerr@cis.ohio-state.edu),
+ * Chris R. Martin (crm7479@tam2000.tamu.edu), and others, 1997
  */
 
 /*

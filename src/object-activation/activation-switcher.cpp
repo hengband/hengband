@@ -1,7 +1,5 @@
 /*!
  * @brief プレイヤーの発動コマンド実装
- * @date 2018/09/07
- * @author deskull
  */
 
 #include "object-activation/activation-switcher.h"

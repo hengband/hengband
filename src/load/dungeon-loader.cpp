@@ -1,7 +1,5 @@
 /*!
  * @file dungeon-loader.cpp
- * @date 2026/12/18
- * @author dis-
  * @brief セーブデータからのダンジョン (現在のフロアと保存済みフロア) の読み込み
  */
 

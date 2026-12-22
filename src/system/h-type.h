@@ -3,8 +3,6 @@
 /*!
  * @file h-type.h
  * @brief ゲーム中に用いる変数型定義 / Basic "types".
- * @date 2026/12/12
- * @author Hourier
  * @details
  * <pre>
  * Note the attempt to make all basic types have 4 letters.

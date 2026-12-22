@@ -1,7 +1,5 @@
 /*!
  * @file test-x11-font-choice.cpp
- * @date 2026/12/18
- * @author Habu
  * @brief X11 版の設定のメニューで選ぶフォントの一覧と、選んだフォントの名前のテスト
  * @details X には依存しない。Windows 版では使わないので、Unix 系だけで実行する。
  */

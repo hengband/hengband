@@ -1,7 +1,5 @@
 /*
  * @brief 雰囲気を表すテキストの配列群
- * @date 2020/03/08
- * @author Hourier
  */
 
 #include "floor/dungeon-feeling.h"

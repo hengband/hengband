@@ -1,7 +1,5 @@
 /*!
  * @brief モンスターの打撃種別を記述すると共に、切り傷/朦朧値を追加する
- * @date 2020/05/31
- * @author Hourier
  */
 
 #include "monster-attack/monster-attack-describer.h"

@@ -1,8 +1,6 @@
 #pragma once
 /*!
  * @file main-win-startup-schedule.h
- * @date 2026/12/10
- * @author Hourier
  * @brief ゲームを起動する手続きの順と、画面を用意する順
  * @details windows.h はここには置かない。各段階の API 呼び出しは役割ごとの型が行う。
  */

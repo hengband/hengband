@@ -1,7 +1,5 @@
 /*!
  * @file cmd-move.cpp
- * @date 2026/12/06
- * @author Hourier
  * @brief 歩行・走行・階段・休憩のコマンド実装
  */
 
