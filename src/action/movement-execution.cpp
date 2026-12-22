@@ -64,6 +64,17 @@ static bool boundary_floor(const Grid &grid, const TerrainType &terrain, const T
 }
 
 /*!
+ * @brief 憑依術師の身体が動けず、歩行できない状態かを返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 未騎乗で、動けない身体 (NEVER_MOVE) の憑依術師ならば true。騎乗中は乗馬が動くので false
+ */
+static bool is_walking_blocked_by_body(PlayerType *player_ptr)
+{
+    const Snatcher snatcher(player_ptr);
+    return (player_ptr->riding == 0) && snatcher.is_snatcher() && !snatcher.get_body().can_move();
+}
+
+/*!
  * @brief 該当地形のトラップがプレイヤーにとって無効かどうかを判定して返す /
  * Move player in the given direction, with the given "pickup" flag.
  * @param player_ptr プレイヤーへの参照ポインタ
@@ -84,9 +95,11 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
     auto &floor = *player_ptr->current_floor_ptr;
     auto &grid = floor.get_grid(pos);
     bool p_can_enter = player_can_enter(player_ptr, grid.feat, CEM_P_CAN_ENTER_PATTERN);
+    const auto is_blocked_by_body = is_walking_blocked_by_body(player_ptr);
     const auto &world = AngbandWorld::get_instance();
     if (!floor.is_underground() && !world.is_wild_mode() && ((pos.x == 0) || (pos.x == MAX_WID - 1) || (pos.y == 0) || (pos.y == MAX_HGT - 1))) {
-        if (grid.mimic && player_can_enter(player_ptr, grid.mimic, 0)) {
+        // 動けない身体では、隣接エリアへの移動を確定させない。隣接敵への攻撃は、下の monster 分岐で行う
+        if (!is_blocked_by_body && grid.mimic && player_can_enter(player_ptr, grid.mimic, 0)) {
             auto &wilderness = WildernessGrids::get_instance();
             if ((pos.y == 0) && (pos.x == 0)) {
                 wilderness.move_player_to(Direction(7));
@@ -182,7 +195,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
     const auto &riding_monrace = riding_monster.get_monrace();
     PlayerEnergy energy(player_ptr);
     // 憑依術師の身体が動けない場合は歩けない (近接攻撃は上の monster 分岐で処理済み。騎乗中は乗馬が動くのでここでは見ない)
-    if (can_move && (player_ptr->riding == 0) && Snatcher(player_ptr).is_snatcher() && !Snatcher(player_ptr).get_body().can_move()) {
+    if (can_move && is_blocked_by_body) {
         msg_print(_("この身体では動けない！", "Can't move with this body!"));
         energy.reset_player_turn();
         can_move = false;

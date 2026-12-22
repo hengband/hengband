@@ -144,21 +144,33 @@ MeleeAttackResult SnatcherBodyAttack::execute()
 }
 
 /*!
+ * @brief 打撃を始めたときの対象 (旧個体) が、いなくなったかを返す
+ * @details 死亡のほか、CHAOS 打撃などの変身でも、旧個体は削除される (同じスロットが新個体に再利用される場合を含む)。
+ * 地震などで別のマスへ動いただけなら、旧個体はいなくなっていない。
+ */
+bool SnatcherBodyAttack::is_original_target_gone() const
+{
+    return !this->target.is_valid() || (&this->target.get_monrace() != &this->target_race);
+}
+
+/*!
  * @brief 対象が死亡したかを返す
- * @details 対象が別のマスへ動いただけ (地震など) の場合は死亡ではない。動いたかどうかは can_continue() で調べる
+ * @details 旧個体がいなくても、同じ座標に生存した新個体がいれば、変身したのであり、死亡ではない。
+ * 対象が別のマスへ動いただけ (地震など) の場合も死亡ではない。動いたかどうかは can_continue() で調べる
  */
 bool SnatcherBodyAttack::is_target_dead() const
 {
-    return !this->target.is_valid();
+    return this->is_original_target_gone() && !this->floor.get_grid(this->target_pos).has_monster();
 }
 
 /*!
  * @brief 次の打撃を続けられるかを調べる
- * @details プレイヤーが死んだか、対象が死んだ・動いた・離れた (地震など) なら、残りの打撃は行わない
+ * @details プレイヤーが死んだか、対象が死んだ・変身した・動いた・離れた (地震など) なら、残りの打撃は行わない。
+ * 変身後の新個体は別の対象なので、旧個体への打撃を続けない
  */
 bool SnatcherBodyAttack::can_continue() const
 {
-    if (this->player_ptr->is_dead || (this->floor.get_grid(this->target_pos).m_idx != this->m_idx)) {
+    if (this->player_ptr->is_dead || this->is_original_target_gone() || (this->floor.get_grid(this->target_pos).m_idx != this->m_idx)) {
         return false;
     }
 
@@ -227,7 +239,7 @@ int SnatcherBodyAttack::calc_damage(const MonsterBlow &blow, const SnatcherBlowE
 
 /*!
  * @brief 打撃を1回行う
- * @return 次の打撃に進めるなら true。対象を倒したら false
+ * @return 次の打撃に進めるなら true。対象を倒した、または対象が変身したら false
  */
 bool SnatcherBodyAttack::execute_blow(const MonsterBlow &blow)
 {
@@ -253,19 +265,22 @@ bool SnatcherBodyAttack::execute_blow(const MonsterBlow &blow)
     const auto quake_damage = damage;
     const auto hp_before = this->target.hp;
     const auto target_died = effect.is_physical() ? this->attack_physically(damage) : this->attack_with_attribute(effect, damage);
-    this->drain_life(effect, target_died, hp_before);
-    if (!target_died) {
+    // 旧個体は、死亡のほか変身でもいなくなる。いなくなった旧個体には、吸血や反応などの後続処理を行わない
+    const auto original_target_gone = target_died || this->is_original_target_gone();
+    this->drain_life(effect, original_target_gone, hp_before);
+    if (!original_target_gone) {
         this->react_to_survivor((method_info != nullptr) && method_info->touched, effect.is_physical(), damage);
     }
 
     // 地震は、とどめを刺した場合も含めて、打撃の後に起こす。
-    // 地震で対象が別のマスへ動いても死亡ではないので、確定した死亡を保持したまま、実際に死んだかを確認する
+    // 地震で対象が別のマスへ動いても死亡ではないので、確定した死亡を保持したまま、実際に死んだかを確認する。
+    // 変身した場合は、生存した新個体を死亡として返さないが、旧個体への打撃は止める
     this->cause_earthquake(effect, quake_damage);
     if (target_died || this->is_target_dead()) {
         this->mdeath = true;
     }
 
-    return !this->mdeath;
+    return !this->mdeath && !this->is_original_target_gone();
 }
 
 /*!

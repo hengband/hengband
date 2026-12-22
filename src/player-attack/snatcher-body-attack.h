@@ -48,6 +48,7 @@ private:
     bool fear = false;
     bool mdeath = false;
 
+    bool is_original_target_gone() const;
     bool is_target_dead() const;
     bool can_continue() const;
     void wake_target() const;
