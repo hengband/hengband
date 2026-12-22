@@ -1,3 +1,8 @@
+/*!
+ * @file character-dump.cpp
+ * @brief キャラクター情報を書き出す
+ */
+
 #include "io-dump/character-dump.h"
 #include "artifact/fixed-art-types.h"
 #include "avatar/avatar.h"
@@ -32,6 +37,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/services/dungeon-service.h"
@@ -313,7 +319,7 @@ static void dump_aux_monsters(std::ostream &fff)
         }
 
         if (monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
-            if (monrace->is_dead_unique()) {
+            if (MonraceService::is_dead_unique(monrace_id)) {
                 norm_total++;
 
                 /* Add a unique monster to the list */

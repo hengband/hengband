@@ -1,13 +1,15 @@
 /*!
  * @file monrace-service.cpp
- * @brief モンスター種族定義とプレイ中の記録を組み合わせる
+ * @brief モンスター種族定義と、プレイ中の記録・存在数を組み合わせる
  */
 
 #include "system/monrace/monrace-service.h"
 #include "monster-attack/monster-attack-table.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
+#include "system/system-variables.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 #ifndef JP
@@ -15,11 +17,23 @@
 #endif
 
 namespace {
+constexpr auto MAX_MONSTER_NUM = 100; /*!< 1種類の非ユニークモンスターが1フロアに存在できる最大数 */
+
 template <class T>
 int count_lore_mflag_group(const EnumClassFlagGroup<T> &flags, const EnumClassFlagGroup<T> &r_flags)
 {
     auto result_flags = flags;
     return result_flags.reset(r_flags).count();
+}
+
+const MonraceDefinition &definition_of(MonraceId monrace_id)
+{
+    return MonraceList::get_instance().get_monrace(monrace_id);
+}
+
+MonracePopulation &population_of(MonraceId monrace_id)
+{
+    return MonracePopulations::get_instance().get_population(monrace_id);
 }
 }
 
@@ -260,4 +274,82 @@ bool MonraceService::is_details_known(MonraceId monrace_id)
     }
 
     return kills_all_games > 304 / (38 + (5 * monrace.level) / 4);
+}
+
+/*!
+ * @brief 種族の出現規則から、残せる数の初期値を入れる
+ * @param monrace_id 出現規則を持つ種族
+ */
+void MonraceService::reset_max_number(MonraceId monrace_id)
+{
+    const auto &monrace = definition_of(monrace_id);
+    auto &population = population_of(monrace_id);
+    if (monrace.kind_flags.has(MonsterKindType::UNIQUE) || monrace.population_flags.has(MonsterPopulationType::ONLY_ONE)) {
+        population.set_max_number(MAX_UNIQUE_NUM);
+        return;
+    }
+
+    if (monrace.population_flags.has(MonsterPopulationType::NAZGUL)) {
+        population.set_max_number(MAX_NAZGUL_NUM);
+        return;
+    }
+
+    if (monrace.population_flags.has(MonsterPopulationType::BUNBUN_STRIKER)) {
+        population.set_max_number(MAX_BUNBUN_NUM);
+        return;
+    }
+
+    population.set_max_number(MAX_MONSTER_NUM);
+}
+
+/*!
+ * @brief ユニークが撃破済みかを返す
+ * @param monrace_id 種別を持つ種族
+ * @return ユニークかつ残せる数が 0 ならば true
+ */
+bool MonraceService::is_dead_unique(MonraceId monrace_id)
+{
+    return definition_of(monrace_id).kind_flags.has(MonsterKindType::UNIQUE) && (population_of(monrace_id).get_max_number() == 0);
+}
+
+/*!
+ * @brief 生きているか死んでいるユニークだけを、表示対象として残す
+ * @param monrace_id 表示する種族
+ * @param is_alive 生きているユニークのリストならば true、撃破したユニークのリストならば false
+ * @return is_alive の条件に見合うユニークならば true
+ * @details 闘技場のモンスターとは再戦できないので、生きているなら表示から外す。
+ */
+bool MonraceService::should_display(MonraceId monrace_id, bool is_alive)
+{
+    const auto &monrace = definition_of(monrace_id);
+    if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
+        return false;
+    }
+
+    const auto is_except_arena = is_alive ? (monrace.rarity > 100) && (monrace.misc_flags.has_not(MonsterMiscType::QUESTOR)) : false;
+    if (is_except_arena) {
+        return false;
+    }
+
+    const auto max_num = population_of(monrace_id).get_max_number();
+    if (is_alive) {
+        return max_num > 0;
+    }
+
+    return max_num == 0;
+}
+
+/*!
+ * @brief この種族を今の階に生成できるかを返す
+ * @param monrace_id 生成する種族
+ * @return 生成できるならば true
+ * @details ユニークとナズグルは、今いる数が残せる数より少ないときだけ生成できる。
+ */
+bool MonraceService::can_generate(MonraceId monrace_id)
+{
+    const auto &monrace = definition_of(monrace_id);
+    const auto &population = population_of(monrace_id);
+    auto allows_generation = monrace.kind_flags.has_not(MonsterKindType::UNIQUE) && monrace.population_flags.has_not(MonsterPopulationType::NAZGUL);
+    allows_generation |= population.get_current_number() < population.get_max_number();
+    return allows_generation;
 }

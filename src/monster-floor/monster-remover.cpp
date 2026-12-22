@@ -1,3 +1,8 @@
+/*!
+ * @file monster-remover.cpp
+ * @brief フロアからモンスターを取り除く
+ */
+
 #include "monster-floor/monster-remover.h"
 #include "core/stuff-handler.h"
 #include "floor/floor-object.h"
@@ -9,7 +14,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "tracking/health-bar-tracker.h"
@@ -25,7 +30,7 @@ void delete_monster_idx(PlayerType *player_ptr, short m_idx)
     auto &monster = floor.m_list[m_idx];
     auto &monrace = monster.get_monrace();
     const auto m_pos = monster.get_position();
-    monster.get_real_monrace().decrement_current_numbers();
+    MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).decrement_current_numbers();
     if (monrace.misc_flags.has(MonsterMiscType::MULTIPLY)) {
         floor.num_repro--;
     }
@@ -90,7 +95,6 @@ void delete_monster_idx(PlayerType *player_ptr, short m_idx)
  */
 void wipe_monsters_list(PlayerType *player_ptr)
 {
-    auto &monraces = MonraceList::get_instance();
     auto &floor = *player_ptr->current_floor_ptr;
     for (auto i = floor.m_max - 1; i >= 1; i--) {
         auto &monster = floor.m_list[i];
@@ -102,7 +106,7 @@ void wipe_monsters_list(PlayerType *player_ptr)
         monster = {};
     }
 
-    monraces.reset_current_numbers();
+    MonracePopulations::get_instance().reset_current_numbers();
     floor.m_max = 1;
     floor.m_cnt = 0;
     floor.num_repro = 0;

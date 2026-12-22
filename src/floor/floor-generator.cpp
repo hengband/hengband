@@ -29,6 +29,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
@@ -291,7 +292,7 @@ void clear_cave(PlayerType *player_ptr)
     floor.o_list.clear();
     floor.o_list.push_back(std::make_shared<ItemEntity>()); // 0番にダミーアイテムを用意
 
-    MonraceList::get_instance().reset_current_numbers();
+    MonracePopulations::get_instance().reset_current_numbers();
     for (auto &monster : floor.m_list) {
         monster.wipe();
     }

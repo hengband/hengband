@@ -24,6 +24,8 @@
 #include "system/monrace/monrace-allocation.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
+#include "system/monrace/monrace-service.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include "util/finalizer.h"
@@ -54,7 +56,7 @@ int scatter_distance(const UniqueMonsterPlacement placement)
  * @param unified_id 合体元の種族
  * @return 分離先のどれかが生存しているとき true
  */
-bool has_living_separation(const MonraceList &monraces, const MonraceId unified_id)
+bool has_living_separation(const MonraceId unified_id)
 {
     const auto &groups = MonraceList::get_unified_uniques();
     const auto found = groups.find(unified_id);
@@ -62,21 +64,20 @@ bool has_living_separation(const MonraceList &monraces, const MonraceId unified_
         return false;
     }
 
-    return std::ranges::any_of(found->second, [&monraces](const MonraceId separate_id) {
-        return !monraces.get_monrace(separate_id).is_dead_unique();
+    return std::ranges::any_of(found->second, [](const MonraceId separate_id) {
+        return !MonraceService::is_dead_unique(separate_id);
     });
 }
 
 /*!
  * @brief 抽選に残す生存状態を返す
- * @param monraces 種族一覧
- * @param monrace 判定する種族
- * @param race 合体元であり得る種族ID
+ * @param monrace_id 判定する種族
  */
-UniqueCandidateStatus candidate_status(const MonraceList &monraces, const MonraceDefinition &monrace, const MonraceId race)
+UniqueCandidateStatus candidate_status(const MonraceId monrace_id)
 {
-    const auto population = UniqueMonsterCandidate::population(monrace.max_num, monrace.cur_num);
-    const auto separated_alive = (population == UniqueCandidateStatus::DEAD) && has_living_separation(monraces, race);
+    const auto &population_state = MonracePopulations::get_instance().get_population(monrace_id);
+    const auto population = UniqueMonsterCandidate::population(population_state.get_max_number(), population_state.get_current_number());
+    const auto separated_alive = (population == UniqueCandidateStatus::DEAD) && has_living_separation(monrace_id);
     return UniqueMonsterCandidate::restore_separated_survivor(population, separated_alive);
 }
 
@@ -141,7 +142,7 @@ tl::expected<MonraceId, UniqueRollFailure> roll_floor_unique(PlayerType *player_
             continue;
         }
 
-        const auto candidate = candidate_status(monraces, monrace, entry.index);
+        const auto candidate = candidate_status(entry.index);
         statuses.push_back(candidate);
         if (candidate != UniqueCandidateStatus::PLACEABLE) {
             entry.prob2 = 0;

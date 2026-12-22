@@ -79,7 +79,6 @@ private:
 
 /*!
  * @brief モンスター種族定義
- * @todo 定義ではないフィールドが残っているので、後ほど分離する.
  */
 enum class DungeonId;
 enum class GridFlow : int;
@@ -122,9 +121,6 @@ public:
     DEPTH level{}; //!< レベル / Level of creature
     RARITY rarity{}; //!< レアリティ / Rarity of creature
     DisplaySymbol symbol_definition{}; //!< 定義上のシンボル (色/文字).
-    MONSTER_NUMBER max_num{}; //!< 階に最大存在できる数 / Maximum population allowed per level
-    MONSTER_NUMBER cur_num{}; //!< 階に現在いる数 / Monster population on current level
-    FLOOR_IDX floor_id{}; //!< 存在している保存階ID /  Location of unique monster
     PERCENTAGE cur_hp_per{}; //!< 生成時現在HP率(%)
 
     bool is_valid() const;
@@ -155,7 +151,6 @@ public:
     tl::optional<std::string> get_message(std::string_view monster_name, const MonsterMessageType message_type) const;
     const std::vector<DropArtifact> &get_drop_artifacts() const;
     const std::vector<Reinforce> &get_reinforces() const;
-    bool can_generate() const;
     GridFlow get_grid_flow_type() const;
     bool is_suitable_for_floor() const;
     bool is_suitable_for_random_quest() const;
@@ -199,18 +194,6 @@ public:
     void init_sex(uint32_t value);
     void emplace_drop_artifact(FixedArtifactId fa_id, int percentage);
     void emplace_reinforce(MonraceId monrace_id, const Dice &dice);
-
-    //!< @todo ここから先はミュータブルなフィールドなので分離すべき.
-    bool has_entity() const;
-    bool should_display(bool is_alive) const;
-    void kill_unique();
-    bool is_dead_unique() const;
-
-    void reset_current_numbers();
-    void increment_current_numbers();
-    void decrement_current_numbers();
-    void reset_max_number();
-
     void emplace_final_summon(MonraceId id, int probability, int min_num, int max_num, int radius);
     const std::vector<MonsterSummon> &get_final_summons() const;
 

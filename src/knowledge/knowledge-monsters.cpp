@@ -23,6 +23,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
@@ -164,7 +165,7 @@ void do_cmd_knowledge_kill_count(PlayerType *player_ptr)
         const auto &monrace = monraces.get_monrace(monrace_id);
         const auto &record = records.get_record(monrace_id);
         if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
-            if (monrace.is_dead_unique()) {
+            if (MonraceService::is_dead_unique(monrace_id)) {
                 std::string details;
                 if (record.has_defeat()) {
                     const auto defeat_level = record.get_defeat_level();
@@ -246,7 +247,7 @@ static void display_monster_list(int col, int row, int per_page, const std::vect
 
                 put_str(fmt::format("{:5}", witnessed_kills), row + i, 73);
             } else {
-                const auto is_dead = monrace.is_dead_unique();
+                const auto is_dead = MonraceService::is_dead_unique(monrace_id);
                 c_put_str((is_dead ? TERM_L_DARK : TERM_WHITE), (is_dead ? _("死亡", " dead") : _("生存", "alive")), row + i, 74);
             }
         }

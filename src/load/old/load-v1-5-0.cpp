@@ -1,4 +1,5 @@
 /*!
+ * @file load-v1-5-0.cpp
  * @brief 変愚蛮怒 v1.5.0以前の旧いセーブデータを読み込む処理
  * @details 互換性を最大限に確保するため、基本的に関数分割は行わないものとする.
  */
@@ -30,6 +31,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
@@ -736,7 +738,7 @@ errr rd_dungeon_old(PlayerType *player_ptr)
         monster_loader->rd_monster(monster);
         auto &grid = floor.get_grid(monster.get_position());
         grid.m_idx = m_idx;
-        monster.get_real_monrace().increment_current_numbers();
+        MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).increment_current_numbers();
     }
 
     auto &world = AngbandWorld::get_instance();

@@ -1,6 +1,7 @@
 /*!
- * todo 後で再分割する
+ * @file monster-generator.cpp
  * @brief モンスター生成処理
+ * @details todo 後で再分割する
  */
 
 #include "monster-floor/monster-generator.h"
@@ -21,6 +22,7 @@
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
@@ -394,8 +396,9 @@ bool alloc_guardian(PlayerType *player_ptr, bool def_val)
     }
 
     const auto &monrace = dungeon.get_guardian();
+    const auto &population = MonracePopulations::get_instance().get_population(monrace.idx);
     auto is_guardian_applicable = dungeon.maxdepth == floor.dun_level;
-    is_guardian_applicable &= monrace.cur_num < monrace.max_num;
+    is_guardian_applicable &= population.get_current_number() < population.get_max_number();
     if (!is_guardian_applicable) {
         return def_val;
     }

@@ -15,6 +15,7 @@
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
@@ -175,7 +176,7 @@ void wiz_restore_monster_max_num(MonraceId monrace_id)
         return;
     }
 
-    monrace.max_num = *max_num;
+    MonracePopulations::get_instance().get_population(monrace_id).set_max_number(*max_num);
     auto &record = MonraceRecords::get_instance().get_record(monrace_id);
     record.clear_defeat();
     record.clear_this_game_kills();
