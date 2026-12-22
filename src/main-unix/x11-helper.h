@@ -1,4 +1,5 @@
 /*!
+ * @file x11-helper.h
  * @brief X11環境におけるヘルパー関数定義
  */
 
@@ -15,8 +16,8 @@
 XftColor create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blue);
 void free_pixel(Display *dpy, XftColor color);
 #else
-unsigned long create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blue);
-void free_pixel(Display *dpy, unsigned long color);
+uint32_t create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blue);
+void free_pixel(Display *dpy, uint32_t color);
 #endif
 extern bool smoothRescaling;
 XImage *ReadBMP(Display *dpy, char *Name);

@@ -1,3 +1,8 @@
+/*!
+ * @file angband-files.h
+ * @brief ファイルパスの解決と、ファイルの読み書き
+ */
+
 #pragma once
 
 #include "system/angband.h"
@@ -34,7 +39,7 @@
 #ifdef SET_UID
 extern void user_name(char *buf, int id);
 #ifndef HAVE_USLEEP
-extern int usleep(ulong usecs);
+extern int usleep(uint32_t usecs);
 #endif
 #endif
 
@@ -80,10 +85,10 @@ void fd_move(const std::filesystem::path &path_from, const std::filesystem::path
 int fd_make(const std::filesystem::path &path, bool can_write_group = false);
 int fd_open(const std::filesystem::path &path, int mode);
 errr fd_lock(int fd, int what);
-errr fd_seek(int fd, ulong n);
-tl::optional<ulong> fd_size(int fd);
-errr fd_read(int fd, char *buf, ulong n);
-errr fd_write(int fd, concptr buf, ulong n);
+errr fd_seek(int fd, uint32_t n);
+tl::optional<uint32_t> fd_size(int fd);
+errr fd_read(int fd, char *buf, uint32_t n);
+errr fd_write(int fd, concptr buf, uint32_t n);
 errr fd_close(int fd);
 // Windows のファイル名は UTF-16 で、旧版 (Shift_JIS) と同じ名前になるので、旧名のファイルを付け替えない
 #if defined(JP) && !defined(_WIN32)

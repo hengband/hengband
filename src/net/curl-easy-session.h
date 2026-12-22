@@ -1,5 +1,10 @@
 #pragma once
 
+/*!
+ * @file curl-easy-session.h
+ * @brief libcurl の easy セッション
+ */
+
 #include "system/angband.h"
 #include <functional>
 #include <memory>
@@ -32,7 +37,7 @@ public:
 
     bool is_valid() const;
     void common_setup(const std::string &url, int timeout_sec = 0);
-    void sender_setup(SendHandler handler, long post_field_size);
+    void sender_setup(SendHandler handler, int post_field_size);
     void receiver_setup(ReceiveHandler handler);
     void progress_setup(ProgressHandler handler);
     bool perform();

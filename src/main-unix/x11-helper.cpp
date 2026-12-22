@@ -1,6 +1,7 @@
-/*
+/*!
  * @file x11-helper.cpp
- * @brief X11に関するヘルパー関数群
+ * @brief X11 の画素の読み書きと、画像の拡大・縮小
+ * @details 画素値の確保と、BMP・PNG の読み込み、タイルの拡大・縮小を同じ翻訳単位に置いている
  * @todo ヘルパー関数と呼ぶにはごちゃごちゃしすぎているが、整理は将来の課題とする.
  */
 
@@ -20,13 +21,6 @@
 #ifdef HAVE_LIBPNG
 #include <png.h>
 #endif
-
-/*
- * This file defines some "XImage" manipulation functions for X11.
- *
- * This file is designed to be "included" by "main-x11.c",
- * which will have already "included" several relevant header files.
- */
 
 #ifndef IsModifierKey
 
@@ -60,7 +54,7 @@ static int gamma_val = 0;
 #ifdef USE_XFT
 XftColor create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blue)
 #else
-unsigned long create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blue)
+uint32_t create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blue)
 #endif
 {
     Screen *screen = DefaultScreenOfDisplay(dpy);
@@ -112,7 +106,7 @@ unsigned long create_pixel(Display *dpy, uint8_t red, uint8_t green, uint8_t blu
         quit(fmt::format("Couldn't allocate bitmap color '#{:02x}{:02x}{:02x}'\n", red, green, blue));
     }
 
-    return xcolour.pixel;
+    return static_cast<uint32_t>(xcolour.pixel);
 #endif
 }
 
@@ -130,9 +124,11 @@ void free_pixel(Display *dpy, XftColor color)
     XftColorFree(dpy, DefaultVisualOfScreen(screen), DefaultColormapOfScreen(screen), &color);
 }
 #else
-void free_pixel(Display *dpy, unsigned long color)
+void free_pixel(Display *dpy, uint32_t color)
 {
-    XFreeColors(dpy, DefaultColormapOfScreen(DefaultScreenOfDisplay(dpy)), &color, 1, 0);
+    // XFreeColors は画素値の並びを unsigned long で受け取る
+    unsigned long pixel = color;
+    XFreeColors(dpy, DefaultColormapOfScreen(DefaultScreenOfDisplay(dpy)), &pixel, 1, 0);
 }
 #endif
 
@@ -145,10 +141,10 @@ void free_pixel(Display *dpy, unsigned long color)
  * @return X の画素値
  * @details XFT の版の create_pixel() は XftColor を返すので、画素値だけを取り出す。
  */
-static unsigned long create_pixel_value(Display *dpy, uint8_t red, uint8_t green, uint8_t blue)
+static uint32_t create_pixel_value(Display *dpy, uint8_t red, uint8_t green, uint8_t blue)
 {
 #ifdef USE_XFT
-    return create_pixel(dpy, red, green, blue).pixel;
+    return static_cast<uint32_t>(create_pixel(dpy, red, green, blue).pixel);
 #else
     return create_pixel(dpy, red, green, blue);
 #endif
@@ -250,7 +246,7 @@ XImage *ReadBMP(Display *dpy, char *Name)
     int x, y;
 
     // パレットに無い番号の画素は、画素値 0 (黒) にする
-    unsigned long clr_pixels[256]{};
+    uint32_t clr_pixels[256]{};
 
     /* Open the BMP file */
     std::ifstream f(Name, std::ios::binary);
@@ -329,7 +325,8 @@ XImage *ReadBMP(Display *dpy, char *Name)
     while (j >>= 1) {
         i <<= 1;
     }
-    total = static_cast<size_t>(infoheader.biWidth) * infoheader.biHeight * i;
+    const size_t width = infoheader.biWidth;
+    total = width * infoheader.biHeight * i;
 
     /* Allocate image memory */
     Data = (char *)malloc(total);
@@ -354,7 +351,7 @@ XImage *ReadBMP(Display *dpy, char *Name)
     }
 
     // 各行は 4 バイトの倍数になるよう、後ろに詰め物が付いている
-    const auto row_bytes = (static_cast<size_t>(infoheader.biWidth) * infoheader.biBitCount + 7) / 8;
+    const auto row_bytes = (width * infoheader.biBitCount + 7) / 8;
     const auto row_padding = static_cast<std::streamsize>((4 - row_bytes % 4) % 4);
 
     for (y = 0; y < static_cast<int>(infoheader.biHeight); y++) {
@@ -409,7 +406,7 @@ XImage *ReadBMP(Display *dpy, char *Name)
 /* some static variables for composing and decomposing pixel values into
  * red, green and blue values
  */
-static unsigned long redMask, greenMask, blueMask;
+static uint32_t redMask, greenMask, blueMask;
 static int redShift, greenShift, blueShift;
 
 /*
@@ -425,17 +422,17 @@ bool smoothRescaling = true;
  * x, y is the position, iw is the input width and ow the output width
  * redScan, greenScan and blueScan must be sufficiently sized
  */
-static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, unsigned long *redScan, unsigned long *greenScan, unsigned long *blueScan)
+static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, uint64_t *redScan, uint64_t *greenScan, uint64_t *blueScan)
 {
     int xi, si, sifrac, ci, cifrac, addWhole, addFrac;
-    unsigned long pix;
+    uint32_t pix;
     int prevRed, prevGreen, prevBlue, nextRed, nextGreen, nextBlue;
     bool getNextPix;
 
     if (iw == ow) {
         /* unscaled */
         for (xi = 0; xi < ow; xi++) {
-            pix = XGetPixel(Im, x + xi, y);
+            pix = static_cast<uint32_t>(XGetPixel(Im, x + xi, y));
             redScan[xi] = (pix >> redShift) & redMask;
             greenScan[xi] = (pix >> greenShift) & greenMask;
             blueScan[xi] = (pix >> blueShift) & blueMask;
@@ -445,10 +442,10 @@ static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, unsigned long
         iw--;
         ow--;
         /* read first pixel: */
-        pix = XGetPixel(Im, x, y);
-        nextRed = (pix >> redShift) & redMask;
-        nextGreen = (pix >> greenShift) & greenMask;
-        nextBlue = (pix >> blueShift) & blueMask;
+        pix = static_cast<uint32_t>(XGetPixel(Im, x, y));
+        nextRed = static_cast<int>((pix >> redShift) & redMask);
+        nextGreen = static_cast<int>((pix >> greenShift) & greenMask);
+        nextBlue = static_cast<int>((pix >> blueShift) & blueMask);
         prevRed = nextRed;
         prevGreen = nextGreen;
         prevBlue = nextBlue;
@@ -465,18 +462,21 @@ static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, unsigned long
                 prevBlue = nextBlue;
                 if (xi < ow) {
                     /* only get next pixel if in same icon */
-                    pix = XGetPixel(Im, si + 1, y);
-                    nextRed = (pix >> redShift) & redMask;
-                    nextGreen = (pix >> greenShift) & greenMask;
-                    nextBlue = (pix >> blueShift) & blueMask;
+                    pix = static_cast<uint32_t>(XGetPixel(Im, si + 1, y));
+                    nextRed = static_cast<int>((pix >> redShift) & redMask);
+                    nextGreen = static_cast<int>((pix >> greenShift) & greenMask);
+                    nextBlue = static_cast<int>((pix >> blueShift) & blueMask);
                 }
             }
 
             /* calculate subsampled color values: */
             /* division by ow occurs in ScaleIcon */
-            redScan[xi] = prevRed * (ow - sifrac) + nextRed * sifrac;
-            greenScan[xi] = prevGreen * (ow - sifrac) + nextGreen * sifrac;
-            blueScan[xi] = prevBlue * (ow - sifrac) + nextBlue * sifrac;
+            // 成分と出力幅の積が 32bit を超えても桁が落ちないよう、幅の側を 64bit にする
+            const uint64_t span = ow - sifrac;
+            const uint64_t frac = sifrac;
+            redScan[xi] = span * prevRed + frac * nextRed;
+            greenScan[xi] = span * prevGreen + frac * nextGreen;
+            blueScan[xi] = span * prevBlue + frac * nextBlue;
 
             /* advance sampling position: */
             sifrac += iw;
@@ -497,10 +497,11 @@ static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, unsigned long
         si = x;
         sifrac = 0;
         /* get first input pixel: */
-        pix = XGetPixel(Im, x, y);
-        nextRed = (pix >> redShift) & redMask;
-        nextGreen = (pix >> greenShift) & greenMask;
-        nextBlue = (pix >> blueShift) & blueMask;
+        const uint64_t output_width = ow;
+        pix = static_cast<uint32_t>(XGetPixel(Im, x, y));
+        nextRed = static_cast<int>((pix >> redShift) & redMask);
+        nextGreen = static_cast<int>((pix >> greenShift) & greenMask);
+        nextBlue = static_cast<int>((pix >> blueShift) & blueMask);
         for (xi = 0; xi < ow; xi++) {
             /* find endpoint of the current output pixel: */
             ci = si + addWhole;
@@ -510,31 +511,34 @@ static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, unsigned long
                 cifrac -= ow;
             }
             /* take fraction of current input pixel (starting segment): */
-            redScan[xi] = nextRed * (ow - sifrac);
-            greenScan[xi] = nextGreen * (ow - sifrac);
-            blueScan[xi] = nextBlue * (ow - sifrac);
+            const uint64_t span = ow - sifrac;
+            redScan[xi] = span * nextRed;
+            greenScan[xi] = span * nextGreen;
+            blueScan[xi] = span * nextBlue;
             si++;
             /* add values for whole pixels: */
             while (si < ci) {
-                pix = XGetPixel(Im, si, y);
-                redScan[xi] += ((pix >> redShift) & redMask) * ow;
-                greenScan[xi] += ((pix >> greenShift) & greenMask) * ow;
-                blueScan[xi] += ((pix >> blueShift) & blueMask) * ow;
+                pix = static_cast<uint32_t>(XGetPixel(Im, si, y));
+                // 成分と出力幅の積が 32bit を超えても桁が落ちないよう、64bit で足す
+                redScan[xi] += ((pix >> redShift) & redMask) * output_width;
+                greenScan[xi] += ((pix >> greenShift) & greenMask) * output_width;
+                blueScan[xi] += ((pix >> blueShift) & blueMask) * output_width;
                 si++;
             }
             /* add fraction of current input pixel (ending segment): */
             if (xi < ow - 1) {
                 /* only get next pixel if still in icon: */
-                pix = XGetPixel(Im, si, y);
-                nextRed = (pix >> redShift) & redMask;
-                nextGreen = (pix >> greenShift) & greenMask;
-                nextBlue = (pix >> blueShift) & blueMask;
+                pix = static_cast<uint32_t>(XGetPixel(Im, si, y));
+                nextRed = static_cast<int>((pix >> redShift) & redMask);
+                nextGreen = static_cast<int>((pix >> greenShift) & greenMask);
+                nextBlue = static_cast<int>((pix >> blueShift) & blueMask);
             }
             sifrac = cifrac;
             if (sifrac > 0) {
-                redScan[xi] += nextRed * sifrac;
-                greenScan[xi] += nextGreen * sifrac;
-                blueScan[xi] += nextBlue * sifrac;
+                const uint64_t frac = sifrac;
+                redScan[xi] += frac * nextRed;
+                greenScan[xi] += frac * nextGreen;
+                blueScan[xi] += frac * nextBlue;
             }
         }
     }
@@ -546,13 +550,12 @@ static void GetScaledRow(XImage *Im, int x, int y, int iw, int ow, unsigned long
  * pixels to write and div is the value by which all red/green/blue values
  * are divided first.
  */
-static void PutRGBScan(XImage *Im, int x, int y, int w, int div, unsigned long *redScan, unsigned long *greenScan, unsigned long *blueScan)
+static void PutRGBScan(XImage *Im, int x, int y, int w, int div, uint64_t *redScan, uint64_t *greenScan, uint64_t *blueScan)
 {
-    int xi;
-    unsigned long pix;
-    unsigned long adj = div / 2;
-    for (xi = 0; xi < w; xi++) {
-        pix = (((((redScan[xi] + adj) / div) & redMask) << redShift) + ((((greenScan[xi] + adj) / div) & greenMask) << greenShift) + ((((blueScan[xi] + adj) / div) & blueMask) << blueShift));
+    const uint64_t divisor = div;
+    const auto adj = divisor / 2;
+    for (auto xi = 0; xi < w; xi++) {
+        const auto pix = static_cast<uint32_t>(((((redScan[xi] + adj) / divisor) & redMask) << redShift) + ((((greenScan[xi] + adj) / divisor) & greenMask) << greenShift) + ((((blueScan[xi] + adj) / divisor) & blueMask) << blueShift));
         XPutPixel(Im, x + xi, y, pix);
     }
 }
@@ -572,16 +575,17 @@ static void ScaleIcon(XImage *ImIn, XImage *ImOut, int x1, int y1, int x2, int y
     int xi, yi, si, sifrac, ci, cifrac, addWhole, addFrac;
 
     /* buffers for pixel rows: */
-    // 出力の幅 (拡大したタイルの幅) の分だけ確保する。2 倍幅のタイルや大きなフォントでは 32 画素を超える
-    std::vector<unsigned long> prevRed(ox);
-    std::vector<unsigned long> prevGreen(ox);
-    std::vector<unsigned long> prevBlue(ox);
-    std::vector<unsigned long> nextRed(ox);
-    std::vector<unsigned long> nextGreen(ox);
-    std::vector<unsigned long> nextBlue(ox);
-    std::vector<unsigned long> tempRed(ox);
-    std::vector<unsigned long> tempGreen(ox);
-    std::vector<unsigned long> tempBlue(ox);
+    // 出力の幅 (拡大したタイルの幅) の分だけ確保する。2 倍幅のタイルや大きなフォントでは 32 画素を超える。
+    // 色の成分と画素数の積は 32bit を超えることがあるので、合計は 64bit で持つ
+    std::vector<uint64_t> prevRed(ox);
+    std::vector<uint64_t> prevGreen(ox);
+    std::vector<uint64_t> prevBlue(ox);
+    std::vector<uint64_t> nextRed(ox);
+    std::vector<uint64_t> nextGreen(ox);
+    std::vector<uint64_t> nextBlue(ox);
+    std::vector<uint64_t> tempRed(ox);
+    std::vector<uint64_t> tempGreen(ox);
+    std::vector<uint64_t> tempBlue(ox);
 
     bool getNextRow;
 
@@ -628,9 +632,9 @@ static void ScaleIcon(XImage *ImIn, XImage *ImOut, int x1, int y1, int x2, int y
             /* calculate subsampled color values: */
             /* division by oy occurs in PutRGBScan */
             for (xi = 0; xi < ox; xi++) {
-                tempRed[xi] = (prevRed[xi] * (oy - sifrac) + nextRed[xi] * sifrac);
-                tempGreen[xi] = (prevGreen[xi] * (oy - sifrac) + nextGreen[xi] * sifrac);
-                tempBlue[xi] = (prevBlue[xi] * (oy - sifrac) + nextBlue[xi] * sifrac);
+                tempRed[xi] = prevRed[xi] * (oy - sifrac) + nextRed[xi] * sifrac;
+                tempGreen[xi] = prevGreen[xi] * (oy - sifrac) + nextGreen[xi] * sifrac;
+                tempBlue[xi] = prevBlue[xi] * (oy - sifrac) + nextBlue[xi] * sifrac;
             }
 
             /* write row to output image: */
@@ -739,19 +743,19 @@ static XImage *ResizeImageSmooth(Display *dpy, XImage *Im, int ix, int iy, int o
     }
 
     /* compute values for decomposing pixel into color values: */
-    redMask = Im->red_mask;
+    redMask = static_cast<uint32_t>(Im->red_mask);
     redShift = 0;
     while ((redMask & 1) == 0) {
         redShift++;
         redMask >>= 1;
     }
-    greenMask = Im->green_mask;
+    greenMask = static_cast<uint32_t>(Im->green_mask);
     greenShift = 0;
     while ((greenMask & 1) == 0) {
         greenShift++;
         greenMask >>= 1;
     }
-    blueMask = Im->blue_mask;
+    blueMask = static_cast<uint32_t>(Im->blue_mask);
     blueShift = 0;
     while ((blueMask & 1) == 0) {
         blueShift++;

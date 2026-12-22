@@ -141,8 +141,8 @@ WindowInitialGeometry WindowDefaults::geometry() const
     geometry.cols = main_window ? MAIN_TERM_MIN_COLS : TERM_DEFAULT_COLS;
     geometry.visible = main_window;
     geometry.margin = main_window ? 2U : 1U;
-    geometry.pos_x = static_cast<std::uint32_t>(place * 30);
-    geometry.pos_y = static_cast<std::uint32_t>(place * 20);
+    geometry.pos_x = static_cast<uint32_t>(place * 30);
+    geometry.pos_y = static_cast<uint32_t>(place * 20);
     geometry.position_fixed = false;
     return geometry;
 }
@@ -155,14 +155,14 @@ WindowStyle WindowDefaults::style() const
 {
     WindowStyle style;
     if (this->term_index == 0) {
-        style.style = static_cast<unsigned long>(main_window_style);
+        style.style = static_cast<uint32_t>(main_window_style);
         style.extended_style = 0;
         style.force_visible = true;
         return style;
     }
 
-    style.style = static_cast<unsigned long>(sub_window_style);
-    style.extended_style = static_cast<unsigned long>(sub_window_extended_style);
+    style.style = static_cast<uint32_t>(sub_window_style);
+    style.extended_style = static_cast<uint32_t>(sub_window_extended_style);
     style.force_visible = false;
     return style;
 }

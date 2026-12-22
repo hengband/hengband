@@ -1,9 +1,16 @@
 #pragma once
 
+/*!
+ * @file flag-group.h
+ * @brief フラグ集合 FlagGroup の定義
+ */
+
 #include <bitset>
 #include <concepts>
 #include <cstdint>
 #include <iterator>
+#include <limits>
+#include <stdexcept>
 #include <tl/optional.hpp>
 #include <type_traits>
 
@@ -63,16 +70,23 @@ void write_bitset(const std::bitset<BITSET_SIZE> &bs, Func wr_byte_func, size_t 
             wr_byte_bs[j] = bs[pos];
         }
 
-        wr_byte_func(wr_byte_bs.to_ulong() & 0xff);
+        wr_byte_func(static_cast<uint8_t>(wr_byte_bs.to_ullong()));
     }
 }
 
+/*!
+ * @brief フラグの番号を、64ビットのビット列にする
+ * @param first 範囲の先頭
+ * @param last 範囲の末尾
+ * @return 各フラグの番号のビットだけを立てた値
+ * @details std::bitset の constexpr コンストラクタへ渡す。番号は 0 以上 63 以下である
+ */
 template <typename InputIter>
-constexpr unsigned long long calc_bitset_val(InputIter first, InputIter last) noexcept
+constexpr uint64_t calc_bitset_val(InputIter first, InputIter last) noexcept
 {
-    auto result = 0ULL;
+    uint64_t result = 0;
     for (; first != last; ++first) {
-        result |= 1ULL << static_cast<int>(*first);
+        result |= uint64_t{ 1 } << static_cast<int>(*first);
     }
     return result;
 }
@@ -156,17 +170,16 @@ public:
      * 入力イテレータで指定した範囲のリストに含まれるフラグがON、
      * それ以外のフラグがOFFの状態のFlagGroupクラスのインスタンスを生成する
      *
-     * FLAG_TYPE_MAXがunsigned long longのビットサイズ以下の場合、
-     * unsigned long longの値を引数に取るstd::bitsetのconstexpr化された
-     * コンストラクタが使用できるので、FlagGroupクラスでも
-     * constexprコンストラクタとしてこちらを選択する。
+     * FLAG_TYPE_MAXが64以下の場合、フラグはuint64_tのビット列に収まる。
+     * std::bitsetはその幅の整数からconstexprで構築できるので、
+     * FlagGroupもconstexprコンストラクタにする。
      *
      * @tparam InputIter 入力イテレータの型
      * @param first 範囲の開始位置を示す入力イテレータ
      * @param last 範囲の終了位置を示す入力イテレータ
      */
     template <flag_group::FlagIter<FlagType> InputIter>
-        requires(FLAG_TYPE_MAX <= sizeof(unsigned long long) * 8)
+        requires(FLAG_TYPE_MAX <= sizeof(uint64_t) * 8)
     constexpr FlagGroup(InputIter first, InputIter last)
         : bs_(flag_group::detail::calc_bitset_val(first, last))
     {
@@ -178,12 +191,12 @@ public:
      * 入力イテレータで指定した範囲のリストに含まれるフラグがON、
      * それ以外のフラグがOFFの状態のFlagGroupクラスのインスタンスを生成する
      *
-     * FLAG_TYPE_MAXがunsigned long longのビットサイズより大きい場合、
-     * C++20の範囲ではstd::bitsetをconstexprコンストラクタで初期化することは
-     * できないため、constexprではない通常のコンストラクタとしてこちらを選択する。
+     * FLAG_TYPE_MAXが64より大きい場合、フラグはuint64_tに収まらない。
+     * C++20の範囲ではstd::bitsetを、64ビットを超える値からconstexprで
+     * 初期化することはできないため、constexprではない通常のコンストラクタとしてこちらを選択する。
      *
      * @todo C++23以降であればstd::bitsetの多くのメンバ関数がconstepxr化されているので
-     * FLAG_TYPE_MAXがunsigned long longのビットサイズより大きくてもconstexpr化が
+     * FLAG_TYPE_MAXが64より大きくてもconstexpr化が
      * 可能になると思われる。
      *
      * @tparam InputIter 入力イテレータの型
@@ -191,7 +204,7 @@ public:
      * @param last 範囲の終了位置を示す入力イテレータ
      */
     template <flag_group::FlagIter<FlagType> InputIter>
-        requires(FLAG_TYPE_MAX > sizeof(unsigned long long) * 8)
+        requires(FLAG_TYPE_MAX > sizeof(uint64_t) * 8)
     FlagGroup(InputIter first, InputIter last)
     {
         for (; first != last; ++first) {
@@ -542,23 +555,27 @@ public:
     }
 
     /*!
-     * @brief フラグ集合の状態を表したビット列を unsigned long 型にして返す
-     *
-     * @return フラグ集合の状態を表したビット列
+     * @brief フラグ集合の状態を 32bit の整数にして返す
+     * @return 立っているフラグがビット31までに収まるときのビット列
+     * @details ビット32以上が立っていると std::overflow_error を送出する。Windows の std::bitset::to_ulong() と同じく、32bit に収まらないビット列は失敗にする
      */
-    [[nodiscard]] unsigned long to_ulong() const
+    [[nodiscard]] uint32_t to_ulong() const
     {
-        return bs_.to_ulong();
+        const auto value = this->to_ullong();
+        if (value > std::numeric_limits<uint32_t>::max()) {
+            throw std::overflow_error("FlagGroup bit does not fit in 32 bits");
+        }
+        return static_cast<uint32_t>(value);
     }
 
     /*!
-     * @brief フラグ集合の状態を表したビット列を unsigned long long 型にして返す
-     *
-     * @return フラグ集合の状態を表したビット列
+     * @brief フラグ集合の状態を64ビットの整数にして返す
+     * @return 立っているフラグがビット63までに収まるときのビット列
+     * @details ビット64以上が立っていると std::overflow_error を送出する
      */
-    [[nodiscard]] unsigned long long to_ullong() const
+    [[nodiscard]] uint64_t to_ullong() const
     {
-        return bs_.to_ullong();
+        return static_cast<uint64_t>(bs_.to_ullong());
     }
 
     /**

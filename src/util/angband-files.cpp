@@ -1,3 +1,8 @@
+/*!
+ * @file angband-files.cpp
+ * @brief ファイルパスの解決と、ファイルの読み書きの実装
+ */
+
 #include "util/angband-files.h"
 #include "locale/character-encoding.h"
 #include "locale/multibyte-char.h"
@@ -51,7 +56,7 @@ std::filesystem::path path_from_sys(std::string_view src)
  *
  * Fake "usleep()" function grabbed from the inl netrek server -cba
  */
-int usleep(ulong usecs)
+int usleep(uint32_t usecs)
 {
     struct timeval timer;
 
@@ -659,14 +664,15 @@ errr fd_lock(int fd, int what)
 /*
  * Hack -- attempt to seek on a file descriptor
  */
-errr fd_seek(int fd, ulong n)
+errr fd_seek(int fd, uint32_t n)
 {
     if (fd < 0) {
         return -1;
     }
 
-    ulong p = FD_SYS_LSEEK(fd, n, SEEK_SET);
-    if (p != n) {
+    // 指定する位置は 32bit に収まる。失敗は負なので、戻った値をその幅へ狭めてから比べる。
+    const auto position = FD_SYS_LSEEK(fd, n, SEEK_SET);
+    if ((position < 0) || (static_cast<uint32_t>(position) != n)) {
         return 1;
     }
 
@@ -677,9 +683,10 @@ errr fd_seek(int fd, ulong n)
  * @brief ファイル記述子の指すファイルの大きさを求める
  * @param fd ファイル記述子
  * @return 大きさ (バイト数)。求められないときは tl::nullopt
- * @details ファイルの位置は末尾に移るので、読み書きする前に fd_seek() で戻す
+ * @details ファイルの位置は末尾に移るので、読み書きする前に fd_seek() で戻す。
+ * ここで扱うファイルの大きさは 32bit に収まる。lseek の戻りがそれより広いときは、下位 32bit だけを返す。
  */
-tl::optional<ulong> fd_size(int fd)
+tl::optional<uint32_t> fd_size(int fd)
 {
     if (fd < 0) {
         return tl::nullopt;
@@ -690,13 +697,13 @@ tl::optional<ulong> fd_size(int fd)
         return tl::nullopt;
     }
 
-    return static_cast<ulong>(size);
+    return static_cast<uint32_t>(size);
 }
 
 /*
  * Hack -- attempt to read data from a file descriptor
  */
-errr fd_read(int fd, char *buf, ulong n)
+errr fd_read(int fd, char *buf, uint32_t n)
 {
     if (fd < 0) {
         return -1;
@@ -722,7 +729,7 @@ errr fd_read(int fd, char *buf, ulong n)
 /*
  * Hack -- Attempt to write data to a file descriptor
  */
-errr fd_write(int fd, concptr buf, ulong n)
+errr fd_write(int fd, concptr buf, uint32_t n)
 {
     if (fd < 0) {
         return -1;

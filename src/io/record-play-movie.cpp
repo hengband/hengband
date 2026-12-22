@@ -1,4 +1,5 @@
 /*!
+ * @file record-play-movie.cpp
  * @brief 録画・再生機能
  */
 
@@ -15,6 +16,7 @@
 #include "util/angband-files.h"
 #include "view/display-messages.h"
 #include <algorithm>
+#include <cstdint>
 #include <fmt/format.h>
 #include <sstream>
 #include <vector>
@@ -41,7 +43,7 @@ constexpr auto RECVBUF_SIZE = 1024;
 constexpr auto SPLIT_MAX = 127;
 constexpr auto SPLIT_SIZE = SPLIT_MAX + 1;
 
-static long epoch_time; /* バッファ開始時刻 */
+static int64_t epoch_time; //!< バッファ開始時刻 (100ms 単位)。Unix の秒に 10 を掛けた値は 32bit に収まらない
 static int browse_delay; /* 表示するまでの時間(100ms単位)(この間にラグを吸収する) */
 static int movie_fd;
 static int movie_mode;
@@ -95,7 +97,7 @@ static void init_buffer(void)
 }
 
 /* 現在の時間を100ms単位で取得する */
-static long get_current_time(void)
+static int64_t get_current_time(void)
 {
 #ifdef _WIN32
     return timeGetTime() / 100;
