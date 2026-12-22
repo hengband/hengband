@@ -1,3 +1,8 @@
+/*!
+ * @file load-zangband.cpp
+ * @brief Zangband 由来のセーブデータを読み込む
+ */
+
 #include "load/load-zangband.h"
 #include "avatar/avatar.h"
 #include "floor/dungeon-feeling.h"
@@ -24,8 +29,7 @@
 #include "system/floor/floor-info.h"
 #include "system/floor/town-records.h"
 #include "system/inner-game-data.h"
-#include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-service.h"
 #include "system/player-type-definition.h"
 #include "system/system-variables.h"
 #include "world/world.h"
@@ -120,10 +124,9 @@ void set_zangband_race(PlayerType *player_ptr)
 void set_zangband_bounty_uniques(PlayerType *player_ptr)
 {
     determine_bounty_uniques(player_ptr);
-    const auto &monraces = MonraceList::get_instance();
     for (auto &[monrace_id, is_achieved] : AngbandWorld::get_instance().bounties) {
         /* Is this bounty unique already dead? */
-        if (monraces.get_monrace(monrace_id).is_dead_unique()) {
+        if (MonraceService::is_dead_unique(monrace_id)) {
             is_achieved = true;
         }
     }

@@ -1,9 +1,15 @@
+/*!
+ * @file summon-checker.cpp
+ * @brief 召喚できるモンスターかを判定する
+ */
+
 #include "mspell/summon-checker.h"
 #include "player-base/player-race.h"
 #include "spell/summon-types.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-service.h"
 
 /*!
  * @brief 指定されたモンスター種族がsummon_specific_typeで指定された召喚条件に合うかどうかを返す
@@ -147,7 +153,7 @@ bool check_summon_specific(PlayerType *player_ptr, MonraceId summoner_id, Monrac
         return is_match;
     }
     case SUMMON_DEAD_UNIQUE: {
-        return monrace.is_dead_unique();
+        return MonraceService::is_dead_unique(summoned_id);
     }
     default:
         return false;

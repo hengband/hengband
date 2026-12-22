@@ -1,3 +1,8 @@
+/*!
+ * @file specified-summon.cpp
+ * @brief 特定のモンスターを召喚する
+ */
+
 #include "mspell/specified-summon.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
@@ -16,6 +21,7 @@
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
@@ -80,8 +86,8 @@ MONSTER_NUMBER summon_guardian(PlayerType *player_ptr, POSITION y, POSITION x, i
     int num = 2 + randint1(3);
     bool mon_to_mon = (target_type == MONSTER_TO_MONSTER);
     bool mon_to_player = (target_type == MONSTER_TO_PLAYER);
-    const auto &jormungand = MonraceList::get_instance().get_monrace(MonraceId::JORMUNGAND);
-    if (jormungand.cur_num < jormungand.max_num && one_in_(6)) {
+    const auto &jormungand = MonracePopulations::get_instance().get_population(MonraceId::JORMUNGAND);
+    if (jormungand.get_current_number() < jormungand.get_max_number() && one_in_(6)) {
         mspell_cast_msg_simple msg(_("地面から水が吹き出した！", "Water blew off from the ground!"),
             _("地面から水が吹き出した！", "Water blew off from the ground!"));
 
@@ -156,8 +162,8 @@ MONSTER_NUMBER summon_MOAI(PlayerType *player_ptr, POSITION y, POSITION x, int r
 
 MONSTER_NUMBER summon_DEMON_SLAYER(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx)
 {
-    auto &monrace = MonraceList::get_instance().get_monrace(MonraceId::DEMON_SLAYER_MEMBER);
-    if (monrace.max_num == 0) {
+    const auto &population = MonracePopulations::get_instance().get_population(MonraceId::DEMON_SLAYER_MEMBER);
+    if (population.get_max_number() == 0) {
         msg_print(_("しかし、隊士は全滅していた…。", "However, all demon slayer members were murdered..."));
         return 0;
     }
@@ -320,8 +326,8 @@ MONSTER_NUMBER summon_THUNDERS(PlayerType *player_ptr, POSITION y, POSITION x, i
  */
 MONSTER_NUMBER summon_YENDER_WIZARD(PlayerType *player_ptr, POSITION y, POSITION x, MONSTER_IDX m_idx)
 {
-    auto &monrace = MonraceList::get_instance().get_monrace(MonraceId::YENDOR_WIZARD_2);
-    if (monrace.max_num == 0) {
+    const auto &population = MonracePopulations::get_instance().get_population(MonraceId::YENDOR_WIZARD_2);
+    if (population.get_max_number() == 0) {
         msg_print(_("しかし、誰も来なかった…。", "However, no kin was appeared..."));
         return 0;
     }
@@ -362,7 +368,7 @@ MONSTER_NUMBER summon_LAFFEY_II(PlayerType *player_ptr, const Pos2D &position, M
     auto &floor = *player_ptr->current_floor_ptr;
     auto count = 0;
     constexpr auto summon_num = 2;
-    const auto real_num = summon_num - MonraceList::get_instance().get_monrace(MonraceId::BUNBUN_STRIKERS).cur_num;
+    const auto real_num = summon_num - MonracePopulations::get_instance().get_population(MonraceId::BUNBUN_STRIKERS).get_current_number();
 
     if (!floor.inside_arena && real_num < MAX_BUNBUN_NUM) {
         for (auto &monster : floor.m_list) {

@@ -7,8 +7,11 @@
 #include "game-option/text-display-options.h"
 #include "lore/monster-lore-snapshot.h"
 #include "system/gamevalue.h"
+#include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
 #include "test/scoped-restore.h"
+#include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"
 #include "world/world.h"
 #include <doctest/doctest.h>
@@ -21,6 +24,10 @@
 TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
 {
     test::MonraceRecordsTestAccess records;
+    test::MonraceListTestAccess monraces_access;
+    auto &monraces = MonraceList::get_instance();
+    monraces.emplace(static_cast<MonraceId>(1)).idx = static_cast<MonraceId>(1);
+    monraces.emplace(static_cast<MonraceId>(2)).idx = static_cast<MonraceId>(2);
     const auto restore_options = test::scoped_restore(cheat_know);
     cheat_know = false;
     auto player_unique = std::make_unique<PlayerType>();
@@ -35,10 +42,6 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     SUBCASE("Each lore value is compared")
     {
         // 初期化子の写し間違いに気づけるよう、値を 1 つずつ変えて比べる
-        const std::vector<std::pair<std::string_view, std::function<void(MonraceDefinition &)>>> changes{
-
-            { "max_num", [](auto &r) { r.max_num++; } },
-        };
         MonraceDefinition other_race;
         other_race.idx = static_cast<MonraceId>(2);
         CHECK_NE(snapshot, MonsterLoreSnapshot(player, other_race));
@@ -84,12 +87,12 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
             kill_record.reset_all();
         }
 
-        for (const auto &[name, change] : changes) {
-            CAPTURE(name);
-            MonraceDefinition changed;
-            changed.idx = monrace.idx;
-            change(changed);
-            CHECK_NE(snapshot, MonsterLoreSnapshot(player, changed));
+        {
+            auto &population = MonracePopulations::get_instance().get_population(monrace.idx);
+            const auto old_max_num = population.get_max_number();
+            population.set_max_number(old_max_num + 1);
+            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            population.set_max_number(old_max_num);
         }
     }
 

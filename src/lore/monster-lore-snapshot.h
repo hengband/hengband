@@ -30,7 +30,7 @@ private:
     bool shows_summary = false; //!< show_lore_summary なら要約を表示する
     bool shows_depth_in_feet = false; //!< depth_in_feet なら出現する階をフィートで表示する
     bool has_been_seen = false; //!< オベロンと混沌のサーペントで、倒したい衝動の説明に使う
-    MONSTER_NUMBER max_num = 0; //!< ユニークの生死やナズグルの残りの数の説明に使う
+    int max_num = 0; //!< ユニークの生死やナズグルの残りの数の説明に使う
     int killed_player_count = 0;
     int witnessed_kills_this_game = 0;
     int kills_this_game = 0;

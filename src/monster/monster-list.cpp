@@ -17,6 +17,8 @@
 #include "system/monrace/monrace-allocation.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/system-variables.h"
@@ -99,20 +101,21 @@ MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint
 
         auto monrace_id = entry.index;
         if (none_bits(mode, PM_ARENA | PM_CHAMELEON)) {
-            if (monraces.is_unified(monrace_id) && monraces.get_monrace(monrace_id).is_dead_unique()) {
+            if (monraces.is_unified(monrace_id) && MonraceService::is_dead_unique(monrace_id)) {
                 monrace_id = monraces.select_random_separated_unique_of(monrace_id);
             }
 
             auto &monrace = monraces.get_monrace(monrace_id);
-            if (!monrace.can_generate() && none_bits(mode, PM_CLONE)) {
+            if (!MonraceService::can_generate(monrace_id) && none_bits(mode, PM_CLONE)) {
                 continue;
             }
 
-            if (monrace.population_flags.has(MonsterPopulationType::ONLY_ONE) && monrace.has_entity()) {
+            const auto &population = MonracePopulations::get_instance().get_population(monrace_id);
+            if (monrace.population_flags.has(MonsterPopulationType::ONLY_ONE) && population.has_entity()) {
                 continue;
             }
 
-            if (monrace.population_flags.has(MonsterPopulationType::BUNBUN_STRIKER) && (monrace.cur_num >= MAX_BUNBUN_NUM)) {
+            if (monrace.population_flags.has(MonsterPopulationType::BUNBUN_STRIKER) && (population.get_current_number() >= MAX_BUNBUN_NUM)) {
                 continue;
             }
 

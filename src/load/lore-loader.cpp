@@ -9,7 +9,9 @@
 #include "load/old/lore-flags-before-v21.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "util/enum-converter.h"
 #include "util/flag-group.h"
 
@@ -41,7 +43,7 @@ static void rd_current_lore_flags(MonraceRecord &record)
 
 /*!
  * @brief モンスター1体分の思い出を読み込む
- * @param monrace 最大数と階IDの読み込み先
+ * @param monrace 知っているフラグを残すときの種族定義
  * @param r_idx 種族ID。PLAYER のときは記録を空の記録へ読み捨てる
  */
 static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
@@ -101,8 +103,13 @@ static void rd_lore(MonraceDefinition &monrace, const MonraceId r_idx)
         rd_current_lore_flags(record);
     }
 
-    monrace.max_num = rd_byte();
-    monrace.floor_id = rd_s16b();
+    const auto max_num = rd_byte();
+    const auto floor_id = rd_s16b();
+    if (MonraceList::get_instance().contains(r_idx)) {
+        auto &population = MonracePopulations::get_instance().get_population(r_idx);
+        population.set_max_number(max_num);
+        population.set_floor_id(floor_id);
+    }
 
     if (!loading_savefile_version_is_older_than(4)) {
         record.set_defeat_level(rd_s16b());
@@ -136,8 +143,7 @@ void load_lore()
 
     for (size_t i = loading_max_monrace_id; i < monraces_size; i++) {
         const auto monrace_id = i2enum<MonraceId>(i);
-        auto &monrace = monraces.get_monrace(monrace_id);
-        monrace.reset_max_number();
+        MonraceService::reset_max_number(monrace_id);
     }
 
     load_note(_("モンスターの思い出をロードしました", "Loaded Monster Memory"));

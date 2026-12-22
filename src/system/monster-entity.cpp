@@ -12,6 +12,7 @@
 #include "system/deferred-update-requests.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monrace/monrace-service.h"
 #include "term/term-color-types.h"
@@ -650,8 +651,8 @@ bool MonsterEntity::can_ring_boss_call_nazgul() const
     auto is_boss = this->r_idx == MonraceId::MORGOTH;
     is_boss |= this->r_idx == MonraceId::SAURON;
     is_boss |= this->r_idx == MonraceId::ANGMAR;
-    const auto &nazgul = MonraceList::get_instance().get_monrace(MonraceId::NAZGUL);
-    const auto is_nazgul_alive = (nazgul.cur_num + 2) < nazgul.max_num;
+    const auto &nazgul = MonracePopulations::get_instance().get_population(MonraceId::NAZGUL);
+    const auto is_nazgul_alive = (nazgul.get_current_number() + 2) < nazgul.get_max_number();
     return is_boss && is_nazgul_alive;
 }
 

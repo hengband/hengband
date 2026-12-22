@@ -8,6 +8,7 @@
  */
 
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-service.h"
 #include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"

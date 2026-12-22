@@ -14,6 +14,7 @@
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "test/save/scoped-save-io.h"
@@ -96,8 +97,9 @@ TEST_CASE("An empty monster slot in a saved floor is kept without a grid, a coun
     CHECK_EQ(floor.get_grid(pos1).m_idx, 1);
     CHECK_EQ(floor.get_grid(pos3).m_idx, 3);
     CHECK_EQ(floor.get_grid({ 0, 0 }).m_idx, 0);
-    CHECK_EQ(monraces.get_monrace(MonraceId::FILTHY_URCHIN).cur_num, 2);
-    CHECK_EQ(monraces.get_monrace(MonraceId::PLAYER).cur_num, 0);
+    const auto &populations = MonracePopulations::get_instance();
+    CHECK_EQ(populations.get_population(MonraceId::FILTHY_URCHIN).get_current_number(), 2);
+    CHECK_EQ(populations.get_population(MonraceId::PLAYER).get_current_number(), 0);
 }
 
 TEST_CASE("Scent trails in a saved floor are kept from version 32")
