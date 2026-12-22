@@ -46,6 +46,7 @@ private:
     bool is_unaffected_target() const;
     bool is_rejected_target() const;
     bool is_too_healthy() const;
+    bool cannot_secure_equipment_destination() const;
     bool confirms_immobile_target() const;
     bool resists() const;
     bool is_strong_target() const;

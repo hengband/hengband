@@ -36,6 +36,7 @@
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
+#include "system/gamevalue.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
@@ -182,6 +183,10 @@ bool SnatcherBodyChange::execute()
         return false;
     }
 
+    if (this->cannot_secure_equipment_destination()) {
+        return false;
+    }
+
     if (!this->confirms_immobile_target() || this->resists()) {
         return false;
     }
@@ -260,6 +265,51 @@ bool SnatcherBodyChange::is_too_healthy() const
         this->show_unaffected_message();
     }
 
+    return true;
+}
+
+/*!
+ * @brief 新しい身体で装備できない装備品の退避先を確保できない恐れがあるかを調べ、あればメッセージを表示する
+ * @return 退避先を確保できない恐れがあり、憑依を中止すべきなら true
+ * @details 憑依では持ち物を全て足元に落とすが、床に置けない持ち物は失わないよう持ったままにする。
+ * 新しい身体で装備できない部位の装備品は、装備したままだと能力の計算に加算されてしまうため、持ち物へ退避する。
+ * 床へ確実に置けるなら退避は不要。そうでなければ、退避先 (持ち物の空き) が必要になる。
+ * 退避先を確保できない恐れがあるときは、対象の削除や身体変更より前に、憑依を中止する。
+ */
+bool SnatcherBodyChange::cannot_secure_equipment_destination() const
+{
+    const SnatcherBody new_body(this->monrace);
+    auto num_items = 0;
+    auto num_unwieldable = 0;
+    for (auto i = 0; i < INVEN_TOTAL; i++) {
+        if (!this->player_ptr->inventory[i]->is_valid()) {
+            continue;
+        }
+
+        num_items++;
+        if ((i >= INVEN_MAIN_HAND) && !new_body.can_wield(i)) {
+            num_unwieldable++;
+        }
+    }
+
+    if (num_unwieldable == 0) {
+        return false;
+    }
+
+    // 足元に全ての持ち物 (と相手が持っていたアイテム) を、重ねる数や床のアイテム数の上限に関わらず置けるなら、退避は不要
+    constexpr auto max_stack = 99;
+    const auto pos = this->player_ptr->get_position();
+    const auto num_dropped = num_items + static_cast<int>(this->monster.hold_o_idx_list.size());
+    const auto is_floor_certain = this->floor.can_drop_item_at(pos) && (static_cast<int>(this->floor.get_grid(pos).o_idx_list.size()) + num_dropped <= max_stack) && (static_cast<int>(this->floor.o_list.size()) + num_dropped <= MAX_FLOOR_ITEMS);
+    if (is_floor_certain) {
+        return false;
+    }
+
+    if (this->player_ptr->inven_cnt + num_unwieldable <= INVEN_PACK) {
+        return false;
+    }
+
+    msg_print(_("新しい身体で装備できない装備品を、持ち物へ退避できないので、憑依できない。", "You cannot snatch the body: no room in your pack for the equipment that the new body cannot wield."));
     return true;
 }
 
@@ -396,34 +446,73 @@ void SnatcherBodyChange::take_over_body() const
 /*!
  * @brief 憑依の際に、元の身体の持ち物をすべて足元に落とす
  * @param pos 元の身体の位置
- * @details 床に配置できなかった持ち物は、失われないよう、そのまま持たせる (その旨を表示する)。
+ * @details 床に配置できなかった持ち物は、失われないよう持ったままにする (その旨を表示する)。
+ * ただし、新しい身体で装備できない部位の装備品は、装備したままだと能力の計算に加算されてしまうため、持ち物へ退避する。
+ * 退避で持ち物の並びが変わるので、持ち物 (退避先) の処理を先に終え、その後に装備品を処理する。
  * 配置できた持ち物だけを持ち物欄から削除する。
  */
 void SnatcherBodyChange::drop_all_items(const Pos2D &pos) const
 {
-    auto has_remaining = false;
-    for (int i = INVEN_TOTAL - 1; i >= 0; i--) {
+    // 配置できなかった (床に空きがない、オブジェクト番号が尽きた) 所持品は、失わないよう持ったままにする。
+    // 重ね合わせに成功した場合も配置成功なので、戻り値が0かどうかではなく、配置の成否で判定する
+    const auto try_drop_and_remove = [&](int i) {
         const auto &item = *this->player_ptr->inventory[i];
-        if (!item.is_valid()) {
-            continue;
-        }
-
-        // 配置できなかった (床に空きがない、オブジェクト番号が尽きた) 所持品は、失わないよう持ったままにする。
-        // 重ね合わせに成功した場合も配置成功なので、戻り値が0かどうかではなく、配置の成否で判定する
         const auto number = item.number;
         auto drop_item = item.clone();
         if (!try_drop_near(this->player_ptr, drop_item, pos)) {
+            return false;
+        }
+
+        const auto slot = static_cast<INVENTORY_IDX>(i);
+        inven_item_increase(this->player_ptr, slot, -number);
+        inven_item_optimize(this->player_ptr, slot);
+        return true;
+    };
+
+    auto has_remaining = false;
+    for (int i = INVEN_PACK; i >= 0; i--) {
+        if (this->player_ptr->inventory[i]->is_valid() && !try_drop_and_remove(i)) {
             has_remaining = true;
+        }
+    }
+
+    const Snatcher snatcher(this->player_ptr);
+    auto has_evacuated = false;
+    auto has_stuck = false;
+    for (int i = INVEN_TOTAL - 1; i >= INVEN_MAIN_HAND; i--) {
+        if (!this->player_ptr->inventory[i]->is_valid() || try_drop_and_remove(i)) {
+            continue;
+        }
+
+        if (!snatcher.is_unwieldable_slot(i)) {
+            has_remaining = true;
+            continue;
+        }
+
+        // 新しい身体で装備できない部位の装備品は、持ち物へ退避する
+        auto evacuated_item = this->player_ptr->inventory[i]->clone();
+        const auto number = evacuated_item.number;
+        if (store_item_to_inventory(this->player_ptr, &evacuated_item) < 0) {
+            has_stuck = true;
             continue;
         }
 
         const auto slot = static_cast<INVENTORY_IDX>(i);
         inven_item_increase(this->player_ptr, slot, -number);
         inven_item_optimize(this->player_ptr, slot);
+        has_evacuated = true;
     }
 
     if (has_remaining) {
         msg_print(_("周囲に落とせなかった持ち物は、そのまま持っている。", "You keep the items that could not be dropped nearby."));
+    }
+
+    if (has_evacuated) {
+        msg_print(_("周囲に落とせなかった装備品を、持ち物へ移した。", "You move the equipment that could not be dropped nearby into your pack."));
+    }
+
+    if (has_stuck) {
+        msg_print(_("装備できない装備品を、持ち物へ移せなかった。", "You could not move some equipment that you cannot wield into your pack."));
     }
 
     DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::EQUIPPY);
