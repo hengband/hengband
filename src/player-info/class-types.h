@@ -1,3 +1,8 @@
+/*!
+ * @file class-types.h
+ * @brief 職業の種類の定義
+ */
+
 #pragma once
 
 enum class PlayerClassType : short {
@@ -30,6 +35,7 @@ enum class PlayerClassType : short {
     NINJA = 26,
     SNIPER = 27,
     ELEMENTALIST = 28,
+    DANCER = 29,
     MAX,
 };
 

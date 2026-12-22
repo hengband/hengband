@@ -23,6 +23,8 @@
 #include "mutation/mutation-flag-types.h"
 #include "object/warning.h"
 #include "player-base/player-class.h"
+#include "player-base/player-dancer.h"
+#include "player-info/dancer-data-type.h"
 #include "player-status/player-energy.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
@@ -341,6 +343,11 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
     }
 
     uint32_t mpe_mode = MPE_ENERGY_USE;
+    // 剣の舞は移動先で見えている敵を斬るので、移動先の視界を先に反映する
+    if (PlayerDancer(player_ptr).get_dance() == DancerDanceType::BLADE) {
+        mpe_mode |= MPE_HANDLE_STUFF;
+    }
+
     if (do_pickup != always_pickup) {
         mpe_mode |= MPE_DO_PICKUP;
     }
@@ -349,5 +356,10 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
         mpe_mode |= MPE_BREAK_TRAP;
     }
 
-    (void)move_player_effect(player_ptr, pos.y, pos.x, mpe_mode);
+    const auto pos_from = player_ptr->get_position();
+    // 店や建物の入口に入ったときは手番を使わない (move_player_effect() が行動力を 0 に戻す) ので、拍も溜めない
+    // 眠りの罠などで麻痺したときは、拍が 0 に戻された直後なので溜め直さない
+    if (move_player_effect(player_ptr, pos.y, pos.x, mpe_mode) && (player_ptr->energy_use > 0) && !player_ptr->effects()->paralysis().is_active()) {
+        PlayerDancer(player_ptr).on_move(pos_from, player_ptr->get_position());
+    }
 }

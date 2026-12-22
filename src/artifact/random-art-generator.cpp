@@ -69,6 +69,12 @@ static bool weakening_artifact(ItemEntity *o_ptr)
     return false;
 }
 
+/*!
+ * @brief ランダムアーティファクトの付く能力の偏りを職業から決める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param o_ptr 対象のアイテム
+ * @param warrior_artifact_bias 戦士の偏りにする確率 (%) の書き込み先
+ */
 static void set_artifact_bias(PlayerType *player_ptr, ItemEntity *o_ptr, int *warrior_artifact_bias)
 {
     switch (player_ptr->pclass) {
@@ -92,6 +98,7 @@ static void set_artifact_bias(PlayerType *player_ptr, ItemEntity *o_ptr, int *wa
         break;
     case PlayerClassType::ROGUE:
     case PlayerClassType::NINJA:
+    case PlayerClassType::DANCER:
         o_ptr->artifact_bias = RandomArtifactBias::ROGUE;
         *warrior_artifact_bias = 25;
         break;

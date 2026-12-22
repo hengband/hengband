@@ -1,3 +1,8 @@
+/*!
+ * @file class-racial-switcher.cpp
+ * @brief 職業ごとのレイシャル (U) の一覧を作る
+ */
+
 #include "racial/class-racial-switcher.h"
 #include "cmd-action/cmd-spell.h"
 #include "mind/mind-elementalist.h"
@@ -7,6 +12,11 @@
 #include "system/player-type-definition.h"
 #include <fmt/format.h>
 
+/*!
+ * @brief 職業によるレイシャル (U) を一覧に足す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param rc_ptr レイシャルの一覧
+ */
 void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 {
     rpi_type rpi;
@@ -261,6 +271,16 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi.stat = A_DEX;
         rpi.fail = 0;
         rc_ptr->add_power(rpi, -4);
+        break;
+    case PlayerClassType::DANCER:
+        rpi = rpi_type(_("舞う", "Dance"));
+        rpi.text = _("舞を 1 つ選んで舞い続け、拍に応じた効果を得る。舞を切り替えるかやめると拍が半分になる。",
+            "Keeps performing a chosen dance for effects that grow with your beat. Switching or stopping dances halves your beat.");
+        rpi.min_level = 1;
+        rpi.cost = 0;
+        rpi.stat = A_CHR;
+        rpi.fail = 0;
+        rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
         break;
     case PlayerClassType::BLUE_MAGE:
         rpi = rpi_type(_("ラーニング", "Learning"));

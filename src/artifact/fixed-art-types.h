@@ -1,8 +1,9 @@
-#pragma once
 /*!
  * @file fixed-art-types.h
  * @brief 固定アーティファクトのハードコード処理用ID定義
  */
+
+#pragma once
 
 enum class FixedArtifactId : short {
     NONE = 0,
@@ -51,5 +52,6 @@ enum class FixedArtifactId : short {
     EXCALIBORG = 253,
     ICINGDEATH = 259,
     TWINKLE = 260,
-    FROZEN_SWORDFISH = 269
+    FROZEN_SWORDFISH = 269,
+    AME_NO_UZUME = 272,
 };

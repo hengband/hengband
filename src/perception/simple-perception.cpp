@@ -1,4 +1,5 @@
 /*!
+ * @file simple-perception.cpp
  * @brief 疑似鑑定処理
  */
 
@@ -207,7 +208,8 @@ void sense_inventory1(PlayerType *player_ptr)
         break;
     }
     case PlayerClassType::PRIEST:
-    case PlayerClassType::BARD: {
+    case PlayerClassType::BARD:
+    case PlayerClassType::DANCER: {
         if (0 != randint0(10000L / (plev * plev + 40))) {
             return;
         }
@@ -370,6 +372,7 @@ void sense_inventory2(PlayerType *player_ptr)
     }
     case PlayerClassType::PRIEST:
     case PlayerClassType::BARD:
+    case PlayerClassType::DANCER:
     case PlayerClassType::ROGUE:
     case PlayerClassType::FORCETRAINER:
     case PlayerClassType::MINDCRAFTER: {
