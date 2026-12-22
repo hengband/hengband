@@ -26,6 +26,7 @@
 #include "mind/mind-force-trainer.h"
 #include "mind/mind-ninja.h"
 #include "mind/mind-priest.h"
+#include "mind/snatcher.h"
 #include "monster-floor/monster-lite.h"
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-update.h"
@@ -421,6 +422,9 @@ static void update_max_hitpoints(PlayerType *player_ptr)
         auto r_mhp = mimic_info.at(player_ptr->mimic_form).r_mhp;
         const auto mimic_hit_dice = Dice(1, (is_sorcerer ? r_mhp / 2 : r_mhp) + cp_ptr->c_mhp + ap_ptr->a_mhp);
         mhp = mhp * mimic_hit_dice.maxroll() / player_ptr->hit_dice.maxroll();
+    } else if (pc.equals(PlayerClassType::SNATCHER)) {
+        // 憑依術師は、身体込みのヒットダイス (身体 + 職業 + 性格) ÷ 元のヒットダイス (種族 + 職業 + 性格) を掛ける。種族の分は打ち消し合う
+        mhp = mhp * Snatcher(player_ptr).get_hit_dice() / player_ptr->hit_dice.maxroll();
     }
 
     if (is_sorcerer) {
@@ -683,6 +687,17 @@ static void update_max_mana(PlayerType *player_ptr)
     use_direct_level |= pc.equals(PlayerClassType::MIRROR_MASTER);
     use_direct_level |= pc.equals(PlayerClassType::BLUE_MAGE);
     use_direct_level |= pc.equals(PlayerClassType::ELEMENTALIST);
+    use_direct_level |= pc.equals(PlayerClassType::SNATCHER);
+
+    // 憑依術師は魔法を使えない身体ではMPを持たない
+    if (pc.equals(PlayerClassType::SNATCHER) && !Snatcher(player_ptr).get_body().has_spells()) {
+        player_ptr->csp = 0;
+        player_ptr->csp_frac = 0;
+        player_ptr->msp = 0;
+        DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::MP);
+        return;
+    }
+
     if (use_direct_level) {
         levels = player_ptr->lev;
     } else {
@@ -717,6 +732,10 @@ static void update_max_mana(PlayerType *player_ptr)
         }
         if (msp && pc.equals(PlayerClassType::SORCERER)) {
             msp += msp * (25 + player_ptr->lev) / 100;
+        }
+        if (msp && pc.equals(PlayerClassType::SNATCHER)) {
+            // 賢い身体は魔力が高く、愚かな身体は魔力が低い
+            msp = Snatcher(player_ptr).get_body().adjust_max_mana(msp);
         }
     }
 
@@ -1021,6 +1040,7 @@ static ACTION_SKILL_POWER calc_disarming(PlayerType *player_ptr)
     pow += ((cp_ptr->x_dis * player_ptr->lev / 10) + (ap_ptr->a_dis * player_ptr->lev / 50));
     pow += adj_dex_dis[player_ptr->stat_index[A_DEX]];
     pow += adj_int_dis[player_ptr->stat_index[A_INT]];
+    pow += Snatcher(player_ptr).get_skill_bonus().dis;
     return pow;
 }
 
@@ -1069,6 +1089,7 @@ static ACTION_SKILL_POWER calc_device_ability(PlayerType *player_ptr)
     if (is_shero(player_ptr)) {
         pow -= 20;
     }
+    pow += Snatcher(player_ptr).get_skill_bonus().dev;
     return pow;
 }
 
@@ -1133,6 +1154,9 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
     if (is_shero(player_ptr)) {
         pow -= 30;
     }
+
+    // 憑依先の身体の補正は、最低値・固定値・半減の処理より前に加える
+    pow += Snatcher(player_ptr).get_skill_bonus().sav;
 
     if (player_ptr->anti_magic && (pow < (90 + player_ptr->lev))) {
         pow = 90 + player_ptr->lev;
@@ -1200,6 +1224,7 @@ static ACTION_SKILL_POWER calc_search(PlayerType *player_ptr)
         pow -= 15;
     }
 
+    pow += Snatcher(player_ptr).get_skill_bonus().srh;
     return pow;
 }
 
@@ -1249,6 +1274,7 @@ static ACTION_SKILL_POWER calc_search_freq(PlayerType *player_ptr)
         pow += 15;
     }
 
+    pow += Snatcher(player_ptr).get_skill_bonus().fos;
     return pow;
 }
 
@@ -1273,6 +1299,8 @@ static ACTION_SKILL_POWER calc_to_hit_melee(PlayerType *player_ptr)
 
     pow = tmp_rp_ptr->r_thn + player_class.c_thn + player_personality.a_thn;
     pow += ((player_class.x_thn * player_ptr->lev / 10) + (player_personality.a_thn * player_ptr->lev / 50));
+    pow += Snatcher(player_ptr).get_skill_bonus().thn;
+    pow += Snatcher(player_ptr).get_melee_skill_bonus();
     return pow;
 }
 
@@ -1297,6 +1325,7 @@ static ACTION_SKILL_POWER calc_to_hit_shoot(PlayerType *player_ptr)
 
     pow = tmp_rp_ptr->r_thb + player_class.c_thb + player_personality.a_thb;
     pow += ((player_class.x_thb * player_ptr->lev / 10) + (player_personality.a_thb * player_ptr->lev / 50));
+    pow += Snatcher(player_ptr).get_skill_bonus().thb;
     return pow;
 }
 
@@ -1327,6 +1356,7 @@ static ACTION_SKILL_POWER calc_to_hit_throw(PlayerType *player_ptr)
         pow -= 20;
     }
 
+    pow += Snatcher(player_ptr).get_skill_bonus().thb;
     return pow;
 }
 
@@ -1623,6 +1653,7 @@ static ARMOUR_CLASS calc_base_ac(PlayerType *player_ptr)
         ac += player_ptr->skill_exp[PlayerSkillKindType::SHIELD] * (1 + player_ptr->lev / 22) / 2000;
     }
 
+    ac += Snatcher(player_ptr).get_ac_bonus();
     return ac;
 }
 
@@ -2690,6 +2721,18 @@ void check_experience(PlayerType *player_ptr)
     if (player_ptr->exp > PY_MAX_EXP) {
         player_ptr->exp = PY_MAX_EXP;
     }
+
+    PlayerRace pr(player_ptr);
+    const auto android = pr.equals(PlayerRaceType::ANDROID);
+
+    // 憑依術師は現在の身体のレベル上限を超える経験値を得られない
+    if (Snatcher(player_ptr).is_snatcher()) {
+        const auto max_exp_for_body = calc_next_level_exp(Snatcher(player_ptr).get_max_level(), player_ptr->expfact, android) - 1;
+        if (player_ptr->exp > max_exp_for_body) {
+            player_ptr->exp = max_exp_for_body;
+        }
+    }
+
     if (player_ptr->max_exp > PY_MAX_EXP) {
         player_ptr->max_exp = PY_MAX_EXP;
     }
@@ -2708,19 +2751,18 @@ void check_experience(PlayerType *player_ptr)
     dur.set_flag(MainWindowRedrawingFlag::EXP);
     handle_stuff(player_ptr);
 
-    PlayerRace pr(player_ptr);
-    bool android = pr.equals(PlayerRaceType::ANDROID);
     PLAYER_LEVEL old_lev = player_ptr->lev;
     const auto request_level_change_recalculation = [&dur] {
         dur.request_player_status_recalculation();
         dur.set_flag(StatusRecalculatingFlag::TORCH); // 一時的な発光の明るさもレベルで決まる
     };
-    while ((player_ptr->lev > 1) && (player_ptr->exp < calc_next_level_exp(player_ptr->lev - 1, player_ptr->expfact, android))) {
+    while ((player_ptr->lev > 1) && ((player_ptr->exp < calc_next_level_exp(player_ptr->lev - 1, player_ptr->expfact, android)) || (Snatcher(player_ptr).is_snatcher() && (player_ptr->lev > Snatcher(player_ptr).get_max_level())))) {
         player_ptr->lev--;
         request_level_change_recalculation();
         static constexpr auto flags_mwrf = {
             MainWindowRedrawingFlag::LEVEL,
             MainWindowRedrawingFlag::TITLE,
+            MainWindowRedrawingFlag::EXP, // 身体の上限で表示していた ******** を、降格後の値に戻す
         };
         dur.set_flags(flags_mwrf);
         dur.set_flag(SubWindowRedrawingFlag::PLAYER);
@@ -2731,6 +2773,10 @@ void check_experience(PlayerType *player_ptr)
     bool level_mutation = false;
     bool level_inc_stat = false;
     while ((player_ptr->lev < PY_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->lev, player_ptr->expfact, android))) {
+        if (Snatcher(player_ptr).is_level_capped()) {
+            break;
+        }
+
         player_ptr->lev++;
         if (player_ptr->lev > player_ptr->max_plv) {
             player_ptr->max_plv = player_ptr->lev;
@@ -2815,6 +2861,10 @@ void check_experience(PlayerType *player_ptr)
         if (level_reward) {
             patron_list[player_ptr->chaos_patron].gain_level_reward(player_ptr, 0);
             level_reward = false;
+        }
+
+        if (Snatcher(player_ptr).is_level_capped() && (player_ptr->lev < PY_MAX_LEVEL)) {
+            msg_print(_("この身体ではこれ以上強くなれない。", "Can not level up with this body."));
         }
 
         request_level_change_recalculation();

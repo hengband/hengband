@@ -531,6 +531,10 @@ libhengband_a_SOURCES = \
 	mind/mind-power-getter.cpp mind/mind-power-getter.h \
 	mind/mind-priest.cpp mind/mind-priest.h \
 	mind/mind-samurai.cpp mind/mind-samurai.h \
+	mind/snatcher-body-change.cpp mind/snatcher-body-change.h \
+	mind/snatcher-body.cpp mind/snatcher-body.h \
+	mind/snatcher-spell-caster.cpp mind/snatcher-spell-caster.h \
+	mind/snatcher.cpp mind/snatcher.h \
 	mind/mind-sniper.cpp mind/mind-sniper.h \
 	mind/mind-types.h \
 	mind/mind-warrior.cpp mind/mind-warrior.h \
@@ -787,9 +791,15 @@ libhengband_a_SOURCES = \
 	\
 	player-attack/attack-chaos-effect.cpp player-attack/attack-chaos-effect.h \
 	player-attack/blood-sucking-processor.cpp player-attack/blood-sucking-processor.h \
+	player-attack/melee-attack-result.h \
+	player-attack/mutation-attack.cpp player-attack/mutation-attack.h \
 	player-attack/player-attack.cpp player-attack/player-attack.h \
+	player-attack/player-melee-attack.cpp player-attack/player-melee-attack.h \
+	player-attack/snatcher-blow-effect.cpp player-attack/snatcher-blow-effect.h \
+	player-attack/snatcher-body-attack.cpp player-attack/snatcher-body-attack.h \
 	\
 	player-base/player-class.cpp player-base/player-class.h \
+	player-base/player-diet.cpp player-base/player-diet.h \
 	player-base/player-race.cpp player-base/player-race.h \
 	\
 	player-info/alignment.cpp player-info/alignment.h \
@@ -817,6 +827,7 @@ libhengband_a_SOURCES = \
 	player-info/self-info.cpp player-info/self-info.h \
 	player-info/self-info-util.cpp player-info/self-info-util.h \
 	player-info/smith-data-type.h \
+	player-info/snatcher-data.cpp player-info/snatcher-data.h \
 	player-info/sniper-data-type.h \
 	player-info/spell-hex-data-type.h \
 	player-info/weapon-effect-info.cpp player-info/weapon-effect-info.h \
@@ -1376,6 +1387,8 @@ hengband_test_SOURCES = \
 	test/market/test-building-recharger.cpp \
 	test/market/test-building-craft-fix.cpp \
 	test/mind/test-mind-priest.cpp \
+	test/mind/test-snatcher-body-change.cpp \
+	test/mind/test-snatcher-body.cpp \
 	test/monster-race/test-race-ability-mask.cpp \
 	test/monster/test-monster-status-setter.cpp \
 	test/monster/test-monster-status.cpp \
@@ -1385,6 +1398,7 @@ hengband_test_SOURCES = \
 	test/object/test-object-info.cpp \
 	test/object-use/quaff/test-quaff-execution.cpp \
 	test/object-use/test-magic-device-chance.cpp \
+	test/player-attack/test-snatcher-blow-effect.cpp \
 	test/player-status/test-player-status-base.cpp \
 	test/player/test-player-realm.cpp \
 	test/player/test-player-skill.cpp \

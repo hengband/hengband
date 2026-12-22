@@ -308,14 +308,19 @@ ObjectIndexList &get_o_idx_list_contains(FloorType &floor, OBJECT_IDX o_idx)
 }
 
 /*!
- * @brief アイテムを所定の位置に落とす。
+ * @brief アイテムを所定の位置に落とす処理の本体
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param drop_item 落としたいアイテムへの参照
+ * @param drop_item 落としたいアイテムへの参照。配置できなかったときは変更しない
  * @param pos 配置したい座標
- * @param show_drop_message 足下に転がってきたアイテムのメッセージを表示するかどうか (デフォルトは表示する)
+ * @param show_drop_message 足下に転がってきたアイテムのメッセージを表示するかどうか
+ * @param lose_on_failure 配置できないときに、アイテムが消えたことにする (メッセージ表示と、アーティファクトの生成状態の戻しを行う) ならば true。
+ * false ならば何もせず、呼び出し元がアイテムを保持できる
+ * @param is_placed 配置できたかどうか。既存の山への重ね合わせに成功した場合も true になる
+ * @return 新しく配置したアイテムの床上リストの番号。配置できなかった場合と、重ね合わせた場合は 0 (成否は is_placed で判定する)
  */
-short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos, bool show_drop_message)
+static short drop_near_impl(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos, bool show_drop_message, bool lose_on_failure, bool &is_placed)
 {
+    is_placed = false;
     const auto &world = AngbandWorld::get_instance();
     const auto item_name = describe_flavor(player_ptr, drop_item, (OD_OMIT_PREFIX | OD_NAME_ONLY));
 
@@ -384,7 +389,10 @@ short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos,
     }
 
     if (!has_floor_space && !drop_item.is_fixed_or_random_artifact()) {
-        handle_item_disappearance(player_ptr, drop_item, _("床スペースがない", "no floor space"));
+        if (lose_on_failure) {
+            handle_item_disappearance(player_ptr, drop_item, _("床スペースがない", "no floor space"));
+        }
+
         return 0;
     }
 
@@ -409,7 +417,10 @@ short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos,
         const auto pos_drop_candidates = floor.get_area(FloorBoundary::OUTER_WALL_EXCLUSIVE) | std::views::filter(can_drop) | std::ranges::to<std::vector>();
 
         if (pos_drop_candidates.empty()) {
-            handle_item_disappearance(player_ptr, drop_item, _("床スペースがない", "no floor space"));
+            if (lose_on_failure) {
+                handle_item_disappearance(player_ptr, drop_item, _("床スペースがない", "no floor space"));
+            }
+
             return 0;
         }
 
@@ -429,7 +440,10 @@ short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos,
 
     short item_idx = is_absorbed ? 0 : floor.pop_empty_index_item();
     if (!is_absorbed && (item_idx == 0)) {
-        handle_item_disappearance(player_ptr, drop_item, _("アイテムが多過ぎる", "too many items"));
+        if (lose_on_failure) {
+            handle_item_disappearance(player_ptr, drop_item, _("アイテムが多過ぎる", "too many items"));
+        }
+
         return 0;
     }
 
@@ -441,6 +455,7 @@ short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos,
         grid.o_idx_list.add(floor, item_idx);
     }
 
+    is_placed = true;
     if (drop_item.is_fixed_artifact() && world.character_dungeon) {
         drop_item.set_fixed_artifact_floor_id(player_ptr->floor_id);
     }
@@ -459,6 +474,36 @@ short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos,
     }
 
     return item_idx;
+}
+
+/*!
+ * @brief アイテムを所定の位置に落とす。
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param drop_item 落としたいアイテムへの参照
+ * @param pos 配置したい座標
+ * @param show_drop_message 足下に転がってきたアイテムのメッセージを表示するかどうか (デフォルトは表示する)
+ * @return 新しく配置したアイテムの床上リストの番号。配置できなかった場合と、重ね合わせた場合は 0
+ * @details 配置できないときは、アイテムが消えたことにする。配置の成否が必要な場合は try_drop_near() を使う
+ */
+short drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos, bool show_drop_message)
+{
+    auto is_placed = false;
+    return drop_near_impl(player_ptr, drop_item, pos, show_drop_message, true, is_placed);
+}
+
+/*!
+ * @brief アイテムを所定の位置に落とす。配置できないときは、アイテムを消さずに失敗を返す。
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param drop_item 落としたいアイテムへの参照。配置できなかったときは変更しない
+ * @param pos 配置したい座標
+ * @param show_drop_message 足下に転がってきたアイテムのメッセージを表示するかどうか (デフォルトは表示する)
+ * @return 配置できたら true。既存の山への重ね合わせに成功した場合も true。配置できなかったら false で、呼び出し元がアイテムを保持する
+ */
+bool try_drop_near(PlayerType *player_ptr, ItemEntity &drop_item, const Pos2D &pos, bool show_drop_message)
+{
+    auto is_placed = false;
+    (void)drop_near_impl(player_ptr, drop_item, pos, show_drop_message, false, is_placed);
+    return is_placed;
 }
 
 /*!

@@ -106,6 +106,9 @@
     <Filter Include="player">
       <UniqueIdentifier>{9d3e0b2a-7c41-4f58-b6ad-2e1c5f80a4d7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="player-attack">
+      <UniqueIdentifier>{c48d5b62-fe25-5c3c-b4bd-d8766ec9befc}</UniqueIdentifier>
+    </Filter>
     <Filter Include="player-base">
       <UniqueIdentifier>{cd8952a4-fd50-5dce-8483-248a407afb30}</UniqueIdentifier>
     </Filter>
@@ -460,6 +463,12 @@
     <ClCompile Include="..\..\src\test\mind\test-mind-priest.cpp">
       <Filter>mind</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\mind\test-snatcher-body-change.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\mind\test-snatcher-body.cpp">
+      <Filter>mind</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp">
       <Filter>monster-race</Filter>
     </ClCompile>
@@ -504,6 +513,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\object\test-object-value.cpp">
       <Filter>object</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\player-attack\test-snatcher-blow-effect.cpp">
+      <Filter>player-attack</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\player-base\test-player-class.cpp">
       <Filter>player-base</Filter>

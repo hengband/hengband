@@ -168,6 +168,10 @@ void set_class_ability_info(PlayerType *player_ptr, self_info_type *self_ptr)
 
         break;
 
+    case PlayerClassType::SNATCHER:
+        self_ptr->info_list.emplace_back(_("あなたは弱った敵の身体を乗っ取ることができる。(全MPまたはHPの1/3)", "You can snatch the body of a weakened monster (cost all SP, or 1/3 of HP)."));
+        break;
+
     case PlayerClassType::ARCHER:
     case PlayerClassType::BARD:
     case PlayerClassType::SNIPER:

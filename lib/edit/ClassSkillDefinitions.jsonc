@@ -20101,5 +20101,698 @@
         },
       },
     },
+    {
+      "id": 29, // SNATCHER
+      "weapons": {
+        "BOW": {
+          "start_ranks": [
+            0, // sval 0
+            0, // sval 1
+            0, // sval 2 SLING
+            0, // sval 3
+            0, // sval 4
+            0, // sval 5
+            0, // sval 6
+            0, // sval 7
+            0, // sval 8
+            0, // sval 9
+            0, // sval 10
+            0, // sval 11
+            0, // sval 12 SHORT_BOW
+            0, // sval 13 LONG_BOW
+            0, // sval 14
+            0, // sval 15
+            0, // sval 16
+            0, // sval 17
+            0, // sval 18
+            0, // sval 19
+            0, // sval 20
+            0, // sval 21
+            0, // sval 22
+            0, // sval 23 LIGHT_XBOW
+            0, // sval 24 HEAVY_XBOW
+            0, // sval 25
+            0, // sval 26
+            0, // sval 27
+            0, // sval 28
+            0, // sval 29
+            0, // sval 30
+            0, // sval 31
+            0, // sval 32
+            0, // sval 33
+            0, // sval 34
+            0, // sval 35
+            0, // sval 36
+            0, // sval 37
+            0, // sval 38
+            0, // sval 39
+            0, // sval 40
+            0, // sval 41
+            0, // sval 42
+            0, // sval 43
+            0, // sval 44
+            0, // sval 45
+            0, // sval 46
+            0, // sval 47
+            0, // sval 48
+            0, // sval 49
+            0, // sval 50
+            0, // sval 51
+            0, // sval 52
+            0, // sval 53
+            0, // sval 54
+            0, // sval 55
+            0, // sval 56
+            0, // sval 57
+            0, // sval 58
+            0, // sval 59
+            0, // sval 60
+            0, // sval 61
+            0, // sval 62
+            0, // sval 63 NAMAKE
+          ],
+          "max_ranks": [
+            1, // sval 0
+            1, // sval 1
+            1, // sval 2 SLING
+            1, // sval 3
+            1, // sval 4
+            1, // sval 5
+            1, // sval 6
+            1, // sval 7
+            1, // sval 8
+            1, // sval 9
+            1, // sval 10
+            1, // sval 11
+            1, // sval 12 SHORT_BOW
+            1, // sval 13 LONG_BOW
+            1, // sval 14
+            1, // sval 15
+            1, // sval 16
+            1, // sval 17
+            1, // sval 18
+            1, // sval 19
+            1, // sval 20
+            1, // sval 21
+            1, // sval 22
+            1, // sval 23 LIGHT_XBOW
+            1, // sval 24 HEAVY_XBOW
+            1, // sval 25
+            1, // sval 26
+            1, // sval 27
+            1, // sval 28
+            1, // sval 29
+            1, // sval 30
+            1, // sval 31
+            1, // sval 32
+            1, // sval 33
+            1, // sval 34
+            1, // sval 35
+            1, // sval 36
+            1, // sval 37
+            1, // sval 38
+            1, // sval 39
+            1, // sval 40
+            1, // sval 41
+            1, // sval 42
+            1, // sval 43
+            1, // sval 44
+            1, // sval 45
+            1, // sval 46
+            1, // sval 47
+            1, // sval 48
+            1, // sval 49
+            1, // sval 50
+            1, // sval 51
+            1, // sval 52
+            1, // sval 53
+            1, // sval 54
+            1, // sval 55
+            1, // sval 56
+            1, // sval 57
+            1, // sval 58
+            1, // sval 59
+            1, // sval 60
+            1, // sval 61
+            1, // sval 62
+            4, // sval 63 NAMAKE
+          ],
+        },
+        "DIGGING": {
+          "start_ranks": [
+            0, // sval 0
+            0, // sval 1 SHOVEL
+            0, // sval 2 GNOMISH_SHOVEL
+            0, // sval 3 DWARVEN_SHOVEL
+            0, // sval 4 PICK
+            0, // sval 5 ORCISH_PICK
+            0, // sval 6 DWARVEN_PICK
+            0, // sval 7 MATTOCK
+            0, // sval 8
+            0, // sval 9
+            0, // sval 10
+            0, // sval 11
+            0, // sval 12
+            0, // sval 13
+            0, // sval 14
+            0, // sval 15
+            0, // sval 16
+            0, // sval 17
+            0, // sval 18
+            0, // sval 19
+            0, // sval 20
+            0, // sval 21
+            0, // sval 22
+            0, // sval 23
+            0, // sval 24
+            0, // sval 25
+            0, // sval 26
+            0, // sval 27
+            0, // sval 28
+            0, // sval 29
+            0, // sval 30
+            0, // sval 31
+            0, // sval 32
+            0, // sval 33
+            0, // sval 34
+            0, // sval 35
+            0, // sval 36
+            0, // sval 37
+            0, // sval 38
+            0, // sval 39
+            0, // sval 40
+            0, // sval 41
+            0, // sval 42
+            0, // sval 43
+            0, // sval 44
+            0, // sval 45
+            0, // sval 46
+            0, // sval 47
+            0, // sval 48
+            0, // sval 49
+            0, // sval 50
+            0, // sval 51
+            0, // sval 52
+            0, // sval 53
+            0, // sval 54
+            0, // sval 55
+            0, // sval 56
+            0, // sval 57
+            0, // sval 58
+            0, // sval 59
+            0, // sval 60
+            0, // sval 61
+            0, // sval 62
+            0, // sval 63
+          ],
+          "max_ranks": [
+            2, // sval 0
+            2, // sval 1 SHOVEL
+            2, // sval 2 GNOMISH_SHOVEL
+            2, // sval 3 DWARVEN_SHOVEL
+            2, // sval 4 PICK
+            2, // sval 5 ORCISH_PICK
+            2, // sval 6 DWARVEN_PICK
+            2, // sval 7 MATTOCK
+            2, // sval 8
+            2, // sval 9
+            2, // sval 10
+            2, // sval 11
+            2, // sval 12
+            2, // sval 13
+            2, // sval 14
+            2, // sval 15
+            2, // sval 16
+            2, // sval 17
+            2, // sval 18
+            2, // sval 19
+            2, // sval 20
+            2, // sval 21
+            2, // sval 22
+            2, // sval 23
+            2, // sval 24
+            2, // sval 25
+            2, // sval 26
+            2, // sval 27
+            2, // sval 28
+            2, // sval 29
+            2, // sval 30
+            2, // sval 31
+            2, // sval 32
+            2, // sval 33
+            2, // sval 34
+            2, // sval 35
+            2, // sval 36
+            2, // sval 37
+            2, // sval 38
+            2, // sval 39
+            2, // sval 40
+            2, // sval 41
+            2, // sval 42
+            2, // sval 43
+            2, // sval 44
+            2, // sval 45
+            2, // sval 46
+            2, // sval 47
+            2, // sval 48
+            2, // sval 49
+            2, // sval 50
+            2, // sval 51
+            2, // sval 52
+            2, // sval 53
+            2, // sval 54
+            2, // sval 55
+            2, // sval 56
+            2, // sval 57
+            2, // sval 58
+            2, // sval 59
+            2, // sval 60
+            2, // sval 61
+            2, // sval 62
+            2, // sval 63
+          ],
+        },
+        "HAFTED": {
+          "start_ranks": [
+            0, // sval 0
+            0, // sval 1 CLUB
+            0, // sval 2 WHIP
+            0, // sval 3 QUARTERSTAFF
+            0, // sval 4 NUNCHAKU
+            0, // sval 5 MACE
+            0, // sval 6 BALL_AND_CHAIN
+            0, // sval 7 JO_STAFF
+            0, // sval 8 WAR_HAMMER
+            0, // sval 9
+            0, // sval 10
+            0, // sval 11 THREE_PIECE_ROD
+            0, // sval 12 MORNING_STAR
+            0, // sval 13 FLAIL
+            0, // sval 14 BO_STAFF
+            0, // sval 15 LEAD_FILLED_MACE
+            0, // sval 16 TETSUBO
+            0, // sval 17
+            0, // sval 18 TWO_HANDED_FLAIL
+            0, // sval 19 GREAT_HAMMER
+            0, // sval 20 MACE_OF_DISRUPTION
+            0, // sval 21 WIZSTAFF
+            0, // sval 22
+            0, // sval 23
+            0, // sval 24
+            0, // sval 25
+            0, // sval 26
+            0, // sval 27
+            0, // sval 28
+            0, // sval 29
+            0, // sval 30
+            0, // sval 31
+            0, // sval 32
+            0, // sval 33
+            0, // sval 34
+            0, // sval 35
+            0, // sval 36
+            0, // sval 37
+            0, // sval 38
+            0, // sval 39
+            0, // sval 40 TSURIZAO
+            0, // sval 41
+            0, // sval 42
+            0, // sval 43
+            0, // sval 44
+            0, // sval 45
+            0, // sval 46
+            0, // sval 47
+            0, // sval 48
+            0, // sval 49
+            0, // sval 50 GROND
+            0, // sval 51
+            0, // sval 52
+            0, // sval 53
+            0, // sval 54
+            0, // sval 55
+            0, // sval 56
+            0, // sval 57
+            0, // sval 58
+            0, // sval 59
+            0, // sval 60
+            0, // sval 61
+            0, // sval 62
+            0, // sval 63 NAMAKE
+          ],
+          "max_ranks": [
+            2, // sval 0
+            2, // sval 1 CLUB
+            2, // sval 2 WHIP
+            2, // sval 3 QUARTERSTAFF
+            1, // sval 4 NUNCHAKU
+            2, // sval 5 MACE
+            2, // sval 6 BALL_AND_CHAIN
+            2, // sval 7 JO_STAFF
+            2, // sval 8 WAR_HAMMER
+            2, // sval 9
+            2, // sval 10
+            2, // sval 11 THREE_PIECE_ROD
+            2, // sval 12 MORNING_STAR
+            2, // sval 13 FLAIL
+            2, // sval 14 BO_STAFF
+            2, // sval 15 LEAD_FILLED_MACE
+            2, // sval 16 TETSUBO
+            2, // sval 17
+            2, // sval 18 TWO_HANDED_FLAIL
+            2, // sval 19 GREAT_HAMMER
+            2, // sval 20 MACE_OF_DISRUPTION
+            2, // sval 21 WIZSTAFF
+            2, // sval 22
+            2, // sval 23
+            2, // sval 24
+            2, // sval 25
+            2, // sval 26
+            2, // sval 27
+            2, // sval 28
+            2, // sval 29
+            2, // sval 30
+            2, // sval 31
+            2, // sval 32
+            2, // sval 33
+            2, // sval 34
+            2, // sval 35
+            2, // sval 36
+            2, // sval 37
+            2, // sval 38
+            2, // sval 39
+            0, // sval 40 TSURIZAO
+            2, // sval 41
+            2, // sval 42
+            2, // sval 43
+            2, // sval 44
+            2, // sval 45
+            2, // sval 46
+            2, // sval 47
+            2, // sval 48
+            2, // sval 49
+            2, // sval 50 GROND
+            2, // sval 51
+            2, // sval 52
+            2, // sval 53
+            2, // sval 54
+            2, // sval 55
+            2, // sval 56
+            2, // sval 57
+            2, // sval 58
+            2, // sval 59
+            2, // sval 60
+            2, // sval 61
+            2, // sval 62
+            4, // sval 63 NAMAKE
+          ],
+        },
+        "POLEARM": {
+          "start_ranks": [
+            0, // sval 0
+            0, // sval 1 HATCHET
+            0, // sval 2 SPEAR
+            0, // sval 3 SICKLE
+            0, // sval 4 AWL_PIKE
+            0, // sval 5 TRIDENT
+            0, // sval 6 FAUCHARD
+            0, // sval 7 BROAD_SPEAR
+            0, // sval 8 PIKE
+            0, // sval 9 NAGINATA
+            0, // sval 10 BEAKED_AXE
+            0, // sval 11 BROAD_AXE
+            0, // sval 12 LUCERNE_HAMMER
+            0, // sval 13 GLAIVE
+            0, // sval 14 LAJATANG
+            0, // sval 15 HALBERD
+            0, // sval 16 GUISARME
+            0, // sval 17 SCYTHE
+            0, // sval 18
+            0, // sval 19
+            0, // sval 20 LANCE
+            0, // sval 21
+            0, // sval 22 BATTLE_AXE
+            0, // sval 23
+            0, // sval 24
+            0, // sval 25 GREAT_AXE
+            0, // sval 26 TRIFURCATE_SPEAR
+            0, // sval 27
+            0, // sval 28 LOCHABER_AXE
+            0, // sval 29 HEAVY_LANCE
+            0, // sval 30 SCYTHE_OF_SLICING
+            0, // sval 31
+            0, // sval 32
+            0, // sval 33
+            0, // sval 34
+            0, // sval 35
+            0, // sval 36
+            0, // sval 37
+            0, // sval 38
+            0, // sval 39
+            0, // sval 40
+            0, // sval 41
+            0, // sval 42
+            0, // sval 43
+            0, // sval 44
+            0, // sval 45
+            0, // sval 46
+            0, // sval 47
+            0, // sval 48
+            0, // sval 49
+            0, // sval 50 DEATH_SCYTHE
+            0, // sval 51
+            0, // sval 52
+            0, // sval 53
+            0, // sval 54
+            0, // sval 55
+            0, // sval 56
+            0, // sval 57
+            0, // sval 58
+            0, // sval 59
+            0, // sval 60
+            0, // sval 61
+            0, // sval 62
+            0, // sval 63
+          ],
+          "max_ranks": [
+            2, // sval 0
+            2, // sval 1 HATCHET
+            2, // sval 2 SPEAR
+            2, // sval 3 SICKLE
+            2, // sval 4 AWL_PIKE
+            2, // sval 5 TRIDENT
+            2, // sval 6 FAUCHARD
+            2, // sval 7 BROAD_SPEAR
+            2, // sval 8 PIKE
+            2, // sval 9 NAGINATA
+            2, // sval 10 BEAKED_AXE
+            2, // sval 11 BROAD_AXE
+            2, // sval 12 LUCERNE_HAMMER
+            2, // sval 13 GLAIVE
+            2, // sval 14 LAJATANG
+            2, // sval 15 HALBERD
+            2, // sval 16 GUISARME
+            2, // sval 17 SCYTHE
+            2, // sval 18
+            2, // sval 19
+            2, // sval 20 LANCE
+            2, // sval 21
+            2, // sval 22 BATTLE_AXE
+            2, // sval 23
+            2, // sval 24
+            2, // sval 25 GREAT_AXE
+            2, // sval 26 TRIFURCATE_SPEAR
+            2, // sval 27
+            2, // sval 28 LOCHABER_AXE
+            2, // sval 29 HEAVY_LANCE
+            2, // sval 30 SCYTHE_OF_SLICING
+            2, // sval 31
+            2, // sval 32
+            2, // sval 33
+            2, // sval 34
+            2, // sval 35
+            2, // sval 36
+            2, // sval 37
+            2, // sval 38
+            2, // sval 39
+            2, // sval 40
+            2, // sval 41
+            2, // sval 42
+            2, // sval 43
+            2, // sval 44
+            2, // sval 45
+            2, // sval 46
+            2, // sval 47
+            2, // sval 48
+            2, // sval 49
+            2, // sval 50 DEATH_SCYTHE
+            2, // sval 51
+            2, // sval 52
+            2, // sval 53
+            2, // sval 54
+            2, // sval 55
+            2, // sval 56
+            2, // sval 57
+            2, // sval 58
+            2, // sval 59
+            2, // sval 60
+            2, // sval 61
+            2, // sval 62
+            2, // sval 63
+          ],
+        },
+        "SWORD": {
+          "start_ranks": [
+            0, // sval 0
+            0, // sval 1 BROKEN_DAGGER
+            0, // sval 2 BROKEN_SWORD
+            0, // sval 3
+            0, // sval 4 DAGGER
+            0, // sval 5 MAIN_GAUCHE
+            0, // sval 6 TANTO
+            0, // sval 7 RAPIER
+            1, // sval 8 SMALL_SWORD
+            0, // sval 9 BASILLARD
+            1, // sval 10 SHORT_SWORD
+            1, // sval 11 SABRE
+            0, // sval 12 CUTLASS
+            0, // sval 13 WAKIZASHI
+            0, // sval 14 KHOPESH
+            0, // sval 15 TULWAR
+            0, // sval 16 BROAD_SWORD
+            0, // sval 17 LONG_SWORD
+            0, // sval 18 SCIMITAR
+            0, // sval 19 NINJATO
+            0, // sval 20 KATANA
+            0, // sval 21 BASTARD_SWORD
+            0, // sval 22 GREAT_SCIMITAR
+            0, // sval 23 CLAYMORE
+            0, // sval 24 ESPADON
+            0, // sval 25 TWO_HANDED_SWORD
+            0, // sval 26 FLAMBERGE
+            0, // sval 27 NO_DACHI
+            0, // sval 28 EXECUTIOERS_SWORD
+            0, // sval 29 ZWEIHANDER
+            0, // sval 30 BLADE_OF_CHAOS
+            0, // sval 31 DIAMOND_EDGE
+            0, // sval 32 DOKUBARI
+            0, // sval 33
+            0, // sval 34
+            0, // sval 35
+            0, // sval 36
+            0, // sval 37
+            0, // sval 38
+            0, // sval 39
+            0, // sval 40
+            0, // sval 41
+            0, // sval 42
+            0, // sval 43
+            0, // sval 44
+            0, // sval 45
+            0, // sval 46
+            0, // sval 47
+            0, // sval 48
+            0, // sval 49
+            0, // sval 50
+            0, // sval 51
+            0, // sval 52
+            0, // sval 53
+            0, // sval 54
+            0, // sval 55
+            0, // sval 56
+            0, // sval 57
+            0, // sval 58
+            0, // sval 59
+            0, // sval 60
+            0, // sval 61
+            0, // sval 62
+            0, // sval 63
+          ],
+          "max_ranks": [
+            2, // sval 0
+            2, // sval 1 BROKEN_DAGGER
+            2, // sval 2 BROKEN_SWORD
+            2, // sval 3
+            2, // sval 4 DAGGER
+            2, // sval 5 MAIN_GAUCHE
+            2, // sval 6 TANTO
+            2, // sval 7 RAPIER
+            4, // sval 8 SMALL_SWORD
+            2, // sval 9 BASILLARD
+            4, // sval 10 SHORT_SWORD
+            4, // sval 11 SABRE
+            2, // sval 12 CUTLASS
+            2, // sval 13 WAKIZASHI
+            2, // sval 14 KHOPESH
+            2, // sval 15 TULWAR
+            2, // sval 16 BROAD_SWORD
+            2, // sval 17 LONG_SWORD
+            2, // sval 18 SCIMITAR
+            2, // sval 19 NINJATO
+            2, // sval 20 KATANA
+            2, // sval 21 BASTARD_SWORD
+            2, // sval 22 GREAT_SCIMITAR
+            2, // sval 23 CLAYMORE
+            2, // sval 24 ESPADON
+            2, // sval 25 TWO_HANDED_SWORD
+            2, // sval 26 FLAMBERGE
+            2, // sval 27 NO_DACHI
+            2, // sval 28 EXECUTIOERS_SWORD
+            2, // sval 29 ZWEIHANDER
+            2, // sval 30 BLADE_OF_CHAOS
+            2, // sval 31 DIAMOND_EDGE
+            4, // sval 32 DOKUBARI
+            2, // sval 33
+            2, // sval 34
+            2, // sval 35
+            2, // sval 36
+            2, // sval 37
+            2, // sval 38
+            2, // sval 39
+            2, // sval 40
+            2, // sval 41
+            2, // sval 42
+            2, // sval 43
+            2, // sval 44
+            2, // sval 45
+            2, // sval 46
+            2, // sval 47
+            2, // sval 48
+            2, // sval 49
+            2, // sval 50
+            2, // sval 51
+            2, // sval 52
+            2, // sval 53
+            2, // sval 54
+            2, // sval 55
+            2, // sval 56
+            2, // sval 57
+            2, // sval 58
+            2, // sval 59
+            2, // sval 60
+            2, // sval 61
+            2, // sval 62
+            2, // sval 63
+          ],
+        },
+      },
+      "skills": {
+        "MARTIAL_ARTS": {
+          "start_exp": 0,
+          "max_exp": 4000,
+        },
+        "TWO_WEAPON": {
+          "start_exp": 0,
+          "max_exp": 6000,
+        },
+        "RIDING": {
+          "start_exp": 0,
+          "max_exp": 2000,
+        },
+        "SHIELD": {
+          "start_exp": 1000,
+          "max_exp": 7000,
+        },
+      },
+    },
   ],
 }

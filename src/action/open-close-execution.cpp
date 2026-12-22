@@ -254,6 +254,23 @@ bool exe_disarm_chest(PlayerType *player_ptr, POSITION y, POSITION x, OBJECT_IDX
 }
 
 /*!
+ * @brief 罠解除・体当たりが終わった後で、開いたマスへの移動を試みる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param dir 移動方向
+ * @param do_pickup 罠解除を試みながらの移動ならばTRUE
+ * @details exe_movement() は移動を拒否すると行動エネルギーの消費を0に戻す。
+ * 罠解除・体当たりそのものは完了しているので、その消費は保持する (歩行だけの拒否は無消費のまま)。
+ */
+static void move_after_action(PlayerType *player_ptr, const Direction &dir, bool do_pickup)
+{
+    const auto energy_use = player_ptr->energy_use;
+    exe_movement(player_ptr, dir, do_pickup, false);
+    if (player_ptr->energy_use == 0) {
+        PlayerEnergy(player_ptr).set_player_turn_energy(energy_use);
+    }
+}
+
+/*!
  * @brief 箱のトラップを解除するコマンドのサブルーチン /
  * Perform the basic "disarm" command
  * @param y 解除を行うマスのY座標
@@ -296,7 +313,7 @@ bool exe_disarm(PlayerType *player_ptr, POSITION y, POSITION x, const Direction 
         msg_print(_("{}を解除した。", "You have disarmed the {}."), name);
         gain_exp(player_ptr, power);
         cave_alter_feat(player_ptr, y, x, TerrainCharacteristics::DISARM);
-        exe_movement(player_ptr, dir, easy_disarm, false);
+        move_after_action(player_ptr, dir, easy_disarm);
     } else if ((i > 5) && (randint1(i) > 5)) {
         if (flush_failure) {
             flush();
@@ -306,7 +323,7 @@ bool exe_disarm(PlayerType *player_ptr, POSITION y, POSITION x, const Direction 
         more = true;
     } else {
         msg_print(_("{}を作動させてしまった！", "You set off the {}!"), name);
-        exe_movement(player_ptr, dir, easy_disarm, false);
+        move_after_action(player_ptr, dir, easy_disarm);
     }
 
     return more;
@@ -357,7 +374,7 @@ bool exe_bash(PlayerType *player_ptr, POSITION y, POSITION x, const Direction &d
             cave_alter_feat(player_ptr, y, x, TerrainCharacteristics::OPEN);
         }
 
-        exe_movement(player_ptr, dir, false, false);
+        move_after_action(player_ptr, dir, false);
     } else if (evaluate_percent(adj_dex_safe[player_ptr->stat_index[A_DEX]] + player_ptr->lev)) {
         msg_print(_("この{}は頑丈だ。", "The {} holds firm."), name);
         more = true;

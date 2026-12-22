@@ -59,4 +59,5 @@ const std::unordered_map<std::string_view, PlayerClassType> magic_class_list = {
     { "NINJA", PlayerClassType::NINJA },
     { "SNIPER", PlayerClassType::SNIPER },
     { "ELEMENTALIST", PlayerClassType::ELEMENTALIST },
+    { "SNATCHER", PlayerClassType::SNATCHER },
 };

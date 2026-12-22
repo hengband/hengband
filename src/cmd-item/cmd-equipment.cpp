@@ -19,6 +19,7 @@
 #include "locale/japanese.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
+#include "mind/snatcher.h"
 #include "object-enchant/item-feeling.h"
 #include "object-enchant/trc-types.h"
 #include "object-hook/hook-armor.h"
@@ -136,6 +137,11 @@ void do_cmd_wield(PlayerType *player_ptr)
     }
 
     auto slot = wield_slot(player_ptr, *item_chosen);
+    if (Snatcher(player_ptr).is_unwieldable_slot(slot)) {
+        msg_print(_("今はそれを装備できない！", "Can not wear/wield it now!"));
+        return;
+    }
+
     const auto o_ptr_mh = player_ptr->inventory[INVEN_MAIN_HAND].get();
     const auto o_ptr_sh = player_ptr->inventory[INVEN_SUB_HAND].get();
     const auto tval = item_chosen->bi_key.tval();

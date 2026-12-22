@@ -35,6 +35,7 @@
 #include "mind/mind-warrior-mage.h"
 #include "mind/mind-warrior.h"
 #include "mind/monk-attack.h"
+#include "mind/snatcher-body-change.h"
 #include "mind/stances-table.h"
 #include "mutation/mutation-flag-types.h"
 #include "object/item-tester-hooker.h"
@@ -115,6 +116,22 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
         fire_beam(player_ptr, PlayerRealm(player_ptr).realm1().is_good_attribute() ? AttributeType::HOLY_FIRE : AttributeType::HELL_FIRE, dir, player_ptr->lev * 3);
         return true;
     }
+    case PlayerClassType::SNATCHER:
+        if (command == -3) {
+            const auto dir = get_aim_dir(player_ptr);
+            if (!dir) {
+                return false;
+            }
+
+            SnatcherBodyChange::pay_cost(player_ptr);
+            msg_print(_("チェーンジ！", "SNAAAAAATCH!!!"));
+            (void)SnatcherBodyChange::execute_toward(player_ptr, dir);
+        } else if (command == -4) {
+            msg_print(_("ムムムッ！", "Mmmm!"));
+            teleport_player(player_ptr, 5, TELEPORT_SPONTANEOUS);
+        }
+
+        return true;
     case PlayerClassType::WARRIOR_MAGE:
         if (command == -3) {
             return comvert_hp_to_mp(player_ptr);

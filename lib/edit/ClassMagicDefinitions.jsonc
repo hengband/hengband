@@ -789,5 +789,16 @@
       "armour_weight_limit": 430,
       "realms": [],
     },
+    {
+      "name": "SNATCHER",
+      "spell_type": "NONE",
+      "magic_status": "INT",
+      "has_glove_mp_penalty": false,
+      "has_magic_fail_rate_cap": false,
+      "is_spell_trainable": false,
+      "first_spell_level": 1,
+      "armour_weight_limit": 400,
+      "realms": [],
+    },
   ],
 }
