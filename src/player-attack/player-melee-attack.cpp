@@ -76,7 +76,7 @@ bool PlayerMeleeAttack::execute()
     this->gain_skill_exp();
     this->player_ptr->riding_t_m_idx = this->m_idx;
     this->strike();
-    if (!this->result.mdeath && this->is_target_in_reach()) {
+    if (!this->result.mdeath && !this->player_ptr->is_dead && this->is_target_in_reach()) {
         this->result = MutationAttack(this->player_ptr, this->m_idx, this->result.fear).execute();
     }
 

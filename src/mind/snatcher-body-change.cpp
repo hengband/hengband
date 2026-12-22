@@ -396,20 +396,34 @@ void SnatcherBodyChange::take_over_body() const
 /*!
  * @brief 憑依の際に、元の身体の持ち物をすべて足元に落とす
  * @param pos 元の身体の位置
+ * @details 床に配置できなかった持ち物は、失われないよう、そのまま持たせる (その旨を表示する)。
+ * 配置できた持ち物だけを持ち物欄から削除する。
  */
 void SnatcherBodyChange::drop_all_items(const Pos2D &pos) const
 {
+    auto has_remaining = false;
     for (int i = INVEN_TOTAL - 1; i >= 0; i--) {
         const auto &item = *this->player_ptr->inventory[i];
         if (!item.is_valid()) {
             continue;
         }
 
+        // 配置できなかった (床に空きがない、オブジェクト番号が尽きた) 所持品は、失わないよう持ったままにする。
+        // 重ね合わせに成功した場合も配置成功なので、戻り値が0かどうかではなく、配置の成否で判定する
+        const auto number = item.number;
         auto drop_item = item.clone();
-        (void)drop_near(this->player_ptr, drop_item, pos);
+        if (!try_drop_near(this->player_ptr, drop_item, pos)) {
+            has_remaining = true;
+            continue;
+        }
+
         const auto slot = static_cast<INVENTORY_IDX>(i);
-        inven_item_increase(this->player_ptr, slot, -drop_item.number);
+        inven_item_increase(this->player_ptr, slot, -number);
         inven_item_optimize(this->player_ptr, slot);
+    }
+
+    if (has_remaining) {
+        msg_print(_("周囲に落とせなかった持ち物は、そのまま持っている。", "You keep the items that could not be dropped nearby."));
     }
 
     DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::EQUIPPY);
