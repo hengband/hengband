@@ -1,4 +1,5 @@
 /*!
+ * @file apply-magic-ring.cpp
  * @brief 指輪を強化生成する処理
  */
 
@@ -11,7 +12,6 @@
 #include "system/baseitem/baseitem-definition.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 
 /*
  * @brief コンストラクタ
@@ -489,6 +489,10 @@ void RingEnchanter::give_high_ego_index()
     }
 }
 
+/*!
+ * @brief 指輪を呪われたエゴアイテムにする
+ * @details 正の修正値と pval は符号を反転し、生成時にランダムに付いた耐性や ESP などの特性は残さない。
+ */
 void RingEnchanter::give_cursed()
 {
     if (this->o_ptr->to_h > 0) {
@@ -507,6 +511,7 @@ void RingEnchanter::give_cursed()
         this->o_ptr->pval = 0 - this->o_ptr->pval;
     }
 
+    this->o_ptr->art_flags.clear();
     while (!this->o_ptr->is_ego()) {
         const auto &baseitem = this->o_ptr->get_baseitem();
         switch (randint1(5)) {
