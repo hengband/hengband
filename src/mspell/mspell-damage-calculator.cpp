@@ -457,16 +457,15 @@ int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, Mon
  * @brief 青魔導師の使う呪文の威力を返す
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param ms_type 呪文番号
- * @param plev 使用するレベル。2倍して扱う。
+ * @param plev 使用するレベル。魔力吸収のほかは、2倍して扱う。
  * @param type DAM_MAXで最大値を返し、DAM_MINで最小値を返す。DAM_ROLLはダイスを振って値を決定する。
  * @return 攻撃呪文のダメージを返す。攻撃呪文以外は-1を返す。
- * @details 魔力吸収だけは、モンスターが使うときと式が違い、吸い取る量が多い
+ * @details 魔力吸収は、モンスターの式にレベルの2倍を渡しても青魔法の量にならないので、別に計算する
  */
 int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev, int type)
 {
-    const auto level = plev * 2;
     if (ms_type == MonsterAbilityType::DRAIN_MANA) {
-        return monspell_damage_roll(level, Dice(1, level), 1, 1, type);
+        return monspell_damage_roll(plev, Dice(1, plev), 1, 1, type);
     }
 
     ItemEntity *o_ptr = nullptr;
@@ -480,7 +479,7 @@ int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type,
     const auto shoot_base = o_ptr ? o_ptr->to_d : 0;
     const auto shoot_dice = o_ptr ? o_ptr->damage_dice : Dice(1, 1);
 
-    return monspell_damage_base(player_ptr->chp, ms_type, player_ptr->chp, level, false, shoot_dice, shoot_base, type);
+    return monspell_damage_base(player_ptr->chp, ms_type, player_ptr->chp, plev * 2, false, shoot_dice, shoot_base, type);
 }
 
 /*!
