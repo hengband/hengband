@@ -1,3 +1,8 @@
+/*!
+ * @file mspell-damage-calculator.cpp
+ * @brief モンスターの使う呪文の威力の計算
+ */
+
 #include "mspell/mspell-damage-calculator.h"
 #include "game-option/birth-options.h"
 #include "inventory/inventory-slot-types.h"
@@ -55,8 +60,8 @@ static int monspell_damage_roll(int dam, const Dice &dice, int mult, int div, in
 
 /*!
  * @brief モンスターの使う呪文の威力を返す /
- * @param player_ptr プレイヤーへの参照ポインタ (破滅の手用)
- * @param SPELL_NUM 呪文番号
+ * @param player_hp プレイヤーの今のHP (破滅の手用)
+ * @param ms_type 呪文の種類
  * @param hp 呪文を唱えるモンスターの体力
  * @param rlev 呪文を唱えるモンスターのレベル
  * @param powerful 呪文を唱えるモンスターのpowerfulフラグ
@@ -65,8 +70,8 @@ static int monspell_damage_roll(int dam, const Dice &dice, int mult, int div, in
  * @param TYPE  DAM_MAXで最大値を返し、DAM_MINで最小値を返す。DAM_ROLLはダイスを振って値を決定する。
  * @return 攻撃呪文のダメージを返す。攻撃呪文以外は-1を返す。
  */
-static int monspell_damage_base(
-    PlayerType *player_ptr, MonsterAbilityType ms_type, int hp, int rlev, bool powerful, const Dice &shoot_dice, int shoot_base, int TYPE)
+int monspell_damage_base(
+    int player_hp, MonsterAbilityType ms_type, int hp, int rlev, bool powerful, const Dice &shoot_dice, int shoot_base, int TYPE)
 {
     int dam = 0, mult = 1, div = 1;
     Dice dice{};
@@ -331,7 +336,7 @@ static int monspell_damage_base(
         return -1;
 
     case MonsterAbilityType::HAND_DOOM:
-        mult = player_ptr->chp;
+        mult = player_hp;
         div = 100;
         dam = 40 * (mult / div);
         dice = Dice(1, 20);
@@ -426,7 +431,7 @@ int monspell_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, MONSTER_
     DEPTH rlev = monster_level_idx(floor, m_idx);
     int hp = (TYPE == DAM_ROLL) ? monster.hp : monster.max_maxhp;
 
-    return monspell_damage_base(player_ptr, ms_type, hp, rlev, monster_is_powerful(floor, m_idx), monrace.shoot_damage_dice, 0, TYPE);
+    return monspell_damage_base(player_ptr->chp, ms_type, hp, rlev, monster_is_powerful(floor, m_idx), monrace.shoot_damage_dice, 0, TYPE);
 }
 
 /*!
@@ -443,7 +448,7 @@ int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, Mon
     const auto level = ((monrace.level >= 1) ? monrace.level : 1);
     const auto is_powerful = monrace.misc_flags.has(MonsterMiscType::POWERFUL);
     const auto hp = monrace.hit_dice.maxroll() * (ironman_nightmare ? 2 : 1);
-    return monspell_damage_base(player_ptr, ms_type, std::min(MONSTER_MAXHP, hp), level, is_powerful, monrace.shoot_damage_dice, 0, type);
+    return monspell_damage_base(player_ptr->chp, ms_type, std::min(MONSTER_MAXHP, hp), level, is_powerful, monrace.shoot_damage_dice, 0, type);
 }
 
 /*!
@@ -467,7 +472,7 @@ int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type,
     const auto shoot_base = o_ptr ? o_ptr->to_d : 0;
     const auto shoot_dice = o_ptr ? o_ptr->damage_dice : Dice(1, 1);
 
-    return monspell_damage_base(player_ptr, ms_type, player_ptr->chp, plev * 2, false, shoot_dice, shoot_base, type);
+    return monspell_damage_base(player_ptr->chp, ms_type, player_ptr->chp, plev * 2, false, shoot_dice, shoot_base, type);
 }
 
 /*!
