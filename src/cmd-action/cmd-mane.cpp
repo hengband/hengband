@@ -354,16 +354,15 @@ static bool use_mane(PlayerType *player_ptr, MonsterAbilityType spell)
 
         const auto &floor = *player_ptr->current_floor_ptr;
         const auto &grid = floor.get_grid(*pos);
-        const auto m_idx = grid.m_idx;
         const auto p_pos = player_ptr->get_position();
-        auto should_dispel = m_idx == 0;
+        auto should_dispel = grid.has_monster();
         should_dispel &= grid.has_los();
         should_dispel &= projectable(floor, p_pos, *pos);
         if (!should_dispel) {
             break;
         }
 
-        dispel_monster_status(player_ptr, m_idx);
+        dispel_monster_status(player_ptr, grid.m_idx);
         break;
     }
 
