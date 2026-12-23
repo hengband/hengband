@@ -79,7 +79,7 @@ int mon_damage_mod(PlayerType *player_ptr, const MonsterEntity &monster, int dam
         }
     }
 
-    auto &race_info = monster.get_monrace();
+    const auto &race_info = monster.get_monrace();
 
     if (race_info.special_flags.has(MonsterSpecialType::DIMINISH_MAX_DAMAGE)) {
         monster.get_record().learn_special_trait(MonsterSpecialType::DIMINISH_MAX_DAMAGE);
@@ -116,7 +116,7 @@ static void process_monsters_mtimed_aux(PlayerType *player_ptr, MONSTER_IDX m_id
     auto &monster = floor.m_list[m_idx];
     switch (mte) {
     case MonsterTimedEffect::SLEEP: {
-        auto &monrace = monster.get_monrace();
+        const auto &monrace = monster.get_monrace();
         auto is_wakeup = false;
         if (monster.cdis < MAX_MONSTER_SENSING) {
             /* Handle "sensing radius" */
@@ -361,7 +361,7 @@ void monster_gain_exp(PlayerType *player_ptr, MONSTER_IDX m_idx, MonraceId monra
         return;
     }
 
-    auto &old_monrace = monster.get_monrace(); //!< @details 現在 (進化前)の種族.
+    const auto &old_monrace = monster.get_monrace(); //!< @details 現在 (進化前)の種族.
     const auto &monraces = MonraceList::get_instance();
     const auto &monrace_defeated = monraces.get_monrace(monrace_id);
     if (AngbandSystem::get_instance().is_phase_out() || (old_monrace.next_exp == 0)) {

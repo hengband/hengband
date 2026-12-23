@@ -34,7 +34,7 @@ bool genocide_aux(PlayerType *player_ptr, MONSTER_IDX m_idx, int power, bool pla
 {
     auto &floor = *player_ptr->current_floor_ptr;
     auto &monster = floor.m_list[m_idx];
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     if (monster.is_pet() && !player_cast) {
         return false;
     }

@@ -116,7 +116,7 @@ static std::pair<short, Pos2D> decide_pet_index(PlayerType *player_ptr, const in
     return { m_idx, pos };
 }
 
-static MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int current_monster, MONSTER_IDX m_idx, const POSITION cy, const POSITION cx)
+static const MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int current_monster, MONSTER_IDX m_idx, const POSITION cy, const POSITION cx)
 {
     player_ptr->current_floor_ptr->grid_array[cy][cx].m_idx = m_idx;
     auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
@@ -128,7 +128,7 @@ static MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int curre
     monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     monster.hold_o_idx_list.clear();
     monster.target_y = 0;
-    auto &r_ref = monster.get_real_monrace();
+    const auto &r_ref = monster.get_real_monrace();
     if (!ironman_nightmare) {
         monster.mflag.set(MonsterTemporaryFlagType::PREVENT_MAGIC);
     }
@@ -159,7 +159,7 @@ static void place_pet(PlayerType *player_ptr)
             }
         } else {
             const auto &monster = party_mon[current_monster];
-            auto &monrace = monster.get_real_monrace();
+            const auto &monrace = monster.get_real_monrace();
             msg_print(_("{}とはぐれてしまった。", "You have lost sight of {}."), monster_desc(player_ptr, monster, 0));
             if (record_named_pet && monster.is_named()) {
                 exe_write_diary(floor, DiaryKind::NAMED_PET, RECORD_NAMED_PET_LOST_SIGHT, monster_desc(player_ptr, monster, MD_INDEF_VISIBLE));
@@ -194,7 +194,7 @@ static void update_unique_artifact(const FloorType &floor, int16_t cur_floor_id)
             continue;
         }
 
-        auto &r_ref = m_ref.get_real_monrace();
+        const auto &r_ref = m_ref.get_real_monrace();
         if (r_ref.kind_flags.has(MonsterKindType::UNIQUE) || (r_ref.population_flags.has(MonsterPopulationType::NAZGUL))) {
             MonracePopulations::get_instance().get_population(r_ref.idx).set_floor_id(cur_floor_id);
         }

@@ -86,12 +86,12 @@ public:
     bool is_valid() const;
     MonraceId get_monrace_id() const;
     MonraceId get_real_monrace_id() const;
-    MonraceDefinition &get_real_monrace() const;
-    MonraceDefinition &get_apparent_monrace() const;
+    const MonraceDefinition &get_real_monrace() const;
+    const MonraceDefinition &get_apparent_monrace() const;
     MonraceRecord &get_apparent_record() const;
     std::shared_ptr<MonraceDefinition> get_apparent_monrace_shared();
     std::shared_ptr<const MonraceDefinition> get_apparent_monrace_shared() const;
-    MonraceDefinition &get_monrace() const;
+    const MonraceDefinition &get_monrace() const;
     MonraceRecord &get_record();
     MonraceRecord &get_record() const;
     std::shared_ptr<MonraceDefinition> get_monrace_shared();

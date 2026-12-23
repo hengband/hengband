@@ -152,7 +152,7 @@ void wiz_complete_quest(PlayerType *player_ptr)
  */
 void wiz_restore_monster_max_num(MonraceId monrace_id)
 {
-    auto &monraces = MonraceList::get_instance();
+    const auto &monraces = MonraceList::get_instance();
     if (!MonraceList::is_valid(monrace_id)) {
         const auto restore_monrace_id = input_numerics("MonsterID", 1, monraces.size() - 1, MonraceId::FILTHY_URCHIN);
         if (!restore_monrace_id) {
@@ -162,7 +162,7 @@ void wiz_restore_monster_max_num(MonraceId monrace_id)
         monrace_id = *restore_monrace_id;
     }
 
-    auto &monrace = monraces.get_monrace(monrace_id);
+    const auto &monrace = monraces.get_monrace(monrace_id);
     tl::optional<int> max_num;
     if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
         max_num = MAX_UNIQUE_NUM;

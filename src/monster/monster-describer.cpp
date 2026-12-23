@@ -146,7 +146,8 @@ static std::string get_describing_monster_name(const MonsterEntity &monster, con
     }
 
     const auto ids = MonraceService::search([](const auto &monrace) { return monrace.kind_flags.has_not(MonsterKindType::UNIQUE); });
-    return MonraceList::get_instance().get_monrace(rand_choice(rng, ids)).name.string();
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(rand_choice(rng, ids)).name.string();
 }
 
 #ifdef JP

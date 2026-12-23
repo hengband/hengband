@@ -55,7 +55,7 @@ bool teleport_swap(PlayerType *player_ptr, const Direction &dir)
     }
 
     const auto &monster = player_ptr->current_floor_ptr->m_list[grid.m_idx];
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
 
     (void)player_ptr->current_floor_ptr->set_monster_timed_effect(grid.m_idx, MonsterTimedEffect::SLEEP, 0);
 

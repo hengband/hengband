@@ -150,7 +150,8 @@ tl::optional<MONSTER_IDX> multiply_monster(PlayerType *player_ptr, MONSTER_IDX m
  */
 static void place_monster_group(PlayerType *player_ptr, const Pos2D &pos_center, MonraceId monrace_id, BIT_FLAGS mode, tl::optional<MONSTER_IDX> summoner_m_idx)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto floor_level = floor.dun_level;
     auto extra = 0;
@@ -212,7 +213,8 @@ tl::optional<MONSTER_IDX> place_specific_monster(PlayerType *player_ptr, POSITIO
 {
     const Pos2D pos(y, x);
     const auto &floor = *player_ptr->current_floor_ptr;
-    const auto &monrace = MonraceList::get_instance().get_monrace(r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(r_idx);
     if (!(mode & PM_NO_KAGE) && one_in_(333)) {
         mode |= PM_KAGE;
     }

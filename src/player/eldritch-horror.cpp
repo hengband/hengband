@@ -59,11 +59,10 @@ void sanity_blast(PlayerType *player_ptr, tl::optional<short> m_idx, bool necro)
         return;
     }
 
-    auto &monraces = MonraceList::get_instance();
     auto power = 100;
     if (!necro && m_idx) {
         auto &monster = player_ptr->current_floor_ptr->m_list[*m_idx];
-        auto &monrace = monster.get_apparent_monrace();
+        const auto &monrace = monster.get_apparent_monrace();
         const auto m_name = monster_desc(player_ptr, monster, 0);
         power = monrace.level / 2;
         if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
@@ -118,7 +117,8 @@ void sanity_blast(PlayerType *player_ptr, tl::optional<short> m_idx, bool necro)
     } else if (!necro) {
         get_mon_num_prep_enum(player_ptr, MonraceHook::NIGHTMARE);
         const auto monrace_id = get_mon_num(player_ptr, 0, MAX_DEPTH, PM_NONE);
-        auto &monrace = monraces.get_monrace(monrace_id);
+        const auto &monraces = MonraceList::get_instance();
+        const auto &monrace = monraces.get_monrace(monrace_id);
         power = monrace.level + 10;
         const auto &desc = monrace.name;
         get_mon_num_prep_enum(player_ptr);

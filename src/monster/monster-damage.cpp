@@ -123,7 +123,7 @@ bool MonsterDamageProcessor::genocide_chaos_patron()
 bool MonsterDamageProcessor::process_dead_exp_virtue(std::string_view note, const MonsterEntity &exp_mon)
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    auto &monrace = monster.get_real_monrace();
+    const auto &monrace = monster.get_real_monrace();
     if (monster.hp >= 0) {
         return false;
     }
@@ -159,7 +159,7 @@ void MonsterDamageProcessor::death_special_flag_monster()
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
     auto monrace_id = monster.r_idx;
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &monrace_records = MonraceRecords::get_instance();
     if (monrace.misc_flags.has(MonsterMiscType::TANUKI)) {
         monster.ap_r_idx = monrace_id;
@@ -190,7 +190,7 @@ void MonsterDamageProcessor::death_special_flag_monster()
 void MonsterDamageProcessor::increase_kill_numbers()
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    auto &monrace = monster.get_real_monrace();
+    const auto &monrace = monster.get_real_monrace();
     auto record = MonraceRecords::get_instance().get_record_shared(monster.get_real_monrace_id());
     record->increment_kills_this_game();
 

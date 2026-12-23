@@ -31,7 +31,8 @@ void nest_pit_type::prepare_filter(PlayerType *player_ptr) const
         get_mon_num_prep_enum(player_ptr, MonraceHook::VAULT);
         const auto monrace_id = get_mon_num(player_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
         get_mon_num_prep_enum(player_ptr);
-        const auto symbol = MonraceList::get_instance().get_monrace(monrace_id).symbol_definition.character;
+        const auto &monraces = MonraceList::get_instance();
+        const auto symbol = monraces.get_monrace(monrace_id).symbol_definition.character;
         filter.set_monrace_symbol(symbol);
         break;
     }
@@ -116,7 +117,8 @@ std::string PitNestFilter::nest_subtype(NestKind type) const
 {
     switch (type) {
     case NestKind::CLONE: {
-        const auto &monrace = MonraceList::get_instance().get_monrace(this->monrace_id);
+        const auto &monraces = MonraceList::get_instance();
+        const auto &monrace = monraces.get_monrace(this->monrace_id);
         std::stringstream ss;
         ss << '(' << monrace.name << ')';
         return ss.str();

@@ -79,8 +79,8 @@ static void aura_by_melee(PlayerType *player_ptr, mam_type *mam_ptr, MonsterAura
     fmt::format_string<std::string> message, AttributeType attribute)
 {
     const auto &monster = *mam_ptr->m_ptr;
-    auto &monrace = monster.get_monrace();
-    auto &monrace_target = mam_ptr->t_ptr->get_monrace();
+    const auto &monrace = monster.get_monrace();
+    const auto &monrace_target = mam_ptr->t_ptr->get_monrace();
     if (monrace_target.aura_flags.has_not(aura) || !monster.is_valid()) {
         return;
     }
@@ -236,7 +236,7 @@ static void explode_monster_by_melee(PlayerType *player_ptr, mam_type *mam_ptr)
 static void repeat_melee(PlayerType *player_ptr, mam_type *mam_ptr)
 {
     const auto &monster = *mam_ptr->m_ptr;
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = mam_ptr->m_ptr->get_record();
     for (int ap_cnt = 0; ap_cnt < MAX_NUM_BLOWS; ap_cnt++) {
         mam_ptr->effect = monrace.blows[ap_cnt].effect;

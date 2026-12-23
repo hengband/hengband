@@ -150,7 +150,7 @@ static tl::optional<MonsterMovementDirectionList> get_enemy_dir(PlayerType *play
  */
 static bool random_walk(PlayerType *player_ptr, const MonsterEntity &monster)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     if (monrace.behavior_flags.has_all_of({ MonsterBehaviorType::RAND_MOVE_50, MonsterBehaviorType::RAND_MOVE_25 }) && evaluate_percent(75)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {

@@ -439,7 +439,7 @@ bool probing(PlayerType *player_ptr)
     auto probe = false;
     for (short i = 1; i < floor.m_max; i++) {
         auto &monster = floor.m_list[i];
-        auto &monrace = monster.get_monrace();
+        const auto &monrace = monster.get_monrace();
         if (!monster.is_valid()) {
             continue;
         }

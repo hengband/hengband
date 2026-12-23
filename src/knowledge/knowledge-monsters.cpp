@@ -282,7 +282,6 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
     byte character_left = 0;
     monster_lore_mode mode;
     const int browser_rows = hgt - 8;
-    auto &monraces = MonraceList::get_instance();
     if (!direct_r_idx) {
         mode = visual_only ? MONSTER_LORE_DEBUG : MONSTER_LORE_NORMAL;
         const auto size = static_cast<short>(MONSTER_KINDS_GROUP.size());
@@ -293,7 +292,8 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
         }
     } else {
         monrace_ids.push_back(*direct_r_idx);
-        auto &monrace = monraces.get_monrace(*direct_r_idx);
+        const auto &monraces = MonraceList::get_instance();
+        const auto &monrace = monraces.get_monrace(*direct_r_idx);
         auto symbol = MonraceConfigs::get_instance().get_symbol(monrace.idx);
         auto color = symbol.color;
         auto character = symbol.character;
@@ -315,6 +315,7 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
     const auto is_wizard = AngbandWorld::get_instance().wizard;
     const auto &symbols_cb = DisplaySymbolsClipboard::get_instance();
     auto &monrace_configs = MonraceConfigs::get_instance();
+    const auto &monraces = MonraceList::get_instance();
     while (!flag) {
         if (redraw) {
             clear_from(0);
@@ -383,7 +384,7 @@ void do_cmd_knowledge_monsters(PlayerType *player_ptr, bool *need_redraw, bool v
         tl::optional<MonraceId> edited_monrace_id;
         DisplaySymbol edited_symbol{};
         if (!monrace_ids.empty()) {
-            auto &monrace = monraces.get_monrace(monrace_ids[mon_cur]);
+            const auto &monrace = monraces.get_monrace(monrace_ids[mon_cur]);
             edited_monrace_id = monrace.idx;
             edited_symbol = monrace_configs.get_symbol(monrace.idx);
             if (!visual_only) {

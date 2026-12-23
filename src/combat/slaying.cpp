@@ -67,7 +67,7 @@ constexpr auto SLAY_MULTIPLIERS = std::to_array<SlayMultiplier>({
  */
 MULTIPLY mult_slaying(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags, const MonsterEntity &monster, SlayingAttackType attack_type)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     for (const auto &slay : SLAY_MULTIPLIERS) {
         if (flags.has_not(slay.slay_flag) || monrace.kind_flags.has_not(slay.affect_race_flag)) {
@@ -109,7 +109,7 @@ MULTIPLY mult_brand(PlayerType *player_ptr, MULTIPLY mult, const TrFlags &flags,
         { TR_BRAND_POIS, RFR_EFF_IM_POISON_MASK, MonsterResistanceType::MAX },
     };
 
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     for (size_t i = 0; i < sizeof(brand_table) / sizeof(brand_table[0]); ++i) {
         const struct brand_table_t *p = &brand_table[i];

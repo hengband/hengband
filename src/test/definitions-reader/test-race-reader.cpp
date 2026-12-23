@@ -44,9 +44,10 @@ nlohmann::json make_monrace()
     };
 }
 
-MonraceDefinition &test_monrace()
+const MonraceDefinition &test_monrace()
 {
-    return MonraceList::get_instance().get_monrace(static_cast<MonraceId>(0));
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(static_cast<MonraceId>(0));
 }
 
 /*!
@@ -128,11 +129,12 @@ TEST_CASE("RaceReader accepts schema boundary IDs")
     auto session = RaceReader::create_session();
     test::MonraceListTestAccess guard;
     auto data = make_monrace();
+    const auto &monraces = MonraceList::get_instance();
     for (const auto id : { 0, 32766 }) {
         CAPTURE(id);
         data["id"] = id;
         REQUIRE_UNARY(read_as_first_record(data, session).has_value());
-        CHECK_EQ(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(id)).idx, static_cast<MonraceId>(id));
+        CHECK_EQ(monraces.get_monrace(static_cast<MonraceId>(id)).idx, static_cast<MonraceId>(id));
         CHECK_EQ(session.last_id().value_or(-1), id);
     }
 }
@@ -487,7 +489,8 @@ TEST_CASE("RaceReader publishes complete nested helper values and messages on su
     data["final_summon"] = nlohmann::json::array({ { { "id", 2 }, { "probability", 100 }, { "min_num", 1 }, { "max_num", 2 }, { "radius", 3 } } });
     data["message"] = nlohmann::json::array({ { { "action", "SPEAK_ALL" }, { "chance", 1 }, { "use_name", false }, { "message", { { "ja", "hello" }, { "en", "hello" } } } } });
     REQUIRE_UNARY(read_as_first_record(data, session).has_value());
-    const auto &monrace = MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1));
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(static_cast<MonraceId>(1));
     CHECK_EQ(monrace.name.en_string(), "test");
     CHECK_EQ(monrace.symbol_definition.character, 'p');
     CHECK_EQ(monrace.speed, STANDARD_SPEED + 5);

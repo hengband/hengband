@@ -88,7 +88,8 @@ static bool check_unique_placeable(const FloorType &floor, MonraceId monrace_id,
         return true;
     }
 
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     const auto &population = MonracePopulations::get_instance().get_population(monrace_id);
     auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE) || monrace.population_flags.has(MonsterPopulationType::NAZGUL);
     is_unique &= population.get_current_number() >= population.get_max_number();
@@ -156,7 +157,8 @@ static bool check_procection_rune(PlayerType *player_ptr, MonraceId monrace_id, 
         return true;
     }
 
-    auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     if (randint1(BREAK_RUNE_PROTECTION) >= (monrace.level + 20)) {
         return false;
     }
@@ -178,7 +180,8 @@ static void warn_unique_generation(PlayerType *player_ptr, MonraceId r_idx)
         return;
     }
 
-    const auto &monrace = MonraceList::get_instance().get_monrace(r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(r_idx);
     if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {
         return;
     }
@@ -222,7 +225,8 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
     auto &floor = *player_ptr->current_floor_ptr;
     const Pos2D pos(y, x);
     auto &grid = floor.get_grid(pos);
-    auto &monrace = MonraceList::get_instance().get_monrace(r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(r_idx);
     const auto &world = AngbandWorld::get_instance();
     if (world.is_wild_mode() || !floor.contains(pos, FloorBoundary::OUTER_WALL_EXCLUSIVE) || !MonraceList::is_valid(r_idx)) {
         return tl::nullopt;

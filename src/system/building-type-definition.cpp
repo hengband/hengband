@@ -18,9 +18,14 @@ MeleeGladiator::MeleeGladiator(MonraceId monrace_id, uint32_t odds)
 {
 }
 
+/*!
+ * @brief モンスター闘技場の出場者の種族定義を返す
+ * @return 種族定義
+ */
 const MonraceDefinition &MeleeGladiator::get_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->monrace_id);
 }
 
 MeleeArena MeleeArena::instance{};
