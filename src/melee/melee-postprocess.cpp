@@ -184,9 +184,9 @@ static bool check_monster_hp(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
  */
 static void cancel_fear_by_pain(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
 {
-    const auto &m_ref = *mam_pp_ptr->m_ptr;
+    const auto &monster = *mam_pp_ptr->m_ptr;
     const auto dam = mam_pp_ptr->dam;
-    if (!m_ref.has_timed_effect(MonsterTimedEffect::FEAR) || (dam <= 0) || !player_ptr->current_floor_ptr->set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, m_ref.get_timed_effect(MonsterTimedEffect::FEAR) - randint1(dam / 4))) {
+    if (!monster.has_timed_effect(MonsterTimedEffect::FEAR) || (dam <= 0) || !player_ptr->current_floor_ptr->set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, monster.get_timed_effect(MonsterTimedEffect::FEAR) - randint1(dam / 4))) {
         return;
     }
 

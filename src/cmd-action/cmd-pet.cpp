@@ -641,8 +641,8 @@ void do_cmd_pet(PlayerType *player_ptr)
     {
         /* Check pets (backwards) */
         for (pet_ctr = player_ptr->current_floor_ptr->m_max - 1; pet_ctr >= 1; pet_ctr--) {
-            const auto &m_ref = player_ptr->current_floor_ptr->m_list[pet_ctr];
-            if (m_ref.is_pet()) {
+            const auto &monster = player_ptr->current_floor_ptr->m_list[pet_ctr];
+            if (monster.is_pet()) {
                 break;
             }
         }
