@@ -443,6 +443,8 @@ void do_cmd_stay(PlayerType *player_ptr, bool pickup)
 
 /*!
  * @brief 休憩ターン数のコマンド受付
+ * @return 休憩するならtrue、入力を取り消したときと0以下を入力したときはfalse
+ * @details 入力の結果はcommand_argに入れる
  */
 static bool input_rest_turns()
 {
@@ -465,7 +467,7 @@ static bool input_rest_turns()
 
         try {
             command_arg = static_cast<short>(std::clamp(std::stoi(*rest_turns), 0, 9999));
-            return true;
+            return command_arg > 0;
         } catch (std::invalid_argument const &) {
             msg_print(_("数値を入力して下さい。", "Please input numeric value."));
         }
@@ -476,6 +478,7 @@ static bool input_rest_turns()
  * @brief 「休む」動作コマンドのメインルーチン /
  * Resting allows a player to safely restore his hp	-RAK-
  * @param player_ptr プレイヤーへの参照ポインタ
+ * @details コマンドの前に指定した回数があれば、それを休憩するターン数とし、無ければ尋ねる
  */
 void do_cmd_rest(PlayerType *player_ptr)
 {
@@ -493,7 +496,7 @@ void do_cmd_rest(PlayerType *player_ptr)
         (void)spell_hex.stop_all_spells();
     }
 
-    if (!input_rest_turns()) {
+    if ((command_arg <= 0) && !input_rest_turns()) {
         return;
     }
 
