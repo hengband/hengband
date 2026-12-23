@@ -1,3 +1,8 @@
+/*!
+ * @file effect-monster-psi.cpp
+ * @brief モンスターに対するPsi攻撃とテレキネシスの効果を発動する処理
+ */
+
 #include "effect/effect-monster-psi.h"
 #include "core/window-redrawer.h"
 #include "effect/effect-monster-util.h"
@@ -227,33 +232,34 @@ ProcessResult effect_monster_psi(PlayerType *player_ptr, EffectMonster *em_ptr)
  * @brief モンスターのPsi攻撃(PSI_DRAIN)に対する耐性を発動する
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param em_ptr モンスター効果への参照ポインタ
+ * @return 耐性を発動した場合TRUE、そうでなければFALSE
  * @details
  * 耐性を発動した精神の堕落したモンスターは効力を跳ね返すことがある。
  */
-static void effect_monster_psi_drain_resist(PlayerType *player_ptr, EffectMonster *em_ptr)
+static bool effect_monster_psi_drain_resist(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
     if (resisted_psi_because_empty_mind(player_ptr, em_ptr)) {
-        return;
+        return true;
     }
     if (!resisted_psi_because_weird_mind_or_powerful(em_ptr)) {
-        return;
+        return false;
     }
     if (!reflects_psi_with_currupted_mind(player_ptr, em_ptr)) {
-        return;
+        return true;
     }
 
     /* プレイヤーの反射判定 */
     if (player_ptr->try_saving_throw(em_ptr->monrace->level) && !check_multishadow(player_ptr)) {
         msg_print(_("あなたは効力を跳ね返した！", "You resist the effects!"));
         em_ptr->dam = 0;
-        return;
+        return true;
     }
 
     angband_strcpy(em_ptr->killer, monster_desc(player_ptr, *em_ptr->m_ptr, MD_WRONGDOER_NAME), sizeof(em_ptr->killer));
     if (check_multishadow(player_ptr)) {
         take_hit(player_ptr, DAMAGE_ATTACK, em_ptr->dam, em_ptr->killer);
         em_ptr->dam = 0;
-        return;
+        return true;
     }
 
     msg_print(_("超能力パワーを吸いとられた！", "Your psychic energy is drained!"));
@@ -266,6 +272,7 @@ static void effect_monster_psi_drain_resist(PlayerType *player_ptr, EffectMonste
     dur.set_flag(MainWindowRedrawingFlag::MP);
     take_hit(player_ptr, DAMAGE_ATTACK, em_ptr->dam, em_ptr->killer);
     em_ptr->dam = 0;
+    return true;
 }
 
 /*!
@@ -292,7 +299,7 @@ static void effect_monster_psi_drain_change_power(PlayerType *player_ptr, Effect
  * @param em_ptr モンスター効果への参照ポインタ
  * @return PROICESS_CONTINUE
  * @details
- * ダメージがないか3/4の確率で追加効果なし
+ * モンスターが耐性を発動したときは、ダメージをMPに変換しない
  */
 ProcessResult effect_monster_psi_drain(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
@@ -300,8 +307,7 @@ ProcessResult effect_monster_psi_drain(PlayerType *player_ptr, EffectMonster *em
         em_ptr->obvious = true;
     }
 
-    effect_monster_psi_drain_resist(player_ptr, em_ptr);
-    if (em_ptr->dam > 0) {
+    if (!effect_monster_psi_drain_resist(player_ptr, em_ptr)) {
         effect_monster_psi_drain_change_power(player_ptr, em_ptr);
     }
 
