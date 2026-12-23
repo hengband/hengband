@@ -128,12 +128,12 @@ static const MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int
     monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     monster.hold_o_idx_list.clear();
     monster.target_y = 0;
-    const auto &r_ref = monster.get_real_monrace();
+    const auto &monrace = monster.get_real_monrace();
     if (!ironman_nightmare) {
         monster.mflag.set(MonsterTemporaryFlagType::PREVENT_MAGIC);
     }
 
-    return r_ref;
+    return monrace;
 }
 
 /*!
@@ -189,14 +189,14 @@ static void place_pet(PlayerType *player_ptr)
 static void update_unique_artifact(const FloorType &floor, int16_t cur_floor_id)
 {
     for (int i = 1; i < floor.m_max; i++) {
-        const auto &m_ref = floor.m_list[i];
-        if (!m_ref.is_valid()) {
+        const auto &monster = floor.m_list[i];
+        if (!monster.is_valid()) {
             continue;
         }
 
-        const auto &r_ref = m_ref.get_real_monrace();
-        if (r_ref.kind_flags.has(MonsterKindType::UNIQUE) || (r_ref.population_flags.has(MonsterPopulationType::NAZGUL))) {
-            MonracePopulations::get_instance().get_population(r_ref.idx).set_floor_id(cur_floor_id);
+        const auto &monrace = monster.get_real_monrace();
+        if (monrace.kind_flags.has(MonsterKindType::UNIQUE) || (monrace.population_flags.has(MonsterPopulationType::NAZGUL))) {
+            MonracePopulations::get_instance().get_population(monrace.idx).set_floor_id(cur_floor_id);
         }
     }
 

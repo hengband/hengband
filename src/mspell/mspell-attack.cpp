@@ -318,16 +318,16 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return false;
     }
 
-    const auto &m_ref = *msa_ptr->m_ptr;
-    auto should_prevent = m_ref.mflag.has(MonsterTemporaryFlagType::PREVENT_MAGIC);
-    should_prevent |= !m_ref.is_hostile();
-    should_prevent |= (m_ref.cdis > AngbandSystem::get_instance().get_max_range()) && !m_ref.target_y;
+    const auto &monster = *msa_ptr->m_ptr;
+    auto should_prevent = monster.mflag.has(MonsterTemporaryFlagType::PREVENT_MAGIC);
+    should_prevent |= !monster.is_hostile();
+    should_prevent |= (monster.cdis > AngbandSystem::get_instance().get_max_range()) && !monster.target_y;
     if (should_prevent) {
         return false;
     }
 
     // 踊り子の誘いの舞に乗せられると、呪文・射撃・ブレスをやめて近づいてくる
-    if (PlayerDancer(player_ptr).is_lured(m_ref)) {
+    if (PlayerDancer(player_ptr).is_lured(monster)) {
         return false;
     }
 
