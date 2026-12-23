@@ -1,3 +1,8 @@
+/*!
+ * @file player-spell-status.cpp
+ * @brief 魔法領域ごとの呪文の学習・試行・忘却の状態を扱うクラスの実装
+ */
+
 #include "player/player-spell-status.h"
 #include "player-base/player-class.h"
 #include "system/player-type-definition.h"
@@ -37,6 +42,10 @@ PlayerSpellStatus::Realm::Realm(PlayerType *player_ptr, bool is_realm1)
 {
 }
 
+/*!
+ * @brief この領域の呪文の学習・試行・忘却の状態と、覚えた順の記録を初期化する
+ * @details 覚えた順の記録は2つの領域で共有し、第1領域の呪文は0～31、第2領域の呪文は32～63で表す。もう一方の領域の分は残す
+ */
 void PlayerSpellStatus::Realm::initialize()
 {
     auto &learned = this->is_realm1 ? this->player_ptr->spell_learned1 : this->player_ptr->spell_learned2;
@@ -47,8 +56,7 @@ void PlayerSpellStatus::Realm::initialize()
     learned = worked = is_sorcerer ? 0xffffffffU : 0;
     forgotten = 0;
 
-    auto is_erase_spell_id = this->is_realm1 ? [](int spell_id) { return spell_id >= 32; } : [](int spell_id) { return spell_id < 32; };
-    std::erase_if(this->player_ptr->spell_order_learned, is_erase_spell_id);
+    std::erase_if(this->player_ptr->spell_order_learned, [this](int spell_id) { return (spell_id < 32) == this->is_realm1; });
 }
 
 bool PlayerSpellStatus::Realm::is_nothing_learned() const
