@@ -1,4 +1,5 @@
 /*!
+ * @file effect-monster.cpp
  * @brief 魔法によるモンスターへの効果まとめ
  */
 
@@ -450,13 +451,17 @@ static void effect_damage_piles_confusion(PlayerType *player_ptr, EffectMonster 
  * @brief モンスターの恐怖値を蓄積させる
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param em_ptr モンスター効果構造体への参照ポインタ
- * @param stun_damage 恐怖値
  * @details
  * 打撃ダメージによる恐怖もあるため、メッセージは後で表示。
+ * 恐怖耐性があるモンスターには効かないので、メッセージも出ないように恐怖値を 0 にする。
  */
 static void effect_damage_piles_fear(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
-    if (em_ptr->do_fear == 0 || em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
+    if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
+        em_ptr->do_fear = 0;
+    }
+
+    if (em_ptr->do_fear == 0) {
         return;
     }
 
