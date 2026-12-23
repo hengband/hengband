@@ -1,3 +1,8 @@
+/*!
+ * @file activation-bolt-ball.cpp
+ * @brief ボルトやボールなどを撃つ発動の実装
+ */
+
 #include "object-activation/activation-bolt-ball.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
@@ -329,6 +334,24 @@ bool activate_ball_water(PlayerType *player_ptr, std::string_view name)
     }
 
     (void)fire_ball(player_ptr, AttributeType::WATER, dir, 200, 3);
+    return true;
+}
+
+/*!
+ * @brief 巨大スター・ボールの発動。指定した方向へ閃光のボールを撃つ
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param name 発動するアイテムの名前
+ * @return 発動したらtrue、方向の入力を取り消したらfalse
+ */
+bool activate_ball_star(PlayerType *player_ptr, std::string_view name)
+{
+    msg_print(_("{}が眩しく輝いた...", "The {} glows brightly..."), name);
+    const auto dir = get_aim_dir(player_ptr);
+    if (!dir) {
+        return false;
+    }
+
+    (void)fire_ball(player_ptr, AttributeType::LITE, dir, 200, 3);
     return true;
 }
 
