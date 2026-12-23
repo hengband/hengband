@@ -1,3 +1,8 @@
+/*!
+ * @file activation-bolt-ball.h
+ * @brief ボルトやボールなどを撃つ発動の宣言
+ */
+
 #pragma once
 
 #include <string_view>
@@ -29,6 +34,7 @@ bool activate_ball_acid_1(PlayerType *player_ptr);
 bool activate_ball_nuke_1(PlayerType *player_ptr);
 bool activate_rocket(PlayerType *player_ptr);
 bool activate_ball_water(PlayerType *player_ptr, std::string_view name);
+bool activate_ball_star(PlayerType *player_ptr, std::string_view name);
 bool activate_ball_lite(PlayerType *player_ptr, std::string_view name);
 bool activate_ball_dark(PlayerType *player_ptr, std::string_view name);
 bool activate_ball_mana(PlayerType *player_ptr, std::string_view name);

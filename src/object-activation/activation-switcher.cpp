@@ -1,4 +1,5 @@
 /*!
+ * @file activation-switcher.cpp
  * @brief プレイヤーの発動コマンド実装
  */
 
@@ -40,6 +41,14 @@
 #include "util/dice.h"
 #include "view/display-messages.h"
 
+/*!
+ * @brief 発動の種類に応じた効果を起こす
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param item 発動するアイテムへの参照
+ * @param index 発動の種類
+ * @param name 発動するアイテムの名前
+ * @return 発動したか否かと、発動でアイテムが別の実体に替わったときのそのアイテム (替わらなければ空)
+ */
 std::pair<bool, std::shared_ptr<ItemEntity>> switch_activation(PlayerType *player_ptr, ItemEntity &item, const RandomArtActType index, std::string_view name)
 {
     switch (index) {
@@ -105,6 +114,8 @@ std::pair<bool, std::shared_ptr<ItemEntity>> switch_activation(PlayerType *playe
         return { activate_bolt_mana(player_ptr, name), nullptr };
     case RandomArtActType::BA_WATER:
         return { activate_ball_water(player_ptr, name), nullptr };
+    case RandomArtActType::BA_STAR:
+        return { activate_ball_star(player_ptr, name), nullptr };
     case RandomArtActType::BA_DARK:
         return { activate_ball_dark(player_ptr, name), nullptr };
     case RandomArtActType::BA_MANA:
