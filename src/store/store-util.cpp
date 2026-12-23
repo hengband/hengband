@@ -1,10 +1,10 @@
 /*!
+ * @file store-util.cpp
  * @brief 店舗処理関係のユーティリティ
  */
 
 #include "store/store-util.h"
 #include "object-enchant/item-feeling.h"
-#include "object/object-value.h"
 #include "object/tval-types.h"
 #include "store/store-owners.h"
 #include "system/item/item-entity.h"
@@ -88,17 +88,22 @@ void Store::delete_item()
 }
 
 /*!
- * @brief 店舗販売中の杖と魔法棒のpvalのリストを返す
- * @param j_ptr これから売ろうとしているオブジェクト
- * @return plavリスト(充填数)
- * @details 回数の違う杖と魔法棒がスロットを圧迫するのでスロット数制限をかける
+ * @brief 店舗販売中の同じ杖の充填数のリストを返す
+ * @param item これから売ろうとしているアイテムへの参照
+ * @return 充填数のリスト。杖でなければ空
+ * @details 充填数の違う杖は別々のスロットに並んで圧迫するので、新しい杖の充填数をこの中から選んでスロット数を抑える。
+ * 魔法棒は充填数が違っても重なり、pval は重なった本数分の合計になるので、対象にしない。
  */
-std::vector<short> Store::collect_same_magic_device_pvals(ItemEntity &item)
+std::vector<short> Store::collect_same_staff_pvals(const ItemEntity &item) const
 {
     std::vector<short> list;
+    if (!item.is(ItemKindType::STAFF)) {
+        return list;
+    }
+
     for (short i = 0; i < this->stock_num; i++) {
-        auto &item_store = *this->stock[i];
-        if ((&item_store == &item) || (item_store.bi_id != item.bi_id) || !item_store.is_wand_staff()) {
+        const auto &item_store = *this->stock[i];
+        if ((&item_store == &item) || (item_store.bi_id != item.bi_id)) {
             continue;
         }
 

@@ -1,3 +1,8 @@
+/*!
+ * @file store-util.h
+ * @brief 店舗 (Store) の定義と、店舗処理関係のユーティリティの宣言
+ */
+
 #pragma once
 
 #include "system/enums/store-sale-type.h"
@@ -41,7 +46,7 @@ public:
     void optimize_item(short i_idx);
     void remove_item(short i_idx);
     void delete_item();
-    std::vector<short> collect_same_magic_device_pvals(ItemEntity &item);
+    std::vector<short> collect_same_staff_pvals(const ItemEntity &item) const;
     tl::optional<int> carry(ItemEntity &item);
     StoreSaleType get_sale_type() const;
     bool allows_stack_force() const;
