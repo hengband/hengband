@@ -1,3 +1,8 @@
+/*!
+ * @file trap.cpp
+ * @brief 罠の発見と作動の処理
+ */
+
 #include "grid/trap.h"
 #include "cmd-io/cmd-save.h"
 #include "core/disturbance.h"
@@ -398,7 +403,7 @@ void hit_trap(PlayerType *player_ptr, bool break_trap)
         break;
     case TrapType::POISON:
         msg_print(_("刺激的な緑色のガスに包み込まれた！", "A pungent green gas surrounds you!"));
-        if (has_resist_pois(player_ptr) == 0) {
+        if (!(has_resist_pois(player_ptr) || is_oppose_pois(player_ptr))) {
             (void)BadStatusSetter(player_ptr).mod_poison(randint0(20) + 10);
         }
 
