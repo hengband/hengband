@@ -130,8 +130,10 @@ int monspell_damage_base(
         dam = std::min(hp / 3, 150);
         break;
     case MonsterAbilityType::BR_INER:
-    case MonsterAbilityType::BR_GRAV:
         dam = std::min(hp / 6, 200);
+        break;
+    case MonsterAbilityType::BR_GRAV:
+        dam = std::min(hp / 3, 200);
         break;
     case MonsterAbilityType::BR_SHAR:
         dam = std::min(hp / 6, 500);

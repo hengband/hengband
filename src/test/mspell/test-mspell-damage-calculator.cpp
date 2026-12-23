@@ -21,6 +21,18 @@ int calc_hand_of_doom_damage(int player_hp, int type)
 {
     return monspell_damage_base(player_hp, MonsterAbilityType::HAND_DOOM, 0, 0, false, Dice(), 0, type);
 }
+
+/*!
+ * @brief ブレスの威力を求める
+ * @param ability ブレスの種類
+ * @param hp ブレスを吐くモンスターの体力
+ * @return ブレスの威力
+ * @details ブレスの威力はダイスを使わないので、最大値だけを求める。プレイヤーのHPとレベルは影響しないので、0 を渡す
+ */
+int calc_breath_damage(MonsterAbilityType ability, int hp)
+{
+    return monspell_damage_base(0, ability, hp, 0, false, Dice(), 0, DAM_MAX);
+}
 }
 
 TEST_CASE("The hand of doom takes 40% to 60% of the current hit points of the player")
@@ -45,5 +57,30 @@ TEST_CASE("The hand of doom takes 40% to 60% of the current hit points of the pl
         CAPTURE(hp);
         CHECK_EQ(calc_hand_of_doom_damage(hp, DAM_MIN), min_damage);
         CHECK_EQ(calc_hand_of_doom_damage(hp, DAM_MAX), max_damage);
+    }
+}
+
+TEST_CASE("The gravity breath deals a third of the hit points of the monster, and the inertia breath a sixth")
+{
+    struct Expectation {
+        int hp;
+        int gravity;
+        int inertia;
+    };
+
+    // どちらも上限は 200。遅鈍のブレスは体力の 1/6 になる
+    const std::vector<Expectation> expectations{
+        { 1, 1, 1 },
+        { 100, 33, 16 },
+        { 599, 199, 99 },
+        { 600, 200, 100 },
+        { 1200, 200, 200 },
+        { 3000, 200, 200 },
+    };
+
+    for (const auto &[hp, gravity, inertia] : expectations) {
+        CAPTURE(hp);
+        CHECK_EQ(calc_breath_damage(MonsterAbilityType::BR_GRAV, hp), gravity);
+        CHECK_EQ(calc_breath_damage(MonsterAbilityType::BR_INER, hp), inertia);
     }
 }
