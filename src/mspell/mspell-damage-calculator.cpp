@@ -338,7 +338,7 @@ int monspell_damage_base(
     case MonsterAbilityType::HAND_DOOM:
         mult = player_hp;
         div = 100;
-        dam = 40 * (mult / div);
+        dam = 40 * mult / div;
         dice = Dice(1, 20);
         break;
 
