@@ -1,3 +1,8 @@
+/*!
+ * @file effect-monster-evil.cpp
+ * @brief アンデッドや邪悪なモンスターなどを、飛ばす・恐怖させる・退散させる効果
+ */
+
 #include "effect/effect-monster-evil.h"
 #include "effect/effect-monster-util.h"
 #include "monster/monster-info.h"
@@ -83,6 +88,13 @@ ProcessResult effect_monster_away_all(PlayerType *player_ptr, EffectMonster *em_
     return ProcessResult::PROCESS_CONTINUE;
 }
 
+/*!
+ * @brief アンデッドを恐怖させる効果
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @return 常に PROCESS_CONTINUE
+ * @details 恐怖耐性があるか、レベルによる抵抗に成功したモンスターには効かない
+ */
 ProcessResult effect_monster_turn_undead(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
     if (em_ptr->monrace->kind_flags.has_not(MonsterKindType::UNDEAD)) {
@@ -100,7 +112,8 @@ ProcessResult effect_monster_turn_undead(PlayerType *player_ptr, EffectMonster *
     }
 
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
-    if (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10) {
+    if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR) ||
+        (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
         em_ptr->note = _("には効果がなかった。", " is unaffected.");
         em_ptr->obvious = false;
         em_ptr->do_fear = 0;
@@ -110,6 +123,13 @@ ProcessResult effect_monster_turn_undead(PlayerType *player_ptr, EffectMonster *
     return ProcessResult::PROCESS_CONTINUE;
 }
 
+/*!
+ * @brief 邪悪なモンスターを恐怖させる効果
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @return 常に PROCESS_CONTINUE
+ * @details 恐怖耐性があるか、レベルによる抵抗に成功したモンスターには効かない
+ */
 ProcessResult effect_monster_turn_evil(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
     if (em_ptr->monrace->kind_flags.has_not(MonsterKindType::EVIL)) {
@@ -127,7 +147,8 @@ ProcessResult effect_monster_turn_evil(PlayerType *player_ptr, EffectMonster *em
     }
 
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
-    if (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10) {
+    if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR) ||
+        (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
         em_ptr->note = _("には効果がなかった。", " is unaffected.");
         em_ptr->obvious = false;
         em_ptr->do_fear = 0;
