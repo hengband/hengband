@@ -10,9 +10,8 @@
  * - セーブファイルとの相互変換が、フラグ数が8の倍数でない場合や
  *   バイト数が食い違う場合でも壊れないこと
  *
- * フラグ数が unsigned long long のビット数以下かどうかでコンストラクタの
- * 実装が分かれるため、7個 (constexpr版) と100個 (非constexpr版) の
- * 2種類のフラグ集合で確かめる。
+ * フラグ数が 64 以下かどうかでコンストラクタの実装が分かれるため、
+ * 7個 (constexpr版) と100個 (非constexpr版) の 2種類のフラグ集合で確かめる。
  */
 
 #include "util/flag-group.h"
@@ -23,6 +22,7 @@
 
 #include <cstdint>
 #include <iterator>
+#include <stdexcept>
 #include <vector>
 
 namespace {
@@ -30,7 +30,7 @@ namespace {
 // 別名の EnumClassFlagGroup を使う。実コードでは FlagGroup を直接書く箇所は少なく、
 // ほとんどがこの別名経由で使われるため
 
-//! フラグ数が unsigned long long のビット数以下のフラグ集合。
+//! フラグ数が 64 以下のフラグ集合。
 //! フラグ数を8の倍数から1つ減らし、セーブファイルの端数を検証できるようにしている
 enum class SmallFlag {
     ZERO = 0,
@@ -44,7 +44,7 @@ enum class SmallFlag {
 };
 using SmallFlagGroup = EnumClassFlagGroup<SmallFlag>;
 
-//! フラグ数が unsigned long long のビット数より多いフラグ集合
+//! フラグ数が 64 より多いフラグ集合
 enum class LargeFlag {
     FIRST = 0,
     BEFORE_BOUNDARY = 63,
@@ -68,7 +68,7 @@ using HugeFlagGroup = EnumClassFlagGroup<HugeFlag>;
 class ByteBuffer {
 public:
     //! 1バイト書き込む。wr_byte_func として渡す。
-    //! 呼び出し側が渡す型が int だったり unsigned long だったりするため auto で受ける
+    //! 呼び出し側が渡す型が size_t だったり uint8_t だったりするため auto で受ける
     auto writer()
     {
         return [this](auto value) { this->bytes.push_back(static_cast<uint8_t>(value)); };
@@ -140,10 +140,9 @@ TEST_CASE("FlagGroup can be constructed from a list of flags")
     }
 }
 
-TEST_CASE("FlagGroup which has more flags than the bits of a long long can be constructed as well")
+TEST_CASE("FlagGroup which has more than 64 flags can be constructed as well")
 {
-    // フラグ数が unsigned long long のビット数を超えると、constexprでない方の
-    // コンストラクタが選択される
+    // フラグ数が 64 を超えると、constexprでない方のコンストラクタが選択される
     SUBCASE("initializer list")
     {
         const LargeFlagGroup flags = { LargeFlag::FIRST, LargeFlag::AFTER_BOUNDARY, LargeFlag::LAST };
@@ -356,8 +355,7 @@ TEST_CASE("FlagGroup returns the modified value when the modifier is called on a
 
 TEST_CASE("FlagGroup can be constructed in a constant expression")
 {
-    // フラグ数が unsigned long long のビット数以下の場合、
-    // コンストラクタは constexpr として使える
+    // フラグ数が 64 以下の場合、コンストラクタは constexpr として使える
     constexpr SmallFlagGroup flags = { SmallFlag::ONE, SmallFlag::THREE };
     static_assert(flags.size() == 7);
 
@@ -434,6 +432,32 @@ TEST_CASE("FlagGroup converts itself into an integer")
     CHECK_EQ(flags.to_ullong(), 0b101);
 }
 
+namespace {
+
+//! ビット31は to_ulong() に残り、ビット32は to_ullong() に残るフラグ集合
+enum class BitFlag {
+    BIT0 = 0,
+    BIT31 = 31,
+    BIT32 = 32,
+    MAX = 33,
+};
+using BitFlagGroup = EnumClassFlagGroup<BitFlag>;
+
+}
+
+TEST_CASE("FlagGroup::to_ulong keeps bit 31 and to_ullong keeps bit 32")
+{
+    const BitFlagGroup low = { BitFlag::BIT0, BitFlag::BIT31 };
+    const auto low_bits = (uint32_t{ 1 } << 31) | uint32_t{ 1 };
+    CHECK_EQ(low.to_ulong(), low_bits);
+
+    const BitFlagGroup high = { BitFlag::BIT32 };
+    const auto high_bits = uint64_t{ 1 } << 32;
+    CHECK_EQ(high.to_ullong(), high_bits);
+    // ビット32は 32bit に収まらない。to_ulong() は [[nodiscard]] なので、戻り値を捨てる検査には渡さない
+    CHECK_THROWS_AS([&] { return high.to_ulong(); }(), std::overflow_error);
+}
+
 TEST_CASE("FlagGroup compares equal only when the same flags are set")
 {
     const SmallFlagGroup flags = { SmallFlag::ZERO, SmallFlag::ONE };
@@ -502,7 +526,7 @@ TEST_CASE("FlagGroup survives a round trip through the save file format")
 {
     // 復元した内容だけでなく、書き込んだバイト数をちょうど消費したことも確かめる。
     // 消費量がずれるとセーブファイルの以降の読み込みがすべて狂う
-    SUBCASE("flags which fit in a long long")
+    SUBCASE("flags which fit in 64 bits")
     {
         const SmallFlagGroup original = { SmallFlag::ZERO, SmallFlag::THREE, SmallFlag::SIX };
 
@@ -516,7 +540,7 @@ TEST_CASE("FlagGroup survives a round trip through the save file format")
         CHECK_EQ(buffer.read_position, buffer.bytes.size());
     }
 
-    SUBCASE("flags which cross the boundary of a long long")
+    SUBCASE("flags which cross the 64-bit boundary")
     {
         const LargeFlagGroup original = { LargeFlag::FIRST, LargeFlag::BEFORE_BOUNDARY, LargeFlag::AFTER_BOUNDARY, LargeFlag::LAST };
 

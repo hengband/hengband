@@ -1,7 +1,13 @@
 #pragma once
 
+/*!
+ * @file temporary-json-files.h
+ * @brief テスト用の一時 JSON ファイルを置くディレクトリ
+ */
+
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -63,7 +69,7 @@ public:
 private:
     static std::filesystem::path create_directory()
     {
-        static std::atomic<unsigned long long> sequence{ 0 };
+        static auto sequence = std::atomic<uint32_t>{ 0 };
         const auto parent = std::filesystem::temp_directory_path();
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
         for (auto attempt = 0; attempt < 100; ++attempt) {

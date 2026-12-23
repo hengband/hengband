@@ -230,7 +230,7 @@ typedef struct {
 #ifdef USE_XFT
     XftColor xft;
 #endif
-    unsigned long pixel;
+    uint32_t pixel;
 } Pixell;
 
 /*
@@ -282,7 +282,7 @@ struct metadpy {
 
     Pixell bg;
     Pixell fg;
-    unsigned long zg;
+    uint32_t zg;
 
     uint mono : 1;
     uint color : 1;
@@ -319,7 +319,7 @@ struct infowin {
     Window win;
 #ifdef USE_XIM
     XIC xic;
-    long xic_mask;
+    uint32_t xic_mask;
 #endif
 #ifdef USE_XFT
     XftDraw *draw;
@@ -330,7 +330,7 @@ struct infowin {
     //! オフスクリーンでまだウィンドウへ写していない範囲 (画素。right・bottom は含まない)。空なら left >= right
     int16_t dirty_left, dirty_top, dirty_right, dirty_bottom;
 
-    long mask;
+    uint32_t mask;
 
     int16_t ox, oy;
     int16_t x, y;
@@ -562,26 +562,27 @@ static errr Metadpy_init_2(Display *dpy, concptr name)
 #ifdef USE_XFT
     Visual *vis = DefaultVisualOfScreen(m->screen);
     if (!XftColorAllocName(dpy, vis, m->cmap, "black", &m->black.xft)) {
-        m->black.pixel = BlackPixelOfScreen(m->screen);
+        m->black.pixel = static_cast<uint32_t>(BlackPixelOfScreen(m->screen));
         m->black.xft.pixel = m->black.pixel;
     } else {
-        m->black.pixel = m->black.xft.pixel;
+        m->black.pixel = static_cast<uint32_t>(m->black.xft.pixel);
     }
     if (!XftColorAllocName(dpy, vis, m->cmap, "white", &m->white.xft)) {
-        m->white.pixel = WhitePixelOfScreen(m->screen);
+        m->white.pixel = static_cast<uint32_t>(WhitePixelOfScreen(m->screen));
         m->white.xft.pixel = m->white.pixel;
     } else {
-        m->white.pixel = m->white.xft.pixel;
+        m->white.pixel = static_cast<uint32_t>(m->white.xft.pixel);
     }
 #else
-    m->black.pixel = BlackPixelOfScreen(m->screen);
-    m->white.pixel = WhitePixelOfScreen(m->screen);
+    m->black.pixel = static_cast<uint32_t>(BlackPixelOfScreen(m->screen));
+    m->white.pixel = static_cast<uint32_t>(WhitePixelOfScreen(m->screen));
 #endif
 
     m->bg = m->black;
     m->fg = m->white;
 
-    m->zg = (1 << m->depth) - 1;
+    // 深さが 31 以上でもシフトが未定義にならないよう、32bit でマスクを作る
+    m->zg = (m->depth >= 32) ? ~uint32_t{ 0 } : (uint32_t{ 1 } << m->depth) - 1;
 
     m->color = ((m->depth > 1) ? 1 : 0);
     m->mono = ((m->color) ? 0 : 1);
@@ -638,7 +639,7 @@ static GC plain_gc()
  * @param w 幅 (画素)
  * @param h 高さ (画素)
  */
-static void fill_rectangle(Drawable drawable, unsigned long pixel, int x, int y, int w, int h)
+static void fill_rectangle(Drawable drawable, uint32_t pixel, int x, int y, int w, int h)
 {
     auto *gc = plain_gc();
     XSetForeground(Metadpy->dpy, gc, pixel);
@@ -781,7 +782,8 @@ static errr Infowin_prepare(Window xid)
     iwin->b = b;
 
     XGetWindowAttributes(Metadpy->dpy, xid, &xwa);
-    iwin->mask = xwa.your_event_mask;
+    // your_event_mask は long だが、イベントマスクは 32bit に収まる
+    iwin->mask = static_cast<uint32_t>(xwa.your_event_mask);
     iwin->mapped = ((xwa.map_state == IsUnmapped) ? 0 : 1);
     iwin->redraw = 1;
 
@@ -817,10 +819,11 @@ static errr Infowin_init_data(Window dad, int x, int y, int w, int h, int b, Pix
 /*
  * Modify the event mask of an Infowin
  */
-static errr Infowin_set_mask(long mask)
+static errr Infowin_set_mask(uint32_t mask)
 {
     Infowin->mask = mask;
-    XSelectInput(Metadpy->dpy, Infowin->win, Infowin->mask);
+    // XSelectInput はイベントマスクを long で受け取る
+    XSelectInput(Metadpy->dpy, Infowin->win, static_cast<long>(Infowin->mask));
     return 0;
 }
 
@@ -1936,8 +1939,8 @@ static bool paste_x11_request(Atom selection, Atom target, const Time time)
 static void paste_x11_accept(const XSelectionEvent *ptr)
 {
     unsigned long left;
-    const long offset = 0;
-    const long length = 32000;
+    constexpr auto offset = 0;
+    constexpr auto length = 32000;
     XTextProperty xtextproperty;
     errr err = 0;
 
@@ -1964,7 +1967,7 @@ static void paste_x11_accept(const XSelectionEvent *ptr)
     }
 
     // 求めた形式と違う型で書き込む持ち主もあるので型は問わずに読み、変換で実際の型 (encoding) を見る
-    if (XGetWindowProperty(Metadpy->dpy, Infowin->win, ptr->property, offset, length, true, AnyPropertyType, &xtextproperty.encoding, &xtextproperty.format,
+    if (XGetWindowProperty(Metadpy->dpy, Infowin->win, ptr->property, static_cast<long>(offset), static_cast<long>(length), true, AnyPropertyType, &xtextproperty.encoding, &xtextproperty.format,
             &xtextproperty.nitems, &left, &xtextproperty.value) != Success) {
         plog("Paste failure (cannot read the selection).");
         return;
@@ -2550,7 +2553,7 @@ static errr game_term_xtra_x11_react(void)
 #ifdef USE_XFT
                 XftColor c = create_pixel(Metadpy->dpy, color_table[i][1], color_table[i][2], color_table[i][3]);
                 pixel.xft = c;
-                pixel.pixel = c.pixel;
+                pixel.pixel = static_cast<uint32_t>(c.pixel);
 #else
                 pixel.pixel = create_pixel(Metadpy->dpy, color_table[i][1], color_table[i][2], color_table[i][3]);
 #endif
@@ -2851,13 +2854,13 @@ namespace {
 class TrueColorConverter {
 public:
     explicit TrueColorConverter(const Visual &visual)
-        : red(visual.red_mask)
-        , green(visual.green_mask)
-        , blue(visual.blue_mask)
+        : red(static_cast<uint32_t>(visual.red_mask))
+        , green(static_cast<uint32_t>(visual.green_mask))
+        , blue(static_cast<uint32_t>(visual.blue_mask))
     {
     }
 
-    unsigned long to_pixel(uint32_t rgb) const
+    uint32_t to_pixel(uint32_t rgb) const
     {
         return this->red.place((rgb >> 16) & 0xff) | this->green.place((rgb >> 8) & 0xff) | this->blue.place(rgb & 0xff);
     }
@@ -2865,19 +2868,20 @@ public:
 private:
     class Channel {
     public:
-        explicit Channel(unsigned long mask)
+        explicit Channel(uint32_t mask)
         {
-            while ((mask != 0) && !((mask >> this->shift) & 1)) {
+            // マスクは 32bit に収まる。32 以上のシフトは未定義なので、そこで止める
+            while ((mask != 0) && (this->shift < 32) && !((mask >> this->shift) & 1U)) {
                 ++this->shift;
             }
-            while ((mask >> (this->shift + this->bits)) & 1) {
+            while ((this->shift + this->bits < 32) && ((mask >> (this->shift + this->bits)) & 1U)) {
                 ++this->bits;
             }
         }
 
-        unsigned long place(uint32_t value) const
+        uint32_t place(uint32_t value) const
         {
-            const auto scaled = this->bits >= 8 ? static_cast<unsigned long>(value) << (this->bits - 8) : static_cast<unsigned long>(value) >> (8 - this->bits);
+            const auto scaled = this->bits >= 8 ? value << (this->bits - 8) : value >> (8 - this->bits);
             return scaled << this->shift;
         }
 
@@ -3149,11 +3153,14 @@ static void IMInstantiateCallback(Display *display, XPointer unused1, XPointer u
             continue;
         }
 
-        if (XGetICValues(iwin->xic, XNFilterEvents, &iwin->xic_mask, nullptr) != nullptr) {
-            iwin->xic_mask = 0L;
+        // XGetICValues はフィルタするイベントのマスクを long へ書く
+        long filter_events = 0;
+        if (XGetICValues(iwin->xic, XNFilterEvents, &filter_events, nullptr) != nullptr) {
+            filter_events = 0;
         }
+        iwin->xic_mask = static_cast<uint32_t>(filter_events);
 
-        XSelectInput(Metadpy->dpy, iwin->win, iwin->mask | iwin->xic_mask);
+        XSelectInput(Metadpy->dpy, iwin->win, static_cast<long>(iwin->mask | iwin->xic_mask));
     }
 
     return;
@@ -3175,8 +3182,8 @@ static void IMDestroyCallback(XIM xim, XPointer client_data, XPointer call_data)
             continue;
         }
         if (iwin->xic_mask) {
-            XSelectInput(Metadpy->dpy, iwin->win, iwin->mask);
-            iwin->xic_mask = 0L;
+            XSelectInput(Metadpy->dpy, iwin->win, static_cast<long>(iwin->mask));
+            iwin->xic_mask = 0;
         }
         iwin->xic = nullptr;
     }
@@ -3306,7 +3313,7 @@ bool has_own_default_font(int term_index)
  * @param max_count 読む値の数の上限
  * @return 値の並び。プロパティが無い、型か書式が違うときは tl::nullopt
  */
-tl::optional<std::vector<long>> get_long_property(Window win, const char *name, Atom type, long max_count)
+tl::optional<std::vector<int64_t>> get_long_property(Window win, const char *name, Atom type, int max_count)
 {
     const auto atom = XInternAtom(DPY, name, True);
     if (atom == None) {
@@ -3318,7 +3325,7 @@ tl::optional<std::vector<long>> get_long_property(Window win, const char *name, 
     unsigned long count;
     unsigned long remaining;
     unsigned char *prop = nullptr;
-    if ((XGetWindowProperty(DPY, win, atom, 0, max_count, False, type, &actual_type, &format, &count, &remaining, &prop) != Success) || (prop == nullptr)) {
+    if ((XGetWindowProperty(DPY, win, atom, 0, static_cast<long>(max_count), False, type, &actual_type, &format, &count, &remaining, &prop) != Success) || (prop == nullptr)) {
         return tl::nullopt;
     }
 
@@ -3327,9 +3334,14 @@ tl::optional<std::vector<long>> get_long_property(Window win, const char *name, 
         return tl::nullopt;
     }
 
-    // 書式が 32 の値は long の配列で返る
+    // 書式が 32 の値は long の配列で返る。符号拡張を残すため、64bit の符号付きで持つ
     const auto *values = reinterpret_cast<const long *>(prop);
-    return std::vector<long>(values, values + count);
+    std::vector<int64_t> result;
+    result.reserve(static_cast<size_t>(count));
+    for (size_t index = 0; index < static_cast<size_t>(count); ++index) {
+        result.push_back(static_cast<int64_t>(values[index]));
+    }
+    return result;
 }
 
 /*!
@@ -3431,7 +3443,7 @@ bool has_temporary_geometry(Window win)
         XInternAtom(DPY, "_NET_WM_STATE_HIDDEN", True),
         XInternAtom(DPY, "_NET_WM_STATE_SHADED", True),
     };
-    return std::ranges::any_of(*states, [&temporary_states](long state) {
+    return std::ranges::any_of(*states, [&temporary_states](int64_t state) {
         return (static_cast<Atom>(state) != None) && std::ranges::contains(temporary_states, static_cast<Atom>(state));
     });
 }
@@ -3469,7 +3481,7 @@ std::pair<int, int> get_usable_screen_size(Window win)
     const auto desktop = get_long_property(Metadpy->root, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 1);
     const auto index = (desktop && !desktop->empty()) ? static_cast<size_t>((*desktop)[0]) : size_t{ 0 };
     // 並びはデスクトップごとに x・y・幅・高さ
-    const auto workarea = get_long_property(Metadpy->root, "_NET_WORKAREA", XA_CARDINAL, static_cast<long>((index + 1) * 4));
+    const auto workarea = get_long_property(Metadpy->root, "_NET_WORKAREA", XA_CARDINAL, static_cast<int>((index + 1) * 4));
     if (workarea && (workarea->size() >= (index + 1) * 4)) {
         width = static_cast<int>((*workarea)[index * 4 + 2]);
         height = static_cast<int>((*workarea)[index * 4 + 3]);
@@ -4934,7 +4946,7 @@ bool create_settings_menu_window()
     menu_window.win = std::make_unique<infowin>();
     Infowin_set(menu_window.win.get());
     Infowin_init_top(0, 0, 1, 1, 0, Metadpy->fg, Metadpy->bg);
-    Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask);
+    Infowin_set_mask(static_cast<uint32_t>(ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask));
     // 日本語の名前は XStringListToTextProperty() では Latin-1 として送られて化けるので、UTF-8 で設定する
     std::string title = _("変愚蛮怒の設定", "Hengband settings");
     // WM_HINTS の入力の指定が無いと、ウィンドウマネージャによってはメニューにキー入力を渡さないので、ゲームのウィンドウと同じく入力を受けると示す
@@ -6296,7 +6308,7 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     Infowin_init_top(x_pos, y_pos, wid, hgt, 0, Metadpy->fg, Metadpy->bg);
 
     // 入力が移ったことは、入力メソッドのほかに、メニューで出したサブウィンドウからメニューへ入力を戻すのにも使う
-    Infowin_set_mask(ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | FocusChangeMask);
+    Infowin_set_mask(static_cast<uint32_t>(ExposureMask | StructureNotifyMask | KeyPressMask | KeyReleaseMask | PointerMotionMask | ButtonPressMask | ButtonReleaseMask | FocusChangeMask));
 
     Infowin_set_name(name);
     Infowin->ox = static_cast<int16_t>(ws.inner_border_x);
@@ -6775,7 +6787,7 @@ errr init_x11(int argc, char *argv[])
 #ifdef USE_XFT
             XftColor c = create_pixel(Metadpy->dpy, color_table[i][1], color_table[i][2], color_table[i][3]);
             pixel.xft = c;
-            pixel.pixel = c.pixel;
+            pixel.pixel = static_cast<uint32_t>(c.pixel);
 #else
             pixel.pixel = create_pixel(Metadpy->dpy, color_table[i][1], color_table[i][2], color_table[i][3]);
 #endif

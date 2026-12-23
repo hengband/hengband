@@ -1,3 +1,8 @@
+/*!
+ * @file http-client.cpp
+ * @brief HTTP クライアント
+ */
+
 #include "net/http-client.h"
 #include "net/curl-easy-session.h"
 #include "net/curl-slist.h"
@@ -151,7 +156,8 @@ tl::optional<Response> Client::post(const std::string &url, const std::string &p
         data.remove_prefix(len);
         return len;
     };
-    session.sender_setup(std::move(sender), post_data.length());
+    // 送る本体は int に収まる
+    session.sender_setup(std::move(sender), static_cast<int>(post_data.length()));
 
     Response response{};
     auto receiver = [&response](char *buf, size_t n) {
@@ -164,7 +170,10 @@ tl::optional<Response> Client::post(const std::string &url, const std::string &p
         return tl::nullopt;
     }
 
-    session.getinfo(CURLINFO_RESPONSE_CODE, &response.status);
+    // CURLINFO_RESPONSE_CODE は long へ書く。HTTP のステータスは int に収まる
+    long status = 0;
+    session.getinfo(CURLINFO_RESPONSE_CODE, &status);
+    response.status = static_cast<int>(status);
     return tl::make_optional(std::move(response));
 }
 

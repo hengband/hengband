@@ -1,3 +1,8 @@
+/*!
+ * @file curl-easy-session.cpp
+ * @brief libcurl の easy セッションの実装
+ */
+
 #include "net/curl-easy-session.h"
 
 #if !defined(DISABLE_NET)
@@ -65,7 +70,7 @@ void EasySession::common_setup(const std::string &url, int timeout_sec)
     }
 }
 
-void EasySession::sender_setup(SendHandler handler, long post_field_size)
+void EasySession::sender_setup(SendHandler handler, int post_field_size)
 {
     pimpl_->send_handler_ = std::move(handler);
     if (!pimpl_->send_handler_) {
@@ -74,7 +79,8 @@ void EasySession::sender_setup(SendHandler handler, long post_field_size)
 
     this->setopt(CURLOPT_READDATA, &pimpl_->send_handler_);
     this->setopt(CURLOPT_READFUNCTION, read_callback);
-    this->setopt(CURLOPT_POSTFIELDSIZE, post_field_size);
+    // CURLOPT_POSTFIELDSIZE は long で受け取る
+    this->setopt(CURLOPT_POSTFIELDSIZE, static_cast<long>(post_field_size));
 }
 
 void EasySession::receiver_setup(ReceiveHandler handler)

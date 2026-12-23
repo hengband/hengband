@@ -87,10 +87,10 @@ int calculate_average(const ItemEntity &left, const ItemEntity &right)
 ## 整数と列挙
 
 - `IDX`、`FEAT_IDX`、`FLOOR_IDX` のような型エイリアス、及び型エイリアスを使った変数を新しく作らない。既存の変数に対する変更があったら、エイリアスを使わないように変更しつつ変数名で意味を表現する。
-- 符号なし整数を新しく書くときは `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t`、`unsigned long long` は `uint64_t` にする。`long long` は `int64_t` にする。
+- 符号なし整数を新しく書くときは `<cstdint>` の型にする。`unsigned char` は `uint8_t`、`unsigned short` は `uint16_t`、`unsigned int` は `uint32_t` にする。
 - 16ビットのフィールドは、`short` か `uint16_t` の今の型のままにする。`int` には広げない。新しく書く `uint16_t` は、そのフィールドに置く。そのフィールドへ値を渡す関数とメソッドの引数、および途中の計算は `int` にする。縮小の `static_cast` は、フィールドへ書く式に一度だけ書く。引数や途中の計算を 16 ビット型にすると、同じキャストと MSVC の C4242 が呼び出し側へ増える。
-- `long` と `unsigned long` を触るときは、周辺コードを調べ、値が `int32_t` または `uint32_t` に収まるかを確かめる。符号付きは `int32_t` か `int64_t`、符号なしは `uint32_t` か `uint64_t` を選ぶ。判断できないときは、開発者に確認する。
-- 外部 API の宣言で型が決まる値は、宣言のままにする。出力引数は、宣言された型の変数を作り、`&` で渡す。受け取った値を内部で保持するときは、必要な範囲に応じた固定幅の整数型にする。
+- 32bit に収まる値は、符号付きを `int`、符号なしを `uint32_t` にする。32bit に収まらない値は、符号付きを `int64_t`、符号なしを `uint64_t` にする。
+- 外部 API の宣言で型が決まる値は、宣言のままにする。出力引数は、宣言された型の変数を作り、`&` で渡す。
 - 変更範囲に `byte` が含まれるならば、その箇所を `uint8_t` に替える。`byte` は `src/system/h-type.h` で `unsigned char` と定義されており、このプロジェクトのビルドでは `uint8_t` と同じ型である。
 - 三項演算子の両辺の型を揃える。`int` の式を `short` や `uint16_t` に渡すと MSVC の C4242 になる。受け側の型の一時変数へ代入しても、初期化の箇所で同じ警告が出る。値域を確認してから `static_cast` で受け側の型へ変換する。受け側が `TERM_COLOR` なら `flag ? picked : TERM_COLOR{ 255 }` のように、両辺を受け側の型にする。gcc の `-Wconversion` でも多くは検出できるが、値の範囲を推定できる式などでは警告せず、MSVC だけが失敗することがある。clang の `-Wimplicit-int-conversion` も併用し、変更したファイルの警告を変更前と比べる。
 - `enum class` の型名はパスカルケース、列挙子は大文字スネークケースにする。

@@ -1,3 +1,8 @@
+/*!
+ * @file score-file.cpp
+ * @brief スコアファイル (lib/apex/scores.json) の読み書きの実装
+ */
+
 #include "core/score-file.h"
 #include "io/files-util.h"
 #include "io/uid-checker.h"
@@ -8,6 +13,7 @@
 #include "util/angband-files.h"
 #include "util/string-processor.h"
 #include <algorithm>
+#include <cstddef>
 #include <filesystem>
 #include <fmt/format.h>
 #include <functional>
@@ -613,10 +619,11 @@ bool prepare_score_file()
         return false;
     }
 
-    // 範囲外の記録はスコアファイルごと使えなくなるので移さない
-    const auto num_raw = *raw_size / sizeof(high_score);
+    // 範囲外の記録はスコアファイルごと使えなくなるので移さない。
+    // 件数は sizeof で割った size_t なので、ループの比較も size_t にする
+    const auto num_raw = static_cast<size_t>(*raw_size) / sizeof(high_score);
     std::vector<HighScore> scores;
-    for (ulong i = 0; (i < num_raw) && (std::ssize(scores) < MAX_HISCORES); i++) {
+    for (size_t i = 0; (i < num_raw) && (scores.size() < static_cast<size_t>(MAX_HISCORES)); i++) {
         high_score raw;
         if (fd_read(fd, reinterpret_cast<char *>(&raw), sizeof(raw))) {
             (void)fd_close(fd);

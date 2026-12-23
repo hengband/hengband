@@ -55,7 +55,7 @@ constexpr auto TEST10_256 =
 
 struct TestVector {
     std::string_view test_pattern; ///< テストパターン
-    long repeat_count; ///< テストパターンの繰り返し回数
+    int repeat_count; ///< テストパターンの繰り返し回数
     std::byte extra_bits; ///< 追加ビット
     int num_of_extra_bits; ///< 追加ビットのビット数
     std::string_view expected; ///< 期待されるハッシュ値

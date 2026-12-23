@@ -14,6 +14,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -121,8 +122,8 @@ TEST_CASE("Dice::parse accepts the int boundaries and rejects overflow in either
     CHECK_EQ(Dice::parse(Dice::to_string(minimum, maximum)), Dice(minimum, maximum));
     CHECK_EQ(Dice::parse(Dice::to_string(maximum, minimum)), Dice(maximum, minimum));
 
-    const auto positive_overflow = std::to_string(static_cast<long long>(maximum) + 1);
-    const auto negative_overflow = std::to_string(static_cast<long long>(minimum) - 1);
+    const auto positive_overflow = std::to_string(static_cast<int64_t>(maximum) + 1);
+    const auto negative_overflow = std::to_string(static_cast<int64_t>(minimum) - 1);
     for (const auto &overflow : { positive_overflow, negative_overflow }) {
         CAPTURE(overflow);
         CHECK_THROWS_AS(Dice::parse(overflow + "d6"), std::runtime_error);

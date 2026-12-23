@@ -86,9 +86,12 @@ void build_gamma_table(int gamma)
          *
          * value and diff have been scaled by 256
          */
+        // 割る前の積は、gamma が 1 から 25 のとき 32bit 符号付きに収まらない
+        const int64_t helper = gamma_helper[i];
+        const int64_t scale = gamma - 256;
         int n = 1;
-        long value = 256 * 256;
-        long diff = ((long)gamma_helper[i]) * (gamma - 256);
+        int64_t value = 256 * 256;
+        int64_t diff = helper * scale;
 
         while (diff) {
             value += diff;
@@ -114,13 +117,13 @@ void build_gamma_table(int gamma)
              * divided by 256*256 each itteration, to get back to
              * the original power series.
              */
-            diff = (((diff / 256) * gamma_helper[i]) * (gamma - 256)) / (256 * n);
+            diff = ((diff / 256) * helper * scale) / (256 * n);
         }
 
         /*
          * Store the value in the table so that the
          * floating point pow function isn't needed .
          */
-        gamma_table[i] = ((long)(value / 256) * i) / 256;
+        gamma_table[i] = static_cast<uint8_t>(((value / 256) * i) / 256);
     }
 }

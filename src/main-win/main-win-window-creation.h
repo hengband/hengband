@@ -102,16 +102,16 @@ struct WindowInitialGeometry {
     int rows = 0;
     int cols = 0;
     bool visible = false;
-    std::uint32_t margin = 0;
-    std::uint32_t pos_x = 0;
-    std::uint32_t pos_y = 0;
+    uint32_t margin = 0;
+    uint32_t pos_x = 0;
+    uint32_t pos_y = 0;
     bool position_fixed = false;
 };
 
 //! AngbandIni::load_prefs() より後に置くスタイル。数値は符号なし整数で、cpp で WS_* と照合する
 struct WindowStyle {
-    unsigned long style = 0;
-    unsigned long extended_style = 0;
+    uint32_t style = 0;
+    uint32_t extended_style = 0;
     bool force_visible = false;
 };
 
