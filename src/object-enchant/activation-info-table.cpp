@@ -1,3 +1,8 @@
+/*!
+ * @file activation-info-table.cpp
+ * @brief アイテムの発動効果の一覧
+ */
+
 #include "object-enchant/activation-info-table.h"
 #include "artifact/random-art-effects.h"
 #include "locale/language-switcher.h"
@@ -32,7 +37,7 @@ const std::vector<ActivationType> activation_info = {
     { "WHIRLWIND", RandomArtActType::WHIRLWIND, 50, 7500, 25, 0, _("カマイタチ", "whirlwind attack") },
     { "DRAIN_2", RandomArtActType::DRAIN_2, 50, 2500, 40, 0, _("吸収の矢(3*100)", "drain bolt (3*100)") },
     { "CALL_CHAOS", RandomArtActType::CALL_CHAOS, 70, 5000, 35, 0, _("混沌召来", "call chaos") },
-    { "ROCKET", RandomArtActType::ROCKET, 70, 5000, 20, 0, _("ロケット(120+レベル)", "launch rocket (120+level)") },
+    { "ROCKET", RandomArtActType::ROCKET, 70, 5000, 20, 0, _("ロケット(250+レベル*3)", "launch rocket (250+level*3)") },
     { "DISP_EVIL", RandomArtActType::DISP_EVIL, 50, 4000, 50, 0, _("邪悪退散(x5)", "dispel evil (x5)") },
     { "BA_MISS_3", RandomArtActType::BA_MISS_3, 50, 1500, 50, 0, _("エレメントのブレス(300)", "elemental breath (300)") },
     { "DISP_GOOD", RandomArtActType::DISP_GOOD, 50, 3500, 50, 0, _("善良退散(x5)", "dispel good (x5)") },

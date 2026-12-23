@@ -193,7 +193,7 @@ MindPowerChance calc_mind_power_chance(PlayerType *player_ptr, MindKindType use_
     chance -= 3 * (player_ptr->lev - spell.min_lev);
     chance -= 3 * (adj_mag_stat[player_ptr->stat_index[mp_ptr->spell_stat]] - 1);
     // 練気術師は重い鎧と扱いにくい武器で失敗率が上がり (最低失敗率の切り上げの前後の両方で足す)、
-    // ほかの武器でも少し上がる。衝波は溜めた気の量で消費が増える
+    // ほかの武器でも少し上がる。練気は溜めた気の量で消費が増える
     auto ki_penalty_count = 0;
     if (use_mind == MindKindType::KI) {
         ki_penalty_count = (heavy_armor(player_ptr) ? 1 : 0) + (player_ptr->is_icky_wield[0] ? 1 : 0) + (player_ptr->is_icky_wield[1] ? 1 : 0);
