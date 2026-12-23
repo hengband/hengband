@@ -238,8 +238,8 @@ int monspell_damage_base(
         dice = Dice(3, rlev);
         break;
     case MonsterAbilityType::DRAIN_MANA:
-        dam = rlev;
-        div = 1;
+        dam = 1;
+        div = 2;
         dice = Dice(1, rlev);
         break;
     case MonsterAbilityType::MIND_BLAST:
@@ -460,9 +460,15 @@ int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, Mon
  * @param plev 使用するレベル。2倍して扱う。
  * @param type DAM_MAXで最大値を返し、DAM_MINで最小値を返す。DAM_ROLLはダイスを振って値を決定する。
  * @return 攻撃呪文のダメージを返す。攻撃呪文以外は-1を返す。
+ * @details 魔力吸収だけは、モンスターが使うときと式が違い、吸い取る量が多い
  */
 int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev, int type)
 {
+    const auto level = plev * 2;
+    if (ms_type == MonsterAbilityType::DRAIN_MANA) {
+        return monspell_damage_roll(level, Dice(1, level), 1, 1, type);
+    }
+
     ItemEntity *o_ptr = nullptr;
 
     if (has_melee_weapon(player_ptr, INVEN_MAIN_HAND)) {
@@ -474,7 +480,7 @@ int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type,
     const auto shoot_base = o_ptr ? o_ptr->to_d : 0;
     const auto shoot_dice = o_ptr ? o_ptr->damage_dice : Dice(1, 1);
 
-    return monspell_damage_base(player_ptr->chp, ms_type, player_ptr->chp, plev * 2, false, shoot_dice, shoot_base, type);
+    return monspell_damage_base(player_ptr->chp, ms_type, player_ptr->chp, level, false, shoot_dice, shoot_base, type);
 }
 
 /*!

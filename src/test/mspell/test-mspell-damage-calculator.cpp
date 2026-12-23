@@ -33,6 +33,18 @@ int calc_breath_damage(MonsterAbilityType ability, int hp)
 {
     return monspell_damage_base(0, ability, hp, 0, false, Dice(), 0, DAM_MAX);
 }
+
+/*!
+ * @brief モンスターの魔力吸収が吸い取る量を求める
+ * @param level モンスターのレベル
+ * @param type DAM_MIN なら最小値、DAM_MAX なら最大値を求める
+ * @return 吸い取る量
+ * @details プレイヤーのHPとモンスターの体力は影響しないので、0 を渡す
+ */
+int calc_drain_mana_amount(int level, int type)
+{
+    return monspell_damage_base(0, MonsterAbilityType::DRAIN_MANA, 0, level, false, Dice(), 0, type);
+}
 }
 
 TEST_CASE("The hand of doom takes 40% to 60% of the current hit points of the player")
@@ -82,5 +94,27 @@ TEST_CASE("The gravity breath deals a third of the hit points of the monster, an
         CAPTURE(hp);
         CHECK_EQ(calc_breath_damage(MonsterAbilityType::BR_GRAV, hp), gravity);
         CHECK_EQ(calc_breath_damage(MonsterAbilityType::BR_INER, hp), inertia);
+    }
+}
+
+TEST_CASE("The drain mana of a monster takes up to half of its level plus one")
+{
+    struct Expectation {
+        int level;
+        int max_amount;
+    };
+
+    const std::vector<Expectation> expectations{
+        { 1, 1 },
+        { 2, 2 },
+        { 25, 13 },
+        { 50, 26 },
+        { 127, 64 },
+    };
+
+    for (const auto &[level, max_amount] : expectations) {
+        CAPTURE(level);
+        CHECK_EQ(calc_drain_mana_amount(level, DAM_MIN), 1);
+        CHECK_EQ(calc_drain_mana_amount(level, DAM_MAX), max_amount);
     }
 }
