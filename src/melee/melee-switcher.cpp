@@ -1,4 +1,5 @@
 /*!
+ * @file melee-switcher.cpp
  * @brief モンスター同士が乱闘を起こした時の攻撃種別をスイッチングする
  */
 
@@ -152,6 +153,11 @@ void describe_melee_method(PlayerType *player_ptr, mam_type *mam_ptr)
     }
 }
 
+/*!
+ * @brief モンスター同士の打撃の種別に応じて、ダメージと、ダメージに伴う属性や効果を決める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param mam_ptr モンスター乱闘構造体への参照ポインタ
+ */
 void decide_monster_attack_effect(PlayerType *player_ptr, mam_type *mam_ptr)
 {
     switch (mam_ptr->effect) {
@@ -162,8 +168,7 @@ void decide_monster_attack_effect(PlayerType *player_ptr, mam_type *mam_ptr)
         break;
     case RaceBlowEffectType::SUPERHURT:
         if ((randint1(mam_ptr->rlev * 2 + 250) > (mam_ptr->ac + 200)) || one_in_(13)) {
-            const auto tmp_damage = reduce_damage_by_ac(mam_ptr->damage, mam_ptr->ac);
-            mam_ptr->damage = std::max(mam_ptr->damage, tmp_damage * 2);
+            mam_ptr->damage = calc_superhurt_damage(mam_ptr->damage, mam_ptr->ac);
             break;
         }
 
