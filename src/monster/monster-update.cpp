@@ -215,7 +215,7 @@ static void update_smart_stupid_flags(const MonsterEntity &monster, const Monrac
 static bool update_weird_telepathy(PlayerType *player_ptr, um_type *um_ptr, MONSTER_IDX m_idx)
 {
     auto &monster = *um_ptr->m_ptr;
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     if (monrace.misc_flags.has_not(MonsterMiscType::WEIRD_MIND)) {
         return false;
     }
@@ -237,7 +237,7 @@ static bool update_weird_telepathy(PlayerType *player_ptr, um_type *um_ptr, MONS
 static void update_telepathy_sight(PlayerType *player_ptr, um_type *um_ptr, MONSTER_IDX m_idx)
 {
     auto &monster = *um_ptr->m_ptr;
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     const auto is_hallucinated = player_ptr->effects()->hallucination().is_active();
     if (PlayerClass(player_ptr).samurai_stance_is(SamuraiStanceType::MUSOU)) {
         um_ptr->flag = true;
@@ -275,7 +275,7 @@ static void update_telepathy_sight(PlayerType *player_ptr, um_type *um_ptr, MONS
 static void update_specific_race_telepathy(PlayerType *player_ptr, um_type *um_ptr)
 {
     auto &monster = *um_ptr->m_ptr;
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     const auto is_hallucinated = player_ptr->effects()->hallucination().is_active();
     if ((player_ptr->esp_animal) && monrace.kind_flags.has(MonsterKindType::ANIMAL)) {

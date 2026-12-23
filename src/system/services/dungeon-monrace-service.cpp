@@ -24,7 +24,8 @@
 bool DungeonMonraceService::is_suitable_for_dungeon(DungeonId dungeon_id, MonraceId monrace_id)
 {
     const auto &dungeon = DungeonList::get_instance().get_dungeon(dungeon_id);
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     if (monrace.wilderness_flags.has(MonsterWildernessType::WILD_ONLY)) {
         return dungeon.mon_wilderness_flags.has(MonsterWildernessType::WILD_MOUNTAIN) && monrace.wilderness_flags.has(MonsterWildernessType::WILD_MOUNTAIN);
     }

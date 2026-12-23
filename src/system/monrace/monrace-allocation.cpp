@@ -63,9 +63,14 @@ void MonraceAllocationEntry::update_prob2(int normal_monster_rate)
     this->prob2 = static_cast<short>(randint0(100) < r ? q + 1 : q);
 }
 
+/*!
+ * @brief このエントリの種族定義を返す
+ * @return 種族定義
+ */
 const MonraceDefinition &MonraceAllocationEntry::get_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(index);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->index);
 }
 
 MonraceAllocationTable MonraceAllocationTable::instance{};

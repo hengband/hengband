@@ -28,7 +28,7 @@ void exe_monster_attack_to_player(PlayerType *player_ptr, turn_flags *turn_flags
 {
     auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     if (!turn_flags_ptr->do_move || !player_ptr->is_located_at(pos)) {
         return;
@@ -71,7 +71,7 @@ static bool exe_monster_attack_to_monster(PlayerType *player_ptr, MONSTER_IDX m_
 {
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     const auto &monster_target = player_ptr->current_floor_ptr->m_list[grid.m_idx];
     if (monrace.behavior_flags.has(MonsterBehaviorType::NEVER_BLOW)) {

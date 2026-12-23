@@ -275,16 +275,22 @@ MonraceId MonsterEntity::get_real_monrace_id() const
 
 /*!
  * @brief モンスターの真の種族定義を返す (CHAMAELEONフラグ専用)
- * @return 真のモンスター種族参照
+ * @return 真のモンスター種族定義
  */
-MonraceDefinition &MonsterEntity::get_real_monrace() const
+const MonraceDefinition &MonsterEntity::get_real_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->get_real_monrace_id());
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->get_real_monrace_id());
 }
 
-MonraceDefinition &MonsterEntity::get_apparent_monrace() const
+/*!
+ * @brief モンスターの外見上の種族定義を返す
+ * @return 外見上の種族定義
+ */
+const MonraceDefinition &MonsterEntity::get_apparent_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->ap_r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->ap_r_idx);
 }
 
 /*!
@@ -302,12 +308,18 @@ std::shared_ptr<MonraceDefinition> MonsterEntity::get_apparent_monrace_shared()
 
 std::shared_ptr<const MonraceDefinition> MonsterEntity::get_apparent_monrace_shared() const
 {
-    return MonraceList::get_instance().get_monrace_shared(this->ap_r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace_shared(this->ap_r_idx);
 }
 
-MonraceDefinition &MonsterEntity::get_monrace() const
+/*!
+ * @brief モンスターの種族定義を返す
+ * @return 種族定義
+ */
+const MonraceDefinition &MonsterEntity::get_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->r_idx);
 }
 
 /*!
@@ -333,7 +345,8 @@ std::shared_ptr<MonraceDefinition> MonsterEntity::get_monrace_shared()
 
 std::shared_ptr<const MonraceDefinition> MonsterEntity::get_monrace_shared() const
 {
-    return MonraceList::get_instance().get_monrace_shared(this->r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace_shared(this->r_idx);
 }
 
 bool MonsterEntity::is_dead() const
@@ -433,7 +446,7 @@ std::string MonsterEntity::get_died_message() const
  */
 tl::optional<std::string> MonsterEntity::get_pain_message(std::string_view monster_name, int damage) const
 {
-    auto &monrace = this->get_monrace();
+    const auto &monrace = this->get_monrace();
     return MonsterPainDescriber(monrace.idx, monrace.symbol_definition.character, monster_name).describe(this->hp, damage, this->ml);
 }
 

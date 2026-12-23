@@ -274,7 +274,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
             const auto &grid = floor.get_grid(pos);
             if (positions.size() <= 1) {
                 const auto &monster = floor.m_list[grid.m_idx];
-                auto &monrace = monster.get_monrace();
+                const auto &monrace = monster.get_monrace();
                 if ((flag & PROJECT_REFLECTABLE) && grid.m_idx && monrace.misc_flags.has(MonsterMiscType::REFLECTING) && (!monster.is_riding() || !(flag & PROJECT_PLAYER)) && (!src_idx || path_n > 1) && !one_in_(10)) {
 
                     Pos2D pos_reflection(0, 0);

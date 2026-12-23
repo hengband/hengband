@@ -405,7 +405,7 @@ bool detect_monsters_invis(PlayerType *player_ptr, POSITION range, DetectionNoti
 bool detect_monsters_evil(PlayerType *player_ptr, POSITION range, DetectionNotice notice)
 {
     const auto result = detect_monsters_if(player_ptr, range, [](const MonsterEntity &monster) {
-        auto &monrace = monster.get_monrace();
+        const auto &monrace = monster.get_monrace();
         if (monrace.kind_flags.has_not(MonsterKindType::EVIL)) {
             return false;
         }

@@ -196,7 +196,7 @@ bool is_original_ap_and_seen(PlayerType *player_ptr, const MonsterEntity &monste
  */
 TeleportResistance judge_teleport_resistance(PlayerType *player_ptr, const MonsterEntity &monster)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     if (monrace.resistance_flags.has_not(MonsterResistanceType::RESIST_TELEPORT)) {
         return TeleportResistance::NONE;
     }

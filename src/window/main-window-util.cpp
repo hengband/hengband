@@ -250,7 +250,8 @@ DisplaySymbol set_term_color(PlayerType *player_ptr, const Pos2D &pos, const Dis
     }
 
     feat_priority = 31;
-    const auto &monrace = MonraceList::get_instance().get_monrace(MonraceId::PLAYER);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(MonraceId::PLAYER);
     return original_tiles::player_symbol(*player_ptr, MonraceConfigs::get_instance().get_symbol(monrace.idx));
 }
 

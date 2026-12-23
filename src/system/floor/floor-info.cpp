@@ -508,7 +508,8 @@ short FloorType::select_baseitem_id(int level_initial, uint32_t mode) const
 bool FloorType::filter_monrace_terrain(MonraceId monrace_id, MonraceHookTerrain hook) const
 {
     const auto is_suitable_for_dungeon = !this->is_underground() || DungeonMonraceService::is_suitable_for_dungeon(this->dungeon_id, monrace_id);
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     switch (hook) {
     case MonraceHookTerrain::NONE:
         return true;

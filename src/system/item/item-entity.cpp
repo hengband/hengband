@@ -856,7 +856,8 @@ bool ItemEntity::is_bounty() const
     }
 
     const auto &world = AngbandWorld::get_instance();
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     if (world.knows_daily_bounty && (monrace.name == world.get_today_bounty().name)) {
         return true;
     }
@@ -1028,7 +1029,8 @@ const MonraceDefinition &ItemEntity::get_monrace() const
     }
 
     const auto monrace_id = this->get_monrace_id();
-    return MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(monrace_id);
 }
 
 void ItemEntity::track_baseitem() const

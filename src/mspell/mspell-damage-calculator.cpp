@@ -444,7 +444,8 @@ int monspell_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, MONSTER_
  */
 int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, MonraceId monrace_id, int type)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     const auto level = ((monrace.level >= 1) ? monrace.level : 1);
     const auto is_powerful = monrace.misc_flags.has(MonsterMiscType::POWERFUL);
     const auto hp = monrace.hit_dice.maxroll() * (ironman_nightmare ? 2 : 1);

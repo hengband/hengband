@@ -93,7 +93,7 @@ static void parse_qtw_D(PlayerType *player_ptr, qtwg_type *qtwg_ptr, std::string
     *qtwg_ptr->x = qtwg_ptr->xmin;
     auto &floor = *player_ptr->current_floor_ptr;
     const auto len = row.size();
-    auto &monraces = MonraceList::get_instance();
+    const auto &monraces = MonraceList::get_instance();
     const auto &dungeon = floor.get_dungeon_definition();
     for (size_t i = 0; ((*qtwg_ptr->x < qtwg_ptr->xmax) && (i < len)); (*qtwg_ptr->x)++, i++) {
         auto &grid = floor.grid_array[*qtwg_ptr->y][*qtwg_ptr->x];
@@ -120,7 +120,7 @@ static void parse_qtw_D(PlayerType *player_ptr, qtwg_type *qtwg_ptr, std::string
             }
 
             const auto monrace_id = i2enum<MonraceId>(monster_index);
-            auto &monrace = monraces.get_monrace(monrace_id);
+            const auto &monrace = monraces.get_monrace(monrace_id);
             auto &population = MonracePopulations::get_instance().get_population(monrace_id);
             const auto old_cur_num = population.get_current_number();
             const auto old_max_num = population.get_max_number();

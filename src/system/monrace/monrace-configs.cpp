@@ -75,8 +75,8 @@ DisplaySymbol MonraceConfigs::get_symbol(MonraceId monrace_id) const
  */
 void MonraceConfigs::reset_from_definitions()
 {
-    const auto &monraces = MonraceList::get_instance();
     this->get_inner_container().clear();
+    const auto &monraces = MonraceList::get_instance();
     for (const auto &[monrace_id, monrace] : monraces) {
         this->get_inner_container().try_emplace(monrace_id, monrace->symbol_definition);
     }

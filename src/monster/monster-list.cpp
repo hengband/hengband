@@ -105,7 +105,7 @@ MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint
                 monrace_id = monraces.select_random_separated_unique_of(monrace_id);
             }
 
-            auto &monrace = monraces.get_monrace(monrace_id);
+            const auto &monrace = monraces.get_monrace(monrace_id);
             if (!MonraceService::can_generate(monrace_id) && none_bits(mode, PM_CLONE)) {
                 continue;
             }
@@ -164,7 +164,8 @@ static tl::optional<MonraceId> polymorph_of_chameleon(PlayerType *player_ptr, sh
 
     int level;
     if (old_unique) {
-        level = MonraceList::get_instance().get_monrace(MonraceId::CHAMELEON_K).level;
+        const auto &monraces = MonraceList::get_instance();
+        level = monraces.get_monrace(MonraceId::CHAMELEON_K).level;
     } else if (!floor.is_underground()) {
         level = WildernessGrids::get_instance().get_player_grid().get_level();
     } else {

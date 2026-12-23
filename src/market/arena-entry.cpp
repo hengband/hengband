@@ -128,14 +128,14 @@ const BaseitemKey &ArenaEntryList::get_bi_key() const
     return ARENA_ENTRIES.at(this->current_entry).key;
 }
 
-MonraceDefinition &ArenaEntryList::get_monrace()
-{
-    return MonraceList::get_instance().get_monrace(ARENA_ENTRIES.at(this->current_entry).monrace_id);
-}
-
+/*!
+ * @brief 現在の闘技場エントリの種族定義を返す
+ * @return 種族定義
+ */
 const MonraceDefinition &ArenaEntryList::get_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(ARENA_ENTRIES.at(this->current_entry).monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(ARENA_ENTRIES.at(this->current_entry).monrace_id);
 }
 
 /*!

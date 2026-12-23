@@ -132,9 +132,14 @@ bool NestMonsterInfo::order_nest(const NestMonsterInfo &other) const
     return this->monrace_id < other.monrace_id;
 }
 
+/*!
+ * @brief nestに置くモンスターの種族定義を返す
+ * @return 種族定義
+ */
 const MonraceDefinition &NestMonsterInfo::get_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->monrace_id);
 }
 
 /*!

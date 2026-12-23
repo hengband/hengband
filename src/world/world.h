@@ -58,7 +58,6 @@ public:
     bool get_arena() const;
     std::tuple<int, int, int> extract_date_time(PlayerRaceType start_race) const;
     bool is_daytime() const;
-    MonraceDefinition &get_today_bounty();
     const MonraceDefinition &get_today_bounty() const;
     bool is_player_true_winner() const;
     void pass_game_turn_by_stay();

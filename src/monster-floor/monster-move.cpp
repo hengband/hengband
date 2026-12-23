@@ -373,7 +373,7 @@ bool process_monster_movement(PlayerType *player_ptr, turn_flags *turn_flags_ptr
 
         auto &grid = floor.get_grid(pos_neighbor);
         auto &monster = floor.m_list[m_idx];
-        auto &monrace = monster.get_monrace();
+        const auto &monrace = monster.get_monrace();
         auto can_cross = monster_can_cross_terrain(player_ptr, grid.feat, monrace, turn_flags_ptr->is_riding_mon ? CEM_RIDING : 0);
         if (!process_wall(player_ptr, turn_flags_ptr, monster, pos_neighbor, can_cross)) {
             if (!process_door(player_ptr, turn_flags_ptr, monster, pos_neighbor)) {

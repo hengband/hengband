@@ -32,7 +32,8 @@ bool DungeonDefinition::has_guardian() const
 
 const MonraceDefinition &DungeonDefinition::get_guardian() const
 {
-    return MonraceList::get_instance().get_monrace(this->final_guardian);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->final_guardian);
 }
 
 /*

@@ -109,7 +109,7 @@ tl::expected<void, ParseErrorType> RaceReader::read() const
     }
     const auto monrace_id_int = *id_result;
     const auto monrace_id = i2enum<MonraceId>(monrace_id_int);
-    auto &monraces = MonraceList::get_instance();
+    const auto &monraces = MonraceList::get_instance();
     auto monrace = monraces.contains(monrace_id) ? MonraceDefinition(monraces.get_monrace(monrace_id)) : MonraceDefinition();
     monrace.idx = monrace_id;
 
@@ -211,7 +211,8 @@ tl::expected<void, ParseErrorType> RaceReader::read() const
     if (!message_data.is_null() && !message_data.empty()) {
         message_list.messages.insert_or_assign(monrace_id_int, std::move(messages));
     }
-    auto &published = monraces.contains(monrace_id) ? monraces.get_monrace(monrace_id) : monraces.emplace(monrace_id);
+    auto &mutable_monraces = MonraceList::get_instance();
+    auto &published = mutable_monraces.contains(monrace_id) ? mutable_monraces.get_monrace(monrace_id) : mutable_monraces.emplace(monrace_id);
     published = std::move(monrace);
     return {};
 }

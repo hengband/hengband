@@ -150,7 +150,6 @@ std::set<short> quest_special_terrain_candidates(short terrain_id, const Dungeon
 void validate_quest_legend_references(const std::map<char, QuestLegendCell> &legend, const std::filesystem::path &file,
     const std::map<QuestId, QuestType> &quests, bool fixed_quest, bool surface_quest)
 {
-    const auto &monraces = MonraceList::get_instance();
     const auto &baseitems = BaseitemList::get_instance();
     const auto &artifacts = ArtifactList::get_instance();
     const auto &dungeons = DungeonList::get_instance();
@@ -163,6 +162,7 @@ void validate_quest_legend_references(const std::map<char, QuestLegendCell> &leg
     if (contexts.empty()) {
         contexts.push_back(nullptr);
     }
+    const auto &monraces = MonraceList::get_instance();
     for (const auto &[symbol, cell] : legend) {
         const auto &grid = cell.grid;
         const auto prefix = fmt::format("legend['{}']", symbol);
@@ -433,7 +433,7 @@ void QuestList::load_json_quests(const std::filesystem::path &quests_dir, std::m
 
     // apply_quest_metadata は UNIQUE の QUESTOR フラグも変更する。
     // 後半の欠落参照で先行モンスターのフラグが残らないよう、先に全件の参照を確認する。
-    auto &monraces = MonraceList::get_instance();
+    const auto &monraces = MonraceList::get_instance();
     for (const auto &[quest_id, file] : loaded_quests) {
         const auto monster_id = parsed_maps.at(quest_id).metadata.r_idx;
         if (!monraces.contains(i2enum<MonraceId>(monster_id))) {
