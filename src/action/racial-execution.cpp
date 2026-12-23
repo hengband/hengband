@@ -5,16 +5,12 @@
 
 #include "action/racial-execution.h"
 #include "action/action-limited.h"
-#include "artifact/fixed-art-types.h"
 #include "core/asking-player.h"
 #include "game-option/disturbance-options.h"
-#include "inventory/inventory-slot-types.h"
-#include "player-base/player-class.h"
 #include "player-info/race-info.h"
 #include "player-status/player-energy.h"
 #include "racial/racial-switcher.h"
 #include "racial/racial-util.h"
-#include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
@@ -41,6 +37,7 @@ bool exe_racial_power(PlayerType *player_ptr, const int32_t command)
 
 /*!
  * @brief レイシャル・パワーの発動成功率を計算する / Returns the chance to activate a racial power/mutation
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param rpi_ptr 発動したいレイシャル・パワー情報の構造体参照ポインタ
  * @return 成功率(%)を返す
  */
@@ -65,13 +62,6 @@ PERCENTAGE racial_chance(PlayerType *player_ptr, rpi_type *rpi_ptr)
         }
 
         difficulty -= lev_adj;
-    }
-
-    auto special_easy = PlayerClass(player_ptr).equals(PlayerClassType::IMITATOR);
-    special_easy &= player_ptr->is_wielding(FixedArtifactId::GOGO_PENDANT);
-    special_easy &= rpi_ptr->racial_name == _("倍返し", "Double Revenge");
-    if (special_easy) {
-        difficulty -= 12;
     }
 
     if (difficulty < 5) {

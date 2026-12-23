@@ -4,6 +4,7 @@
  */
 
 #include "racial/class-racial-switcher.h"
+#include "artifact/fixed-art-types.h"
 #include "cmd-action/cmd-spell.h"
 #include "mind/mind-elementalist.h"
 #include "player/player-realm.h"
@@ -188,7 +189,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi.min_level = 30;
         rpi.cost = 100;
         rpi.stat = A_DEX;
-        rpi.fail = 30;
+        rpi.fail = player_ptr->is_wielding(FixedArtifactId::GOGO_PENDANT) ? 18 : 30;
         rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
         break;
     case PlayerClassType::BEASTMASTER:
