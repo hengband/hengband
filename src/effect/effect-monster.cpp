@@ -110,7 +110,7 @@ static void make_description_of_affecred_monster(PlayerType *player_ptr, EffectM
  * @return 完全な耐性が発動したらCONTINUE、そうでないなら効果処理の結果
  * @details
  * 完全な耐性を持っていたら、一部属性を除いて影響は及ぼさない
- * デバッグ属性、モンスター打撃、モンスター射撃であれば貫通する
+ * デバッグ属性、プレイヤーの打撃、モンスター打撃、モンスター射撃であれば貫通する
  */
 static ProcessResult exe_affect_monster_by_effect(PlayerType *player_ptr, EffectMonster *em_ptr, tl::optional<CapturedMonsterType *> cap_mon_ptr)
 {
@@ -143,6 +143,7 @@ static ProcessResult exe_affect_monster_by_effect(PlayerType *player_ptr, Effect
     }
 
     bool ignore_res_all = (em_ptr->attribute == AttributeType::DEBUG);
+    ignore_res_all |= (em_ptr->attribute == AttributeType::ATTACK);
     ignore_res_all |= (em_ptr->attribute == AttributeType::MONSTER_MELEE);
     ignore_res_all |= (em_ptr->attribute == AttributeType::MONSTER_SHOOT);
 
