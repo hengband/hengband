@@ -1,0 +1,39 @@
+name: Rerun jobs that never got a runner
+
+# GitHub のランナーが割り当てられず、始まらないままキャンセルされたジョブを再実行する。
+# 失敗した直後は混み合ったままのことが多いので、workflow_run ですぐに再実行せず、定期的にまとめて行う。
+on:
+  schedule:
+    # 毎時 0 分は GitHub の負荷が高く、実行が遅れやすいので避ける
+    - cron: "27 * * * *"
+
+  # 手動トリガーを許可
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rerun-unacquired-jobs
+
+jobs:
+  rerun:
+    name: Rerun jobs that never got a runner
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      pull-requests: read
+    steps:
+      # スクリプトを読むためだけに checkout する。schedule では既定のブランチのコードが使われ、
+      # PR のコードは実行しない
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - run: bash ./.github/scripts/rerun-unacquired-jobs.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
