@@ -1,3 +1,8 @@
+/*!
+ * @file rooms-city.cpp
+ * @brief 地下都市の部屋を生成する
+ */
+
 #include "room/rooms-city.h"
 #include "game-option/cheat-types.h"
 #include "grid/grid.h"
@@ -103,7 +108,7 @@ void build_stores(PlayerType *player_ptr, const Pos2D &pos_ug, const std::vector
         const auto &terrains = TerrainList::get_instance();
         const auto end = terrains.end();
         const auto it = std::find_if(terrains.begin(), end,
-            [store_sale_type = stores[i]](const TerrainType &terrain) {
+            [store_sale_type = stores[i]](const TerrainDefinition &terrain) {
                 return terrain.flags.has(TerrainCharacteristics::STORE) && (terrain.store_sale_type == store_sale_type);
             });
         if (it == end) {

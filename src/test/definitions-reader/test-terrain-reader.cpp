@@ -1,3 +1,8 @@
+/*!
+ * @file test-terrain-reader.cpp
+ * @brief 地形定義の読み込みをテストする
+ */
+
 #include "definitions-reader/definitions-reader-util.h"
 #include "definitions-reader/parse-error-types.h"
 #include "definitions-reader/terrain-reader.h"
@@ -41,7 +46,7 @@ nlohmann::json make_terrain()
 /*!
  * @brief 読込失敗時に既存地形の各解析結果が一切公開されていないことを確かめる
  */
-void check_existing_terrain(const TerrainType &after, const TerrainType &before)
+void check_existing_terrain(const TerrainDefinition &after, const TerrainDefinition &before)
 {
     CHECK_EQ(after.idx, before.idx);
     CHECK_EQ(after.tag, before.tag);
@@ -537,7 +542,7 @@ TEST_CASE("TerrainReader rejects duplicate IDs and keys within one session witho
     data["id"] = 2;
     data["key"] = "WALL";
     REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-    const std::vector<TerrainType> before(terrains.begin(), terrains.end());
+    const std::vector<TerrainDefinition> before(terrains.begin(), terrains.end());
 
     auto expected = ParseErrorType::NON_SEQUENTIAL_RECORDS;
     SUBCASE("duplicate ID after another record")

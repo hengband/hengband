@@ -52,7 +52,7 @@
  * @return 移動不能であればTRUE
  * @todo 負論理なので反転させたい
  */
-static bool boundary_floor(const Grid &grid, const TerrainType &terrain, const TerrainType &terrain_mimic)
+static bool boundary_floor(const Grid &grid, const TerrainDefinition &terrain, const TerrainDefinition &terrain_mimic)
 {
     auto is_boundary_floor = grid.mimic > 0;
     is_boundary_floor &= terrain.is_permanent_wall();

@@ -1,3 +1,8 @@
+/*!
+ * @file original-tiles.cpp
+ * @brief オリジナルタイルの記号と画像上の位置の対応の実装
+ */
+
 #include "view/original-tiles.h"
 #include "game-option/special-options.h"
 #include "grid/grid.h"
@@ -532,7 +537,7 @@ DisplaySymbol tile_symbol(int index, int lighting)
     return { static_cast<uint8_t>(0x80 + index / COLUMNS + lighting * LIGHTING_ROWS), static_cast<char>(0x80 + index % COLUMNS) };
 }
 
-DisplaySymbol terrain_symbol(const MapVisibilityContext &context, const Pos2D &pos, const TerrainType &terrain, int lighting, DisplaySymbol fallback)
+DisplaySymbol terrain_symbol(const MapVisibilityContext &context, const Pos2D &pos, const TerrainDefinition &terrain, int lighting, DisplaySymbol fallback)
 {
     if (!is_enabled()) {
         return fallback;
@@ -584,7 +589,7 @@ DisplaySymbol terrain_symbol(const MapVisibilityContext &context, const Pos2D &p
     return tile_symbol(row * 8 + selected, lighting);
 }
 
-DisplaySymbol terrain_symbol(const PlayerType &player, const Pos2D &pos, const TerrainType &terrain, int lighting, DisplaySymbol fallback)
+DisplaySymbol terrain_symbol(const PlayerType &player, const Pos2D &pos, const TerrainDefinition &terrain, int lighting, DisplaySymbol fallback)
 {
     return terrain_symbol(MapVisibilityContext(player), pos, terrain, lighting, fallback);
 }

@@ -1,3 +1,8 @@
+/*!
+ * @file grid-type-definition.h
+ * @brief ダンジョンの1マス (Grid) の定義
+ */
+
 #pragma once
 
 #include "object/object-index-list.h"
@@ -41,7 +46,7 @@ constexpr auto CAVE_IN_DETECT = 0x4000; /* trap detected area (inner circle only
 
 enum class TerrainCharacteristics;
 enum class TerrainTag;
-class TerrainType;
+class TerrainDefinition;
 class Grid {
 public:
     BIT_FLAGS info{}; /* Hack -- grid flags */
@@ -118,8 +123,8 @@ public:
 
     bool has_los() const;
     bool has_los_terrain(TerrainKind tk = TerrainKind::NORMAL) const;
-    TerrainType &get_terrain(TerrainKind tk = TerrainKind::NORMAL);
-    const TerrainType &get_terrain(TerrainKind tk = TerrainKind::NORMAL) const;
+    TerrainDefinition &get_terrain(TerrainKind tk = TerrainKind::NORMAL);
+    const TerrainDefinition &get_terrain(TerrainKind tk = TerrainKind::NORMAL) const;
     void place_closed_curtain();
     void add_info(int grid_info);
     void set_terrain_id(short terrain_id, TerrainKind tk = TerrainKind::NORMAL);

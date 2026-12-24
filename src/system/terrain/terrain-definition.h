@@ -1,3 +1,8 @@
+/*!
+ * @file terrain-definition.h
+ * @brief 地形定義 (TerrainDefinition) の宣言
+ */
+
 #pragma once
 
 #include "system/angband.h"
@@ -55,12 +60,12 @@ public:
 };
 
 /*!
- * @brief 地形情報の構造体
+ * @brief 地形定義
  */
 enum class TerrainTag;
-class TerrainType {
+class TerrainDefinition {
 public:
-    TerrainType() = default;
+    TerrainDefinition() = default;
     FEAT_IDX idx{};
     std::string name; /*!< 地形名 */
     std::string text; /*!< 地形説明 */

@@ -105,7 +105,7 @@ DisplaySymbol image_random(xso::rng32 &rng)
  * 周り全てが壁に囲まれている壁についてはオプション状態による。
  * 1か所でも空きがあるか、壁ではない地形、金を含む地形、永久岩は表示。
  */
-bool is_revealed_wall(const FloorType &floor, const Grid &grid, const TerrainType &terrain, const Pos2D &pos)
+bool is_revealed_wall(const FloorType &floor, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos)
 {
     if (view_hidden_walls) {
         if (view_unsafe_walls) {
@@ -142,7 +142,7 @@ bool is_revealed_wall(const FloorType &floor, const Grid &grid, const TerrainTyp
  * @param pos 階の中の座標
  * @return 地形記号の照明状態 (F_LIT_STANDARD / F_LIT_LITE / F_LIT_DARK)
  */
-int decide_visible_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainType &terrain, const Pos2D &pos)
+int decide_visible_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos)
 {
     const auto is_wild_mode = context.is_wild_mode;
     if (terrain.flags.has_not(TerrainCharacteristics::REMEMBER)) {
@@ -222,7 +222,7 @@ MapVisibilityContext::MapVisibilityContext(const PlayerType &player)
  * @param pos 階の中の座標
  * @return 不明地形や未調査マークに置き換えず地形を表示するならtrue
  */
-bool is_map_terrain_visible(const MapVisibilityContext &context, const Grid &grid, const TerrainType &terrain, const Pos2D &pos)
+bool is_map_terrain_visible(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos)
 {
     const auto is_blind = context.is_blind;
     const auto has_nocto = context.has_nocto;
@@ -261,7 +261,7 @@ bool is_map_terrain_visible(const PlayerType &player, const Pos2D &pos)
  * decide_map_terrain_lighting() と結果が食い違う。
  * 同じ色と文字を描く照明状態は最小の添字に統合し、表示で区別できない内部状態を公開しない。
  */
-int decide_visible_map_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainType &terrain, const Pos2D &pos, tl::optional<uint8_t> monochrome)
+int decide_visible_map_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos, tl::optional<uint8_t> monochrome)
 {
     if (monochrome == TERM_DARK) {
         return F_LIT_STANDARD;

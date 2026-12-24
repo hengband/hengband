@@ -1,6 +1,6 @@
 /*!
  * @file target-describer.cpp
- * @brief ターゲットの説明を作る
+ * @brief 注視しているマスの地形、アイテム、モンスターの説明を作る
  */
 
 #include "target/target-describer.h"
@@ -72,7 +72,7 @@ public:
     MonsterEntity *m_ptr;
     OBJECT_IDX next_o_idx = 0;
     FEAT_IDX feat = 0;
-    TerrainType *terrain_ptr = nullptr;
+    TerrainDefinition *terrain_ptr = nullptr;
     std::string name = "";
 
     bool matches_terrain(TerrainTag tag) const;

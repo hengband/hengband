@@ -1,5 +1,6 @@
 /*!
- * @brief 地形特性の集合論的処理実装
+ * @file terrain-list.cpp
+ * @brief 地形定義の一覧
  */
 
 #include "system/terrain/terrain-list.h"
@@ -12,8 +13,8 @@
 
 TerrainList TerrainList::instance{};
 
-// 暗黙のデストラクタだと、TerrainType が不完全な型のまま std::vector<TerrainType> のデストラクタを
-// 実体化しようとするコンパイラがあるので、TerrainType が完全な型になるここで定義する
+// 暗黙のデストラクタだと、TerrainDefinition が不完全な型のまま std::vector<TerrainDefinition> のデストラクタを
+// 実体化しようとするコンパイラがあるので、TerrainDefinition が完全な型になるここで定義する
 TerrainList::~TerrainList() = default;
 
 TerrainList::TerrainList()
@@ -45,22 +46,22 @@ TerrainList &TerrainList::get_instance()
     return instance;
 }
 
-TerrainType &TerrainList::get_terrain(short terrain_id)
+TerrainDefinition &TerrainList::get_terrain(short terrain_id)
 {
     return this->terrains.at(terrain_id);
 }
 
-const TerrainType &TerrainList::get_terrain(short terrain_id) const
+const TerrainDefinition &TerrainList::get_terrain(short terrain_id) const
 {
     return this->terrains.at(terrain_id);
 }
 
-TerrainType &TerrainList::get_terrain(TerrainTag tag)
+TerrainDefinition &TerrainList::get_terrain(TerrainTag tag)
 {
     return this->terrains.at(this->get_terrain_id(tag));
 }
 
-const TerrainType &TerrainList::get_terrain(TerrainTag tag) const
+const TerrainDefinition &TerrainList::get_terrain(TerrainTag tag) const
 {
     return this->terrains.at(this->get_terrain_id(tag));
 }

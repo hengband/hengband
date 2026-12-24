@@ -37,11 +37,11 @@ struct TerrainDefine {
 auto replace_terrains(const std::vector<TerrainDefine> &defines)
 {
     auto &terrains = TerrainList::get_instance();
-    std::vector<TerrainType> backup(terrains.begin(), terrains.end());
+    std::vector<TerrainDefinition> backup(terrains.begin(), terrains.end());
     terrains.resize(defines.size());
     for (short id = 0; const auto &[name, mimic] : defines) {
         auto &terrain = terrains.get_terrain(id);
-        terrain = TerrainType{};
+        terrain = TerrainDefinition{};
         terrain.idx = id;
         terrain.name = name;
         terrain.mimic = mimic;

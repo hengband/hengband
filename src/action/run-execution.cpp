@@ -73,7 +73,7 @@ static bool see_wall(PlayerType *player_ptr, const Direction &dir, const Pos2D &
     return false;
 }
 
-static bool can_ignore_damaging_terrain(PlayerType *player_ptr, const TerrainType &terrain)
+static bool can_ignore_damaging_terrain(PlayerType *player_ptr, const TerrainDefinition &terrain)
 {
     if (is_invuln(player_ptr)) {
         return true;

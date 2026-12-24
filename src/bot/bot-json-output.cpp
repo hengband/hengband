@@ -532,7 +532,7 @@ struct GridSignatureHash {
  * @param monochrome get_monochrome_display_color() の値 (マスによらないので呼び出し側で 1 回だけ求める)
  * @return 地形 ID・照明記号番号・地形のフラグのビット列・予約値の組
  */
-GridSignature make_grid_signature(const MapVisibilityContext &context, const Grid &grid, const Pos2D &pos, const TerrainType &terrain, tl::optional<uint8_t> monochrome)
+GridSignature make_grid_signature(const MapVisibilityContext &context, const Grid &grid, const Pos2D &pos, const TerrainDefinition &terrain, tl::optional<uint8_t> monochrome)
 {
     // Wire bit positions are append-only; keep tools/bot/README.md in sync.
     const auto has_terrain = [&terrain](TerrainCharacteristics flag) { return terrain.flags.has(flag); };

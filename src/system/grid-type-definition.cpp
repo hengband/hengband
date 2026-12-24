@@ -1,3 +1,8 @@
+/*!
+ * @file grid-type-definition.cpp
+ * @brief ダンジョンの1マス (Grid) の実装
+ */
+
 #include "system/grid-type-definition.h"
 #include "monster/monster-util.h"
 #include "room/door-definition.h"
@@ -252,7 +257,7 @@ bool Grid::has_los_terrain(TerrainKind tk) const
     return this->get_terrain(tk).flags.has(TerrainCharacteristics::LOS);
 }
 
-TerrainType &Grid::get_terrain(TerrainKind tk)
+TerrainDefinition &Grid::get_terrain(TerrainKind tk)
 {
     auto &terrains = TerrainList::get_instance();
     switch (tk) {
@@ -267,7 +272,7 @@ TerrainType &Grid::get_terrain(TerrainKind tk)
     }
 }
 
-const TerrainType &Grid::get_terrain(TerrainKind tk) const
+const TerrainDefinition &Grid::get_terrain(TerrainKind tk) const
 {
     const auto &terrains = TerrainList::get_instance();
     switch (tk) {

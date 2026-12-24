@@ -1,3 +1,8 @@
+/*!
+ * @file original-tiles.h
+ * @brief オリジナルタイルの記号と画像上の位置の対応の宣言
+ */
+
 #pragma once
 
 #include "util/point-2d.h"
@@ -9,7 +14,7 @@
 
 class MapVisibilityContext;
 class PlayerType;
-class TerrainType;
+class TerrainDefinition;
 class ItemEntity;
 enum class ItemKindType : short;
 
@@ -95,8 +100,8 @@ tl::optional<FloorConnections> decode_connected_floor(DisplaySymbol symbol);
 int connected_floor_tile_index(const FloorConnections &connections);
 bool needs_neighbor_redraw(const PlayerType &player, const Pos2D &pos);
 DisplaySymbol tile_symbol(int index, int lighting);
-DisplaySymbol terrain_symbol(const MapVisibilityContext &context, const Pos2D &pos, const TerrainType &terrain, int lighting, DisplaySymbol fallback);
-DisplaySymbol terrain_symbol(const PlayerType &player, const Pos2D &pos, const TerrainType &terrain, int lighting, DisplaySymbol fallback);
+DisplaySymbol terrain_symbol(const MapVisibilityContext &context, const Pos2D &pos, const TerrainDefinition &terrain, int lighting, DisplaySymbol fallback);
+DisplaySymbol terrain_symbol(const PlayerType &player, const Pos2D &pos, const TerrainDefinition &terrain, int lighting, DisplaySymbol fallback);
 DisplaySymbolPair encode_foreground(const MapVisibilityContext &context, const Pos2D &pos, DisplaySymbolPair symbols);
 DisplaySymbolPair encode_foreground(const PlayerType &player, const Pos2D &pos, DisplaySymbolPair symbols);
 }

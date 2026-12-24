@@ -1,3 +1,8 @@
+/*!
+ * @file terrain-reader.h
+ * @brief 地形定義を読む TerrainReader の宣言
+ */
+
 #pragma once
 
 #include "definitions-reader/definition-id-checker.h"
@@ -7,7 +12,7 @@
 #include <tl/expected.hpp>
 #include <unordered_set>
 
-class TerrainType;
+class TerrainDefinition;
 
 class TerrainReader {
 public:
@@ -37,17 +42,17 @@ public:
     tl::expected<void, ParseErrorType> read() const;
 
 private:
-    bool grab_one_terrain_flag(TerrainType &terrain, std::string_view what) const;
-    tl::expected<void, ParseErrorType> set_terrain_symbol(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_conversion(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_generation(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_trap(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_door(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_tunnel(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_pattern(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_store(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_building(TerrainType &terrain) const;
-    tl::expected<void, ParseErrorType> set_terrain_interactions(TerrainType &terrain) const;
+    bool grab_one_terrain_flag(TerrainDefinition &terrain, std::string_view what) const;
+    tl::expected<void, ParseErrorType> set_terrain_symbol(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_conversion(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_generation(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_trap(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_door(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_tunnel(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_pattern(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_store(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_building(TerrainDefinition &terrain) const;
+    tl::expected<void, ParseErrorType> set_terrain_interactions(TerrainDefinition &terrain) const;
 
     const nlohmann::json &terrain_data;
     Session &session;

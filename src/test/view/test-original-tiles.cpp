@@ -295,7 +295,7 @@ TEST_CASE("Original tiles distinguish permanent glass walls from permanent rock"
     auto player_unique = std::make_unique<PlayerType>();
     auto &player = *player_unique;
     player.current_floor_ptr = &floor;
-    TerrainType terrain;
+    TerrainDefinition terrain;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
             const Pos2D pos{ 2, static_cast<POSITION>(x) };
@@ -327,7 +327,7 @@ TEST_CASE("Original tiles keep stair directions and shaft palettes in separate s
     auto player_unique = std::make_unique<PlayerType>();
     auto &player = *player_unique;
     player.current_floor_ptr = &floor;
-    TerrainType terrain;
+    TerrainDefinition terrain;
     auto errors = 0;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
