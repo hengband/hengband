@@ -1,3 +1,8 @@
+/*!
+ * @file monster-attack-lose.cpp
+ * @brief 病気や能力低下を与えるモンスターの打撃の処理
+ */
+
 #include "monster-attack/monster-attack-lose.h"
 #include "mind/mind-mirror-master.h"
 #include "monster-attack/monster-attack-player.h"
@@ -57,7 +62,7 @@ void calc_blow_disease(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 void calc_blow_lose_strength(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_sustain_str(player_ptr)) {
-        monap_ptr->get_damage = monap_ptr->get_damage * (randint1(4) + 4) / 9;
+        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
     monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
@@ -78,7 +83,7 @@ void calc_blow_lose_strength(PlayerType *player_ptr, MonsterAttackPlayer *monap_
 void calc_blow_lose_intelligence(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_sustain_int(player_ptr)) {
-        monap_ptr->get_damage = monap_ptr->get_damage * (randint1(4) + 4) / 9;
+        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
     monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
@@ -99,7 +104,7 @@ void calc_blow_lose_intelligence(PlayerType *player_ptr, MonsterAttackPlayer *mo
 void calc_blow_lose_wisdom(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_sustain_wis(player_ptr)) {
-        monap_ptr->get_damage = monap_ptr->get_damage * (randint1(4) + 4) / 9;
+        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
     monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
@@ -120,7 +125,7 @@ void calc_blow_lose_wisdom(PlayerType *player_ptr, MonsterAttackPlayer *monap_pt
 void calc_blow_lose_dexterity(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_sustain_dex(player_ptr)) {
-        monap_ptr->get_damage = monap_ptr->get_damage * (randint1(4) + 4) / 9;
+        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
     monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
@@ -141,7 +146,7 @@ void calc_blow_lose_dexterity(PlayerType *player_ptr, MonsterAttackPlayer *monap
 void calc_blow_lose_constitution(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_sustain_con(player_ptr)) {
-        monap_ptr->get_damage = monap_ptr->get_damage * (randint1(4) + 4) / 9;
+        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
     monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
@@ -162,7 +167,7 @@ void calc_blow_lose_constitution(PlayerType *player_ptr, MonsterAttackPlayer *mo
 void calc_blow_lose_charisma(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_sustain_chr(player_ptr)) {
-        monap_ptr->get_damage = monap_ptr->get_damage * (randint1(4) + 4) / 9;
+        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
     monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
