@@ -24,6 +24,7 @@
 #include "system/player/player-level.h"
 #include "term/screen-processor.h"
 #include "util/enum-converter.h"
+#include <ranges>
 
 /*
  * The last character rolled,
@@ -112,7 +113,7 @@ void save_prev_data(PlayerType *player_ptr, birther *birther_ptr)
         birther_ptr->stat_max_max[i] = player_ptr->stat_max_max[i];
     }
 
-    for (int i = 0; i < PLAYER_MAX_MAX_LEVEL; i++) {
+    for (const auto i : std::views::iota(0, PLAYER_MAX_MAX_LEVEL)) {
         birther_ptr->player_hp[i] = player_ptr->player_hp[i];
     }
 
@@ -164,7 +165,7 @@ void load_prev_data(PlayerType *player_ptr, bool swap)
         player_ptr->stat_max_max[i] = previous_char.stat_max_max[i];
     }
 
-    for (int i = 0; i < PLAYER_MAX_MAX_LEVEL; i++) {
+    for (const auto i : std::views::iota(0, PLAYER_MAX_MAX_LEVEL)) {
         player_ptr->player_hp[i] = previous_char.player_hp[i];
     }
 

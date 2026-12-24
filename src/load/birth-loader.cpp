@@ -12,6 +12,7 @@
 #include "player/player-history.h"
 #include "system/angband.h"
 #include "system/player/player-level.h"
+#include <ranges>
 
 /*!
  * @brief クイックスタート情報を読み込む / Load quick start data
@@ -43,7 +44,7 @@ void load_quick_start(void)
         previous_char.stat_max_max[i] = rd_s16b();
     }
 
-    for (int i = 0; i < PLAYER_MAX_MAX_LEVEL; i++) {
+    for (const auto i : std::views::iota(0, PLAYER_MAX_MAX_LEVEL)) {
         previous_char.player_hp[i] = rd_s16b();
     }
 

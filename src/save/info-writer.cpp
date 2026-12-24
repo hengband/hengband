@@ -21,6 +21,7 @@
 #include "system/player/player-level.h"
 #include "util/enum-converter.h"
 #include "world/world.h"
+#include <ranges>
 
 /*!
  * @brief セーブデータに店舗情報を書き込む
@@ -192,7 +193,7 @@ void save_quick_start(void)
         wr_s16b(previous_char.stat_max_max[i]);
     }
 
-    for (int i = 0; i < PLAYER_MAX_MAX_LEVEL; i++) {
+    for (const auto i : std::views::iota(0, PLAYER_MAX_MAX_LEVEL)) {
         wr_s16b((int16_t)previous_char.player_hp[i]);
     }
 
