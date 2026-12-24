@@ -186,7 +186,7 @@ static bool process_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, con
     }
 
     const auto &grid = floor.get_grid(pos);
-    auto &terrain = grid.get_terrain();
+    const auto &terrain = grid.get_terrain();
     auto may_bash = bash_normal_door(player_ptr, turn_flags_ptr, monster, pos);
     bash_glass_door(player_ptr, turn_flags_ptr, monster, terrain, may_bash);
     if (!turn_flags_ptr->did_open_door && !turn_flags_ptr->did_bash_door) {

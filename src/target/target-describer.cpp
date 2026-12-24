@@ -72,7 +72,7 @@ public:
     MonsterEntity *m_ptr;
     OBJECT_IDX next_o_idx = 0;
     FEAT_IDX feat = 0;
-    TerrainDefinition *terrain_ptr = nullptr;
+    const TerrainDefinition *terrain_ptr = nullptr;
     std::string name = "";
 
     bool matches_terrain(TerrainTag tag) const;

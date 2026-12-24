@@ -138,7 +138,7 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
         symbols[j] = DisplaySymbol(color, character);
     }
 
-    auto &terrain = TerrainList::get_instance().get_terrain(static_cast<short>(i));
+    const auto &terrain = TerrainList::get_instance().get_terrain(static_cast<short>(i));
     auto &terrain_configs = TerrainConfigs::get_instance();
     auto &configured = terrain_configs.get_symbols(terrain.idx);
     const auto update_symbol = [&configured](int lighting, const DisplaySymbol &symbol) {

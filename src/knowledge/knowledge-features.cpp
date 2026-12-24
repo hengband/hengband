@@ -121,7 +121,7 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
     TERM_LEN browser_rows = hgt - 8;
     const auto width = wid - static_cast<int>(max_length + 3);
     if (direct_f_idx >= 0) {
-        auto &terrain = terrains.get_terrain(direct_f_idx);
+        const auto &terrain = terrains.get_terrain(direct_f_idx);
         auto &configured = TerrainConfigs::get_instance().get_symbols(terrain.idx);
         auto &symbol_config = configured.at(*lighting_level);
         feat_idx.push_back(static_cast<FEAT_IDX>(direct_f_idx));
@@ -219,7 +219,7 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
             continue;
         }
 
-        auto &terrain = terrains.get_terrain(feat_idx[feat_cur]);
+        const auto &terrain = terrains.get_terrain(feat_idx[feat_cur]);
         auto &configured = terrain_configs.get_symbols(terrain.idx);
         auto &symbol_orig = configured.at(*lighting_level);
         if (visual_list) {

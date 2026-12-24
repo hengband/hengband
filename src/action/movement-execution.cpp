@@ -132,7 +132,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
 
     const auto &monster = floor.m_list[grid.m_idx];
 
-    auto &terrain = grid.get_terrain();
+    const auto &terrain = grid.get_terrain();
     auto p_can_kill_walls = has_kill_wall(player_ptr);
     p_can_kill_walls &= terrain.flags.has(TerrainCharacteristics::CAN_DISINTEGRATE);
     p_can_kill_walls &= !p_can_enter || terrain.flags.has_not(TerrainCharacteristics::LOS);

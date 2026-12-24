@@ -401,7 +401,7 @@ void do_cmd_visuals(PlayerType *player_ptr)
             prt(std::string(VISUALS_COMMAND_PROMPT).append(choice_msg), 15, 0);
             auto &terrains = TerrainList::get_instance();
             while (true) {
-                auto &terrain = terrains.get_terrain(terrain_id);
+                const auto &terrain = terrains.get_terrain(terrain_id);
                 int c;
                 const auto &symbol_definition = terrain.symbol_definitions[lighting_level];
                 auto &symbol_config = terrain_configs.get_symbols(terrain.idx)[lighting_level];
