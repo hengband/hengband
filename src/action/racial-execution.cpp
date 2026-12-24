@@ -5,20 +5,43 @@
 
 #include "action/racial-execution.h"
 #include "action/action-limited.h"
-#include "artifact/fixed-art-types.h"
 #include "core/asking-player.h"
 #include "game-option/disturbance-options.h"
-#include "inventory/inventory-slot-types.h"
-#include "player-base/player-class.h"
 #include "player-info/race-info.h"
 #include "player-status/player-energy.h"
 #include "racial/racial-switcher.h"
 #include "racial/racial-util.h"
-#include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
 #include "view/display-messages.h"
+#include <algorithm>
+
+namespace {
+/*!
+ * @brief レイシャル・パワーの発動の難易度を計算する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param rpi 発動したいレイシャル・パワー情報
+ * @return 難易度。必ず成功するパワーは 0、それ以外は 5 以上
+ * @details 一覧に表示する失敗率と実際の成否の判定の両方で使い、両者の値をそろえる。
+ */
+int calc_racial_power_difficulty(PlayerType *player_ptr, const rpi_type &rpi)
+{
+    int difficulty = rpi.fail;
+    if (difficulty == 0) {
+        return 0;
+    }
+
+    const auto &player_stun = player_ptr->effects()->stun();
+    if (player_stun.is_active()) {
+        difficulty += player_stun.current();
+    } else if (player_ptr->lev > rpi.min_level) {
+        difficulty -= std::min((player_ptr->lev - rpi.min_level) / 3, 10);
+    }
+
+    return std::max(difficulty, 5);
+}
+}
 
 /*!
  * @brief レイシャル・パワー発動処理
@@ -41,6 +64,7 @@ bool exe_racial_power(PlayerType *player_ptr, const int32_t command)
 
 /*!
  * @brief レイシャル・パワーの発動成功率を計算する / Returns the chance to activate a racial power/mutation
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param rpi_ptr 発動したいレイシャル・パワー情報の構造体参照ポインタ
  * @return 成功率(%)を返す
  */
@@ -50,32 +74,9 @@ PERCENTAGE racial_chance(PlayerType *player_ptr, rpi_type *rpi_ptr)
         return 0;
     }
 
-    PERCENTAGE difficulty = rpi_ptr->fail;
+    auto difficulty = calc_racial_power_difficulty(player_ptr, *rpi_ptr);
     if (difficulty == 0) {
         return 100;
-    }
-
-    const auto &player_stun = player_ptr->effects()->stun();
-    if (player_stun.is_active()) {
-        difficulty += player_stun.current();
-    } else if (player_ptr->lev > rpi_ptr->min_level) {
-        PERCENTAGE lev_adj = (PERCENTAGE)((player_ptr->lev - rpi_ptr->min_level) / 3);
-        if (lev_adj > 10) {
-            lev_adj = 10;
-        }
-
-        difficulty -= lev_adj;
-    }
-
-    auto special_easy = PlayerClass(player_ptr).equals(PlayerClassType::IMITATOR);
-    special_easy &= player_ptr->is_wielding(FixedArtifactId::GOGO_PENDANT);
-    special_easy &= rpi_ptr->racial_name == _("倍返し", "Double Revenge");
-    if (special_easy) {
-        difficulty -= 12;
-    }
-
-    if (difficulty < 5) {
-        difficulty = 5;
     }
 
     difficulty = difficulty / 2;
@@ -95,30 +96,9 @@ PERCENTAGE racial_chance(PlayerType *player_ptr, rpi_type *rpi_ptr)
     }
 }
 
-static void adjust_racial_power_difficulty(PlayerType *player_ptr, rpi_type *rpi_ptr, int *difficulty)
-{
-    if (*difficulty == 0) {
-        return;
-    }
-
-    const auto &player_stun = player_ptr->effects()->stun();
-    if (player_stun.is_active()) {
-        *difficulty += player_stun.current();
-    } else if (player_ptr->lev > rpi_ptr->min_level) {
-        int lev_adj = ((player_ptr->lev - rpi_ptr->min_level) / 3);
-        if (lev_adj > 10) {
-            lev_adj = 10;
-        }
-        *difficulty -= lev_adj;
-    }
-
-    if (*difficulty < 5) {
-        *difficulty = 5;
-    }
-}
-
 /*!
  * @brief レイシャル・パワーの発動の判定処理
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param rpi_ptr 発動したいレイシャル・パワー情報の構造体参照ポインタ
  * @return racial_level_check_result
  */
@@ -126,7 +106,6 @@ racial_level_check_result check_racial_level(PlayerType *player_ptr, rpi_type *r
 {
     PLAYER_LEVEL min_level = rpi_ptr->min_level;
     int use_stat = rpi_ptr->stat;
-    int difficulty = rpi_ptr->fail;
     int use_hp = 0;
     rpi_ptr->racial_cost = rpi_ptr->cost;
     if (player_ptr->csp < rpi_ptr->racial_cost) {
@@ -150,7 +129,7 @@ racial_level_check_result check_racial_level(PlayerType *player_ptr, rpi_type *r
         }
     }
 
-    adjust_racial_power_difficulty(player_ptr, rpi_ptr, &difficulty);
+    const auto difficulty = calc_racial_power_difficulty(player_ptr, *rpi_ptr);
     energy.set_player_turn_energy(100);
     const auto stat_roll = randint1(player_ptr->stat_cur[use_stat]);
     const auto difficulty_roll = (difficulty / 2) + randint1(difficulty / 2);
