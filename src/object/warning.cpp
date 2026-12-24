@@ -1,3 +1,8 @@
+/*!
+ * @file warning.cpp
+ * @brief 警告の能力を持つ装備による、危険の見積もりと通知
+ */
+
 #include "object/warning.h"
 #include "combat/ac-damage-reduction.h"
 #include "core/asking-player.h"
@@ -248,7 +253,8 @@ static void spell_damcalc_by_spellnum(PlayerType *player_ptr, MonsterAbilityType
 /*!
  * @brief 警告基準を定めるためにモンスターの打撃最大ダメージを算出する /
  * Calculate blow damages
- * @param m_ptr 打撃を行使するモンスターの構造体参照ポインタ
+ * @param monster 打撃を行使するモンスターへの参照
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param blow モンスターの打撃能力の構造体参照
  * @return 算出された最大ダメージを返す。
  */
@@ -267,11 +273,9 @@ static int blow_damcalc(const MonsterEntity &monster, PlayerType *player_ptr, co
     ARMOUR_CLASS ac = player_ptr->ac + player_ptr->to_a;
     bool check_wraith_form = true;
     switch (blow.effect) {
-    case RaceBlowEffectType::SUPERHURT: {
-        const auto tmp_dam = reduce_damage_by_ac(dam, ac);
-        dam = std::max(dam, tmp_dam * 2);
+    case RaceBlowEffectType::SUPERHURT:
+        dam = calc_superhurt_damage(dam, ac);
         break;
-    }
 
     case RaceBlowEffectType::HURT:
     case RaceBlowEffectType::SHATTER:

@@ -1,4 +1,5 @@
 /*!
+ * @file monster-attack-switcher.cpp
  * @brief モンスターからプレイヤーへの直接攻撃をその種別において振り分ける
  * @details 長い処理はインクルード先の別ファイルにて行っている
  */
@@ -24,7 +25,6 @@
 #include "spell-kind/spells-equipment.h"
 #include "spell-kind/spells-teleport.h"
 #include "status/bad-status-setter.h"
-#include "status/base-status.h"
 #include "status/element-resistance.h"
 #include "status/experience.h"
 #include "system/dungeon/quest-definition.h"
@@ -334,6 +334,11 @@ static void calc_blow_hungry(PlayerType *player_ptr, MonsterAttackPlayer *monap_
     process_monster_attack_hungry(player_ptr, monap_ptr);
 }
 
+/*!
+ * @brief モンスターからプレイヤーへの打撃の効果を、その種別に応じて処理する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
+ */
 void switch_monster_blow_to_player(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     switch (monap_ptr->effect) {
@@ -344,9 +349,8 @@ void switch_monster_blow_to_player(PlayerType *player_ptr, MonsterAttackPlayer *
         break;
     case RaceBlowEffectType::SUPERHURT: { /* AC軽減あり / Player armor reduces total damage */
         if (((randint1(monap_ptr->rlev * 2 + 300) > (monap_ptr->ac + 200)) || one_in_(13)) && !check_multishadow(player_ptr)) {
-            monap_ptr->damage = reduce_damage_by_ac(monap_ptr->damage, monap_ptr->ac);
+            monap_ptr->damage = calc_superhurt_damage(monap_ptr->damage, monap_ptr->ac);
             msg_print(_("痛恨の一撃！", "It was a critical hit!"));
-            monap_ptr->damage = std::max(monap_ptr->damage, monap_ptr->damage * 2);
             monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
             break;
         }
