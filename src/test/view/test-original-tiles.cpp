@@ -1079,8 +1079,8 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         terrain.tag = id == pit_id ? "DARK_PIT" : "FLOOR";
         terrain.flags.set(TerrainCharacteristics::REMEMBER);
         auto &symbols = terrain_configs.get_symbols(terrain.idx);
-        for (auto &symbol : symbols) {
-            symbol = { 1, id == pit_id ? ' ' : '.' };
+        for (const auto lighting : FEATURE_LIGHTINGS) {
+            symbols.at(lighting) = { 1, id == pit_id ? ' ' : '.' };
         }
     }
     auto floor_unique = std::make_unique<FloorType>();

@@ -556,7 +556,7 @@ static void display_dungeon(PlayerType *player_ptr)
             const auto pos_drawing = pos - p_pos + Pos2DVec(game_term->hgt / 2 - 1, game_term->wid / 2 - 1);
             if (!floor.contains(pos, FloorBoundary::OUTER_WALL_INCLUSIVE)) {
                 const auto &terrain = terrains.get_terrain(TerrainTag::NONE);
-                const auto &symbol_foreground = terrain_configs.get_symbols(terrain.idx).at(F_LIT_STANDARD);
+                const auto &symbol_foreground = terrain_configs.get_symbols(terrain.idx).at(FeatureLighting::STANDARD);
                 term_queue_char(pos_drawing.x, pos_drawing.y, { symbol_foreground, {} });
                 continue;
             }

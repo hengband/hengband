@@ -41,7 +41,7 @@ void TerrainConfigs::ensure(short terrain_id)
 
     const auto index = static_cast<size_t>(terrain_id);
     while (this->configs.size() <= index) {
-        this->configs.emplace_back(TerrainSymbols{});
+        this->configs.emplace_back(make_terrain_symbols());
     }
 }
 
@@ -70,7 +70,7 @@ TerrainConfig &TerrainConfigs::get_config(short terrain_id)
  * @brief 地形IDの表示シンボルを返す
  * @param terrain_id 地形ID
  */
-const TerrainSymbols &TerrainConfigs::get_symbols(short terrain_id) const
+const std::flat_map<FeatureLighting, DisplaySymbol> &TerrainConfigs::get_symbols(short terrain_id) const
 {
     return this->get_config(terrain_id).get_symbols();
 }
@@ -80,7 +80,7 @@ const TerrainSymbols &TerrainConfigs::get_symbols(short terrain_id) const
  * @param terrain_id 地形ID
  * @details テストが定義のあとに地形を足すので、枠が無ければ空のシンボルで足す。
  */
-TerrainSymbols &TerrainConfigs::get_symbols(short terrain_id)
+std::flat_map<FeatureLighting, DisplaySymbol> &TerrainConfigs::get_symbols(short terrain_id)
 {
     return this->get_config(terrain_id).get_symbols();
 }

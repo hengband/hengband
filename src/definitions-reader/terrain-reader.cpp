@@ -111,8 +111,9 @@ tl::expected<void, ParseErrorType> TerrainReader::read() const
         return result;
     }
 
-    if (const auto result = this->set_terrain_symbol(terrain); !result) {
-        return result;
+    const auto lit = this->set_terrain_symbol(terrain);
+    if (!lit) {
+        return tl::make_unexpected(lit.error());
     }
 
     const auto &mimic_obj = get_json_value(element, "mimic");
@@ -171,6 +172,9 @@ tl::expected<void, ParseErrorType> TerrainReader::read() const
         terrains.resize(id + 1);
     }
     terrains.get_terrain(s) = std::move(terrain);
+    if (*lit) {
+        TerrainService::apply_defined_lighting(s);
+    }
     this->session.pending_key = key;
 
     return {};
@@ -192,13 +196,14 @@ bool TerrainReader::grab_one_terrain_flag(TerrainDefinition &terrain, std::strin
 /*!
  * @brief JSON Objectから地形シンボルをセットする
  * @param terrain 公開前の地形情報
- * @return 成功時は空の値、失敗時は解析エラーコード
+ * @return 成功時は lit が真かどうか。失敗時は解析エラーコード
+ * @details 解析に失敗したときはリストへ書かない。明暗は、書いたあとにサービスが ID で定義を取る。
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainDefinition &terrain) const
+tl::expected<bool, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainDefinition &terrain) const
 {
     const auto &symbol_obj = get_json_value(this->terrain_data, "symbol");
     if (const auto result = info_require_object(symbol_obj); !result) {
-        return result;
+        return tl::make_unexpected(result.error());
     }
 
     const auto &ch_obj = get_json_value(symbol_obj, "character");
@@ -217,19 +222,16 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainDefi
         return tl::make_unexpected(symbol.error());
     }
 
-    terrain.symbol_definitions[F_LIT_STANDARD] = *symbol;
+    terrain.symbol_definitions.at(FeatureLighting::STANDARD) = *symbol;
 
     const bool lit = lit_obj.get<bool>();
-    if (lit) {
-        TerrainService::apply_lighting(terrain.symbol_definitions);
-        return {};
+    if (!lit) {
+        for (const auto j : NONSTANDARD_FEATURE_LIGHTINGS) {
+            terrain.symbol_definitions.at(j) = *symbol;
+        }
     }
 
-    for (int j = F_LIT_NS_BEGIN; j < F_LIT_MAX; j++) {
-        terrain.symbol_definitions[j] = *symbol;
-    }
-
-    return {};
+    return lit;
 }
 
 /*!

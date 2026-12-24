@@ -21,10 +21,10 @@ DisplaySymbolsClipboard &DisplaySymbolsClipboard::get_instance()
 
 void DisplaySymbolsClipboard::reset_symbols()
 {
-    this->symbols = {};
+    this->symbols = make_terrain_symbols();
 }
 
-void DisplaySymbolsClipboard::set_symbol(const TerrainSymbols &symbol_configs)
+void DisplaySymbolsClipboard::set_symbol(const std::flat_map<FeatureLighting, DisplaySymbol> &symbol_configs)
 {
     this->symbols = symbol_configs;
 }

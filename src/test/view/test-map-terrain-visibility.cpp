@@ -163,96 +163,96 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
     }
     SUBCASE("Terrain lighting follows the map's lit / torch-lit / dark variants")
     {
-        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain_symbols[F_LIT_LITE] = { TERM_YELLOW, '.' };
-        plain_symbols[F_LIT_DARK] = { TERM_SLATE, '.' };
+        plain_symbols.at(FeatureLighting::STANDARD) = { TERM_WHITE, '.' };
+        plain_symbols.at(FeatureLighting::LITE) = { TERM_YELLOW, '.' };
+        plain_symbols.at(FeatureLighting::DARK) = { TERM_SLATE, '.' };
         view_special_lite = true;
         view_yellow_lite = true;
         view_bright_lite = true;
         view_granite_lite = true;
         grid.info = CAVE_MARK | CAVE_VIEW | CAVE_GLOW;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         grid.info |= CAVE_LITE;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_LITE);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::LITE);
         view_yellow_lite = false;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         view_yellow_lite = true;
         grid.info = CAVE_MARK | CAVE_GLOW;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_DARK);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::DARK);
         view_bright_lite = false;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         view_special_lite = false;
         grid.info = CAVE_MARK;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         view_special_lite = true;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_DARK);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::DARK);
         grid.info = 0;
         CHECK_UNARY_FALSE(is_map_terrain_visible(player, pos));
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
     }
     SUBCASE("Wilderness lighting follows the time of day and blindness")
     {
         const auto restore_turn = test::scoped_restore(world.game_turn);
-        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain_symbols[F_LIT_DARK] = { TERM_SLATE, '.' };
-        wall_symbols[F_LIT_STANDARD] = { TERM_WHITE, '#' };
-        wall_symbols[F_LIT_DARK] = { TERM_SLATE, '#' };
+        plain_symbols.at(FeatureLighting::STANDARD) = { TERM_WHITE, '.' };
+        plain_symbols.at(FeatureLighting::DARK) = { TERM_SLATE, '.' };
+        wall_symbols.at(FeatureLighting::STANDARD) = { TERM_WHITE, '#' };
+        wall_symbols.at(FeatureLighting::DARK) = { TERM_SLATE, '#' };
         view_special_lite = true;
         view_granite_lite = true;
         world.set_wild_mode(true);
         grid.info = CAVE_MARK;
         world.game_turn = 0;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         world.game_turn = TURNS_PER_DAY / 2;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_DARK);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::DARK);
 
         grid.feat = wall_id;
         world.game_turn = 0;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         player.effects()->blindness().set(10);
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_DARK);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::DARK);
         player.effects()->blindness().set(0);
         world.game_turn = TURNS_PER_DAY / 2;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_DARK);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::DARK);
     }
     SUBCASE("Indistinguishable lighting symbols do not expose internal illumination")
     {
         view_special_lite = true;
         view_yellow_lite = true;
         view_bright_lite = true;
-        for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            plain_symbols[lighting] = { TERM_L_BLUE, '~' };
+        for (const auto lighting : FEATURE_LIGHTINGS) {
+            plain_symbols.at(lighting) = { TERM_L_BLUE, '~' };
         }
         for (const auto info : { CAVE_MARK | CAVE_VIEW | CAVE_GLOW, CAVE_MARK | CAVE_VIEW | CAVE_LITE, CAVE_MARK }) {
             grid.info = info;
             CHECK_UNARY(is_map_terrain_visible(player, pos));
-            CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_STANDARD);
+            CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::STANDARD);
         }
 
-        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
+        plain_symbols.at(FeatureLighting::STANDARD) = { TERM_WHITE, '.' };
         grid.info = CAVE_MARK;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_LITE);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::LITE);
         grid.info = CAVE_MARK | CAVE_VIEW | CAVE_LITE;
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_LITE);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::LITE);
     }
     SUBCASE("Monochrome display hides lighting colours but preserves distinct characters")
     {
         view_special_lite = true;
         view_yellow_lite = true;
         grid.info = CAVE_MARK | CAVE_VIEW | CAVE_LITE;
-        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain_symbols[F_LIT_LITE] = { TERM_YELLOW, '.' };
-        CHECK_EQ(decide_map_terrain_lighting(player, pos), F_LIT_LITE);
-        CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_WHITE), F_LIT_STANDARD);
-        plain_symbols[F_LIT_LITE].character = '*';
-        CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_WHITE), F_LIT_LITE);
-        CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_DARK), F_LIT_STANDARD);
+        plain_symbols.at(FeatureLighting::STANDARD) = { TERM_WHITE, '.' };
+        plain_symbols.at(FeatureLighting::LITE) = { TERM_YELLOW, '.' };
+        CHECK_EQ(decide_map_terrain_lighting(player, pos), FeatureLighting::LITE);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_WHITE), FeatureLighting::STANDARD);
+        plain_symbols.at(FeatureLighting::LITE).character = '*';
+        CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_WHITE), FeatureLighting::LITE);
+        CHECK_EQ(decide_map_terrain_lighting(player, pos, TERM_DARK), FeatureLighting::STANDARD);
     }
     SUBCASE("Lighting of a grid known to be visible matches the full lighting decision")
     {
-        plain_symbols[F_LIT_STANDARD] = { TERM_WHITE, '.' };
-        plain_symbols[F_LIT_LITE] = { TERM_YELLOW, '.' };
-        plain_symbols[F_LIT_DARK] = { TERM_SLATE, '.' };
+        plain_symbols.at(FeatureLighting::STANDARD) = { TERM_WHITE, '.' };
+        plain_symbols.at(FeatureLighting::LITE) = { TERM_YELLOW, '.' };
+        plain_symbols.at(FeatureLighting::DARK) = { TERM_SLATE, '.' };
         view_special_lite = true;
         view_yellow_lite = true;
         view_bright_lite = true;

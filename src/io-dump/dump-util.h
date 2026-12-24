@@ -20,10 +20,10 @@ public:
     static DisplaySymbolsClipboard &get_instance();
 
     DisplaySymbol symbol;
-    TerrainSymbols symbols;
+    std::flat_map<FeatureLighting, DisplaySymbol> symbols = make_terrain_symbols();
 
     void reset_symbols();
-    void set_symbol(const TerrainSymbols &symbol_configs);
+    void set_symbol(const std::flat_map<FeatureLighting, DisplaySymbol> &symbol_configs);
 
 private:
     DisplaySymbolsClipboard() = default;

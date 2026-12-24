@@ -6,6 +6,7 @@
 #pragma once
 
 #include "autopick/autopick-methods-table.h"
+#include "system/terrain/terrain-definition.h"
 #include "util/flag-group.h"
 #include "util/point-2d.h"
 #include <cstdint>
@@ -41,10 +42,10 @@ public:
 };
 
 bool is_map_terrain_visible(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos);
-int decide_visible_map_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos, tl::optional<uint8_t> monochrome = tl::nullopt);
+FeatureLighting decide_visible_map_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos, tl::optional<uint8_t> monochrome = tl::nullopt);
 bool is_map_terrain_visible(const PlayerType &player, const Pos2D &pos);
-int decide_map_terrain_lighting(const MapVisibilityContext &context, const Pos2D &pos, tl::optional<uint8_t> monochrome = tl::nullopt);
-int decide_map_terrain_lighting(const PlayerType &player, const Pos2D &pos, tl::optional<uint8_t> monochrome = tl::nullopt);
+FeatureLighting decide_map_terrain_lighting(const MapVisibilityContext &context, const Pos2D &pos, tl::optional<uint8_t> monochrome = tl::nullopt);
+FeatureLighting decide_map_terrain_lighting(const PlayerType &player, const Pos2D &pos, tl::optional<uint8_t> monochrome = tl::nullopt);
 DisplaySymbolPair map_info(PlayerType *player_ptr, const MapVisibilityContext &context, const Pos2D &pos);
 DisplaySymbolPair map_info(PlayerType *player_ptr, const Pos2D &pos);
 tl::optional<uint8_t> get_monochrome_display_color(PlayerType *player_ptr);

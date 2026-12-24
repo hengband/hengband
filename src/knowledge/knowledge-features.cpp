@@ -51,14 +51,14 @@ std::vector<FEAT_IDX> collect_features()
 /*
  * Display the features in a group.
  */
-static void display_feature_list(int col, int row, int per_page, const std::vector<FEAT_IDX> &feat_idx, FEAT_IDX feat_cur, FEAT_IDX feat_top, bool visual_only, int lighting_level)
+static void display_feature_list(int col, int row, int per_page, const std::vector<FEAT_IDX> &feat_idx, FEAT_IDX feat_cur, FEAT_IDX feat_top, bool visual_only, FeatureLighting lighting_level)
 {
-    int lit_col[F_LIT_MAX]{};
+    std::array<int, enum2i(FeatureLighting::MAX)> lit_col{};
     int f_idx_col = use_bigtile ? 62 : 64;
 
-    lit_col[F_LIT_STANDARD] = use_bigtile ? (71 - F_LIT_MAX) : 71;
-    for (auto i = F_LIT_NS_BEGIN; i < F_LIT_MAX; i++) {
-        lit_col[i] = lit_col[F_LIT_STANDARD] + 2 + (i - F_LIT_NS_BEGIN) * 2 + (use_bigtile ? i : 0);
+    lit_col[enum2i(FeatureLighting::STANDARD)] = use_bigtile ? (71 - enum2i(FeatureLighting::MAX)) : 71;
+    for (const auto i : NONSTANDARD_FEATURE_LIGHTINGS) {
+        lit_col[enum2i(i)] = lit_col[enum2i(FeatureLighting::STANDARD)] + 2 + (i - FeatureLighting::LITE) * 2 + (use_bigtile ? enum2i(i) : 0);
     }
 
     const auto is_wizard = AngbandWorld::get_instance().wizard;
@@ -74,7 +74,7 @@ static void display_feature_list(int col, int row, int per_page, const std::vect
         attr = ((i + feat_top == feat_cur) ? TERM_L_BLUE : TERM_WHITE);
         c_prt(attr, terrain.name.data(), row_i, col);
         if (per_page == 1) {
-            c_prt(attr, fmt::format("({})", lighting_level_str[lighting_level]), row_i, col + 1 + str_display_width(terrain.name));
+            c_prt(attr, fmt::format("({})", lighting_level_str.at(lighting_level)), row_i, col + 1 + str_display_width(terrain.name));
             const auto &symbol_config = configured.at(lighting_level);
             c_prt(attr, fmt::format("{:02x}/{:02x}", symbol_config.color, static_cast<uint8_t>(symbol_config.character)), row_i,
                 f_idx_col - ((is_wizard || visual_only) ? 6 : 2));
@@ -83,17 +83,17 @@ static void display_feature_list(int col, int row, int per_page, const std::vect
             c_prt(attr, fmt::format("{}", terrain_id), row_i, f_idx_col);
         }
 
-        const auto &symbol_standard = configured.at(F_LIT_STANDARD);
-        term_queue_bigchar(lit_col[F_LIT_STANDARD], row_i, { symbol_standard, {} });
-        term_putch(lit_col[F_LIT_NS_BEGIN], row_i, { TERM_SLATE, '(' });
-        for (int j = F_LIT_NS_BEGIN + 1; j < F_LIT_MAX; j++) {
-            term_putch(lit_col[j], row_i, { TERM_SLATE, '/' });
+        const auto &symbol_standard = configured.at(FeatureLighting::STANDARD);
+        term_queue_bigchar(lit_col[enum2i(FeatureLighting::STANDARD)], row_i, { symbol_standard, {} });
+        term_putch(lit_col[enum2i(FeatureLighting::LITE)], row_i, { TERM_SLATE, '(' });
+        for (const auto j : EnumRange(FeatureLighting::DARK, FeatureLighting::MAX)) {
+            term_putch(lit_col[enum2i(j)], row_i, { TERM_SLATE, '/' });
         }
 
-        term_putch(lit_col[F_LIT_MAX - 1] + (use_bigtile ? 3 : 2), row_i, { TERM_SLATE, ')' });
-        for (int j = F_LIT_NS_BEGIN; j < F_LIT_MAX; j++) {
+        term_putch(lit_col[enum2i(FeatureLighting::DARK)] + (use_bigtile ? 3 : 2), row_i, { TERM_SLATE, ')' });
+        for (const auto j : NONSTANDARD_FEATURE_LIGHTINGS) {
             const auto &symbol_config = configured.at(j);
-            term_queue_bigchar(lit_col[j] + 1, row_i, { symbol_config, {} });
+            term_queue_bigchar(lit_col[enum2i(j)] + 1, row_i, { symbol_config, {} });
         }
     }
 
@@ -105,10 +105,10 @@ static void display_feature_list(int col, int row, int per_page, const std::vect
 /*
  * Interact with feature visuals.
  */
-void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f_idx, IDX *lighting_level)
+void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f_idx, FeatureLighting *lighting_level)
 {
     TermCenteredOffsetSetter tcos(MAIN_TERM_MIN_COLS, tl::nullopt);
-    TerrainSymbols symbols{};
+    std::flat_map<FeatureLighting, DisplaySymbol> symbols{};
     const auto &[wid, hgt] = term_get_size();
     auto &terrains = TerrainList::get_instance();
     std::vector<FEAT_IDX> feat_idx;
@@ -200,7 +200,7 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
         }
 
         if (!visual_list) {
-            display_feature_list(max_length + 3, 6, browser_rows, feat_idx, feat_cur, feat_top, visual_only, F_LIT_STANDARD);
+            display_feature_list(max_length + 3, 6, browser_rows, feat_idx, feat_cur, feat_top, visual_only, FeatureLighting::STANDARD);
         } else {
             feat_top = feat_cur;
             display_feature_list(max_length + 3, 6, 1, feat_idx, feat_cur, feat_top, visual_only, *lighting_level);
@@ -232,19 +232,11 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
 
         ch = input_key_with_context(InputKind::BROWSER, key_guide);
         if (visual_list && ((ch == 'A') || (ch == 'a'))) {
-            int prev_lighting_level = *lighting_level;
+            const auto prev_lighting_level = *lighting_level;
             if (ch == 'A') {
-                if (*lighting_level <= 0) {
-                    *lighting_level = F_LIT_MAX - 1;
-                } else {
-                    (*lighting_level)--;
-                }
+                *lighting_level = (*lighting_level == FeatureLighting::STANDARD) ? FeatureLighting::DARK : *lighting_level - 1;
             } else {
-                if (*lighting_level >= F_LIT_MAX - 1) {
-                    *lighting_level = 0;
-                } else {
-                    (*lighting_level)++;
-                }
+                *lighting_level = (*lighting_level == FeatureLighting::DARK) ? FeatureLighting::STANDARD : *lighting_level + 1;
             }
 
             const auto &symbol_previous = configured.at(prev_lighting_level);
@@ -262,7 +254,7 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
 
         if ((ch == 'D') || (ch == 'd')) {
             const auto symbol_previous = configured.at(*lighting_level);
-            TerrainService::apply_lighting(terrain_configs.get_symbols(terrain.idx));
+            TerrainService::apply_configured_lighting(terrain.idx);
             const auto &symbol_current = configured.at(*lighting_level);
             if (visual_list) {
                 if (symbol_previous.color != symbol_current.color) {
@@ -290,13 +282,13 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
                 if (direct_f_idx >= 0) {
                     flag = true;
                 } else {
-                    *lighting_level = F_LIT_STANDARD;
+                    *lighting_level = FeatureLighting::STANDARD;
                 }
                 break;
             case 'V':
             case 'v':
                 symbols = configured;
-                *lighting_level = F_LIT_STANDARD;
+                *lighting_level = FeatureLighting::STANDARD;
                 break;
 
             case 'C':
@@ -313,7 +305,7 @@ void do_cmd_knowledge_features(bool *need_redraw, bool visual_only, IDX direct_f
                     break;
                 }
 
-                for (auto i = F_LIT_NS_BEGIN; i < F_LIT_MAX; i++) {
+                for (const auto i : NONSTANDARD_FEATURE_LIGHTINGS) {
                     auto &symbol_config = configured.at(i);
                     auto &symbol = symbols_cb.symbols.at(i);
                     const auto has_character = symbol.has_character();

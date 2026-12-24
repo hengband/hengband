@@ -130,8 +130,8 @@ static bool interpret_k_token(std::string_view buf)
  */
 static void decide_feature_type(int i, int num, const std::vector<std::string> &tokens)
 {
-    const auto num_symbols = (num == F_LIT_MAX * 2 + 1) ? F_LIT_MAX : 1;
-    std::array<DisplaySymbol, F_LIT_MAX> symbols{};
+    const auto num_symbols = (num == enum2i(FeatureLighting::MAX) * 2 + 1) ? enum2i(FeatureLighting::MAX) : 1;
+    std::array<DisplaySymbol, enum2i(FeatureLighting::MAX)> symbols{};
     for (auto j = 0; j < num_symbols; j++) {
         const auto color = static_cast<uint8_t>(std::stoi(tokens[j * 2 + 1], nullptr, 0));
         const auto character = static_cast<char>(std::stoi(tokens[j * 2 + 2], nullptr, 0));
@@ -141,8 +141,8 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
     const auto &terrain = TerrainList::get_instance().get_terrain(static_cast<short>(i));
     auto &terrain_configs = TerrainConfigs::get_instance();
     auto &configured = terrain_configs.get_symbols(terrain.idx);
-    const auto update_symbol = [&configured](int lighting, const DisplaySymbol &symbol) {
-        auto &symbol_config = configured[lighting];
+    const auto update_symbol = [&configured](FeatureLighting lighting, const DisplaySymbol &symbol) {
+        auto &symbol_config = configured.at(lighting);
         const auto has_character = symbol.character != '\0';
 
         /* Allow TERM_DARK text */
@@ -155,24 +155,24 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
         }
     };
 
-    update_symbol(F_LIT_STANDARD, symbols[0]);
+    update_symbol(FeatureLighting::STANDARD, symbols[enum2i(FeatureLighting::STANDARD)]);
     switch (num) {
     case 3: {
         /* No lighting support */
-        const auto &symbol = configured.at(F_LIT_STANDARD);
-        for (auto j = F_LIT_NS_BEGIN; j < F_LIT_MAX; j++) {
-            configured[j] = symbol;
+        const auto &symbol = configured.at(FeatureLighting::STANDARD);
+        for (const auto j : NONSTANDARD_FEATURE_LIGHTINGS) {
+            configured.at(j) = symbol;
         }
 
         return;
     }
     case 4:
-        TerrainService::apply_lighting(terrain_configs.get_symbols(terrain.idx));
+        TerrainService::apply_configured_lighting(terrain.idx);
         return;
-    case F_LIT_MAX * 2 + 1:
+    case enum2i(FeatureLighting::MAX) * 2 + 1:
         /* Use desired lighting */
-        for (auto j = F_LIT_NS_BEGIN; j < F_LIT_MAX; j++) {
-            update_symbol(j, symbols[j]);
+        for (const auto j : NONSTANDARD_FEATURE_LIGHTINGS) {
+            update_symbol(j, symbols[enum2i(j)]);
         }
 
         return;
@@ -192,9 +192,10 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
  */
 static bool interpret_f_token(std::string_view buf)
 {
-    const auto tokens = tokenize(buf.substr(2), F_LIT_MAX * 2 + 1);
+    const auto full_symbol_count = static_cast<size_t>(enum2i(FeatureLighting::MAX) * 2 + 1);
+    const auto tokens = tokenize(buf.substr(2), full_symbol_count);
     const auto num = tokens.size();
-    if ((num != 3) && (num != 4) && (num != F_LIT_MAX * 2 + 1)) {
+    if ((num != 3) && (num != 4) && (num != full_symbol_count)) {
         return false;
     }
 

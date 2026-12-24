@@ -43,7 +43,7 @@ public:
 
 private:
     bool grab_one_terrain_flag(TerrainDefinition &terrain, std::string_view what) const;
-    tl::expected<void, ParseErrorType> set_terrain_symbol(TerrainDefinition &terrain) const;
+    tl::expected<bool, ParseErrorType> set_terrain_symbol(TerrainDefinition &terrain) const;
     tl::expected<void, ParseErrorType> set_terrain_conversion(TerrainDefinition &terrain) const;
     tl::expected<void, ParseErrorType> set_terrain_generation(TerrainDefinition &terrain) const;
     tl::expected<void, ParseErrorType> set_terrain_trap(TerrainDefinition &terrain) const;

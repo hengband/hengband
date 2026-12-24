@@ -5,7 +5,7 @@
 
 #include "system/terrain/terrain-config.h"
 
-TerrainConfig::TerrainConfig(const TerrainSymbols &symbols)
+TerrainConfig::TerrainConfig(const std::flat_map<FeatureLighting, DisplaySymbol> &symbols)
     : symbols(symbols)
 {
 }
@@ -13,7 +13,7 @@ TerrainConfig::TerrainConfig(const TerrainSymbols &symbols)
 /*!
  * @brief 照明ごとの表示シンボルを返す
  */
-TerrainSymbols &TerrainConfig::get_symbols()
+std::flat_map<FeatureLighting, DisplaySymbol> &TerrainConfig::get_symbols()
 {
     return this->symbols;
 }
@@ -21,7 +21,7 @@ TerrainSymbols &TerrainConfig::get_symbols()
 /*!
  * @brief 照明ごとの表示シンボルを返す
  */
-const TerrainSymbols &TerrainConfig::get_symbols() const
+const std::flat_map<FeatureLighting, DisplaySymbol> &TerrainConfig::get_symbols() const
 {
     return this->symbols;
 }
@@ -30,7 +30,7 @@ const TerrainSymbols &TerrainConfig::get_symbols() const
  * @brief 指定した照明の表示シンボルを返す
  * @param lighting 照明状態
  */
-DisplaySymbol &TerrainConfig::get_symbol(int lighting)
+DisplaySymbol &TerrainConfig::get_symbol(FeatureLighting lighting)
 {
     return this->symbols.at(lighting);
 }
@@ -39,7 +39,7 @@ DisplaySymbol &TerrainConfig::get_symbol(int lighting)
  * @brief 指定した照明の表示シンボルを返す
  * @param lighting 照明状態
  */
-const DisplaySymbol &TerrainConfig::get_symbol(int lighting) const
+const DisplaySymbol &TerrainConfig::get_symbol(FeatureLighting lighting) const
 {
     return this->symbols.at(lighting);
 }
@@ -48,7 +48,7 @@ const DisplaySymbol &TerrainConfig::get_symbol(int lighting) const
  * @brief 照明ごとの表示シンボルを置き換える
  * @param next_symbols 新しいシンボル
  */
-void TerrainConfig::set_symbols(const TerrainSymbols &next_symbols)
+void TerrainConfig::set_symbols(const std::flat_map<FeatureLighting, DisplaySymbol> &next_symbols)
 {
     this->symbols = next_symbols;
 }
@@ -58,7 +58,7 @@ void TerrainConfig::set_symbols(const TerrainSymbols &next_symbols)
  * @param lighting 照明状態
  * @param display_symbol 新しいシンボル
  */
-void TerrainConfig::set_symbol(int lighting, const DisplaySymbol &display_symbol)
+void TerrainConfig::set_symbol(FeatureLighting lighting, const DisplaySymbol &display_symbol)
 {
     this->symbols.at(lighting) = display_symbol;
 }

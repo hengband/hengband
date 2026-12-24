@@ -10,19 +10,19 @@
 class TerrainConfig {
 public:
     TerrainConfig() = default;
-    explicit TerrainConfig(const TerrainSymbols &symbols);
+    explicit TerrainConfig(const std::flat_map<FeatureLighting, DisplaySymbol> &symbols);
     TerrainConfig(const TerrainConfig &) = delete;
     TerrainConfig &operator=(const TerrainConfig &) = delete;
     TerrainConfig(TerrainConfig &&) = default;
     TerrainConfig &operator=(TerrainConfig &&) = delete;
 
-    TerrainSymbols &get_symbols();
-    const TerrainSymbols &get_symbols() const;
-    DisplaySymbol &get_symbol(int lighting);
-    const DisplaySymbol &get_symbol(int lighting) const;
-    void set_symbols(const TerrainSymbols &next_symbols);
-    void set_symbol(int lighting, const DisplaySymbol &display_symbol);
+    std::flat_map<FeatureLighting, DisplaySymbol> &get_symbols();
+    const std::flat_map<FeatureLighting, DisplaySymbol> &get_symbols() const;
+    DisplaySymbol &get_symbol(FeatureLighting lighting);
+    const DisplaySymbol &get_symbol(FeatureLighting lighting) const;
+    void set_symbols(const std::flat_map<FeatureLighting, DisplaySymbol> &next_symbols);
+    void set_symbol(FeatureLighting lighting, const DisplaySymbol &display_symbol);
 
 private:
-    TerrainSymbols symbols{};
+    std::flat_map<FeatureLighting, DisplaySymbol> symbols = make_terrain_symbols();
 };

@@ -21,8 +21,8 @@ public:
     void ensure(short terrain_id);
     const TerrainConfig &get_config(short terrain_id) const;
     TerrainConfig &get_config(short terrain_id);
-    const TerrainSymbols &get_symbols(short terrain_id) const;
-    TerrainSymbols &get_symbols(short terrain_id);
+    const std::flat_map<FeatureLighting, DisplaySymbol> &get_symbols(short terrain_id) const;
+    std::flat_map<FeatureLighting, DisplaySymbol> &get_symbols(short terrain_id);
     void reset_from_definitions();
 
 private:

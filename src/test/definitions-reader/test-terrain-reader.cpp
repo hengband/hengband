@@ -193,7 +193,7 @@ TEST_CASE("TerrainReader accepts single-byte symbol characters")
     data["symbol"]["character"] = character;
     REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto &terrain = TerrainList::get_instance().get_terrain(0);
-    for (int lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
+    for (const auto lighting : FEATURE_LIGHTINGS) {
         CHECK_EQ(terrain.symbol_definitions.at(lighting).character, character.front());
     }
 }
@@ -232,7 +232,7 @@ TEST_CASE("TerrainReader rejects invalid symbol lengths without publishing a ter
     const auto &after = terrains.get_terrain(0);
     CHECK_EQ(after.name, before.name);
     CHECK_EQ(after.tag, before.tag);
-    for (int lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
+    for (const auto lighting : FEATURE_LIGHTINGS) {
         CHECK_EQ(after.symbol_definitions.at(lighting), before.symbol_definitions.at(lighting));
     }
 
@@ -509,7 +509,7 @@ TEST_CASE("TerrainReader preserves optional helpers and successful endpoint valu
         data["interactions"] = { { "DESTROYED", "WALL" }, { "DROP_GOLD", "1d2" }, { "OPEN", "FLOOR" } };
         REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
         const auto &terrain = terrains.get_terrain(0);
-        CHECK_EQ(terrain.symbol_definitions[F_LIT_STANDARD].character, '.');
+        CHECK_EQ(terrain.symbol_definitions.at(FeatureLighting::STANDARD).character, '.');
         for (const auto flag : { TerrainCharacteristics::DOOR, TerrainCharacteristics::TUNNEL, TerrainCharacteristics::PATTERN, TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG }) {
             CHECK_UNARY(terrain.flags.has(flag));
         }

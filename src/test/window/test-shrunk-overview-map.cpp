@@ -67,8 +67,8 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
         terrain.flags.clear();
         terrain.flags.set(characteristic).set(TerrainCharacteristics::REMEMBER);
         auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
-        for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            symbols[lighting] = { TERM_WHITE, character };
+        for (const auto lighting : FEATURE_LIGHTINGS) {
+            symbols.at(lighting) = { TERM_WHITE, character };
         }
     };
     define_terrain(floor_id, TerrainCharacteristics::LOS, '.', 1);

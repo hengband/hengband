@@ -609,7 +609,7 @@ DisplaySymbolPair encode_foreground(const MapVisibilityContext &context, const P
             }
             background = {};
         } else {
-            background = tile_symbol(0, decide_map_terrain_lighting(context, pos));
+            background = tile_symbol(0, enum2i(decide_map_terrain_lighting(context, pos)));
         }
     }
     if (!foreground.is_ascii_graphics()) {

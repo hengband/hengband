@@ -1,16 +1,15 @@
 /*!
  * @file terrain-service.h
- * @brief 地形の表示シンボルの明暗を作る
+ * @brief 地形定義と表示設定の明暗を、それぞれのリポジトリ経由で作る
  * @details サービスクラスはステートレスなので、メソッドはすべて static である。
  */
 
 #pragma once
 
-#include "system/terrain/terrain-definition.h"
-
 class TerrainService {
 public:
     TerrainService() = delete;
 
-    static void apply_lighting(TerrainSymbols &symbols);
+    static void apply_defined_lighting(short terrain_id);
+    static void apply_configured_lighting(short terrain_id);
 };

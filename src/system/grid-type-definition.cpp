@@ -198,7 +198,7 @@ bool Grid::has(TerrainCharacteristics tc) const
  */
 bool Grid::is_symbol(const int ch) const
 {
-    return TerrainConfigs::get_instance().get_symbols(this->get_terrain().idx).at(F_LIT_STANDARD).character == ch;
+    return TerrainConfigs::get_instance().get_symbols(this->get_terrain().idx).at(FeatureLighting::STANDARD).character == ch;
 }
 
 /*!

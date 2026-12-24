@@ -47,8 +47,8 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         terrain.flags.clear();
         terrain.flags.set(characteristic).set(TerrainCharacteristics::REMEMBER);
         auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
-        for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            symbols[lighting] = { TERM_WHITE, character };
+        for (const auto lighting : FEATURE_LIGHTINGS) {
+            symbols.at(lighting) = { TERM_WHITE, character };
         }
     };
     define_terrain(floor_id, TerrainCharacteristics::LOS, '.');
@@ -140,10 +140,10 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
     {
         // 照明による記号の変化を使うと、記憶する地形 (view_granite_lite) と記憶しない地形 (view_special_lite) の
         // どちらも暗い記号になるようにする
-        TerrainConfigs::get_instance().get_symbols(floor_id)[F_LIT_DARK] = { TERM_L_DARK, '.' };
+        TerrainConfigs::get_instance().get_symbols(floor_id).at(FeatureLighting::DARK) = { TERM_L_DARK, '.' };
         auto &unremembered = terrains.get_terrain(wall_id);
         unremembered.flags.reset(TerrainCharacteristics::REMEMBER);
-        TerrainConfigs::get_instance().get_symbols(unremembered.idx)[F_LIT_DARK] = { TERM_L_DARK, '#' };
+        TerrainConfigs::get_instance().get_symbols(unremembered.idx).at(FeatureLighting::DARK) = { TERM_L_DARK, '#' };
         floor_ptr->get_grid({ 2, 3 }).feat = wall_id;
         view_special_lite = true;
         view_granite_lite = true;

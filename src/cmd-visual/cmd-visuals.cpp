@@ -219,9 +219,9 @@ void do_cmd_visuals(PlayerType *player_ptr)
 
                     writer.print("# {}\n", terrain.name);
                     const auto &configured = terrain_configs.get_symbols(terrain.idx);
-                    const auto &symbol_standard = configured.at(F_LIT_STANDARD);
-                    const auto &symbol_lite = configured.at(F_LIT_LITE);
-                    const auto &symbol_dark = configured.at(F_LIT_DARK);
+                    const auto &symbol_standard = configured.at(FeatureLighting::STANDARD);
+                    const auto &symbol_lite = configured.at(FeatureLighting::LITE);
+                    const auto &symbol_dark = configured.at(FeatureLighting::DARK);
                     writer.print("F:{}:0x{:02X}/0x{:02X}:0x{:02X}/0x{:02X}:0x{:02X}/0x{:02X}\n\n", terrain.idx, symbol_standard.color, static_cast<uint8_t>(symbol_standard.character), symbol_lite.color, static_cast<uint8_t>(symbol_lite.character), symbol_dark.color, static_cast<uint8_t>(symbol_dark.character));
                 }
             });
@@ -397,17 +397,17 @@ void do_cmd_visuals(PlayerType *player_ptr)
         case '6': {
             static auto choice_msg = _("地形の[色/文字]を変更します", "Change feature attr/chars");
             static short terrain_id = 0;
-            static short lighting_level = F_LIT_STANDARD;
+            static auto lighting_level = FeatureLighting::STANDARD;
             prt(std::string(VISUALS_COMMAND_PROMPT).append(choice_msg), 15, 0);
             auto &terrains = TerrainList::get_instance();
             while (true) {
                 const auto &terrain = terrains.get_terrain(terrain_id);
                 int c;
-                const auto &symbol_definition = terrain.symbol_definitions[lighting_level];
-                auto &symbol_config = terrain_configs.get_symbols(terrain.idx)[lighting_level];
+                const auto &symbol_definition = terrain.symbol_definitions.at(lighting_level);
+                auto &symbol_config = terrain_configs.get_symbols(terrain.idx).at(lighting_level);
                 prt("", 17, 5);
                 term_putstr(5, 17, -1, TERM_WHITE,
-                    fmt::format(_("地形 = {}, 名前 = {}, 明度 = {}", "Terrain = {}, Name = {}, Lighting = {}"), terrain_id, terrain.name, lighting_level_str[lighting_level]));
+                    fmt::format(_("地形 = {}, 名前 = {}, 明度 = {}", "Terrain = {}, Name = {}, Lighting = {}"), terrain_id, terrain.name, lighting_level_str.at(lighting_level)));
                 term_putstr(10, 19, -1, TERM_WHITE, fmt::format(_("初期値  色 / 文字 = {:3} / {:3}", "Default attr/char = {:3} / {:3}"), symbol_definition.color, static_cast<uint8_t>(symbol_definition.character)));
                 term_putstr(40, 19, -1, TERM_WHITE, empty_symbol);
                 term_queue_bigchar(43, 19, { symbol_definition, {} });
@@ -473,16 +473,16 @@ void do_cmd_visuals(PlayerType *player_ptr)
                     break;
                 }
                 case 'l': {
-                    const auto visual_id = input_new_visual_id(ch, lighting_level, F_LIT_MAX);
+                    const auto visual_id = input_new_visual_id(ch, enum2i(lighting_level), enum2i(FeatureLighting::MAX));
                     if (!visual_id) {
                         break;
                     }
 
-                    lighting_level = *visual_id;
+                    lighting_level = i2enum<FeatureLighting>(*visual_id);
                     break;
                 }
                 case 'd':
-                    TerrainService::apply_lighting(terrain_configs.get_symbols(terrain.idx));
+                    TerrainService::apply_configured_lighting(terrain.idx);
                     need_redraw = true;
                     break;
                 case 'v':
@@ -502,7 +502,7 @@ void do_cmd_visuals(PlayerType *player_ptr)
             do_cmd_knowledge_objects(player_ptr, &need_redraw, true, -1);
             break;
         case '9': {
-            short lighting_level = F_LIT_STANDARD;
+            auto lighting_level = FeatureLighting::STANDARD;
             do_cmd_knowledge_features(&need_redraw, true, -1, &lighting_level);
             break;
         }
