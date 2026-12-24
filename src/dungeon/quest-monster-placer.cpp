@@ -1,3 +1,8 @@
+/*!
+ * @file quest-monster-placer.cpp
+ * @brief クエストの討伐対象を配置する
+ */
+
 #include "dungeon/quest-monster-placer.h"
 #include "floor/floor-generator-util.h"
 #include "monster-floor/monster-generator.h"
@@ -8,6 +13,7 @@
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "util/bit-flags-calculator.h"
@@ -33,7 +39,8 @@ bool place_quest_monsters(PlayerType *player_ptr)
         }
 
         const auto &monrace = quest.get_bounty();
-        if (monrace.kind_flags.has(MonsterKindType::UNIQUE) && (monrace.cur_num >= monrace.max_num)) {
+        const auto &population = MonracePopulations::get_instance().get_population(monrace.idx);
+        if (monrace.kind_flags.has(MonsterKindType::UNIQUE) && (population.get_current_number() >= population.get_max_number())) {
             continue;
         }
 

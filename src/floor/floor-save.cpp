@@ -13,6 +13,7 @@
 #include "monster/monster-status.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
@@ -216,6 +217,6 @@ void precalc_cur_num_of_pet()
             continue;
         }
 
-        monster.get_real_monrace().increment_current_numbers();
+        MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).increment_current_numbers();
     }
 }

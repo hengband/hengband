@@ -885,6 +885,8 @@
     <ClCompile Include="..\..\src\system\monrace\monrace-definition.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-list.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-message.cpp" />
+    <ClCompile Include="..\..\src\system\monrace\monrace-population.cpp" />
+    <ClCompile Include="..\..\src\system\monrace\monrace-populations.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-record-knowledge.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-record.cpp" />
     <ClCompile Include="..\..\src\system\monrace\monrace-records.cpp" />
@@ -1968,6 +1970,8 @@
     <ClInclude Include="..\..\src\system\monrace\monrace-definition.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-list.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-message.h" />
+    <ClInclude Include="..\..\src\system\monrace\monrace-population.h" />
+    <ClInclude Include="..\..\src\system\monrace\monrace-populations.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-record.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-records.h" />
     <ClInclude Include="..\..\src\system\monrace\monrace-service.h" />

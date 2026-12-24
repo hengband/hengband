@@ -24,6 +24,7 @@
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
@@ -175,7 +176,7 @@ void MonsterDamageProcessor::death_special_flag_monster()
     }
 
     if (monrace.population_flags.has(MonsterPopulationType::NAZGUL)) {
-        monrace.max_num--;
+        MonracePopulations::get_instance().get_population(monrace.idx).decrement_max_number();
         return;
     }
 

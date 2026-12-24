@@ -41,6 +41,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
@@ -164,8 +165,9 @@ static void place_pet(PlayerType *player_ptr)
                 exe_write_diary(floor, DiaryKind::NAMED_PET, RECORD_NAMED_PET_LOST_SIGHT, monster_desc(player_ptr, monster, MD_INDEF_VISIBLE));
             }
 
-            if (monrace.has_entity()) {
-                monrace.decrement_current_numbers();
+            auto &population = MonracePopulations::get_instance().get_population(monrace.idx);
+            if (population.has_entity()) {
+                population.decrement_current_numbers();
             }
         }
     }
@@ -194,7 +196,7 @@ static void update_unique_artifact(const FloorType &floor, int16_t cur_floor_id)
 
         auto &r_ref = m_ref.get_real_monrace();
         if (r_ref.kind_flags.has(MonsterKindType::UNIQUE) || (r_ref.population_flags.has(MonsterPopulationType::NAZGUL))) {
-            r_ref.floor_id = cur_floor_id;
+            MonracePopulations::get_instance().get_population(r_ref.idx).set_floor_id(cur_floor_id);
         }
     }
 
@@ -292,7 +294,7 @@ static void reset_unique_by_floor_change(PlayerType *player_ptr)
             continue;
         }
 
-        if (monrace.floor_id != new_floor_id) {
+        if (MonracePopulations::get_instance().get_population(monrace.idx).get_floor_id() != new_floor_id) {
             delete_monster_idx(player_ptr, i);
         }
     }

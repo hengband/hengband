@@ -1,4 +1,5 @@
 /*!
+ * @file monrace-list.h
  * @brief モンスター種族の集合論的処理定義
  */
 
@@ -63,7 +64,6 @@ public:
     const std::vector<std::pair<MonraceId, LocalizedString>> &get_normal_monster_names() const;
     const std::vector<std::pair<MonraceId, LocalizedString>> &get_unique_monster_names() const;
 
-    void reset_current_numbers();
     void reset_all_visuals();
     void kill_unique_monster(MonraceId monrace_id);
 

@@ -17,6 +17,7 @@
 #include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
 #include "tracking/lore-tracker.h"
 #include "util/bit-flags-calculator.h"
@@ -170,7 +171,7 @@ static void display_number_of_nazguls(lore_type *lore_ptr)
         return;
     }
 
-    const auto remain = lore_ptr->monrace->max_num;
+    const auto remain = MonracePopulations::get_instance().get_population(lore_ptr->monrace_id).get_max_number();
     const auto killed = lore_ptr->record->get_kills_this_game();
     if (remain == 0) {
         const auto whom = Who::whom(lore_ptr->msex, (killed > 1));
@@ -318,7 +319,8 @@ void display_monster_kills_summary(lore_type *lore_ptr)
     if (!lore_ptr->monrace->population_flags.has(MonsterPopulationType::NAZGUL)) {
         return;
     }
-    lore_ptr->output.write(fmt::format(_("残:{} ", "remain:{} "), lore_ptr->monrace->max_num));
+    const auto remain = MonracePopulations::get_instance().get_population(lore_ptr->monrace_id).get_max_number();
+    lore_ptr->output.write(fmt::format(_("残:{} ", "remain:{} "), remain));
 }
 
 void display_monster_kind_tags(lore_type *lore_ptr)
@@ -716,7 +718,7 @@ void display_monster_guardian(lore_type *lore_ptr)
 {
     bool is_kingpin = lore_ptr->misc_flags.has(MonsterMiscType::QUESTOR);
     is_kingpin &= lore_ptr->record->has_been_seen();
-    is_kingpin &= lore_ptr->monrace->max_num > 0;
+    is_kingpin &= MonracePopulations::get_instance().get_population(lore_ptr->monrace_id).get_max_number() > 0;
     is_kingpin &= (lore_ptr->monrace_id == MonraceId::OBERON) || (lore_ptr->monrace_id == MonraceId::SERPENT);
     if (is_kingpin) {
         lore_ptr->output.write(TERM_VIOLET, _("あなたはこのモンスターを殺したいという強い欲望を感じている...", "You feel an intense desire to kill this monster...  "));

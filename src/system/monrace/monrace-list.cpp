@@ -6,7 +6,9 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "util/enum-converter.h"
 #include "util/probability-table.h"
 #include <algorithm>
@@ -104,6 +106,7 @@ MonraceDefinition &MonraceList::emplace(MonraceId monrace_id)
     auto &monrace = this->monraces.emplace_hint(this->monraces.end(), monrace_id, std::make_shared<MonraceDefinition>())->second;
     this->add_to_index(monrace_id, monrace);
     MonraceConfigs::get_instance().ensure(monrace_id);
+    MonracePopulations::get_instance().ensure(monrace_id);
     return *monrace;
 }
 
@@ -201,7 +204,7 @@ void MonraceList::kill_unified_unique(MonraceId monrace_id)
     const auto it_unique = unified_uniques.find(monrace_id);
     if (it_unique != unified_uniques.end()) {
         for (const auto separate : it_unique->second) {
-            this->get_monrace(separate).kill_unique();
+            MonracePopulations::get_instance().get_population(separate).kill_unique();
         }
 
         return;
@@ -209,7 +212,7 @@ void MonraceList::kill_unified_unique(MonraceId monrace_id)
 
     for (const auto &[unified_unique, separates] : unified_uniques) {
         if (separates.contains(monrace_id)) {
-            this->get_monrace(unified_unique).kill_unique();
+            MonracePopulations::get_instance().get_population(unified_unique).kill_unique();
             return;
         }
     }
@@ -230,7 +233,7 @@ bool MonraceList::is_selectable(MonraceId monrace_id) const
         return true;
     }
 
-    return std::all_of(it->second.begin(), it->second.end(), [this](const auto x) { return !this->get_monrace(x).has_entity(); });
+    return std::all_of(it->second.begin(), it->second.end(), [](const auto x) { return !MonracePopulations::get_instance().get_population(x).has_entity(); });
 }
 
 bool MonraceList::is_unified(MonraceId monrace_id) const
@@ -246,7 +249,7 @@ bool MonraceList::is_unified(MonraceId monrace_id) const
 bool MonraceList::exists_separates(MonraceId monrace_id) const
 {
     const auto &separates = unified_uniques.at(monrace_id);
-    return std::all_of(separates.begin(), separates.end(), [this](const auto x) { return this->get_monrace(x).has_entity(); });
+    return std::all_of(separates.begin(), separates.end(), [](const auto x) { return MonracePopulations::get_instance().get_population(x).has_entity(); });
 }
 
 /*!
@@ -285,7 +288,9 @@ bool MonraceList::can_select_separate(MonraceId monrace_id, const int hp, const 
         return false;
     }
 
-    return std::all_of(found_separates.begin(), found_separates.end(), [this](const auto x) { return !this->get_monrace(x).is_dead_unique(); });
+    return std::all_of(found_separates.begin(), found_separates.end(), [](const auto x) {
+        return !MonraceService::is_dead_unique(x);
+    });
 }
 
 /*!
@@ -431,7 +436,7 @@ int MonraceList::calc_defeat_count() const
         }
 
         if (monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
-            if (monrace->is_dead_unique()) {
+            if (MonraceService::is_dead_unique(monrace_id)) {
                 total++;
             }
 
@@ -502,17 +507,6 @@ const std::vector<std::pair<MonraceId, LocalizedString>> &MonraceList::get_uniqu
     return unique_monster_names;
 }
 
-/*!
- * @brief 現在フロアに存在している1種別辺りのモンスター数を全てリセットする
- * @todo そもそもcur_num はMonsterRaceInfo にいるべきではない、後で分離する
- */
-void MonraceList::reset_current_numbers()
-{
-    for (auto &[_, monrace] : this->monraces) {
-        monrace->reset_current_numbers();
-    }
-}
-
 void MonraceList::reset_all_visuals()
 {
     MonraceConfigs::get_instance().reset_from_definitions();
@@ -534,7 +528,7 @@ void MonraceList::add_to_index(MonraceId monrace_id, const std::shared_ptr<Monra
  */
 void MonraceList::kill_unique_monster(MonraceId monrace_id)
 {
-    this->get_monrace(monrace_id).kill_unique();
+    MonracePopulations::get_instance().get_population(monrace_id).kill_unique();
     if (this->can_unify_separate(monrace_id)) {
         this->kill_unified_unique(monrace_id);
     }

@@ -1,3 +1,8 @@
+/*!
+ * @file fixed-map-generator.cpp
+ * @brief クエストと町の固定マップを生成する
+ */
+
 #include "floor/fixed-map-generator.h"
 #include "artifact/fixed-art-generator.h"
 #include "artifact/fixed-art-types.h"
@@ -30,6 +35,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "window/main-window-util.h"
@@ -115,22 +121,23 @@ static void parse_qtw_D(PlayerType *player_ptr, qtwg_type *qtwg_ptr, std::string
 
             const auto monrace_id = i2enum<MonraceId>(monster_index);
             auto &monrace = monraces.get_monrace(monrace_id);
-            const auto old_cur_num = monrace.cur_num;
-            const auto old_max_num = monrace.max_num;
+            auto &population = MonracePopulations::get_instance().get_population(monrace_id);
+            const auto old_cur_num = population.get_current_number();
+            const auto old_max_num = population.get_max_number();
             if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
-                monrace.reset_current_numbers();
-                monrace.max_num = MAX_UNIQUE_NUM;
+                population.reset_current_numbers();
+                population.set_max_number(MAX_UNIQUE_NUM);
             } else if (monrace.population_flags.has(MonsterPopulationType::NAZGUL)) {
-                if (monrace.cur_num == monrace.max_num) {
-                    monrace.max_num++;
+                if (population.get_current_number() == population.get_max_number()) {
+                    population.set_max_number(population.get_max_number() + 1);
                 }
             }
 
             const auto m_idx = place_specific_monster(player_ptr, *qtwg_ptr->y, *qtwg_ptr->x, monrace_id, (PM_ALLOW_SLEEP | PM_NO_KAGE));
             if (clone && m_idx) {
                 floor.m_list[*m_idx].mflag2.set(MonsterConstantFlagType::CLONED);
-                monrace.cur_num = old_cur_num;
-                monrace.max_num = old_max_num;
+                population.set_current_number(old_cur_num);
+                population.set_max_number(old_max_num);
             }
         }
 

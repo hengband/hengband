@@ -32,7 +32,9 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "util/string-processor.h"
 #include "world/world.h"
 #include <algorithm>
@@ -65,8 +67,9 @@ void player_wipe_without_name(PlayerType *player_ptr)
         if (!monrace->is_valid()) {
             continue;
         }
-        monrace->reset_current_numbers();
-        monrace->reset_max_number();
+        auto &population = MonracePopulations::get_instance().get_population(monrace_id);
+        population.reset_current_numbers();
+        MonraceService::reset_max_number(monrace_id);
         auto &record = records.get_record(monrace_id);
         record.clear_defeat();
         record.clear_this_game_kills();

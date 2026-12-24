@@ -1,3 +1,8 @@
+/*!
+ * @file floor-loader.cpp
+ * @brief 保存フロアを読み込む
+ */
+
 #include "load/floor-loader.h"
 #include "floor/dungeon-feeling.h"
 #include "floor/floor-generator.h"
@@ -27,6 +32,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
 #include "util/angband-files.h"
 #include "util/finalizer.h"
@@ -227,7 +233,7 @@ errr rd_saved_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr)
 
         auto &grid = floor.get_grid(monster.get_position());
         grid.m_idx = m_idx;
-        monster.get_real_monrace().increment_current_numbers();
+        MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).increment_current_numbers();
     }
 
     if (!loading_savefile_version_is_older_than(32)) {

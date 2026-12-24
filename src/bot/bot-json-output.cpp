@@ -1,3 +1,8 @@
+/*!
+ * @file bot-json-output.cpp
+ * @brief 制御サーバ向けのゲーム状態 JSON を書く
+ */
+
 #include "bot/bot-json-output.h"
 #include "artifact/fixed-art-types.h"
 #include "autopick/autopick-entry.h"
@@ -58,6 +63,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
@@ -2243,7 +2249,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
         const auto alive = category == BotKnowledgeCategory::UNIQUES_ALIVE;
         const auto &records = MonraceRecords::get_instance();
         for (const auto &[id, monrace] : MonraceList::get_instance()) {
-            if ((!cheat_know && !records.has_been_seen(id)) || !monrace->is_valid() || !monrace->should_display(alive)) {
+            if ((!cheat_know && !records.has_been_seen(id)) || !monrace->is_valid() || !MonraceService::should_display(id, alive)) {
                 continue;
             }
             auto row = nlohmann::json{ { "id", enum2i(id) }, { "name", to_json_utf8(monrace->name.string()) }, { "level", monrace->level } };
@@ -2455,7 +2461,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
             }
             auto row = nlohmann::json{ { "id", enum2i(id) }, { "name", to_json_utf8(monrace->name.string()) } };
             if (monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
-                row["dead"] = monrace->is_dead_unique();
+                row["dead"] = MonraceService::is_dead_unique(id);
             } else {
                 row["kills"] = records.get_record(id).get_witnessed_kills_this_game();
             }
@@ -2472,7 +2478,7 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
         for (const auto monrace_id : monraces.get_valid_monrace_ids()) {
             const auto &monrace = monraces.get_monrace(monrace_id);
             if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
-                if (!monrace.is_dead_unique()) {
+                if (!MonraceService::is_dead_unique(monrace_id)) {
                     continue;
                 }
                 const auto &record = records.get_record(monrace_id);

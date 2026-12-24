@@ -1,4 +1,5 @@
 /*!
+ * @file knowledge-uniques.cpp
  * @brief 既知/存命のユニークを表示する
  */
 
@@ -9,6 +10,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-records.h"
+#include "system/monrace/monrace-service.h"
 #include "system/player-type-definition.h"
 #include "view/unique-monrace-lines.h"
 #include <fmt/format.h>
@@ -43,7 +45,7 @@ void UniqueList::sweep()
             continue;
         }
 
-        if (!monrace->is_valid() || !monrace->should_display(this->is_alive)) {
+        if (!monrace->is_valid() || !MonraceService::should_display(monrace_id, this->is_alive)) {
             continue;
         }
 

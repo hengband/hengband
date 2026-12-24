@@ -16,6 +16,7 @@
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
@@ -395,14 +396,14 @@ void monster_gain_exp(PlayerType *player_ptr, MONSTER_IDX m_idx, MonraceId monra
     const auto old_sub_align = monster.sub_align;
 
     /* Hack -- Reduce the racial counter of previous monster */
-    monster.get_real_monrace().decrement_current_numbers();
+    MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).decrement_current_numbers();
 
     const auto m_name = monster_desc(player_ptr, monster, 0);
     const auto old_monrace_id = monster.r_idx;
     monster.r_idx = old_monrace.next_r_idx;
 
     /* Count the monsters on the level */
-    monster.get_real_monrace().increment_current_numbers();
+    MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).increment_current_numbers();
     monster.ap_r_idx = monster.r_idx;
 
     const auto &new_monrace = monster.get_monrace(); //!< @details 進化後の種族.

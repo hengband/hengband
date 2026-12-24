@@ -6,8 +6,7 @@
 #include "save/lore-writer.h"
 #include "load/old/monster-flag-types-savefile50.h"
 #include "save/save-util.h"
-#include "system/monrace/monrace-definition.h"
-#include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "util/bit-flags-calculator.h"
 
@@ -17,7 +16,6 @@
  */
 void wr_lore(MonraceId monrace_id)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
     const auto &monrace_records = MonraceRecords::get_instance();
     wr_s16b(monrace_records.get_seen_count(monrace_id));
     if (monrace_id == MonraceId::PLAYER) {
@@ -68,8 +66,9 @@ void wr_lore(MonraceId monrace_id)
     wr_FlagGroup(flag_record.get_known_special_traits(), wr_byte);
     wr_FlagGroup(flag_record.get_known_other_traits(), wr_byte);
 
-    wr_byte(static_cast<uint8_t>(monrace.max_num));
-    wr_s16b(monrace.floor_id);
+    const auto &population = MonracePopulations::get_instance().get_population(monrace_id);
+    wr_byte(static_cast<uint8_t>(population.get_max_number()));
+    wr_s16b(static_cast<int16_t>(population.get_floor_id()));
 
     wr_s16b(flag_record.get_defeat_level());
     wr_u32b(flag_record.get_defeat_time());

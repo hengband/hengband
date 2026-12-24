@@ -7,6 +7,7 @@
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
 #include "system/gamevalue.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/player-type-definition.h"
 #include "world/world.h"
@@ -28,8 +29,7 @@ MonsterLoreSnapshot::MonsterLoreSnapshot(const PlayerType &player, const Monrace
     , shows_summary(show_lore_summary)
     , shows_depth_in_feet(depth_in_feet)
     , has_been_seen(MonraceRecords::get_instance().has_been_seen(monrace.idx))
-    , max_num(monrace.max_num)
-
+    , max_num(MonracePopulations::get_instance().get_population(monrace.idx).get_max_number())
 {
     const auto &record = MonraceRecords::get_instance().get_record(monrace.idx);
     this->killed_player_count = record.get_killed_player_count();

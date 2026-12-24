@@ -1,4 +1,5 @@
 /*!
+ * @file one-monster-placer.cpp
  * @brief モンスターをフロアに1体配置する処理
  */
 
@@ -32,6 +33,7 @@
 #include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
@@ -87,13 +89,14 @@ static bool check_unique_placeable(const FloorType &floor, MonraceId monrace_id,
     }
 
     const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &population = MonracePopulations::get_instance().get_population(monrace_id);
     auto is_unique = monrace.kind_flags.has(MonsterKindType::UNIQUE) || monrace.population_flags.has(MonsterPopulationType::NAZGUL);
-    is_unique &= monrace.cur_num >= monrace.max_num;
+    is_unique &= population.get_current_number() >= population.get_max_number();
     if (is_unique) {
         return false;
     }
 
-    if (monrace.population_flags.has(MonsterPopulationType::ONLY_ONE) && monrace.has_entity()) {
+    if (monrace.population_flags.has(MonsterPopulationType::ONLY_ONE) && population.has_entity()) {
         return false;
     }
 
@@ -382,14 +385,14 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
     }
 
     update_monster(player_ptr, grid.m_idx, true);
-    monster.get_real_monrace().increment_current_numbers();
+    MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).increment_current_numbers();
 
     /*
      * Memorize location of the unique monster in saved floors.
      * A unique monster move from old saved floor.
      */
     if (world.character_dungeon && (new_monrace.kind_flags.has(MonsterKindType::UNIQUE) || new_monrace.population_flags.has(MonsterPopulationType::NAZGUL))) {
-        monster.get_real_monrace().floor_id = player_ptr->floor_id;
+        MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).set_floor_id(player_ptr->floor_id);
     }
 
     if (new_monrace.misc_flags.has(MonsterMiscType::MULTIPLY)) {

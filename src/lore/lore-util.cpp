@@ -190,7 +190,7 @@ tl::optional<std::vector<lore_msg>> lore_type::build_kill_unique_description() c
     }
 
     std::vector<lore_msg> texts;
-    const auto is_dead = this->monrace->is_dead_unique();
+    const auto is_dead = MonraceService::is_dead_unique(this->monrace_id);
     if (this->record->has_killed_player()) {
         constexpr auto fmt = _("{}はあなたの先祖を {} 人葬っている", "{} has slain {} of your ancestors");
         texts.emplace_back(fmt::format(fmt, str_upcase_first(Who::who(this->msex)), this->record->get_killed_player_count()));

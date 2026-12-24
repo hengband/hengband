@@ -601,6 +601,9 @@
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-definition.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\system\monrace\test-monrace-population.cpp">
+      <Filter>system\monrace</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-record-knowledge.cpp">
       <Filter>system\monrace</Filter>
     </ClCompile>

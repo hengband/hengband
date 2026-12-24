@@ -28,6 +28,7 @@
 #include "system/monrace/monrace-configs.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-populations.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/terrain/terrain-definition.h"
@@ -62,10 +63,12 @@ public:
     FixedMapMonraceTestAccess()
         : monraces(MonraceList::get_instance())
         , monrace_configs(MonraceConfigs::get_instance())
+        , monrace_populations(MonracePopulations::get_instance())
     {
         this->monraces.monraces.swap(this->saved_monraces);
         this->monraces.monraces_by_id.swap(this->saved_monraces_by_id);
         this->monrace_configs.configs.swap(this->saved_configs);
+        this->monrace_populations.populations.swap(this->saved_populations);
     }
 
     ~FixedMapMonraceTestAccess()
@@ -73,6 +76,7 @@ public:
         this->monraces.monraces.swap(this->saved_monraces);
         this->monraces.monraces_by_id.swap(this->saved_monraces_by_id);
         this->monrace_configs.configs.swap(this->saved_configs);
+        this->monrace_populations.populations.swap(this->saved_populations);
     }
 
     FixedMapMonraceTestAccess(const FixedMapMonraceTestAccess &) = delete;
@@ -86,6 +90,8 @@ private:
     decltype(MonraceList::monraces_by_id) saved_monraces_by_id;
     MonraceConfigs &monrace_configs;
     MonraceConfigs::Container saved_configs;
+    MonracePopulations &monrace_populations;
+    MonracePopulations::Container saved_populations;
 };
 }
 
@@ -841,8 +847,8 @@ TEST_CASE("FixedMapPD quest start deletes an occupying monster and decrements it
     {
         test::FixedMapMonraceTestAccess monrace_state;
         const auto monrace_id = static_cast<MonraceId>(1);
-        auto &monrace = monraces.emplace(monrace_id);
-        monrace.cur_num = 1;
+        monraces.emplace(monrace_id);
+        MonracePopulations::get_instance().get_population(monrace_id).set_current_number(1);
         MONSTER_IDX index = 1;
         while (index == Target::get_last_target().get_m_idx() || HealthBarTracker::get_instance().is_tracking(index)) {
             ++index;
@@ -863,7 +869,7 @@ TEST_CASE("FixedMapPD quest start deletes an occupying monster and decrements it
         CHECK_EQ(fixture.floor_ptr->grid_array[2][3].m_idx, 0);
         CHECK_UNARY_FALSE(monster.is_valid());
         CHECK_EQ(fixture.floor_ptr->m_cnt, 0);
-        CHECK_EQ(monrace.cur_num, 0);
+        CHECK_EQ(MonracePopulations::get_instance().get_population(monrace_id).get_current_number(), 0);
     }
     REQUIRE_EQ(monraces.size(), previous_monraces.size());
     for (const auto &[id, previous] : previous_monraces) {
@@ -876,19 +882,24 @@ TEST_CASE("FixedMapPD monrace fixture restores shared definition identity")
     test::FixedMapMonraceTestAccess original_state;
     auto &monraces = MonraceList::get_instance();
     const auto original_id = static_cast<MonraceId>(1);
-    monraces.emplace(original_id).cur_num = 9;
+    monraces.emplace(original_id);
+    MonracePopulations::get_instance().get_population(original_id).set_current_number(9);
     const auto original = monraces.get_monrace_shared(original_id);
     {
         test::FixedMapMonraceTestAccess temporary_state;
         CHECK_UNARY(monraces.empty());
-        monraces.emplace(static_cast<MonraceId>(2)).cur_num = 1;
+        monraces.emplace(static_cast<MonraceId>(2));
+        MonracePopulations::get_instance().get_population(static_cast<MonraceId>(2)).set_current_number(1);
     }
     REQUIRE_EQ(monraces.size(), 1);
     CHECK_EQ(monraces.get_monrace_shared(original_id), original);
-    CHECK_EQ(original->cur_num, 9);
+    CHECK_EQ(MonracePopulations::get_instance().get_population(original_id).get_current_number(), 9);
     auto &configs = MonraceConfigs::get_instance();
     CHECK_UNARY(configs.contains(original_id));
     CHECK_UNARY_FALSE(configs.contains(static_cast<MonraceId>(2)));
+    auto &populations = MonracePopulations::get_instance();
+    CHECK_UNARY(populations.contains(original_id));
+    CHECK_UNARY_FALSE(populations.contains(static_cast<MonraceId>(2)));
 }
 
 TEST_CASE("FixedMapPD validates all town ego rules before applying letters")
