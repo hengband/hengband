@@ -1022,6 +1022,7 @@ libhengband_a_SOURCES = \
 	system/inner-game-data.cpp system/inner-game-data.h \
 	system/monster-entity.cpp system/monster-entity.h \
 	system/player-type-definition.cpp system/player-type-definition.h \
+	system/player/player-level.cpp system/player/player-level.h \
 	system/spell-info-list.cpp system/spell-info-list.h \
 	system/system-variables.cpp system/system-variables.h \
 	system/gamevalue.h \
@@ -1424,6 +1425,7 @@ hengband_test_SOURCES = \
 	test/system/monrace/test-monrace-record-knowledge.cpp \
 	test/system/monrace/test-monrace-record.cpp \
 	test/system/monrace/test-monrace-service.cpp \
+	test/system/player/test-player-level.cpp \
 	test/system/test-quest-list.cpp \
 	test/system/test-dungeon-record.cpp \
 	test/system/test-monster-entity.cpp \

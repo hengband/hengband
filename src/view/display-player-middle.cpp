@@ -1,3 +1,8 @@
+/*!
+ * @file display-player-middle.cpp
+ * @brief キャラクターシート中央の能力値を表示する
+ */
+
 #include "view/display-player-middle.h"
 #include "combat/shoot.h"
 #include "game-option/birth-options.h"
@@ -23,6 +28,7 @@
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "term/term-color-types.h"
 #include "timed-effect/timed-effects.h"
 #include "view/display-util.h"
@@ -303,7 +309,7 @@ static void display_player_exp(PlayerType *player_ptr)
 
     e = pr.equals(PlayerRaceType::ANDROID) ? ENTRY_EXP_TO_ADV_ANDR : ENTRY_EXP_TO_ADV;
 
-    if (player_ptr->lev >= PY_MAX_LEVEL) {
+    if (player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) {
         display_player_one_line(e, "*****", TERM_L_GREEN);
     } else {
         const auto exp = calc_next_level_exp(player_ptr->lev, player_ptr->expfact, pr.equals(PlayerRaceType::ANDROID));

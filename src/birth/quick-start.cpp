@@ -1,3 +1,8 @@
+/*!
+ * @file quick-start.cpp
+ * @brief クイックスタートが保持する誕生時の情報の実装
+ */
+
 #include "birth/quick-start.h"
 #include "birth/birth-stat.h"
 #include "birth/birth-util.h"
@@ -16,6 +21,7 @@
 #include "player/race-info-table.h"
 #include "system/deferred-update-requests.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "term/screen-processor.h"
 #include "util/enum-converter.h"
 
@@ -106,7 +112,7 @@ void save_prev_data(PlayerType *player_ptr, birther *birther_ptr)
         birther_ptr->stat_max_max[i] = player_ptr->stat_max_max[i];
     }
 
-    for (int i = 0; i < PY_MAX_LEVEL; i++) {
+    for (int i = 0; i < PLAYER_MAX_MAX_LEVEL; i++) {
         birther_ptr->player_hp[i] = player_ptr->player_hp[i];
     }
 
@@ -158,7 +164,7 @@ void load_prev_data(PlayerType *player_ptr, bool swap)
         player_ptr->stat_max_max[i] = previous_char.stat_max_max[i];
     }
 
-    for (int i = 0; i < PY_MAX_LEVEL; i++) {
+    for (int i = 0; i < PLAYER_MAX_MAX_LEVEL; i++) {
         player_ptr->player_hp[i] = previous_char.player_hp[i];
     }
 

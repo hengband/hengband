@@ -1,4 +1,10 @@
+/*!
+ * @file player-status-table.cpp
+ * @brief 能力値補正と必要経験値のテーブル
+ */
+
 #include "player/player-status-table.h"
+#include "system/player/player-level.h"
 
 /*!
  * @brief 能力値テーブル / Abbreviations of healthy stats
@@ -26,7 +32,7 @@ const concptr stat_names_reduced[A_MAX] = {
  * @brief 基本必要経験値テーブル /
  * Base experience levels, may be adjusted up for race and/or class
  */
-static constexpr int32_t player_exp[PY_MAX_LEVEL] = { 10, 25, 45, 70, 100, 140, 200, 280, 380, /*10*/
+static constexpr int32_t player_exp[PLAYER_MAX_MAX_LEVEL] = { 10, 25, 45, 70, 100, 140, 200, 280, 380, /*10*/
     500, 650, 850, 1100, 1400, 1800, 2300, 2900, 3600, 4400, /*20*/
     5400, 6800, 8400, 10200, 12500, 17500, 25000, 35000L, 50000L, 75000L, /*30*/
     100000L, 150000L, 200000L, 275000L, 350000L, 450000L, 550000L, 700000L, 850000L, 1000000L, /*40*/
@@ -36,7 +42,7 @@ static constexpr int32_t player_exp[PY_MAX_LEVEL] = { 10, 25, 45, 70, 100, 140, 
 /*!
  * @brief 基本必要強化値テーブル(アンドロイド専用)
  */
-static constexpr int32_t player_exp_a[PY_MAX_LEVEL] = { 20, 50, 100, 170, 280, 430, 650, 950, 1400, /*10*/
+static constexpr int32_t player_exp_a[PLAYER_MAX_MAX_LEVEL] = { 20, 50, 100, 170, 280, 430, 650, 950, 1400, /*10*/
     1850, 2300, 2900, 3600, 4400, 5400, 6800, 8400, 10400, 12500, /*20*/
     17500, 25000, 35000, 50000L, 75000L, 100000L, 150000L, 200000L, 275000L, 350000L, /*30*/
     450000L, 550000L, 650000L, 800000L, 950000L, 1100000L, 1250000L, 1400000L, 1550000L, 1700000L, /*40*/
@@ -45,7 +51,7 @@ static constexpr int32_t player_exp_a[PY_MAX_LEVEL] = { 20, 50, 100, 170, 280, 4
 
 /*!
  * @brief 次のレベルに上がるのに必要な経験値に 100 を掛けた値を返す
- * @param level 今のレベル (1 以上 PY_MAX_LEVEL 未満)
+ * @param level 今のレベル (1 以上 PLAYER_MAX_MAX_LEVEL 未満)
  * @param expfact 経験値の補正 (%)
  * @param is_android アンドロイドか (強化値の表を使う)
  * @return 必要な経験値の 100 倍
@@ -59,7 +65,7 @@ int32_t calc_next_level_exp_x100(int level, int expfact, bool is_android)
 
 /*!
  * @brief 次のレベルに上がるのに必要な経験値を返す
- * @param level 今のレベル (1 以上 PY_MAX_LEVEL 未満)
+ * @param level 今のレベル (1 以上 PLAYER_MAX_MAX_LEVEL 未満)
  * @param expfact 経験値の補正 (%)
  * @param is_android アンドロイドか (強化値の表を使う)
  * @return 必要な経験値

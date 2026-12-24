@@ -1,9 +1,15 @@
+/*!
+ * @file attack-power-table.cpp
+ * @brief 打撃回数と修行僧のダメージのテーブルの実装
+ */
+
 #include "combat/attack-power-table.h"
+#include "system/player/player-level.h"
 
 /*!
  * @brief 修行僧のターンダメージ算出テーブル
  */
-const int monk_ave_damage[PY_MAX_LEVEL + 1][3] = {
+const int monk_ave_damage[PLAYER_MAX_MAX_LEVEL + 1][3] = {
     { 0, 0, 0 },
     { 249, 249, 249 },
     { 324, 324, 324 },

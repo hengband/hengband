@@ -1,4 +1,5 @@
 /*!
+ * @file spells-status.cpp
  * @brief スピード等のステータスに影響のある魔法の処理
  */
 
@@ -46,6 +47,7 @@
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "target/target-getter.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
@@ -222,7 +224,7 @@ bool time_walk(PlayerType *player_ptr)
  */
 void roll_hitdice(PlayerType *player_ptr, spell_operation options)
 {
-    constexpr auto roll_num = 3 + PY_MAX_LEVEL - 1;
+    constexpr auto roll_num = 3 + PLAYER_MAX_MAX_LEVEL - 1;
     const auto expected_hp = player_ptr->hit_dice.maxroll() + player_ptr->hit_dice.floored_expected_value_multiplied_by(roll_num);
     const auto min_value = expected_hp * 3 / 4;
     const auto max_value = expected_hp * 5 / 4;
@@ -237,12 +239,12 @@ void roll_hitdice(PlayerType *player_ptr, spell_operation options)
         }
 
         /* Roll the hitpoint values */
-        for (int i = 1; i < PY_MAX_LEVEL; i++) {
+        for (int i = 1; i < PLAYER_MAX_MAX_LEVEL; i++) {
             player_ptr->player_hp[i] = player_ptr->player_hp[i - 1] + player_ptr->hit_dice.roll();
         }
 
         /* Require "valid" hitpoints at highest level */
-        if ((player_ptr->player_hp[PY_MAX_LEVEL - 1] >= min_value) && (player_ptr->player_hp[PY_MAX_LEVEL - 1] <= max_value)) {
+        if ((player_ptr->player_hp[PLAYER_MAX_MAX_LEVEL - 1] >= min_value) && (player_ptr->player_hp[PLAYER_MAX_MAX_LEVEL - 1] <= max_value)) {
             break;
         }
     }

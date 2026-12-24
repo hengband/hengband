@@ -148,6 +148,9 @@
     <Filter Include="system\monrace">
       <UniqueIdentifier>{26389b38-dfb3-4ce9-9f29-e4204b51087d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="system\player">
+      <UniqueIdentifier>{7c28ea20-986c-5e3b-bef9-9d27b4512fa5}</UniqueIdentifier>
+    </Filter>
     <Filter Include="target">
       <UniqueIdentifier>{d36158db-2d9b-550a-923f-1bdc855a5bbf}</UniqueIdentifier>
     </Filter>
@@ -612,6 +615,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-service.cpp">
       <Filter>system\monrace</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\system\player\test-player-level.cpp">
+      <Filter>system\player</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\system\test-building-type-definition.cpp">
       <Filter>system</Filter>

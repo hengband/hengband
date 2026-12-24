@@ -65,6 +65,7 @@
 #include "system/monrace/monrace-records.h"
 #include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
+#include "system/player/player-level.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "target/target-describer.h"
@@ -1557,7 +1558,7 @@ nlohmann::json make_study_indicator_json(PlayerType *player_ptr)
  */
 nlohmann::json calc_exp_to_advance(PlayerType *player_ptr)
 {
-    if (player_ptr->lev >= PY_MAX_LEVEL) {
+    if (player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) {
         return nullptr;
     }
 

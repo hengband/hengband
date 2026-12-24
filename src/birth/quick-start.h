@@ -1,3 +1,8 @@
+/*!
+ * @file quick-start.h
+ * @brief クイックスタートが保持する誕生時の情報
+ */
+
 #pragma once
 
 #include "player-info/class-types.h"
@@ -6,7 +11,7 @@
 #include "player/player-personality-types.h"
 #include "player/player-sex.h"
 #include "system/angband.h"
-#include "system/system-variables.h"
+#include "system/player/player-level.h"
 
 /*
  * A structure to hold "rolled" information
@@ -29,7 +34,7 @@ struct birther {
 
     short stat_max[6]{}; /* Current "maximal" stat values */
     short stat_max_max[6]{}; /* Maximal "maximal" stat values */
-    int player_hp[PY_MAX_LEVEL]{};
+    int player_hp[PLAYER_MAX_MAX_LEVEL]{};
 
     int16_t chaos_patron{}; /*! カオスパトロンのID */
 

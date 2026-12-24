@@ -274,6 +274,9 @@
     <Filter Include="system\monrace">
       <UniqueIdentifier>{aeee8301-7122-495a-938a-9425333f0414}</UniqueIdentifier>
     </Filter>
+    <Filter Include="system\player">
+      <UniqueIdentifier>{0458e9a8-5a88-5247-80c3-61a33dc5e39d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="system\services">
       <UniqueIdentifier>{0f6862b2-2ab3-4d92-abc2-09a28f3a17b4}</UniqueIdentifier>
     </Filter>
@@ -2856,6 +2859,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\system\player-type-definition.cpp">
       <Filter>system</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\system\player\player-level.cpp">
+      <Filter>system\player</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\system\services\baseitem-monrace-service.cpp">
       <Filter>system\services</Filter>
@@ -6102,6 +6108,9 @@
     </ClInclude>
     <ClInclude Include="..\..\src\system\player-type-definition.h">
       <Filter>system</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\system\player\player-level.h">
+      <Filter>system\player</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\system\services\baseitem-monrace-service.h">
       <Filter>system\services</Filter>

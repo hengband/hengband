@@ -1,3 +1,8 @@
+/*!
+ * @file player-type-definition.h
+ * @brief プレイヤーの状態の定義
+ */
+
 #pragma once
 
 #include "mutation/mutation-flag-types.h"
@@ -10,6 +15,7 @@
 #include "player/player-personality-types.h"
 #include "player/player-sex.h"
 #include "system/angband.h"
+#include "system/player/player-level.h"
 #include "system/system-variables.h"
 #include "util/dice.h"
 #include "util/flag-group.h"
@@ -200,7 +206,7 @@ public:
 
     ClassSpecificData class_specific_data;
 
-    int player_hp[PY_MAX_LEVEL]{};
+    int player_hp[PLAYER_MAX_MAX_LEVEL]{};
     std::string died_from{}; /* What killed the player */
     std::string last_message = ""; /* Last message on death or retirement */
     PlayerHistory history{}; //!< 生い立ち

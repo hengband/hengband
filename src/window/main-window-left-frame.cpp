@@ -17,6 +17,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
@@ -103,7 +104,7 @@ void print_exp(PlayerType *player_ptr)
     if ((!exp_need) || pr.equals(PlayerRaceType::ANDROID)) {
         out_val = fmt::format("{:8}", player_ptr->exp);
     } else {
-        if (player_ptr->lev >= PY_MAX_LEVEL) {
+        if (player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) {
             out_val = "********";
         } else {
             out_val = fmt::format("{:8}", calc_next_level_exp(player_ptr->lev, player_ptr->expfact, false) - player_ptr->exp);

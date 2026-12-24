@@ -11,8 +11,8 @@
 #include "player/player-realm.h"
 #include "realm/realm-types.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "system/spell-info-list.h"
-#include "system/system-variables.h"
 #include "test/scoped-restore.h"
 #include "test/system/spell-info-list-test-access.h"
 #include "util/enum-converter.h"
@@ -138,7 +138,7 @@ TEST_CASE("PlayerRealm reads technic spells from the base values copied to the c
     for (const auto *table : { magic.info, magic.info_second }) {
         const auto &missing = table[enum2i(RealmType::MUSIC)][3];
         CHECK_UNARY_FALSE(missing.is_learnable());
-        CHECK_UNARY_FALSE(missing.can_learn_at(PY_MAX_LEVEL));
+        CHECK_UNARY_FALSE(missing.can_learn_at(PLAYER_MAX_MAX_LEVEL));
         CHECK_EQ(missing.smana, 0);
     }
 }

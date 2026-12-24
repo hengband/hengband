@@ -1,3 +1,8 @@
+/*!
+ * @file target-describer.cpp
+ * @brief ターゲットの説明を作る
+ */
+
 #include "target/target-describer.h"
 #include "action/travel-execution.h"
 #include "bot/bot-json-output.h"
@@ -28,6 +33,7 @@
 #include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "target/target-types.h"
@@ -110,7 +116,7 @@ bool show_gold_on_floor = false;
 std::string evaluate_monster_exp(PlayerType *player_ptr, const MonsterEntity &monster)
 {
     const auto &monrace = monster.get_apparent_monrace();
-    if ((player_ptr->lev >= PY_MAX_LEVEL) || PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID)) {
+    if ((player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) || PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID)) {
         return "**";
     }
 

@@ -70,7 +70,8 @@ def load_spell_definitions(schema_path: Path, data_path: Path, registry: Registr
 
 
 MAX_CLASS_MAGIC_MANA_COST = 2047
-PY_MAX_LEVEL = 50
+# src/system/player/player-level.h の PLAYER_MAX_MAX_LEVEL と同じ値にする。
+PLAYER_MAX_MAX_LEVEL = 50
 
 
 def round_half_away_from_zero(numerator: int, denominator: int) -> int:
@@ -88,8 +89,8 @@ def derive_magic_by_aptitude(base: tuple[int, ...], steps: dict, aptitude: int) 
     derived_mana = max(1, (mana_cost * mana_percent + 50) // 100)
     if derived_mana > MAX_CLASS_MAGIC_MANA_COST:
         return None
-    move = round_half_away_from_zero(learn_level * (PY_MAX_LEVEL - learn_level) * steps["learn_level_percent"] * aptitude, PY_MAX_LEVEL * 100)
-    derived_level = min(PY_MAX_LEVEL, max(1, learn_level - move))
+    move = round_half_away_from_zero(learn_level * (PLAYER_MAX_MAX_LEVEL - learn_level) * steps["learn_level_percent"] * aptitude, PLAYER_MAX_MAX_LEVEL * 100)
+    derived_level = min(PLAYER_MAX_MAX_LEVEL, max(1, learn_level - move))
     derived_difficulty = min(100, max(0, difficulty - steps["difficulty"] * aptitude))
     return derived_level, derived_mana, derived_difficulty, exp_rate
 

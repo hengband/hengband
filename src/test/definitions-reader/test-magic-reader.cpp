@@ -1,3 +1,8 @@
+/*!
+ * @file test-magic-reader.cpp
+ * @brief 職業魔法の定義読み込みのテスト
+ */
+
 #include "definitions-reader/magic-reader.h"
 #include "definitions-reader/parse-error-types.h"
 #include "locale/language-switcher.h"
@@ -5,8 +10,8 @@
 #include "player-info/class-types.h"
 #include "player/player-realm.h"
 #include "realm/realm-types.h"
+#include "system/player/player-level.h"
 #include "system/spell-info-list.h"
-#include "system/system-variables.h"
 #include "test/definitions-reader/parse-result-helpers.h"
 #include "test/definitions-reader/scoped-reader-state.h"
 #include "test/scoped-restore.h"
@@ -153,7 +158,7 @@ void check_spell(const magic_type &spell, PLAYER_LEVEL level, MANA_POINT mana, P
 void check_unlearnable(const magic_type &spell)
 {
     CHECK_UNARY_FALSE(spell.is_learnable());
-    CHECK_UNARY_FALSE(spell.can_learn_at(PY_MAX_LEVEL));
+    CHECK_UNARY_FALSE(spell.can_learn_at(PLAYER_MAX_MAX_LEVEL));
     CHECK_EQ(spell.smana, 0);
     CHECK_EQ(spell.sfail, 0);
     CHECK_EQ(spell.sexp, 0);
