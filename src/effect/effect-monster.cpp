@@ -527,6 +527,7 @@ static void effect_damage_makes_polymorph(PlayerType *player_ptr, EffectMonster 
  * @brief モンスターをテレポートさせる
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param em_ptr モンスター効果構造体への参照ポインタ
+ * @details プレイヤーがテレポートさせたときだけ、「勇気」の徳を下げる。
  */
 static void effect_damage_makes_teleport(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
@@ -540,11 +541,12 @@ static void effect_damage_makes_teleport(PlayerType *player_ptr, EffectMonster *
 
     em_ptr->note = _("が消え去った！", " disappears!");
 
-    if (em_ptr->is_monster()) {
+    const auto by_player = em_ptr->is_player();
+    if (by_player) {
         chg_virtue(player_ptr, Virtue::VALOUR, -1);
     }
 
-    teleport_flags tflag = i2enum<teleport_flags>((em_ptr->is_monster() ? TELEPORT_DEC_VALOUR : TELEPORT_SPONTANEOUS) | TELEPORT_PASSIVE);
+    teleport_flags tflag = i2enum<teleport_flags>((by_player ? TELEPORT_DEC_VALOUR : TELEPORT_SPONTANEOUS) | TELEPORT_PASSIVE);
     teleport_away(player_ptr, em_ptr->g_ptr->m_idx, em_ptr->do_dist, tflag);
 
     em_ptr->y = em_ptr->m_ptr->fy;
