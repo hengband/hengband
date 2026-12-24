@@ -45,9 +45,10 @@ failed_only_by_unacquired_jobs() {
     local -a unstarted_jobs=()
     # 一覧を取った後に人が再実行していることもあるので、試行の番号は一覧のものを使わずに取り直す
     latest_attempt=$(gh api "repos/{owner}/{repo}/actions/runs/$run_id" --jq .run_attempt) || return 2
+    # 一覧は件数に応じて遅くなり、70 件ほどで API が時間切れ (HTTP 502) になるので、少しずつ取る
     # ジョブの名前は PR の側で自由に決められるので、ログに出したときにランナーへのコマンド (##[...]) と
     # 解釈されないよう、角括弧を置き換える (行頭の :: も解釈されるので、名前は行の途中に出す)
-    failed_jobs=$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/jobs?filter=all&per_page=100" --paginate \
+    failed_jobs=$(gh api "repos/{owner}/{repo}/actions/runs/$run_id/jobs?filter=all&per_page=30" --paginate \
         --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped")
             | [.run_attempt, .id, (.conclusion // .status), (.steps | length), (.completed_at // "-"),
                (if .completed_at and .completed_at < .created_at then "copied" else "original" end),
