@@ -4,7 +4,7 @@
 #include <vector>
 
 struct mind_type {
-    PLAYER_LEVEL min_lev;
+    int min_lev;
     MANA_POINT mana_cost;
     PERCENTAGE fail;
     concptr name;

@@ -51,7 +51,7 @@
 bool trump_summoning(PlayerType *player_ptr, int num, bool pet, POSITION y, POSITION x, DEPTH lev, summon_type type, BIT_FLAGS mode)
 {
     /* Default level */
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     if (!lev) {
         lev = plev * 2 / 3 + randint1(plev / 2);
     }
@@ -445,7 +445,7 @@ int activate_hi_summon(PlayerType *player_ptr, POSITION y, POSITION x, bool can_
  */
 void cast_invoke_spirits(PlayerType *player_ptr, const Direction &dir)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     int die = randint1(100) + plev / 5;
     int vir = virtue_number(player_ptr, Virtue::CHANCE);
 

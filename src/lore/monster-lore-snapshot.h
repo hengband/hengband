@@ -23,8 +23,8 @@ public:
 
 private:
     MonraceId monrace_id{};
-    PLAYER_LEVEL player_level = 0; //!< 経験値の説明に使う
-    PLAYER_LEVEL player_max_level = 0; //!< 経験値の計算に使う
+    int player_level = 0; //!< 経験値の説明に使う
+    int player_max_level = 0; //!< 経験値の計算に使う
     bool is_wizard = false; //!< ウィザードモードなら種族の番号を表示する
     bool knows_everything = false; //!< cheat_know なら全ての思い出を表示する
     bool shows_summary = false; //!< show_lore_summary なら要約を表示する

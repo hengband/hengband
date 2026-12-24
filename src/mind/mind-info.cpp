@@ -18,7 +18,7 @@
 #include "util/enum-converter.h"
 #include <fmt/format.h>
 
-static std::string switch_mind_mindcrafter(PlayerType *player_ptr, const PLAYER_LEVEL plev, const int power)
+static std::string switch_mind_mindcrafter(PlayerType *player_ptr, const int plev, const int power)
 {
     switch (power) {
     case 1:
@@ -57,7 +57,7 @@ static std::string switch_mind_mindcrafter(PlayerType *player_ptr, const PLAYER_
     }
 }
 
-static std::string switch_mind_ki(PlayerType *player_ptr, const PLAYER_LEVEL plev, const int power)
+static std::string switch_mind_ki(PlayerType *player_ptr, const int plev, const int power)
 {
     int boost = get_current_ki(player_ptr);
     if (heavy_armor(player_ptr)) {
@@ -92,7 +92,7 @@ static std::string switch_mind_ki(PlayerType *player_ptr, const PLAYER_LEVEL ple
     }
 }
 
-static std::string switch_mind_mirror_master(const PLAYER_LEVEL plev, const int power)
+static std::string switch_mind_mirror_master(const int plev, const int power)
 {
     switch (power) {
     case 2:
@@ -124,7 +124,7 @@ static std::string switch_mind_mirror_master(const PLAYER_LEVEL plev, const int 
     }
 }
 
-static std::string switch_mind_ninja(const PLAYER_LEVEL plev, const int power)
+static std::string switch_mind_ninja(const int plev, const int power)
 {
     switch (power) {
     case 2:
@@ -158,7 +158,7 @@ static std::string switch_mind_ninja(const PLAYER_LEVEL plev, const int power)
  */
 std::string mindcraft_info(PlayerType *player_ptr, MindKindType use_mind, int power)
 {
-    const PLAYER_LEVEL plev = player_ptr->lev;
+    const int plev = player_ptr->lev;
     switch (use_mind) {
     case MindKindType::MINDCRAFTER:
         return switch_mind_mindcrafter(player_ptr, plev, power);

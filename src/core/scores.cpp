@@ -155,9 +155,9 @@ void show_highclass(PlayerType *player_ptr)
     const auto count = std::min(static_cast<int>(scores->size()), 9);
     for (auto i = 0; i < count; i++) {
         const auto &score = (*scores)[i];
-        const auto clev = static_cast<PLAYER_LEVEL>(score.level);
+        const auto player_level = score.level;
         constexpr auto fmt = _("   {0:3}) {2}の{1} (レベル {3:2})", "{0:3}) {1} the {2} (Level {3:2})");
-        prt(fmt::format(fmt, i + 1, HighScore::to_sys(score.name), race_info[score.race].title, clev), i + 7, 0);
+        prt(fmt::format(fmt, i + 1, HighScore::to_sys(score.name), race_info[score.race].title, player_level), i + 7, 0);
     }
 
     constexpr auto fmt = _("あなた) {1}の{0} (レベル {2:2})", "You) {0} the {1} (Level {2:2})");

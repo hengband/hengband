@@ -27,6 +27,6 @@ int monspell_damage_base(
     int player_hp, MonsterAbilityType ms_type, int hp, int rlev, bool powerful, const Dice &shoot_dice, int shoot_base, int TYPE);
 int monspell_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, MONSTER_IDX m_idx, int TYPE);
 int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, MonraceId monrace_id, int type);
-int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev, int type);
+int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, int plev, int type);
 std::string describe_monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, MonraceId monrace_id);
-std::string describe_monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev);
+std::string describe_monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, int plev);

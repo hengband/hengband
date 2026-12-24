@@ -54,13 +54,13 @@ enum class PlayerRaceFoodType {
  */
 struct player_race_condition {
     tr_type type{};
-    PLAYER_LEVEL level{};
+    int min_level{}; //!< このフラグが付く最小のプレイヤーレベル
     tl::optional<PlayerClassType> pclass{};
     bool not_class{};
 
-    player_race_condition(tr_type t, PLAYER_LEVEL l = 1, const tl::optional<PlayerClassType> &c = tl::nullopt, bool nc = false)
+    player_race_condition(tr_type t, int min_level = 1, const tl::optional<PlayerClassType> &c = tl::nullopt, bool nc = false)
         : type(t)
-        , level(l)
+        , min_level(min_level)
         , pclass(c)
         , not_class(nc)
     {

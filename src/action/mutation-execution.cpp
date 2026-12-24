@@ -61,7 +61,7 @@
  */
 bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
 {
-    PLAYER_LEVEL lvl = player_ptr->lev;
+    int player_level = player_ptr->lev;
     auto &floor = *player_ptr->current_floor_ptr;
     switch (power) {
     case PlayerMutationType::SPIT_ACID: {
@@ -72,7 +72,7 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
 
         stop_mouth(player_ptr);
         msg_print(_("酸を吐きかけた...", "You spit acid..."));
-        fire_ball(player_ptr, AttributeType::ACID, dir, lvl, 1 + (lvl / 30));
+        fire_ball(player_ptr, AttributeType::ACID, dir, player_level, 1 + (player_level / 30));
         return true;
     }
     case PlayerMutationType::BR_FIRE: {
@@ -83,7 +83,7 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
 
         stop_mouth(player_ptr);
         msg_print(_("あなたは火炎のブレスを吐いた...", "You breathe fire..."));
-        fire_breath(player_ptr, AttributeType::FIRE, dir, lvl * 2, 1 + (lvl / 20));
+        fire_breath(player_ptr, AttributeType::FIRE, dir, player_level * 2, 1 + (player_level / 20));
         return true;
     }
     case PlayerMutationType::HYPN_GAZE: {
@@ -93,7 +93,7 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
         }
 
         msg_print(_("あなたの目は幻惑的になった...", "Your eyes look mesmerizing..."));
-        (void)charm_monster(player_ptr, dir, lvl);
+        (void)charm_monster(player_ptr, dir, player_level);
         return true;
     }
     case PlayerMutationType::TELEKINES: {
@@ -103,12 +103,12 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
         }
 
         msg_print(_("集中している...", "You concentrate..."));
-        fetch_item(player_ptr, dir, lvl * 10, true);
+        fetch_item(player_ptr, dir, player_level * 10, true);
         return true;
     }
     case PlayerMutationType::VTELEPORT:
         msg_print(_("集中している...", "You concentrate..."));
-        teleport_player(player_ptr, 10 + 4 * lvl, TELEPORT_SPONTANEOUS);
+        teleport_player(player_ptr, 10 + 4 * player_level, TELEPORT_SPONTANEOUS);
         return true;
     case PlayerMutationType::MIND_BLST: {
         const auto dir = get_aim_dir(player_ptr);
@@ -117,12 +117,12 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
         }
 
         msg_print(_("集中している...", "You concentrate..."));
-        fire_bolt(player_ptr, AttributeType::PSI, dir, Dice::roll(3 + ((lvl - 1) / 5), 3));
+        fire_bolt(player_ptr, AttributeType::PSI, dir, Dice::roll(3 + ((player_level - 1) / 5), 3));
         return true;
     }
     case PlayerMutationType::RADIATION:
         msg_print(_("体から放射能が発生した！", "Radiation flows from your body!"));
-        fire_ball(player_ptr, AttributeType::NUKE, Direction::self(), (lvl * 2), 3 + (lvl / 20));
+        fire_ball(player_ptr, AttributeType::NUKE, Direction::self(), (player_level * 2), 3 + (player_level / 20));
         return true;
     case PlayerMutationType::VAMPIRISM:
         vampirism(player_ptr);
@@ -154,11 +154,11 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
     }
     case PlayerMutationType::SHRIEK:
         stop_mouth(player_ptr);
-        (void)fire_ball(player_ptr, AttributeType::SOUND, Direction::self(), 2 * lvl, 8);
+        (void)fire_ball(player_ptr, AttributeType::SOUND, Direction::self(), 2 * player_level, 8);
         (void)aggravate_monsters(player_ptr, 0);
         return true;
     case PlayerMutationType::ILLUMINE:
-        (void)lite_area(player_ptr, Dice::roll(2, (lvl / 2)), (lvl / 10) + 1);
+        (void)lite_area(player_ptr, Dice::roll(2, (player_level / 2)), (player_level / 10) + 1);
         return true;
     case PlayerMutationType::DET_CURSE:
         for (const auto i_idx : INVEN_ALL_SLOTS) {
@@ -180,12 +180,12 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
         return alchemy(player_ptr);
     case PlayerMutationType::GROW_MOLD:
         for (DIRECTION i = 0; i < 8; i++) {
-            summon_specific(player_ptr, player_ptr->y, player_ptr->x, lvl, SUMMON_MOLD, PM_FORCE_PET);
+            summon_specific(player_ptr, player_ptr->y, player_ptr->x, player_level, SUMMON_MOLD, PM_FORCE_PET);
         }
 
         return true;
     case PlayerMutationType::RESIST: {
-        int num = lvl / 10;
+        int num = player_level / 10;
         TIME_EFFECT dur = randint1(20) + 20;
         if (randint0(5) < num) {
             (void)set_oppose_acid(player_ptr, dur, false);
@@ -230,9 +230,9 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
     case PlayerMutationType::HIT_AND_AWAY:
         return hit_and_away(player_ptr);
     case PlayerMutationType::DAZZLE:
-        stun_monsters(player_ptr, lvl * 4);
-        confuse_monsters(player_ptr, lvl * 4);
-        turn_monsters(player_ptr, lvl * 4);
+        stun_monsters(player_ptr, player_level * 4);
+        confuse_monsters(player_ptr, player_level * 4);
+        turn_monsters(player_ptr, player_level * 4);
         return true;
     case PlayerMutationType::LASER_EYE: {
         const auto dir = get_aim_dir(player_ptr);
@@ -240,7 +240,7 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
             return false;
         }
 
-        fire_beam(player_ptr, AttributeType::LITE, dir, 2 * lvl);
+        fire_beam(player_ptr, AttributeType::LITE, dir, 2 * player_level);
         return true;
     }
     case PlayerMutationType::RECALL:
@@ -298,11 +298,11 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
             return true;
         }
 
-        fire_bolt(player_ptr, AttributeType::COLD, dir, 2 * lvl);
+        fire_bolt(player_ptr, AttributeType::COLD, dir, 2 * player_level);
         return true;
     }
     case PlayerMutationType::LAUNCHER:
-        return ThrowCommand(player_ptr).do_cmd_throw(2 + lvl / 40, false, -1);
+        return ThrowCommand(player_ptr).do_cmd_throw(2 + player_level / 40, false, -1);
     default:
         PlayerEnergy(player_ptr).reset_player_turn();
         msg_print(_("能力 PlayerMutationType::{} は実装されていません。", "Power PlayerMutationType::{} not implemented. Oops."), enum2i(power));

@@ -23,7 +23,7 @@ struct rpi_type {
     std::string racial_name{}; //!< パワー名
     std::string info{}; //!< パワー情報
     std::string text{}; // パワー説明文
-    PLAYER_LEVEL min_level{}; //!< 使用可能最小レベル
+    int min_level{}; //!< 使用可能最小レベル
     int cost{}; //!< コスト
     int stat{}; //!< 使用に必要な能力値
     PERCENTAGE fail{}; //!< 難易度(失敗率)
@@ -51,7 +51,7 @@ struct rc_type {
     int page{}; //!< 表示中のページ
     int max_page{}; //!< ページ数
     int ask{}; //!< 選択後確認するかどうか
-    PLAYER_LEVEL lvl{}; //!< プレイヤーレベル
+    int player_level{}; //!< プレイヤーレベル
     bool is_warrior{}; //!< 戦士/狂戦士かどうか
     bool is_chosen{}; //!< 選択したかどうか
     char choice{}; //!< コマンドキー

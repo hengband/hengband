@@ -2738,7 +2738,7 @@ void check_experience(PlayerType *player_ptr)
 
     PlayerRace pr(player_ptr);
     bool android = pr.equals(PlayerRaceType::ANDROID);
-    PLAYER_LEVEL old_lev = player_ptr->lev;
+    int old_player_level = player_ptr->lev;
     const auto request_level_change_recalculation = [&dur] {
         dur.request_player_status_recalculation();
         dur.set_flag(StatusRecalculatingFlag::TORCH); // 一時的な発光の明るさもレベルで決まる
@@ -2761,7 +2761,7 @@ void check_experience(PlayerType *player_ptr)
     while ((player_ptr->lev < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->lev, player_ptr->expfact, android))) {
         player_ptr->lev++;
         if (player_ptr->lev > player_ptr->max_plv) {
-            player_ptr->max_plv = player_ptr->lev;
+            player_ptr->max_plv = static_cast<int16_t>(player_ptr->lev);
 
             if (PlayerClass(player_ptr).equals(PlayerClassType::CHAOS_WARRIOR) || player_ptr->muta.has(PlayerMutationType::CHAOS_GIFT)) {
                 level_reward = true;
@@ -2855,7 +2855,7 @@ void check_experience(PlayerType *player_ptr)
         handle_stuff(player_ptr);
     }
 
-    if (old_lev != player_ptr->lev) {
+    if (old_player_level != player_ptr->lev) {
         autopick_load_pref(player_ptr, false);
     }
 }

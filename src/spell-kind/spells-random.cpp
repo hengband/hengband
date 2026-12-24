@@ -364,7 +364,7 @@ void wild_magic(PlayerType *player_ptr, int spell)
  */
 void cast_wonder(PlayerType *player_ptr, const Direction &dir)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     int die = randint1(100) + plev / 5;
     int vir = virtue_number(player_ptr, Virtue::CHANCE);
     if (vir) {

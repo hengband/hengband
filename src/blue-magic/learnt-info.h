@@ -10,5 +10,5 @@
 enum class MonsterAbilityType;
 
 class PlayerType;
-PLAYER_LEVEL get_pseudo_monstetr_level(PlayerType *player_ptr);
+int get_pseudo_monstetr_level(PlayerType *player_ptr);
 std::string learnt_info(PlayerType *player_ptr, MonsterAbilityType power);

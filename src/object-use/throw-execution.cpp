@@ -168,13 +168,17 @@ void ObjectThrowEntity::reflect_inventory_by_throw()
     inven_item_optimize(this->player_ptr, this->i_idx);
 }
 
+/*!
+ * @brief 投擲の消費エネルギー、座標、手裏剣判定をクラスごとに決める
+ * @details 盗賊と忍者は基準の 100 からプレイヤーレベルを引いたエネルギーで投げる
+ */
 void ObjectThrowEntity::set_class_specific_throw_params()
 {
     PlayerEnergy energy(this->player_ptr);
     energy.set_player_turn_energy(100);
     PlayerClass pc(this->player_ptr);
     if (pc.equals(PlayerClassType::ROGUE) || pc.equals(PlayerClassType::NINJA)) {
-        energy.sub_player_turn_energy(this->player_ptr->lev);
+        energy.sub_player_turn_energy(static_cast<ENERGY>(this->player_ptr->lev));
     }
 
     this->y = this->player_ptr->y;

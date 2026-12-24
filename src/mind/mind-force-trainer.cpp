@@ -162,7 +162,7 @@ bool shock_power(PlayerType *player_ptr)
     }
 
     auto pos = player_ptr->get_neighbor(dir);
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     const auto dam = Dice::roll(8 + ((plev - 5) / 4) + boost / 12, 8);
     fire_beam(player_ptr, AttributeType::MISSILE, dir, dam);
     auto &floor = *player_ptr->current_floor_ptr;
@@ -214,7 +214,7 @@ bool shock_power(PlayerType *player_ptr)
  */
 bool cast_force_spell(PlayerType *player_ptr, MindForceTrainerType spell)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     int boost = get_current_ki(player_ptr);
     if (heavy_armor(player_ptr)) {
         boost /= 2;

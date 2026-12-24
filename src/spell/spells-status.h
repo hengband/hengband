@@ -14,9 +14,9 @@ bool slow_monster(PlayerType *player_ptr, const Direction &dir, int power);
 bool sleep_monster(PlayerType *player_ptr, const Direction &dir, int power);
 bool stasis_monster(PlayerType *player_ptr, const Direction &dir); /* Like sleep, affects undead as well */
 bool stasis_evil(PlayerType *player_ptr, const Direction &dir); /* Like sleep, affects undead as well */
-bool confuse_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL plev);
-bool stun_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL plev);
-bool fear_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL plev);
+bool confuse_monster(PlayerType *player_ptr, const Direction &dir, int plev);
+bool stun_monster(PlayerType *player_ptr, const Direction &dir, int plev);
+bool fear_monster(PlayerType *player_ptr, const Direction &dir, int plev);
 bool poly_monster(PlayerType *player_ptr, const Direction &dir, int power);
 bool clone_monster(PlayerType *player_ptr, const Direction &dir);
 bool time_walk(PlayerType *player_ptr);

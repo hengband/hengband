@@ -846,7 +846,7 @@ static void display_spell_list(PlayerType *player_ptr)
     }
 
     if (pc.has_listed_magics()) {
-        PLAYER_LEVEL plev = player_ptr->lev;
+        int plev = player_ptr->lev;
         MindKindType use_mind;
         bool use_hp = false;
 

@@ -346,7 +346,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
             set_tim_esp(player_ptr, 0, true);
         } else {
             msg_print(_("精神が広がった！", "Your mind expands!"));
-            set_tim_esp(player_ptr, player_ptr->lev, false);
+            set_tim_esp(player_ptr, static_cast<TIME_EFFECT>(player_ptr->lev), false);
         }
     }
 

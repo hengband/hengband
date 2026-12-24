@@ -81,7 +81,7 @@ static int get_hissatsu_power(PlayerType *player_ptr, SPELL_IDX *sn)
     int j = 0;
     POSITION y = 1;
     POSITION x = 15;
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     char choice;
     concptr p = _("必殺剣", "special attack");
     int menu_line = (use_menu ? 1 : 0);

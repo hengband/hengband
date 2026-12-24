@@ -350,7 +350,7 @@ bool set_superstealth(PlayerType *player_ptr, bool set)
  */
 bool cast_ninja_spell(PlayerType *player_ptr, MindNinjaType spell)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     auto ninja_data = PlayerClass(player_ptr).get_specific_data<ninja_data_type>();
     switch (spell) {
     case MindNinjaType::DARKNESS_CREATION:

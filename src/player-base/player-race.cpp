@@ -39,7 +39,7 @@ TrFlags PlayerRace::tr_flags() const
     }
 
     for (auto &cond : race_ptr->extra_flags) {
-        if (this->player_ptr->lev < cond.level) {
+        if (this->player_ptr->lev < cond.min_level) {
             continue;
         }
         if (cond.pclass) {

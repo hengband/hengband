@@ -87,7 +87,7 @@ public:
     EXP exp{}; /* Cur experience */
     uint32_t exp_frac{}; /* Cur exp frac (times 2^16) */
 
-    PLAYER_LEVEL lev{}; /* Level */
+    int lev{}; /* プレイヤーの今のレベル */
 
     int mhp{}; /* Max hit pts */
     int chp{}; /* Cur hit pts */

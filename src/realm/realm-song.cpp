@@ -82,7 +82,7 @@ static bool is_detection_song_stage_start(int32_t count)
  * 次の感知へ進むにはレベルが要るが、感知が始まった回は、レベルが足りなくても段階を 1 つ進めて、
  * 次の回からはメッセージを出さないようにする。
  */
-static bool can_advance_detection_song(int32_t count, PLAYER_LEVEL plev)
+static bool can_advance_detection_song(int32_t count, int plev)
 {
     if (is_detection_song_stage_start(count)) {
         return true;
@@ -141,7 +141,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
     bool cont = mode == SpellProcessType::CONTNUATION;
     bool stop = mode == SpellProcessType::STOP;
 
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
 
     switch (spell) {
     case 0:

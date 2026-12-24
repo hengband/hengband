@@ -56,7 +56,7 @@ struct cm_type {
     SPELL_IDX n; //!< 職業種別毎ID
     int b; //!< 失敗時チャート用乱数
     PERCENTAGE chance; //!< 失敗率
-    PLAYER_LEVEL plev; //!< 取得レベル
+    int plev; //!< 取得レベル
     int old_csp; //!< 行使前のMP
     bool cast; //!< 行使の成否
     int mana_cost; //!< 最終算出消費MP

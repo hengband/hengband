@@ -104,7 +104,7 @@ PERCENTAGE racial_chance(PlayerType *player_ptr, rpi_type *rpi_ptr)
  */
 racial_level_check_result check_racial_level(PlayerType *player_ptr, rpi_type *rpi_ptr)
 {
-    PLAYER_LEVEL min_level = rpi_ptr->min_level;
+    int min_level = rpi_ptr->min_level;
     int use_stat = rpi_ptr->stat;
     int use_hp = 0;
     rpi_ptr->racial_cost = rpi_ptr->cost;

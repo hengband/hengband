@@ -10,7 +10,7 @@
  * @details 打撃の説明の書式 (fmt::format_string) は既定のコンストラクタを持たないので、
  * 集成体のままだと既定のコンストラクタが暗黙に削除され MSVC の警告 C4623 になる。
  */
-martial_arts::martial_arts(fmt::format_string<std::string_view> desc_fmt, PLAYER_LEVEL min_lev, int success_chance, const Dice &dice, int special_effect)
+martial_arts::martial_arts(fmt::format_string<std::string_view> desc_fmt, int min_lev, int success_chance, const Dice &dice, int special_effect)
     : desc(desc_fmt)
     , min_level(min_lev)
     , chance(success_chance)

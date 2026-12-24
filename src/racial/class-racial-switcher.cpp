@@ -46,7 +46,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
     case PlayerClassType::MAGE:
     case PlayerClassType::SORCERER:
         rpi = rpi_type(_("魔力食い", "Eat Magic"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level * 2);
         rpi.text = _("魔法道具から魔力を吸収してMPを回復する。", "Absorbs mana from a magic device to heal your SP.");
         rpi.min_level = 25;
         rpi.cost = 1;
@@ -91,7 +91,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
     case PlayerClassType::PALADIN:
         if (PlayerRealm(player_ptr).realm1().is_good_attribute()) {
             rpi = rpi_type(_("ホーリー・ランス", "Holy Lance"));
-            rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 3);
+            rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 3);
             rpi.text = _("聖なる炎のビームを放つ。", "Fires a beam of holy fire.");
             rpi.min_level = 30;
             rpi.cost = 30;
@@ -100,7 +100,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
             rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
         } else {
             rpi = rpi_type(_("ヘル・ランス", "Hell Lance"));
-            rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 3);
+            rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 3);
             rpi.text = _("地獄の業火のビームを放つ。", "Fires a beam of hell fire.");
             rpi.min_level = 30;
             rpi.cost = 30;
@@ -129,7 +129,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         break;
     case PlayerClassType::CHAOS_WARRIOR:
         rpi = rpi_type(_("幻惑の光", "Confusing Light"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl * 4);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level * 4);
         rpi.text = _("周辺のモンスターを減速・朦朧・混乱・朦朧・恐怖・睡眠させようとする。抵抗されると無効。",
             "Tries to make all monsters in your sight slowed, stunned, confused, scared, sleeped.");
         rpi.min_level = 40;
@@ -158,7 +158,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
     case PlayerClassType::MINDCRAFTER:
     case PlayerClassType::FORCETRAINER:
         rpi = rpi_type(_("明鏡止水", "Clear Mind"));
-        rpi.info = fmt::format("{}{}", KWD_MANA, 3 + rc_ptr->lvl / 20);
+        rpi.info = fmt::format("{}{}", KWD_MANA, 3 + rc_ptr->player_level / 20);
         rpi.text = _("精神を集中してMPを少し回復する。", "Concentrates deeply to heal your SP a little.");
         rpi.min_level = 15;
         rpi.cost = 0;
@@ -194,7 +194,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         break;
     case PlayerClassType::BEASTMASTER:
         rpi = rpi_type(_("生物支配", "Dominate a Living Thing"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level);
         rpi.text = _("1体のモンスターをペットにする。抵抗されると無効。", "Attempts to charm a monster.");
         rpi.min_level = 1;
         rpi.cost = (player_ptr->lev + 3) / 4;
@@ -203,7 +203,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
 
         rpi = rpi_type(_("真・生物支配", "Dominate Living Things"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level);
         rpi.text = _("周辺のモンスターをペットにする。抵抗されると無効。", "Attempts to charm a monsters in your sight.");
         rpi.min_level = 30;
         rpi.cost = (player_ptr->lev + 20) / 2;
@@ -233,7 +233,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi = rpi_type(_("強力発動", "Powerful Activation"));
         rpi.text = _("取りこんだ魔法道具を威力を高めて使用する。", "Activates absorbed magic device powerfully.");
         rpi.min_level = 10;
-        rpi.cost = 10 + (rc_ptr->lvl - 10) / 2;
+        rpi.cost = 10 + (rc_ptr->player_level - 10) / 2;
         rpi.stat = A_INT;
         rpi.fail = 0;
         rc_ptr->add_power(rpi, -4);
@@ -321,7 +321,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
 
         rpi = rpi_type(_("静水", "Mirror Concentration"));
-        rpi.info = fmt::format("{}{}", KWD_MANA, 5 + rc_ptr->lvl * rc_ptr->lvl / 100);
+        rpi.info = fmt::format("{}{}", KWD_MANA, 5 + rc_ptr->player_level * rc_ptr->player_level / 100);
         rpi.text = _("精神を集中してMPを少し回復する。", "Concentrates deeply to heal your SP a little.");
         rpi.min_level = 30;
         rpi.cost = 0;
@@ -349,7 +349,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         break;
     case PlayerClassType::ELEMENTALIST:
         rpi = rpi_type(_("明鏡止水", "Clear Mind"));
-        rpi.info = fmt::format("{}{}", KWD_MANA, 3 + rc_ptr->lvl / 20);
+        rpi.info = fmt::format("{}{}", KWD_MANA, 3 + rc_ptr->player_level / 20);
         rpi.text = _("精神を集中してMPを少し回復する。", "Concentrates deeply to heal your SP a little.");
         rpi.min_level = 15;
         rpi.cost = 0;
