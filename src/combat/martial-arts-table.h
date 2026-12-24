@@ -1,6 +1,5 @@
 #pragma once
 
-#include "system/angband.h"
 #include "util/dice.h"
 #include <fmt/base.h>
 #include <string_view>

@@ -4,7 +4,6 @@
  * @brief 青魔法の情報表示処理ヘッダ
  */
 
-#include "system/angband.h"
 #include <string>
 
 enum class MonsterAbilityType;

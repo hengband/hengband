@@ -1,4 +1,5 @@
 #include "combat/martial-arts-table.h"
+#include "locale/language-switcher.h"
 
 /*!
  * @brief マーシャルアーツの技を定義する
