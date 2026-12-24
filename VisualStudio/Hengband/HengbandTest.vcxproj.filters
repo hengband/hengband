@@ -475,6 +475,9 @@
     <ClCompile Include="..\..\src\test\mspell\mspell-attack\test-mspell-ball.cpp">
       <Filter>mspell\mspell-attack</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\mspell\test-mspell-damage-calculator.cpp">
+      <Filter>mspell</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\mspell\test-mspell-projection-table.cpp">
       <Filter>mspell</Filter>
     </ClCompile>

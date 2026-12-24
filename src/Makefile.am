@@ -1384,6 +1384,7 @@ hengband_test_SOURCES = \
 	test/monster/test-monster-status-setter.cpp \
 	test/monster/test-monster-status.cpp \
 	test/mspell/mspell-attack/test-mspell-ball.cpp \
+	test/mspell/test-mspell-damage-calculator.cpp \
 	test/mspell/test-mspell-projection-table.cpp \
 	test/mutation/test-mutation-roll-table.cpp \
 	test/object/test-object-info.cpp \
