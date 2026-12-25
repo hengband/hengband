@@ -7,6 +7,7 @@
 #include "io-dump/dump-util.h"
 #include "io/input-context.h"
 #include "knowledge/knowledge-features.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/z-term.h"
@@ -36,20 +37,31 @@ struct TerrainDefine {
 auto replace_terrains(const std::vector<TerrainDefine> &defines)
 {
     auto &terrains = TerrainList::get_instance();
-    std::vector<TerrainType> backup(terrains.begin(), terrains.end());
+    auto &configs = TerrainConfigs::get_instance();
+    const auto saved_config_count = configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
+    std::vector<TerrainDefinition> backup(terrains.begin(), terrains.end());
     terrains.resize(defines.size());
     for (short id = 0; const auto &[name, mimic] : defines) {
         auto &terrain = terrains.get_terrain(id);
-        terrain = TerrainType{};
+        terrain = TerrainDefinition{};
         terrain.idx = id;
         terrain.name = name;
         terrain.mimic = mimic;
         ++id;
     }
 
-    return util::make_finalizer([&terrains, backup = std::move(backup)] {
+    return util::make_finalizer([&terrains, &configs, backup = std::move(backup), saved_config_count, saved_configs = std::move(saved_configs)] {
         terrains.resize(backup.size());
         std::copy(backup.begin(), backup.end(), terrains.begin());
+        configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
     });
 }
 
@@ -102,7 +114,7 @@ TEST_CASE("do_cmd_knowledge_features waits for a key without looking up a terrai
     // 範囲外の地形を引かずに一覧の閲覧の待ちまで進み、ESC で閉じる
     term.expect({ InputKind::BROWSER, KEY_GUIDE, {} }, "\x1b");
     auto need_redraw = false;
-    IDX lighting_level = F_LIT_STANDARD;
+    FeatureLighting lighting_level = FeatureLighting::STANDARD;
     do_cmd_knowledge_features(&need_redraw, false, -1, &lighting_level);
 }
 
@@ -122,7 +134,7 @@ TEST_CASE("do_cmd_knowledge_features publishes the browser context while browsin
     term.then_expect({ InputKind::BROWSER, EDIT_KEY_GUIDE, {} }, "\x1b");
     term.then_expect({ InputKind::BROWSER, KEY_GUIDE, {} }, "\x1b");
     auto need_redraw = false;
-    IDX lighting_level = F_LIT_STANDARD;
+    FeatureLighting lighting_level = FeatureLighting::STANDARD;
     do_cmd_knowledge_features(&need_redraw, false, -1, &lighting_level);
 }
 
@@ -130,8 +142,13 @@ TEST_CASE("do_cmd_knowledge_features restores every lighting level when cancelli
 {
     const auto restore = replace_terrains({ { "floor", 0 } });
     auto &terrain = TerrainList::get_instance().get_terrain(0);
-    const TerrainSymbols symbols{ { { 1, '.' }, { 11, '*' }, { 2, '#' } } };
-    terrain.symbol_configs = symbols;
+    const std::flat_map<FeatureLighting, DisplaySymbol> symbols{
+        { FeatureLighting::STANDARD, { 1, '.' } },
+        { FeatureLighting::LITE, { 11, '*' } },
+        { FeatureLighting::DARK, { 2, '#' } },
+    };
+    auto &configured = TerrainConfigs::get_instance().get_symbols(terrain.idx);
+    configured = symbols;
     // キーの案内はクリップボードにシンボルがあるかで変わるので、空にしておく
     auto &clipboard = DisplaySymbolsClipboard::get_instance();
     const auto restore_clipboard = test::scoped_restore(clipboard.symbol, clipboard.symbols);
@@ -143,17 +160,21 @@ TEST_CASE("do_cmd_knowledge_features restores every lighting level when cancelli
     // ESC で取り消して閉じる。どの明るさの段階も元のまま残る
     term.expect({ InputKind::BROWSER, EDIT_KEY_GUIDE, {} }, "6d\x1b");
     auto need_redraw = false;
-    IDX lighting_level = F_LIT_LITE;
+    FeatureLighting lighting_level = FeatureLighting::LITE;
     do_cmd_knowledge_features(&need_redraw, true, 0, &lighting_level);
 
-    CHECK_EQ(terrain.symbol_configs, symbols);
+    CHECK_EQ(configured, symbols);
 }
 
 TEST_CASE("do_cmd_knowledge_features scrolls the visual list within the terminal width")
 {
     const auto restore = replace_terrains({ { "floor", 0 } });
     auto &terrain = TerrainList::get_instance().get_terrain(0);
-    terrain.symbol_configs = { { { 1, '.' }, { 11, '.' }, { 2, '.' } } };
+    TerrainConfigs::get_instance().get_symbols(terrain.idx) = {
+        { FeatureLighting::STANDARD, { 1, '.' } },
+        { FeatureLighting::LITE, { 11, '.' } },
+        { FeatureLighting::DARK, { 2, '.' } },
+    };
     // 表の幅は 2 マスのタイルかで変わるので、1 マスにしておく
     const auto restore_bigtile = test::scoped_restore(use_bigtile);
     use_bigtile = false;
@@ -167,7 +188,7 @@ TEST_CASE("do_cmd_knowledge_features scrolls the visual list within the terminal
     // 明色の文字を 6 で '.' から 70 文字ぶん右の 't' へ送ってから、ESC で閉じる
     term.expect({ InputKind::BROWSER, EDIT_KEY_GUIDE, {} }, std::string(70, '6') + "\x1b");
     auto need_redraw = false;
-    IDX lighting_level = F_LIT_LITE;
+    FeatureLighting lighting_level = FeatureLighting::LITE;
     do_cmd_knowledge_features(&need_redraw, true, 0, &lighting_level);
 
     // 表は 11 桁目から端末の右端までの 69 文字ぶんとして送られ、表の左端 (7 行目の 11 桁目) は '9' になる。
@@ -179,7 +200,11 @@ TEST_CASE("do_cmd_knowledge_features scrolls the visual list back when 'd' reset
 {
     const auto restore = replace_terrains({ { "floor", 0 } });
     auto &terrain = TerrainList::get_instance().get_terrain(0);
-    terrain.symbol_configs = { { { 1, '.' }, { 11, '.' }, { 2, '.' } } };
+    TerrainConfigs::get_instance().get_symbols(terrain.idx) = {
+        { FeatureLighting::STANDARD, { 1, '.' } },
+        { FeatureLighting::LITE, { 11, '.' } },
+        { FeatureLighting::DARK, { 2, '.' } },
+    };
     // 表とカーソルの桁は 2 マスのタイルかで変わるので、1 マスにしておく
     const auto restore_bigtile = test::scoped_restore(use_bigtile);
     use_bigtile = false;
@@ -193,7 +218,7 @@ TEST_CASE("do_cmd_knowledge_features scrolls the visual list back when 'd' reset
     // 明色の文字を 6 で 70 文字ぶん右へ送って表を送らせてから、d で '.' に戻して ESC で閉じる
     term.expect({ InputKind::BROWSER, EDIT_KEY_GUIDE, {} }, std::string(70, '6') + "d\x1b");
     auto need_redraw = false;
-    IDX lighting_level = F_LIT_LITE;
+    FeatureLighting lighting_level = FeatureLighting::LITE;
     do_cmd_knowledge_features(&need_redraw, true, 0, &lighting_level);
 
     // 表の左端 (7 行目の 11 桁目) は、戻した '.' の 10 文字手前の '$' まで送り戻され、カーソルは表の中の '.' の桁にある

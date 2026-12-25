@@ -1,6 +1,6 @@
 /*!
  * @file target-describer.cpp
- * @brief ターゲットの説明を作る
+ * @brief 注視しているマスの地形、アイテム、モンスターの説明を作る
  */
 
 #include "target/target-describer.h"
@@ -71,8 +71,7 @@ public:
     Grid *g_ptr;
     MonsterEntity *m_ptr;
     OBJECT_IDX next_o_idx = 0;
-    FEAT_IDX feat = 0;
-    TerrainType *terrain_ptr = nullptr;
+    short terrain_id = 0;
     std::string name = "";
 
     bool matches_terrain(TerrainTag tag) const;
@@ -96,12 +95,12 @@ GridExamination::GridExamination(FloorType &floor, POSITION y, POSITION x, targe
 
 bool GridExamination::matches_terrain(TerrainTag tag) const
 {
-    return this->feat == TerrainList::get_instance().get_terrain_id(tag);
+    return this->terrain_id == TerrainList::get_instance().get_terrain_id(tag);
 }
 
 void GridExamination::set_terrain_id(TerrainTag tag)
 {
-    this->feat = TerrainList::get_instance().get_terrain_id(tag);
+    this->terrain_id = TerrainList::get_instance().get_terrain_id(tag);
 }
 }
 
@@ -463,10 +462,17 @@ static int16_t sweep_footing_items(PlayerType *player_ptr, GridExamination *ge_p
     return CONTINUOUS_DESCRIPTION;
 }
 
-static std::string decide_target_floor(PlayerType *player_ptr, GridExamination *ge_ptr)
+/*!
+ * @brief 注視している地形の名前を決める
+ * @param floor フロアへの参照
+ * @param ge_ptr マスの調査状態
+ * @return 地形の名前
+ * @details 定義は terrain_id からその場で取る。調査状態に定義のポインタは持たない。
+ */
+static std::string decide_target_floor(FloorType &floor, GridExamination *ge_ptr)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
-    if (ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::QUEST_ENTER)) {
+    const auto &terrain = TerrainList::get_instance().get_terrain(ge_ptr->terrain_id);
+    if (terrain.flags.has(TerrainCharacteristics::QUEST_ENTER)) {
         const auto &quests = QuestList::get_instance();
         const auto quest_id = i2enum<QuestId>(ge_ptr->g_ptr->special);
         const auto &quest = quests.get_quest(quest_id);
@@ -475,17 +481,17 @@ static std::string decide_target_floor(PlayerType *player_ptr, GridExamination *
         return fmt::format(fmt, quest.name, quest.level);
     }
 
-    if (ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::BLDG) && !floor.inside_arena) {
-        return buildings[enum2i(ge_ptr->terrain_ptr->building_type)].name;
+    if (terrain.flags.has(TerrainCharacteristics::BLDG) && !floor.inside_arena) {
+        return buildings[enum2i(terrain.building_type)].name;
     }
 
-    if (ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::ENTRANCE)) {
+    if (terrain.flags.has(TerrainCharacteristics::ENTRANCE)) {
         const auto dungeon_id = i2enum<DungeonId>(ge_ptr->g_ptr->special);
         const auto &dungeon = DungeonList::get_instance().get_dungeon(dungeon_id);
         return dungeon.describe_depth();
     }
 
-    if (ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::TOWN)) {
+    if (terrain.flags.has(TerrainCharacteristics::TOWN)) {
         return TownList::get_instance().get_town(ge_ptr->g_ptr->special).get_name();
     }
 
@@ -493,7 +499,7 @@ static std::string decide_target_floor(PlayerType *player_ptr, GridExamination *
         return _("道", "road");
     }
 
-    return ge_ptr->terrain_ptr->name;
+    return terrain.name;
 }
 
 static std::string describe_grid_monster_all(GridExamination *ge_ptr)
@@ -562,13 +568,13 @@ char examine_grid(PlayerType *player_ptr, const POSITION y, const POSITION x, ta
         return (char)footing_items_description;
     }
 
-    ge_ptr->feat = ge_ptr->g_ptr->get_terrain_id(TerrainKind::MIMIC);
+    ge_ptr->terrain_id = ge_ptr->g_ptr->get_terrain_id(TerrainKind::MIMIC);
     if (!ge_ptr->g_ptr->is_mark() && !player_can_see_bold(player_ptr, y, x)) {
         ge_ptr->set_terrain_id(TerrainTag::NONE);
     }
 
-    ge_ptr->terrain_ptr = &TerrainList::get_instance().get_terrain(ge_ptr->feat);
-    if (!ge_ptr->boring && ge_ptr->terrain_ptr->flags.has_not(TerrainCharacteristics::REMEMBER)) {
+    const auto &terrain = TerrainList::get_instance().get_terrain(ge_ptr->terrain_id);
+    if (!ge_ptr->boring && terrain.flags.has_not(TerrainCharacteristics::REMEMBER)) {
         return (ge_ptr->query != '\r') && (ge_ptr->query != '\n') ? ge_ptr->query : 0;
     }
 
@@ -576,28 +582,28 @@ char examine_grid(PlayerType *player_ptr, const POSITION y, const POSITION x, ta
      * グローバル変数への代入をここで行っているので動かしたくない
      * 安全を確保できたら構造体から外すことも検討する
      */
-    ge_ptr->name = decide_target_floor(player_ptr, ge_ptr);
-    auto is_in = ge_ptr->terrain_ptr->flags.has_none_of({ TerrainCharacteristics::MOVE, TerrainCharacteristics::CAN_FLY });
-    is_in |= ge_ptr->terrain_ptr->flags.has_none_of({ TerrainCharacteristics::LOS, TerrainCharacteristics::TREE });
-    is_in |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::TOWN);
+    ge_ptr->name = decide_target_floor(floor, ge_ptr);
+    auto is_in = terrain.flags.has_none_of({ TerrainCharacteristics::MOVE, TerrainCharacteristics::CAN_FLY });
+    is_in |= terrain.flags.has_none_of({ TerrainCharacteristics::LOS, TerrainCharacteristics::TREE });
+    is_in |= terrain.flags.has(TerrainCharacteristics::TOWN);
     if (*ge_ptr->s2 && is_in) {
         ge_ptr->s2 = _("の中", "in ");
     }
 
-    auto is_entrance = ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::STORE);
-    is_entrance |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::QUEST_ENTER);
-    is_entrance |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::BLDG) && !player_ptr->current_floor_ptr->inside_arena;
-    is_entrance |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::ENTRANCE);
+    auto is_entrance = terrain.flags.has(TerrainCharacteristics::STORE);
+    is_entrance |= terrain.flags.has(TerrainCharacteristics::QUEST_ENTER);
+    is_entrance |= terrain.flags.has(TerrainCharacteristics::BLDG) && !floor.inside_arena;
+    is_entrance |= terrain.flags.has(TerrainCharacteristics::ENTRANCE);
     if (is_entrance) {
         ge_ptr->s2 = _("の入口", "");
     }
 #ifdef JP
 #else
     else {
-        auto is_normal_terrain = ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::FLOOR);
-        is_normal_terrain |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::TOWN);
-        is_normal_terrain |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::SHALLOW);
-        is_normal_terrain |= ge_ptr->terrain_ptr->flags.has(TerrainCharacteristics::DEEP);
+        auto is_normal_terrain = terrain.flags.has(TerrainCharacteristics::FLOOR);
+        is_normal_terrain |= terrain.flags.has(TerrainCharacteristics::TOWN);
+        is_normal_terrain |= terrain.flags.has(TerrainCharacteristics::SHALLOW);
+        is_normal_terrain |= terrain.flags.has(TerrainCharacteristics::DEEP);
         if (is_normal_terrain) {
             ge_ptr->s3 = "";
         } else {

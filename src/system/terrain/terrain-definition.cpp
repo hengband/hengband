@@ -1,9 +1,9 @@
-/*
- * @brief 地形特性定義
+/*!
+ * @file terrain-definition.cpp
+ * @brief 地形定義 (TerrainDefinition) の実装
  */
 
 #include "system/terrain/terrain-definition.h"
-#include "grid/lighting-colors-table.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/enums/terrain/terrain-tag.h"
 #include "util/flag-group.h"
@@ -20,7 +20,7 @@ const std::unordered_map<TerrainCharacteristics, EnumClassFlagGroup<TerrainActio
 };
 }
 
-bool TerrainType::has(TerrainCharacteristics tc, TerrainAction ta)
+bool TerrainDefinition::has(TerrainCharacteristics tc, TerrainAction ta)
 {
     static const auto begin = TERRAIN_ACTIONS_TABLE.begin();
     static const auto end = TERRAIN_ACTIONS_TABLE.end();
@@ -32,12 +32,12 @@ bool TerrainType::has(TerrainCharacteristics tc, TerrainAction ta)
     return action->second.has(ta);
 }
 
-bool TerrainType::is_permanent_wall() const
+bool TerrainDefinition::is_permanent_wall() const
 {
     return this->flags.has_all_of({ TerrainCharacteristics::WALL, TerrainCharacteristics::PERMANENT });
 }
 
-bool TerrainType::can_damage_player() const
+bool TerrainDefinition::can_damage_player() const
 {
     return this->flags.has_any_of({
                TerrainCharacteristics::LAVA,
@@ -51,10 +51,10 @@ bool TerrainType::can_damage_player() const
 
 /*!
  * @brief ドアやカーテンが開いているかを調べる
- * @return 閉じる機能の有無
- * @details 上流でダンジョン側の判定と併せて判定すること
+ * @return CLOSE フラグがあるとき真。開いたドアやカーテンである
+ * @details ダンジョン側で開閉できるかの判定と併せて使う
  */
-bool TerrainType::is_open() const
+bool TerrainDefinition::is_open() const
 {
     return this->flags.has(TerrainCharacteristics::CLOSE);
 }
@@ -63,18 +63,18 @@ bool TerrainType::is_open() const
  * @brief 閉じたドアであるかを調べる
  * @return 閉じたドアか否か
  */
-bool TerrainType::is_closed_door() const
+bool TerrainDefinition::is_closed_door() const
 {
     return (this->flags.has(TerrainCharacteristics::OPEN) || this->flags.has(TerrainCharacteristics::BASH)) &&
            this->flags.has_not(TerrainCharacteristics::MOVE);
 }
 
-bool TerrainType::has(TerrainCharacteristics tc) const
+bool TerrainDefinition::has(TerrainCharacteristics tc) const
 {
     return this->flags.has(tc);
 }
 
-bool TerrainType::init_trap_type(TrapType type)
+bool TerrainDefinition::init_trap_type(TrapType type)
 {
     if (this->flags.has_not(TerrainCharacteristics::TRAP)) {
         return false;
@@ -84,7 +84,7 @@ bool TerrainType::init_trap_type(TrapType type)
     return true;
 }
 
-bool TerrainType::init_pattern_tile_type(PatternTileType type)
+bool TerrainDefinition::init_pattern_tile_type(PatternTileType type)
 {
     if (this->flags.has_not(TerrainCharacteristics::PATTERN)) {
         return false;
@@ -94,7 +94,7 @@ bool TerrainType::init_pattern_tile_type(PatternTileType type)
     return true;
 }
 
-bool TerrainType::init_store_sale_type(StoreSaleType type)
+bool TerrainDefinition::init_store_sale_type(StoreSaleType type)
 {
     if (this->flags.has_not(TerrainCharacteristics::STORE)) {
         return false;
@@ -104,7 +104,7 @@ bool TerrainType::init_store_sale_type(StoreSaleType type)
     return true;
 }
 
-bool TerrainType::init_building_type(BuildingType type)
+bool TerrainDefinition::init_building_type(BuildingType type)
 {
     if (this->flags.has_not(TerrainCharacteristics::BLDG)) {
         return false;
@@ -114,7 +114,7 @@ bool TerrainType::init_building_type(BuildingType type)
     return true;
 }
 
-bool TerrainType::init_conversion_type(TerrainConversionType type, int index)
+bool TerrainDefinition::init_conversion_type(TerrainConversionType type, int index)
 {
     if (this->flags.has_not(TerrainCharacteristics::CONVERT)) {
         return false;
@@ -130,42 +130,4 @@ bool TerrainType::init_conversion_type(TerrainConversionType type, int index)
     this->conversion_type = type;
 
     return true;
-}
-
-/*!
- * @brief 地形のライティング状況をリセットする
- * @param is_config 設定値ならばtrue、定義値ならばfalse (定義値が入るのは初期化時のみ)
- */
-void TerrainType::reset_lighting(bool is_config)
-{
-    auto &symbols = is_config ? this->symbol_configs : this->symbol_definitions;
-    if (symbols[F_LIT_STANDARD].is_ascii_graphics()) {
-        this->reset_lighting_ascii(symbols);
-        return;
-    }
-
-    this->reset_lighting_graphics(symbols);
-}
-
-void TerrainType::reset_lighting_ascii(TerrainSymbols &symbols)
-{
-    const auto color_standard = symbols[F_LIT_STANDARD].color;
-    const auto character_standard = symbols[F_LIT_STANDARD].character;
-    symbols[F_LIT_LITE].color = lighting_colours[color_standard & 0x0f][0];
-    symbols[F_LIT_DARK].color = lighting_colours[color_standard & 0x0f][1];
-    for (int i = F_LIT_NS_BEGIN; i < F_LIT_MAX; i++) {
-        symbols[i].character = character_standard;
-    }
-}
-
-void TerrainType::reset_lighting_graphics(TerrainSymbols &symbols)
-{
-    const auto color_standard = symbols[F_LIT_STANDARD].color;
-    const auto character_standard = symbols[F_LIT_STANDARD].character;
-    for (auto i = F_LIT_NS_BEGIN; i < F_LIT_MAX; i++) {
-        symbols[i].color = color_standard;
-    }
-
-    symbols[F_LIT_LITE].character = character_standard + 2;
-    symbols[F_LIT_DARK].character = character_standard + 1;
 }

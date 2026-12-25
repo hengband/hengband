@@ -55,7 +55,7 @@ short DungeonDefinition::convert_terrain_id(short terrain_id, TerrainCharacteris
         return terrain_id;
     }
 
-    const auto has_action_flag = TerrainType::has(action, TerrainAction::DESTROY);
+    const auto has_action_flag = TerrainDefinition::has(action, TerrainAction::DESTROY);
     return has_action_flag ? this->convert_terrain_id(terrain.destroyed) : terrain_id;
 }
 

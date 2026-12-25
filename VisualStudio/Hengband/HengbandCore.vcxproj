@@ -899,8 +899,11 @@
     <ClCompile Include="..\..\src\system\services\dungeon-service.cpp" />
     <ClCompile Include="..\..\src\system\spell-info-list.cpp" />
     <ClCompile Include="..\..\src\system\system-variables.cpp" />
+    <ClCompile Include="..\..\src\system\terrain\terrain-config.cpp" />
+    <ClCompile Include="..\..\src\system\terrain\terrain-configs.cpp" />
     <ClCompile Include="..\..\src\system\terrain\terrain-definition.cpp" />
     <ClCompile Include="..\..\src\system\terrain\terrain-list.cpp" />
+    <ClCompile Include="..\..\src\system\terrain\terrain-service.cpp" />
     <ClCompile Include="..\..\src\target\grid-selector.cpp" />
     <ClCompile Include="..\..\src\target\projection-path-calculator.cpp" />
     <ClCompile Include="..\..\src\target\target-checker.cpp" />
@@ -1984,8 +1987,11 @@
     <ClInclude Include="..\..\src\system\services\dungeon-service.h" />
     <ClInclude Include="..\..\src\system\spell-info-list.h" />
     <ClInclude Include="..\..\src\system\system-variables.h" />
+    <ClInclude Include="..\..\src\system\terrain\terrain-config.h" />
+    <ClInclude Include="..\..\src\system\terrain\terrain-configs.h" />
     <ClInclude Include="..\..\src\system\terrain\terrain-definition.h" />
     <ClInclude Include="..\..\src\system\terrain\terrain-list.h" />
+    <ClInclude Include="..\..\src\system\terrain\terrain-service.h" />
     <ClInclude Include="..\..\src\target\grid-selector.h" />
     <ClInclude Include="..\..\src\target\projection-path-calculator.h" />
     <ClInclude Include="..\..\src\target\target-checker.h" />

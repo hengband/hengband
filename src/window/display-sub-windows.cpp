@@ -37,6 +37,7 @@
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-configs.h"
 #include "system/monster-entity.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "target/target-preparation.h"
@@ -547,13 +548,15 @@ static void display_dungeon(PlayerType *player_ptr)
     const auto monochrome_color = get_monochrome_display_color(player_ptr);
     auto &map_info_cache = MapInfoCache::get_instance();
     const MapVisibilityContext context(*player_ptr);
+    const auto &terrains = TerrainList::get_instance();
+    auto &terrain_configs = TerrainConfigs::get_instance();
     for (auto x = p_pos.x - game_term->wid / 2 + 1; x <= p_pos.x + game_term->wid / 2; x++) {
         for (auto y = p_pos.y - game_term->hgt / 2 + 1; y <= p_pos.y + game_term->hgt / 2; y++) {
             const Pos2D pos(y, x);
             const auto pos_drawing = pos - p_pos + Pos2DVec(game_term->hgt / 2 - 1, game_term->wid / 2 - 1);
             if (!floor.contains(pos, FloorBoundary::OUTER_WALL_INCLUSIVE)) {
-                const auto &terrain = TerrainList::get_instance().get_terrain(TerrainTag::NONE);
-                const auto &symbol_foreground = terrain.symbol_configs.at(F_LIT_STANDARD);
+                const auto &terrain = terrains.get_terrain(TerrainTag::NONE);
+                const auto &symbol_foreground = terrain_configs.get_symbols(terrain.idx).at(FeatureLighting::STANDARD);
                 term_queue_char(pos_drawing.x, pos_drawing.y, { symbol_foreground, {} });
                 continue;
             }

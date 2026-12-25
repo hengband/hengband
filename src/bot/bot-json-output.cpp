@@ -532,7 +532,7 @@ struct GridSignatureHash {
  * @param monochrome get_monochrome_display_color() の値 (マスによらないので呼び出し側で 1 回だけ求める)
  * @return 地形 ID・照明記号番号・地形のフラグのビット列・予約値の組
  */
-GridSignature make_grid_signature(const MapVisibilityContext &context, const Grid &grid, const Pos2D &pos, const TerrainType &terrain, tl::optional<uint8_t> monochrome)
+GridSignature make_grid_signature(const MapVisibilityContext &context, const Grid &grid, const Pos2D &pos, const TerrainDefinition &terrain, tl::optional<uint8_t> monochrome)
 {
     // Wire bit positions are append-only; keep tools/bot/README.md in sync.
     const auto has_terrain = [&terrain](TerrainCharacteristics flag) { return terrain.flags.has(flag); };
@@ -559,7 +559,7 @@ GridSignature make_grid_signature(const MapVisibilityContext &context, const Gri
     // Protocol 3 exposes only distinguishable lighting symbols. Variants that
     // draw the same configured colour and character share a canonical index,
     // so the selection cannot reveal otherwise invisible CAVE_* state.
-    const auto flag_bits = static_cast<std::int64_t>(decide_visible_map_terrain_lighting(context, grid, terrain, pos, monochrome));
+    const auto flag_bits = static_cast<std::int64_t>(enum2i(decide_visible_map_terrain_lighting(context, grid, terrain, pos, monochrome)));
     auto terrain_bits = std::int64_t{ 0 };
     for (std::size_t i = 0; i < terrain_flags.size(); ++i) {
         terrain_bits |= static_cast<std::int64_t>(has_terrain(terrain_flags[i])) << i;

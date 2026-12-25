@@ -24,6 +24,7 @@
 #include "system/monrace/monrace-records.h"
 #include "system/services/baseitem-monrace-service.h"
 #include "system/system-variables.h"
+#include "system/terrain/terrain-configs.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
 #include "term/term-color-types.h"
@@ -162,6 +163,7 @@ void init_angband(PlayerType *player_ptr, bool no_term)
     init_note(_("[データの初期化中... (地形)]", "[Initializing arrays... (features)]"));
     try {
         init_terrains_info();
+        TerrainConfigs::get_instance().initialize();
         init_feat_variables();
     } catch (const std::exception &e) {
         quit(fmt::format(_("地形初期化不能: {}", "Cannot initialize terrains: {}"), e.what()));

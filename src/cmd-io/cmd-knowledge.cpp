@@ -73,7 +73,7 @@ static void display_knowledge(PlayerType *player_ptr, BotKnowledgeCategory categ
         do_cmd_knowledge_inventory(player_ptr);
         break;
     case BotKnowledgeCategory::FEATURES: {
-        IDX lighting_level = F_LIT_STANDARD;
+        auto lighting_level = FeatureLighting::STANDARD;
         do_cmd_knowledge_features(&need_redraw, false, -1, &lighting_level);
         break;
     }

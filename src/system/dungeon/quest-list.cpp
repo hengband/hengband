@@ -1,3 +1,8 @@
+/*!
+ * @file quest-list.cpp
+ * @brief クエスト定義の読み込みと検証
+ */
+
 #include "system/dungeon/quest-list.h"
 #include "artifact/fixed-art-types.h"
 #include "definitions-reader/json-reader-util.h"
@@ -197,7 +202,7 @@ void validate_quest_legend_references(const std::map<char, QuestLegendCell> &leg
         const auto require_dungeon = [&] {
             require_reference(dungeons.contains(i2enum<DungeonId>(grid.special)), "special (DungeonId)", grid.special);
         };
-        // 表示は一段のTerrainType::mimicを使い、QUEST_ENTER・BLDG・ENTRANCEの順に分岐する。
+        // 表示は一段のTerrainDefinition::mimicを使い、QUEST_ENTER・BLDG・ENTRANCEの順に分岐する。
         const auto validate_description = [&](short feature) {
             const auto &flags = terrains.get_terrain(terrains.get_terrain(feature).mimic).flags;
             if (flags.has(TerrainCharacteristics::QUEST_ENTER)) {

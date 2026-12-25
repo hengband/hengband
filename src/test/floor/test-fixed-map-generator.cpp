@@ -151,7 +151,7 @@ public:
 private:
     test::DungeonListTestAccess dungeon_state;
     TerrainList &terrains;
-    std::vector<TerrainType> saved_terrains;
+    std::vector<TerrainDefinition> saved_terrains;
     std::array<dungeon_grid, 255> saved_letters;
     decltype(init_flags) saved_flags;
     POSITION saved_panel_y;

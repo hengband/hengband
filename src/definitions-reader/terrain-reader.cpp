@@ -1,3 +1,8 @@
+/*!
+ * @file terrain-reader.cpp
+ * @brief 地形定義を読む TerrainReader の実装
+ */
+
 #include "definitions-reader/terrain-reader.h"
 #include "definitions-reader/definitions-reader-util.h"
 #include "definitions-reader/json-reader-util.h"
@@ -6,6 +11,7 @@
 #include "definitions-reader/terrain-tokens-table.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
+#include "system/terrain/terrain-service.h"
 #include "util/dice.h"
 #include "view/display-messages.h"
 #include <algorithm>
@@ -82,7 +88,7 @@ tl::expected<void, ParseErrorType> TerrainReader::read() const
     const auto s = static_cast<short>(id);
     // Preserve fields that are not supplied by the JSON when reloading a terrain.
     // A failed parse must leave both the existing entry and the list size intact.
-    auto terrain = id < static_cast<int>(terrains.size()) ? terrains.get_terrain(s) : TerrainType{};
+    auto terrain = id < static_cast<int>(terrains.size()) ? terrains.get_terrain(s) : TerrainDefinition{};
 
     terrain.idx = s;
     terrain.tag = key;
@@ -105,8 +111,9 @@ tl::expected<void, ParseErrorType> TerrainReader::read() const
         return result;
     }
 
-    if (const auto result = this->set_terrain_symbol(terrain); !result) {
-        return result;
+    const auto lit = this->set_terrain_symbol(terrain);
+    if (!lit) {
+        return tl::make_unexpected(lit.error());
     }
 
     const auto &mimic_obj = get_json_value(element, "mimic");
@@ -165,6 +172,9 @@ tl::expected<void, ParseErrorType> TerrainReader::read() const
         terrains.resize(id + 1);
     }
     terrains.get_terrain(s) = std::move(terrain);
+    if (*lit) {
+        TerrainService::apply_defined_lighting(s);
+    }
     this->session.pending_key = key;
 
     return {};
@@ -173,7 +183,7 @@ tl::expected<void, ParseErrorType> TerrainReader::read() const
 /*!
  * @brief テキストトークンを走査してフラグを一つ得る
  */
-bool TerrainReader::grab_one_terrain_flag(TerrainType &terrain, std::string_view what) const
+bool TerrainReader::grab_one_terrain_flag(TerrainDefinition &terrain, std::string_view what) const
 {
     if (info_grab_one_flag(terrain.flags, terrain_flags, what)) {
         return true;
@@ -186,13 +196,14 @@ bool TerrainReader::grab_one_terrain_flag(TerrainType &terrain, std::string_view
 /*!
  * @brief JSON Objectから地形シンボルをセットする
  * @param terrain 公開前の地形情報
- * @return 成功時は空の値、失敗時は解析エラーコード
+ * @return 成功時は lit が真かどうか。失敗時は解析エラーコード
+ * @details 解析に失敗したときはリストへ書かない。明暗は、書いたあとにサービスが ID で定義を取る。
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainType &terrain) const
+tl::expected<bool, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainDefinition &terrain) const
 {
     const auto &symbol_obj = get_json_value(this->terrain_data, "symbol");
     if (const auto result = info_require_object(symbol_obj); !result) {
-        return result;
+        return tl::make_unexpected(result.error());
     }
 
     const auto &ch_obj = get_json_value(symbol_obj, "character");
@@ -211,19 +222,16 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainType
         return tl::make_unexpected(symbol.error());
     }
 
-    terrain.symbol_definitions[F_LIT_STANDARD] = *symbol;
+    terrain.symbol_definitions.at(FeatureLighting::STANDARD) = *symbol;
 
     const bool lit = lit_obj.get<bool>();
-    if (lit) {
-        terrain.reset_lighting(false);
-        return {};
+    if (!lit) {
+        for (const auto j : NONSTANDARD_FEATURE_LIGHTINGS) {
+            terrain.symbol_definitions.at(j) = *symbol;
+        }
     }
 
-    for (int j = F_LIT_NS_BEGIN; j < F_LIT_MAX; j++) {
-        terrain.symbol_definitions[j] = *symbol;
-    }
-
-    return {};
+    return lit;
 }
 
 /*!
@@ -231,7 +239,7 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_symbol(TerrainType
  * @param terrain 公開前の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_conversion(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_conversion(TerrainDefinition &terrain) const
 {
     const auto &convert_obj = get_json_value(this->terrain_data, "convert");
     if (convert_obj.is_null()) {
@@ -268,7 +276,7 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_conversion(Terrain
  * @param terrain 公開前の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_generation(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_generation(TerrainDefinition &terrain) const
 {
     const auto &generation_obj = get_json_value(this->terrain_data, "generation");
     if (generation_obj.is_null()) {
@@ -330,7 +338,7 @@ tl::expected<void, ParseErrorType> set_terrain_power(const nlohmann::json &power
  * @param power 設定先の強度
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> set_powered_terrain_feature(const nlohmann::json &terrain_data, std::string_view key, TerrainCharacteristics flag, TerrainType &terrain, uint8_t &power)
+tl::expected<void, ParseErrorType> set_powered_terrain_feature(const nlohmann::json &terrain_data, std::string_view key, TerrainCharacteristics flag, TerrainDefinition &terrain, uint8_t &power)
 {
     const auto &feature_obj = get_json_value(terrain_data, key);
     if (feature_obj.is_null()) {
@@ -355,7 +363,7 @@ tl::expected<void, ParseErrorType> set_powered_terrain_feature(const nlohmann::j
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
 template <typename Table, typename Type>
-tl::expected<void, ParseErrorType> set_typed_terrain_feature(const nlohmann::json &terrain_data, std::string_view key, const Table &types, TerrainCharacteristics flag, TerrainType &terrain, bool (TerrainType::*init_type)(Type))
+tl::expected<void, ParseErrorType> set_typed_terrain_feature(const nlohmann::json &terrain_data, std::string_view key, const Table &types, TerrainCharacteristics flag, TerrainDefinition &terrain, bool (TerrainDefinition::*init_type)(Type))
 {
     const auto &feature_obj = get_json_value(terrain_data, key);
     if (feature_obj.is_null()) {
@@ -383,7 +391,7 @@ tl::expected<void, ParseErrorType> set_typed_terrain_feature(const nlohmann::jso
  * @param terrain 公開前の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_trap(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_trap(TerrainDefinition &terrain) const
 {
     const auto &trap_obj = get_json_value(this->terrain_data, "trap");
     if (trap_obj.is_null()) {
@@ -417,7 +425,7 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_trap(TerrainType &
  * @param terrain 設定先の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_door(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_door(TerrainDefinition &terrain) const
 {
     return set_powered_terrain_feature(this->terrain_data, "door", TerrainCharacteristics::DOOR, terrain, terrain.door_power);
 }
@@ -427,7 +435,7 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_door(TerrainType &
  * @param terrain 設定先の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_tunnel(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_tunnel(TerrainDefinition &terrain) const
 {
     return set_powered_terrain_feature(this->terrain_data, "tunnel", TerrainCharacteristics::TUNNEL, terrain, terrain.tunnel_power);
 }
@@ -437,9 +445,9 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_tunnel(TerrainType
  * @param terrain 公開前の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_pattern(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_pattern(TerrainDefinition &terrain) const
 {
-    return set_typed_terrain_feature(this->terrain_data, "pattern", terrain_pattern_types, TerrainCharacteristics::PATTERN, terrain, &TerrainType::init_pattern_tile_type);
+    return set_typed_terrain_feature(this->terrain_data, "pattern", terrain_pattern_types, TerrainCharacteristics::PATTERN, terrain, &TerrainDefinition::init_pattern_tile_type);
 }
 
 /*!
@@ -447,9 +455,9 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_pattern(TerrainTyp
  * @param terrain 公開前の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_store(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_store(TerrainDefinition &terrain) const
 {
-    return set_typed_terrain_feature(this->terrain_data, "store", terrain_store_types, TerrainCharacteristics::STORE, terrain, &TerrainType::init_store_sale_type);
+    return set_typed_terrain_feature(this->terrain_data, "store", terrain_store_types, TerrainCharacteristics::STORE, terrain, &TerrainDefinition::init_store_sale_type);
 }
 
 /*!
@@ -457,9 +465,9 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_store(TerrainType 
  * @param terrain 公開前の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_building(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_building(TerrainDefinition &terrain) const
 {
-    return set_typed_terrain_feature(this->terrain_data, "building", terrain_building_types, TerrainCharacteristics::BLDG, terrain, &TerrainType::init_building_type);
+    return set_typed_terrain_feature(this->terrain_data, "building", terrain_building_types, TerrainCharacteristics::BLDG, terrain, &TerrainDefinition::init_building_type);
 }
 
 /*!
@@ -467,7 +475,7 @@ tl::expected<void, ParseErrorType> TerrainReader::set_terrain_building(TerrainTy
  * @param terrain 設定先の地形情報
  * @return 成功時は空の値、失敗時は解析エラーコード
  */
-tl::expected<void, ParseErrorType> TerrainReader::set_terrain_interactions(TerrainType &terrain) const
+tl::expected<void, ParseErrorType> TerrainReader::set_terrain_interactions(TerrainDefinition &terrain) const
 {
     const auto &interactions_obj = get_json_value(this->terrain_data, "interactions");
     if (interactions_obj.is_null()) {

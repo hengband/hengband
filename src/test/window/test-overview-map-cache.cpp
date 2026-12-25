@@ -5,6 +5,7 @@
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/term-color-types.h"
@@ -20,13 +21,24 @@
 TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
 {
     auto &terrains = TerrainList::get_instance();
+    auto &configs = TerrainConfigs::get_instance();
     auto &world = AngbandWorld::get_instance();
     auto &dur = DeferredUpdateRequests::get_instance();
     const auto old_size = terrains.size();
+    const auto saved_config_count = configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
     const auto restore_options = test::scoped_restore(view_hidden_walls, view_unsafe_walls, view_unsafe_grids, view_special_lite, view_granite_lite, view_bright_lite);
     auto &cache = OverviewMapCache::get_instance();
-    const auto restore = util::make_finalizer([&terrains, &world, &dur, &cache, old_size, wild = world.is_wild_mode()] {
+    const auto restore = util::make_finalizer([&terrains, &configs, &world, &dur, &cache, old_size, saved_config_count, saved_configs, wild = world.is_wild_mode()] {
         terrains.resize(old_size);
+        configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
         world.set_wild_mode(wild);
         dur.reset_flag(MainWindowRedrawingFlag::MAP);
 
@@ -45,8 +57,9 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
         terrain.mimic = id;
         terrain.flags.clear();
         terrain.flags.set(characteristic).set(TerrainCharacteristics::REMEMBER);
-        for (auto lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
-            terrain.symbol_configs[lighting] = { TERM_WHITE, character };
+        auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
+        for (const auto lighting : FEATURE_LIGHTINGS) {
+            symbols.at(lighting) = { TERM_WHITE, character };
         }
     };
     define_terrain(floor_id, TerrainCharacteristics::LOS, '.');
@@ -125,7 +138,7 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
     SUBCASE("A priority change alone is a change")
     {
         // 記号は同じで優先度だけ違う地形にする (縮小するときに選ばれる記号が変わる)
-        terrains.get_terrain(wall_id).symbol_configs = terrains.get_terrain(floor_id).symbol_configs;
+        TerrainConfigs::get_instance().get_symbols(wall_id) = TerrainConfigs::get_instance().get_symbols(floor_id);
         terrains.get_terrain(wall_id).priority = static_cast<int16_t>(terrains.get_terrain(floor_id).priority + 1);
         floor_ptr->get_grid({ 1, 2 }).feat = wall_id;
         cache.mark_dirty({ 1, 2 });
@@ -138,10 +151,10 @@ TEST_CASE("OverviewMapCache recomputes only the grids marked dirty")
     {
         // 照明による記号の変化を使うと、記憶する地形 (view_granite_lite) と記憶しない地形 (view_special_lite) の
         // どちらも暗い記号になるようにする
-        terrains.get_terrain(floor_id).symbol_configs[F_LIT_DARK] = { TERM_L_DARK, '.' };
+        TerrainConfigs::get_instance().get_symbols(floor_id).at(FeatureLighting::DARK) = { TERM_L_DARK, '.' };
         auto &unremembered = terrains.get_terrain(wall_id);
         unremembered.flags.reset(TerrainCharacteristics::REMEMBER);
-        unremembered.symbol_configs[F_LIT_DARK] = { TERM_L_DARK, '#' };
+        TerrainConfigs::get_instance().get_symbols(unremembered.idx).at(FeatureLighting::DARK) = { TERM_L_DARK, '#' };
         floor_ptr->get_grid({ 2, 3 }).feat = wall_id;
         view_special_lite = true;
         view_granite_lite = true;

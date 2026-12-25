@@ -1,8 +1,14 @@
+/*!
+ * @file grid-type-definition.cpp
+ * @brief ダンジョンの1マス (Grid) の実装
+ */
+
 #include "system/grid-type-definition.h"
 #include "monster/monster-util.h"
 #include "room/door-definition.h"
 #include "system/angband-system.h"
 #include "system/enums/terrain/terrain-tag.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "util/bit-flags-calculator.h"
@@ -192,7 +198,7 @@ bool Grid::has(TerrainCharacteristics tc) const
  */
 bool Grid::is_symbol(const int ch) const
 {
-    return this->get_terrain().symbol_configs.at(F_LIT_STANDARD).character == ch;
+    return TerrainConfigs::get_instance().get_symbols(this->get_terrain().idx).at(FeatureLighting::STANDARD).character == ch;
 }
 
 /*!
@@ -251,7 +257,7 @@ bool Grid::has_los_terrain(TerrainKind tk) const
     return this->get_terrain(tk).flags.has(TerrainCharacteristics::LOS);
 }
 
-TerrainType &Grid::get_terrain(TerrainKind tk)
+TerrainDefinition &Grid::get_terrain(TerrainKind tk)
 {
     auto &terrains = TerrainList::get_instance();
     switch (tk) {
@@ -266,7 +272,7 @@ TerrainType &Grid::get_terrain(TerrainKind tk)
     }
 }
 
-const TerrainType &Grid::get_terrain(TerrainKind tk) const
+const TerrainDefinition &Grid::get_terrain(TerrainKind tk) const
 {
     const auto &terrains = TerrainList::get_instance();
     switch (tk) {

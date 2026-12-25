@@ -928,7 +928,7 @@ void cave_alter_feat(PlayerType *player_ptr, POSITION y, POSITION x, TerrainChar
     set_terrain_id_to_grid(player_ptr, pos, new_terrain_id);
     const auto &terrains = TerrainList::get_instance();
     const auto &world = AngbandWorld::get_instance();
-    if (!TerrainType::has(action, TerrainAction::NO_DROP)) {
+    if (!TerrainDefinition::has(action, TerrainAction::NO_DROP)) {
         const auto &old_terrain = terrains.get_terrain(old_terrain_id);
         const auto &new_terrain = terrains.get_terrain(new_terrain_id);
         auto found = false;
@@ -953,7 +953,7 @@ void cave_alter_feat(PlayerType *player_ptr, POSITION y, POSITION x, TerrainChar
         }
     }
 
-    if (TerrainType::has(action, TerrainAction::CRASH_GLASS)) {
+    if (TerrainDefinition::has(action, TerrainAction::CRASH_GLASS)) {
         const auto &old_terrain = terrains.get_terrain(old_terrain_id);
         if (old_terrain.flags.has(TerrainCharacteristics::GLASS) && world.character_dungeon) {
             project(player_ptr, PROJECT_WHO_GLASS_SHARDS, 1, pos.y, pos.x, std::min(floor.dun_level, 100) / 4, AttributeType::SHARDS,

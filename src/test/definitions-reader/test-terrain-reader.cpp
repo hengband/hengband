@@ -1,3 +1,8 @@
+/*!
+ * @file test-terrain-reader.cpp
+ * @brief 地形定義の読み込みをテストする
+ */
+
 #include "definitions-reader/definitions-reader-util.h"
 #include "definitions-reader/parse-error-types.h"
 #include "definitions-reader/terrain-reader.h"
@@ -41,7 +46,7 @@ nlohmann::json make_terrain()
 /*!
  * @brief 読込失敗時に既存地形の各解析結果が一切公開されていないことを確かめる
  */
-void check_existing_terrain(const TerrainType &after, const TerrainType &before)
+void check_existing_terrain(const TerrainDefinition &after, const TerrainDefinition &before)
 {
     CHECK_EQ(after.idx, before.idx);
     CHECK_EQ(after.tag, before.tag);
@@ -65,7 +70,6 @@ void check_existing_terrain(const TerrainType &after, const TerrainType &before)
     CHECK_EQ(after.stream_index, before.stream_index);
     CHECK_EQ(after.gold_drop, before.gold_drop);
     CHECK_EQ(after.symbol_definitions, before.symbol_definitions);
-    CHECK_EQ(after.symbol_configs, before.symbol_configs);
     for (int i = 0; i < MAX_FEAT_STATES; ++i) {
         CHECK_EQ(after.state[i].action, before.state[i].action);
         CHECK_EQ(after.state[i].result_tag, before.state[i].result_tag);
@@ -189,7 +193,7 @@ TEST_CASE("TerrainReader accepts single-byte symbol characters")
     data["symbol"]["character"] = character;
     REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
     const auto &terrain = TerrainList::get_instance().get_terrain(0);
-    for (int lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
+    for (const auto lighting : FEATURE_LIGHTINGS) {
         CHECK_EQ(terrain.symbol_definitions.at(lighting).character, character.front());
     }
 }
@@ -228,7 +232,7 @@ TEST_CASE("TerrainReader rejects invalid symbol lengths without publishing a ter
     const auto &after = terrains.get_terrain(0);
     CHECK_EQ(after.name, before.name);
     CHECK_EQ(after.tag, before.tag);
-    for (int lighting = F_LIT_STANDARD; lighting < F_LIT_MAX; ++lighting) {
+    for (const auto lighting : FEATURE_LIGHTINGS) {
         CHECK_EQ(after.symbol_definitions.at(lighting), before.symbol_definitions.at(lighting));
     }
 
@@ -505,7 +509,7 @@ TEST_CASE("TerrainReader preserves optional helpers and successful endpoint valu
         data["interactions"] = { { "DESTROYED", "WALL" }, { "DROP_GOLD", "1d2" }, { "OPEN", "FLOOR" } };
         REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
         const auto &terrain = terrains.get_terrain(0);
-        CHECK_EQ(terrain.symbol_definitions[F_LIT_STANDARD].character, '.');
+        CHECK_EQ(terrain.symbol_definitions.at(FeatureLighting::STANDARD).character, '.');
         for (const auto flag : { TerrainCharacteristics::DOOR, TerrainCharacteristics::TUNNEL, TerrainCharacteristics::PATTERN, TerrainCharacteristics::STORE, TerrainCharacteristics::BLDG }) {
             CHECK_UNARY(terrain.flags.has(flag));
         }
@@ -538,7 +542,7 @@ TEST_CASE("TerrainReader rejects duplicate IDs and keys within one session witho
     data["id"] = 2;
     data["key"] = "WALL";
     REQUIRE_UNARY(test::read_and_commit(TerrainReader(data, guard.session), guard.session).has_value());
-    const std::vector<TerrainType> before(terrains.begin(), terrains.end());
+    const std::vector<TerrainDefinition> before(terrains.begin(), terrains.end());
 
     auto expected = ParseErrorType::NON_SEQUENTIAL_RECORDS;
     SUBCASE("duplicate ID after another record")

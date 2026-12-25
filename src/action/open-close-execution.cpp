@@ -40,7 +40,7 @@ bool exe_open(PlayerType *player_ptr, POSITION y, POSITION x)
 {
     const Pos2D pos(y, x);
     const auto &grid = player_ptr->current_floor_ptr->get_grid(pos);
-    auto &terrain = grid.get_terrain();
+    const auto &terrain = grid.get_terrain();
     PlayerEnergy(player_ptr).set_player_turn_energy(100);
     if (terrain.flags.has_not(TerrainCharacteristics::OPEN)) {
         constexpr auto fmt = _("{}はがっちりと閉じられているようだ。", "The {} appears to be stuck.");

@@ -15,6 +15,7 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/system-variables.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/gameterm.h"
@@ -294,7 +295,7 @@ TEST_CASE("Original tiles distinguish permanent glass walls from permanent rock"
     auto player_unique = std::make_unique<PlayerType>();
     auto &player = *player_unique;
     player.current_floor_ptr = &floor;
-    TerrainType terrain;
+    TerrainDefinition terrain;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
             const Pos2D pos{ 2, static_cast<POSITION>(x) };
@@ -326,7 +327,7 @@ TEST_CASE("Original tiles keep stair directions and shaft palettes in separate s
     auto player_unique = std::make_unique<PlayerType>();
     auto &player = *player_unique;
     player.current_floor_ptr = &floor;
-    TerrainType terrain;
+    TerrainDefinition terrain;
     auto errors = 0;
     for (auto lighting = 0; lighting < 3; ++lighting) {
         for (auto x = 0; x < 64; ++x) {
@@ -1065,8 +1066,21 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
     use_graphics = true;
     ANGBAND_GRAF = "original32";
     auto &terrains = TerrainList::get_instance();
+    auto &terrain_configs = TerrainConfigs::get_instance();
     const auto old_size = terrains.size();
-    const auto restore = util::make_finalizer([&terrains, old_size] { terrains.resize(old_size); });
+    const auto saved_config_count = terrain_configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : terrain_configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
+    const auto restore = util::make_finalizer([&terrains, &terrain_configs, old_size, saved_config_count, saved_configs] {
+        terrains.resize(old_size);
+        terrain_configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            terrain_configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
+    });
     terrains.resize(old_size + 2);
     const auto floor_id = static_cast<short>(old_size);
     const auto pit_id = static_cast<short>(old_size + 1);
@@ -1076,8 +1090,9 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
         terrain.mimic = id;
         terrain.tag = id == pit_id ? "DARK_PIT" : "FLOOR";
         terrain.flags.set(TerrainCharacteristics::REMEMBER);
-        for (auto &symbol : terrain.symbol_configs) {
-            symbol = { 1, id == pit_id ? ' ' : '.' };
+        auto &symbols = terrain_configs.get_symbols(terrain.idx);
+        for (const auto lighting : FEATURE_LIGHTINGS) {
+            symbols.at(lighting) = { 1, id == pit_id ? ' ' : '.' };
         }
     }
     auto floor_unique = std::make_unique<FloorType>();

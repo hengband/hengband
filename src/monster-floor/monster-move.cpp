@@ -1,4 +1,5 @@
 /*!
+ * @file monster-move.cpp
  * @brief モンスターの移動に関する処理
  */
 
@@ -32,7 +33,7 @@
 #include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 
-static bool check_hp_for_terrain_destruction(const TerrainType &terrain, const MonsterEntity &monster)
+static bool check_hp_for_terrain_destruction(const TerrainDefinition &terrain, const MonsterEntity &monster)
 {
     auto can_destroy = terrain.flags.has_not(TerrainCharacteristics::GLASS);
     can_destroy |= monster.get_monrace().behavior_flags.has(MonsterBehaviorType::STUPID);
@@ -139,7 +140,7 @@ static bool bash_normal_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr,
  * @param may_bash ドアを打ち破るならtrue、開けるだけならfalse
  * @todo 関数名と処理内容が不一致、後で直す
  */
-static void bash_glass_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster, const TerrainType &terrain, bool may_bash)
+static void bash_glass_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, const MonsterEntity &monster, const TerrainDefinition &terrain, bool may_bash)
 {
     const auto &monrace = monster.get_monrace();
     auto can_bash = may_bash;
@@ -185,7 +186,7 @@ static bool process_door(PlayerType *player_ptr, turn_flags *turn_flags_ptr, con
     }
 
     const auto &grid = floor.get_grid(pos);
-    auto &terrain = grid.get_terrain();
+    const auto &terrain = grid.get_terrain();
     auto may_bash = bash_normal_door(player_ptr, turn_flags_ptr, monster, pos);
     bash_glass_door(player_ptr, turn_flags_ptr, monster, terrain, may_bash);
     if (!turn_flags_ptr->did_open_door && !turn_flags_ptr->did_bash_door) {

@@ -21,6 +21,7 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/terrain/terrain-configs.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "term/z-rand.h"
@@ -104,7 +105,7 @@ DisplaySymbol image_random(xso::rng32 &rng)
  * 周り全てが壁に囲まれている壁についてはオプション状態による。
  * 1か所でも空きがあるか、壁ではない地形、金を含む地形、永久岩は表示。
  */
-bool is_revealed_wall(const FloorType &floor, const Grid &grid, const TerrainType &terrain, const Pos2D &pos)
+bool is_revealed_wall(const FloorType &floor, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos)
 {
     if (view_hidden_walls) {
         if (view_unsafe_walls) {
@@ -139,31 +140,31 @@ bool is_revealed_wall(const FloorType &floor, const Grid &grid, const TerrainTyp
  * @param grid 判定するグリッド
  * @param terrain グリッドの地形 (MIMIC)
  * @param pos 階の中の座標
- * @return 地形記号の照明状態 (F_LIT_STANDARD / F_LIT_LITE / F_LIT_DARK)
+ * @return 地形記号の照明状態 (FeatureLighting::STANDARD / FeatureLighting::LITE / FeatureLighting::DARK)
  */
-int decide_visible_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainType &terrain, const Pos2D &pos)
+FeatureLighting decide_visible_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos)
 {
     const auto is_wild_mode = context.is_wild_mode;
     if (terrain.flags.has_not(TerrainCharacteristics::REMEMBER)) {
         if (is_wild_mode) {
             if (view_special_lite && !context.is_daytime) {
-                return F_LIT_DARK;
+                return FeatureLighting::DARK;
             }
         } else if (view_special_lite) {
             if (grid.info & (CAVE_LITE | CAVE_MNLT)) {
                 if (view_yellow_lite) {
-                    return F_LIT_LITE;
+                    return FeatureLighting::LITE;
                 }
             } else if ((grid.info & (CAVE_GLOW | CAVE_MNDK)) != CAVE_GLOW) {
-                return F_LIT_DARK;
+                return FeatureLighting::DARK;
             } else if (!(grid.info & CAVE_VIEW)) {
                 if (view_bright_lite) {
-                    return F_LIT_DARK;
+                    return FeatureLighting::DARK;
                 }
             }
         }
 
-        return F_LIT_STANDARD;
+        return FeatureLighting::STANDARD;
     }
 
     const auto is_blind = context.is_blind;
@@ -171,31 +172,31 @@ int decide_visible_terrain_lighting(const MapVisibilityContext &context, const G
     const auto is_darkened = !has_nocto && grid.is_darkened();
     if (is_wild_mode) {
         if (view_granite_lite && (is_blind || !context.is_daytime)) {
-            return F_LIT_DARK;
+            return FeatureLighting::DARK;
         }
     } else if (is_darkened && !is_blind) {
         if (view_granite_lite && view_bright_lite) {
-            return F_LIT_DARK;
+            return FeatureLighting::DARK;
         }
     } else if (view_granite_lite) {
         if (is_blind) {
-            return F_LIT_DARK;
+            return FeatureLighting::DARK;
         } else if (grid.info & (CAVE_LITE | CAVE_MNLT)) {
             if (view_yellow_lite) {
-                return F_LIT_LITE;
+                return FeatureLighting::LITE;
             }
         } else if (view_bright_lite) {
             if (!(grid.info & CAVE_VIEW)) {
-                return F_LIT_DARK;
+                return FeatureLighting::DARK;
             } else if ((grid.info & (CAVE_GLOW | CAVE_MNDK)) != CAVE_GLOW) {
-                return F_LIT_DARK;
+                return FeatureLighting::DARK;
             } else if (terrain.flags.has_not(TerrainCharacteristics::LOS) && !context.floor.is_illuminated_at(context.player.get_position(), pos)) {
-                return F_LIT_DARK;
+                return FeatureLighting::DARK;
             }
         }
     }
 
-    return F_LIT_STANDARD;
+    return FeatureLighting::STANDARD;
 }
 }
 
@@ -221,7 +222,7 @@ MapVisibilityContext::MapVisibilityContext(const PlayerType &player)
  * @param pos 階の中の座標
  * @return 不明地形や未調査マークに置き換えず地形を表示するならtrue
  */
-bool is_map_terrain_visible(const MapVisibilityContext &context, const Grid &grid, const TerrainType &terrain, const Pos2D &pos)
+bool is_map_terrain_visible(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos)
 {
     const auto is_blind = context.is_blind;
     const auto has_nocto = context.has_nocto;
@@ -255,24 +256,24 @@ bool is_map_terrain_visible(const PlayerType &player, const Pos2D &pos)
  * @param terrain グリッドの地形 (Grid::get_terrain(TerrainKind::MIMIC))
  * @param pos 階の中の座標
  * @param monochrome 通常マップの最終描画で色を上書きする場合の色
- * @return 地形記号の照明状態 (F_LIT_STANDARD / F_LIT_LITE / F_LIT_DARK)
+ * @return 地形記号の照明状態 (FeatureLighting::STANDARD / FeatureLighting::LITE / FeatureLighting::DARK)
  * @details is_map_terrain_visible() が真のマスに使う。表示するかを判定し直さないので、表示しないマスに使うと
  * decide_map_terrain_lighting() と結果が食い違う。
  * 同じ色と文字を描く照明状態は最小の添字に統合し、表示で区別できない内部状態を公開しない。
  */
-int decide_visible_map_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainType &terrain, const Pos2D &pos, tl::optional<uint8_t> monochrome)
+FeatureLighting decide_visible_map_terrain_lighting(const MapVisibilityContext &context, const Grid &grid, const TerrainDefinition &terrain, const Pos2D &pos, tl::optional<uint8_t> monochrome)
 {
     if (monochrome == TERM_DARK) {
-        return F_LIT_STANDARD;
+        return FeatureLighting::STANDARD;
     }
 
     const auto lighting = decide_visible_terrain_lighting(context, grid, terrain, pos);
     if (original_tiles::is_enabled()) {
         return lighting;
     }
-    const auto &symbols = terrain.symbol_configs;
+    const auto &symbols = TerrainConfigs::get_instance().get_symbols(terrain.idx);
     const auto &displayed = symbols.at(lighting);
-    for (auto candidate = F_LIT_STANDARD; candidate < lighting; ++candidate) {
+    for (const auto candidate : EnumRange(FeatureLighting::STANDARD, lighting)) {
         const auto &other = symbols.at(candidate);
         if (other.character == displayed.character && (monochrome || other.color == displayed.color)) {
             return candidate;
@@ -287,15 +288,15 @@ int decide_visible_map_terrain_lighting(const MapVisibilityContext &context, con
  * @param context マスによらない判定の材料
  * @param pos 階の中の座標
  * @param monochrome 通常マップの最終描画で色を上書きする場合の色
- * @return 地形記号の照明状態 (F_LIT_STANDARD / F_LIT_LITE / F_LIT_DARK)。地形を表示しない座標は F_LIT_STANDARD
+ * @return 地形記号の照明状態 (FeatureLighting::STANDARD / FeatureLighting::LITE / FeatureLighting::DARK)。地形を表示しない座標は FeatureLighting::STANDARD
  * @details 同じ色と文字を描く照明状態は最小の添字に統合し、表示で区別できない内部状態を公開しない。
  */
-int decide_map_terrain_lighting(const MapVisibilityContext &context, const Pos2D &pos, tl::optional<uint8_t> monochrome)
+FeatureLighting decide_map_terrain_lighting(const MapVisibilityContext &context, const Pos2D &pos, tl::optional<uint8_t> monochrome)
 {
     const auto &grid = context.floor.get_grid(pos);
     const auto &terrain = grid.get_terrain(TerrainKind::MIMIC);
     if (!is_map_terrain_visible(context, grid, terrain, pos)) {
-        return F_LIT_STANDARD;
+        return FeatureLighting::STANDARD;
     }
 
     return decide_visible_map_terrain_lighting(context, grid, terrain, pos, monochrome);
@@ -306,10 +307,10 @@ int decide_map_terrain_lighting(const MapVisibilityContext &context, const Pos2D
  * @param player プレイヤー情報
  * @param pos 階の中の座標
  * @param monochrome 通常マップの最終描画で色を上書きする場合の色
- * @return 地形記号の照明状態 (F_LIT_STANDARD / F_LIT_LITE / F_LIT_DARK)。地形を表示しない座標は F_LIT_STANDARD
+ * @return 地形記号の照明状態 (FeatureLighting::STANDARD / FeatureLighting::LITE / FeatureLighting::DARK)。地形を表示しない座標は FeatureLighting::STANDARD
  * @details 多くのマスを判定するときは、MapVisibilityContext を 1 回だけ作って渡す版を使う。
  */
-int decide_map_terrain_lighting(const PlayerType &player, const Pos2D &pos, tl::optional<uint8_t> monochrome)
+FeatureLighting decide_map_terrain_lighting(const PlayerType &player, const Pos2D &pos, tl::optional<uint8_t> monochrome)
 {
     return decide_map_terrain_lighting(MapVisibilityContext(player), pos, monochrome);
 }
@@ -330,9 +331,9 @@ static DisplaySymbolPair map_info_impl(PlayerType *player_ptr, const MapVisibili
     const auto &terrain_mimic = grid.get_terrain(TerrainKind::MIMIC);
     const auto is_visible = is_map_terrain_visible(context, grid, terrain_mimic, pos);
     const auto &terrain_shown = is_visible ? terrain_mimic : terrains.get_terrain(tag_unsafe);
-    const auto lighting = is_visible ? decide_visible_terrain_lighting(context, grid, terrain_mimic, pos) : F_LIT_STANDARD;
-    auto symbol_config = terrain_shown.symbol_configs.at(lighting);
-    symbol_config = original_tiles::terrain_symbol(context, pos, terrain_shown, lighting, symbol_config);
+    const auto lighting = is_visible ? decide_visible_terrain_lighting(context, grid, terrain_mimic, pos) : FeatureLighting::STANDARD;
+    auto symbol_config = TerrainConfigs::get_instance().get_symbols(terrain_shown.idx).at(lighting);
+    symbol_config = original_tiles::terrain_symbol(context, pos, terrain_shown, enum2i(lighting), symbol_config);
     if (feat_priority == -1) {
         feat_priority = terrain_shown.priority;
     }

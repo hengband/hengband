@@ -1,3 +1,8 @@
+/*!
+ * @file terrain-definition.h
+ * @brief 地形定義 (TerrainDefinition) の宣言
+ */
+
 #pragma once
 
 #include "system/angband.h"
@@ -8,25 +13,45 @@
 #include "system/enums/terrain/terrain-conversion-type.h"
 #include "system/enums/terrain/trap.h"
 #include "util/dice.h"
+#include "util/enum-converter.h"
+#include "util/enum-range.h"
 #include "util/flag-group.h"
 #include "view/display-symbol.h"
-#include <array>
 #include <cstdint>
+#include <flat_map>
 #include <string>
 #include <vector>
 
 /* Number of feats we change to (Excluding default). Used in TerrainDefinitions.jsonc. */
 constexpr auto MAX_FEAT_STATES = 8;
 
-/* Lighting levels of features' attr and char */
-constexpr auto F_LIT_STANDARD = 0; /* Standard */
-constexpr auto F_LIT_LITE = 1; /* Brightly lit */
-constexpr auto F_LIT_DARK = 2; /* Darkened */
-constexpr auto F_LIT_MAX = 3;
-constexpr auto F_LIT_NS_BEGIN = 1; /* Nonstandard */
+/*!
+ * @brief 地形記号の照明状態
+ */
+enum class FeatureLighting : uint8_t {
+    STANDARD,
+    LITE,
+    DARK,
+    MAX,
+};
 
-//! 照明状態 (F_LIT_STANDARD など) ごとの地形シンボル
-using TerrainSymbols = std::array<DisplaySymbol, F_LIT_MAX>;
+inline constexpr auto FEATURE_LIGHTINGS = EnumRange(FeatureLighting::STANDARD, FeatureLighting::MAX);
+inline constexpr auto NONSTANDARD_FEATURE_LIGHTINGS = EnumRange(FeatureLighting::LITE, FeatureLighting::MAX);
+
+/*!
+ * @brief 標準・明・暗の3つを持つ地形シンボルを作る
+ * @param symbol 3つの照明状態に入れるシンボル
+ * @return 空でない地形シンボル
+ * @details 空の flat_map を .at() すると例外になる。定義と設定は、最初から3つのキーを持つ。
+ */
+inline std::flat_map<FeatureLighting, DisplaySymbol> make_terrain_symbols(DisplaySymbol symbol = {})
+{
+    return {
+        { FeatureLighting::STANDARD, symbol },
+        { FeatureLighting::LITE, symbol },
+        { FeatureLighting::DARK, symbol },
+    };
+}
 
 enum class TerrainAction {
     DESTROY = 1,
@@ -55,12 +80,12 @@ public:
 };
 
 /*!
- * @brief 地形情報の構造体
+ * @brief 地形定義
  */
 enum class TerrainTag;
-class TerrainType {
+class TerrainDefinition {
 public:
-    TerrainType() = default;
+    TerrainDefinition() = default;
     FEAT_IDX idx{};
     std::string name; /*!< 地形名 */
     std::string text; /*!< 地形説明 */
@@ -89,8 +114,7 @@ public:
     uint8_t tunnel_power{}; /*!< トンネル掘削難易度 */
     Dice gold_drop{}; /*!< 財宝地形から生成する財宝数 */
     std::vector<TerrainGenerationChange> generation_changes; /*!< 生成時の変化候補 */
-    TerrainSymbols symbol_definitions; //!< デフォルトの地形シンボル (色/文字).
-    TerrainSymbols symbol_configs; //!< 設定変更後の地形シンボル (色/文字).
+    std::flat_map<FeatureLighting, DisplaySymbol> symbol_definitions = make_terrain_symbols(); //!< デフォルトの地形シンボル (色/文字).
 
     static bool has(TerrainCharacteristics tc, TerrainAction ta);
 
@@ -104,10 +128,4 @@ public:
     bool init_store_sale_type(StoreSaleType type);
     bool init_building_type(BuildingType type);
     bool init_conversion_type(TerrainConversionType type, int index_stream);
-
-    void reset_lighting(bool is_config = true);
-
-private:
-    void reset_lighting_ascii(TerrainSymbols &symbols);
-    void reset_lighting_graphics(TerrainSymbols &symbols);
 };

@@ -52,7 +52,7 @@
  * @return 移動不能であればTRUE
  * @todo 負論理なので反転させたい
  */
-static bool boundary_floor(const Grid &grid, const TerrainType &terrain, const TerrainType &terrain_mimic)
+static bool boundary_floor(const Grid &grid, const TerrainDefinition &terrain, const TerrainDefinition &terrain_mimic)
 {
     auto is_boundary_floor = grid.mimic > 0;
     is_boundary_floor &= terrain.is_permanent_wall();
@@ -132,7 +132,7 @@ void exe_movement(PlayerType *player_ptr, const Direction &dir, bool do_pickup, 
 
     const auto &monster = floor.m_list[grid.m_idx];
 
-    auto &terrain = grid.get_terrain();
+    const auto &terrain = grid.get_terrain();
     auto p_can_kill_walls = has_kill_wall(player_ptr);
     p_can_kill_walls &= terrain.flags.has(TerrainCharacteristics::CAN_DISINTEGRATE);
     p_can_kill_walls &= !p_can_enter || terrain.flags.has_not(TerrainCharacteristics::LOS);
