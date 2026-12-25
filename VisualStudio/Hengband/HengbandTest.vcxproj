@@ -166,6 +166,7 @@
     <ClCompile Include="..\..\src\test\mspell\test-mspell-damage-calculator.cpp" />
     <ClCompile Include="..\..\src\test\mspell\test-mspell-projection-table.cpp" />
     <ClCompile Include="..\..\src\test\mutation\test-mutation-roll-table.cpp" />
+    <ClCompile Include="..\..\src\test\object-enchant\others\test-cursed-accessory-enchanter.cpp" />
     <ClCompile Include="..\..\src\test\object-enchant\test-item-feeling.cpp" />
     <ClCompile Include="..\..\src\test\object-enchant\test-item-magic-applier.cpp" />
     <ClCompile Include="..\..\src\test\object-enchant\test-object-ego.cpp" />

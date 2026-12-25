@@ -588,6 +588,7 @@
     <ClCompile Include="..\..\src\object-enchant\others\apply-magic-lite.cpp" />
     <ClCompile Include="..\..\src\object-enchant\others\apply-magic-others.cpp" />
     <ClCompile Include="..\..\src\object-enchant\others\apply-magic-ring.cpp" />
+    <ClCompile Include="..\..\src\object-enchant\others\cursed-accessory-enchanter.cpp" />
     <ClCompile Include="..\..\src\object-enchant\protector\abstract-protector-enchanter.cpp" />
     <ClCompile Include="..\..\src\object-enchant\protector\apply-magic-armor.cpp" />
     <ClCompile Include="..\..\src\object-enchant\protector\apply-magic-boots.cpp" />
@@ -1605,6 +1606,7 @@
     <ClInclude Include="..\..\src\object-enchant\others\apply-magic-lite.h" />
     <ClInclude Include="..\..\src\object-enchant\others\apply-magic-others.h" />
     <ClInclude Include="..\..\src\object-enchant\others\apply-magic-ring.h" />
+    <ClInclude Include="..\..\src\object-enchant\others\cursed-accessory-enchanter.h" />
     <ClInclude Include="..\..\src\object-enchant\protector\abstract-protector-enchanter.h" />
     <ClInclude Include="..\..\src\object-enchant\protector\apply-magic-armor.h" />
     <ClInclude Include="..\..\src\object-enchant\protector\apply-magic-boots.h" />

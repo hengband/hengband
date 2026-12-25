@@ -1953,6 +1953,9 @@
     <ClCompile Include="..\..\src\object-enchant\others\apply-magic-ring.cpp">
       <Filter>object-enchant\others</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\object-enchant\others\cursed-accessory-enchanter.cpp">
+      <Filter>object-enchant\others</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\object-enchant\protector\abstract-protector-enchanter.cpp">
       <Filter>object-enchant\protector</Filter>
     </ClCompile>
@@ -4990,6 +4993,9 @@
       <Filter>object-enchant\others</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\object-enchant\others\apply-magic-ring.h">
+      <Filter>object-enchant\others</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\object-enchant\others\cursed-accessory-enchanter.h">
       <Filter>object-enchant\others</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\object-enchant\protector\abstract-protector-enchanter.h">
