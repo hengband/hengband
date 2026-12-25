@@ -467,22 +467,22 @@ void switch_monster_blow_to_player(PlayerType *player_ptr, MonsterAttackPlayer *
         calc_blow_paralysis(player_ptr, monap_ptr);
         break;
     case RaceBlowEffectType::LOSE_STR:
-        calc_blow_lose_strength(player_ptr, monap_ptr);
+        calc_blow_lose_stat(player_ptr, monap_ptr, A_STR);
         break;
     case RaceBlowEffectType::LOSE_INT:
-        calc_blow_lose_intelligence(player_ptr, monap_ptr);
+        calc_blow_lose_stat(player_ptr, monap_ptr, A_INT);
         break;
     case RaceBlowEffectType::LOSE_WIS:
-        calc_blow_lose_wisdom(player_ptr, monap_ptr);
+        calc_blow_lose_stat(player_ptr, monap_ptr, A_WIS);
         break;
     case RaceBlowEffectType::LOSE_DEX:
-        calc_blow_lose_dexterity(player_ptr, monap_ptr);
+        calc_blow_lose_stat(player_ptr, monap_ptr, A_DEX);
         break;
     case RaceBlowEffectType::LOSE_CON:
-        calc_blow_lose_constitution(player_ptr, monap_ptr);
+        calc_blow_lose_stat(player_ptr, monap_ptr, A_CON);
         break;
     case RaceBlowEffectType::LOSE_CHR:
-        calc_blow_lose_charisma(player_ptr, monap_ptr);
+        calc_blow_lose_stat(player_ptr, monap_ptr, A_CHR);
         break;
     case RaceBlowEffectType::LOSE_ALL:
         calc_blow_lose_all(player_ptr, monap_ptr);
