@@ -9,7 +9,6 @@
 
 #include "main-win/graphics-mode.h"
 #include <cstddef>
-#include <cstdint>
 #include <string_view>
 
 struct term_data;

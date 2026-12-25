@@ -7,7 +7,6 @@
 #pragma once
 
 #include "system/angband.h"
-#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <initializer_list>

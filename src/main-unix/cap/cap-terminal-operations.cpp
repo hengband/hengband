@@ -5,8 +5,6 @@
  */
 
 #include "main-unix/cap/cap-terminal-operations.h"
-#include "system/h-type.h"
-#include <string_view>
 
 struct term_type;
 

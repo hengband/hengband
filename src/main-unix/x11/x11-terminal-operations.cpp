@@ -5,9 +5,6 @@
  */
 
 #include "main-unix/x11/x11-terminal-operations.h"
-#include "system/h-type.h"
-#include <string_view>
-#include <vector>
 
 struct term_type;
 
