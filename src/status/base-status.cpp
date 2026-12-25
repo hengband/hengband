@@ -1,3 +1,8 @@
+/*!
+ * @file base-status.cpp
+ * @brief プレイヤーの能力値の増減の処理
+ */
+
 #include "status/base-status.h"
 #include "avatar/avatar.h"
 #include "core/window-redrawer.h"
@@ -203,46 +208,16 @@ bool res_stat(PlayerType *player_ptr, int stat)
     return false;
 }
 
-/*
- * Lose a "point"
+/*!
+ * @brief 能力値を下げる攻撃などの効果で、能力値を下げる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param stat 能力値の種類
+ * @return プレイヤーが効果に気付いたか (維持されていて下がらなかったときも含む)
+ * @details 維持されていれば下がらない。悪夢モードでは、維持されていても 1/13 の確率で下がり、恒久的に下がることもある
  */
 bool do_dec_stat(PlayerType *player_ptr, int stat)
 {
-    bool sust = false;
-    switch (stat) {
-    case A_STR:
-        if (has_sustain_str(player_ptr)) {
-            sust = true;
-        }
-        break;
-    case A_INT:
-        if (has_sustain_int(player_ptr)) {
-            sust = true;
-        }
-        break;
-    case A_WIS:
-        if (has_sustain_wis(player_ptr)) {
-            sust = true;
-        }
-        break;
-    case A_DEX:
-        if (has_sustain_dex(player_ptr)) {
-            sust = true;
-        }
-        break;
-    case A_CON:
-        if (has_sustain_con(player_ptr)) {
-            sust = true;
-        }
-        break;
-    case A_CHR:
-        if (has_sustain_chr(player_ptr)) {
-            sust = true;
-        }
-        break;
-    }
-
-    if (sust && (!ironman_nightmare || randint0(13))) {
+    if (has_sustain_stat(player_ptr, stat) && (!ironman_nightmare || randint0(13))) {
         msg_print(_("{}なった気がしたが、すぐに元に戻った。", "You feel {} for a moment, but the feeling passes."), desc_stat_neg[stat]);
         return true;
     }

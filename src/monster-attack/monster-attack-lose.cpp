@@ -33,7 +33,7 @@ void calc_blow_disease(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
         monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
+    monap_ptr->total_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
     if (player_ptr->is_dead || check_multishadow(player_ptr)) {
         return;
     }
@@ -55,127 +55,23 @@ void calc_blow_disease(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 }
 
 /*!
- * @brief 腕力低下ダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
+ * @brief 能力値を 1 つ下げる打撃のダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
+ * @param stat 下げる能力値の種類
  */
-void calc_blow_lose_strength(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
+void calc_blow_lose_stat(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr, int stat)
 {
-    if (has_sustain_str(player_ptr)) {
+    if (has_sustain_stat(player_ptr, stat)) {
         monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
     }
 
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
+    monap_ptr->total_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
     if (player_ptr->is_dead || check_multishadow(player_ptr)) {
         return;
     }
 
-    if (do_dec_stat(player_ptr, A_STR)) {
-        monap_ptr->obvious = true;
-    }
-}
-
-/*!
- * @brief 知能低下ダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
- * @param player_ptr プレイヤーへの参照ポインタ
- * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
- */
-void calc_blow_lose_intelligence(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
-{
-    if (has_sustain_int(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
-    }
-
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
-    if (player_ptr->is_dead || check_multishadow(player_ptr)) {
-        return;
-    }
-
-    if (do_dec_stat(player_ptr, A_INT)) {
-        monap_ptr->obvious = true;
-    }
-}
-
-/*!
- * @brief 賢さ低下ダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
- * @param player_ptr プレイヤーへの参照ポインタ
- * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
- */
-void calc_blow_lose_wisdom(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
-{
-    if (has_sustain_wis(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
-    }
-
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
-    if (player_ptr->is_dead || check_multishadow(player_ptr)) {
-        return;
-    }
-
-    if (do_dec_stat(player_ptr, A_WIS)) {
-        monap_ptr->obvious = true;
-    }
-}
-
-/*!
- * @brief 器用低下ダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
- * @param player_ptr プレイヤーへの参照ポインタ
- * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
- */
-void calc_blow_lose_dexterity(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
-{
-    if (has_sustain_dex(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
-    }
-
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
-    if (player_ptr->is_dead || check_multishadow(player_ptr)) {
-        return;
-    }
-
-    if (do_dec_stat(player_ptr, A_DEX)) {
-        monap_ptr->obvious = true;
-    }
-}
-
-/*!
- * @brief 耐久低下ダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
- * @param player_ptr プレイヤーへの参照ポインタ
- * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
- */
-void calc_blow_lose_constitution(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
-{
-    if (has_sustain_con(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
-    }
-
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
-    if (player_ptr->is_dead || check_multishadow(player_ptr)) {
-        return;
-    }
-
-    if (do_dec_stat(player_ptr, A_CON)) {
-        monap_ptr->obvious = true;
-    }
-}
-
-/*!
- * @brief 魅力低下ダメージを計算する (維持があれば、(1d4 + 4) / 9になる)
- * @param player_ptr プレイヤーへの参照ポインタ
- * @param monap_ptr モンスターからプレイヤーへの直接攻撃構造体への参照ポインタ
- */
-void calc_blow_lose_charisma(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
-{
-    if (has_sustain_chr(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
-    }
-
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
-    if (player_ptr->is_dead || check_multishadow(player_ptr)) {
-        return;
-    }
-
-    if (do_dec_stat(player_ptr, A_CHR)) {
+    if (do_dec_stat(player_ptr, stat)) {
         monap_ptr->obvious = true;
     }
 }
@@ -188,32 +84,14 @@ void calc_blow_lose_charisma(PlayerType *player_ptr, MonsterAttackPlayer *monap_
 void calc_blow_lose_all(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     int damage_ratio = 100;
-    if (has_sustain_str(player_ptr)) {
-        damage_ratio -= 3;
-    }
-
-    if (has_sustain_int(player_ptr)) {
-        damage_ratio -= 3;
-    }
-
-    if (has_sustain_wis(player_ptr)) {
-        damage_ratio -= 3;
-    }
-
-    if (has_sustain_dex(player_ptr)) {
-        damage_ratio -= 3;
-    }
-
-    if (has_sustain_con(player_ptr)) {
-        damage_ratio -= 3;
-    }
-
-    if (has_sustain_chr(player_ptr)) {
-        damage_ratio -= 3;
+    for (int stat = A_STR; stat < A_MAX; stat++) {
+        if (has_sustain_stat(player_ptr, stat)) {
+            damage_ratio -= 3;
+        }
     }
 
     monap_ptr->damage = monap_ptr->damage * damage_ratio / 100;
-    monap_ptr->get_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
+    monap_ptr->total_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
     if (player_ptr->is_dead || check_multishadow(player_ptr)) {
         return;
     }

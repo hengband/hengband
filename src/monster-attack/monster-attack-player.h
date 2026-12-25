@@ -36,9 +36,9 @@ public:
     Dice damage_dice{};
     ItemEntity *o_ptr = nullptr;
     bool obvious = false;
-    int damage = 0;
+    int damage = 0; //!< 今処理している打撃のダメージ
     bool blinked = false;
-    int get_damage = 0;
+    int total_damage = 0; //!< この攻撃でプレイヤーが受けたダメージの累計
     GAME_TEXT ddesc[MAX_MONSTER_NAME]{};
     ARMOUR_CLASS ac = 0;
     bool alive = true;
