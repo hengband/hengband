@@ -15,15 +15,27 @@
 #include "view/display-map.h"
 #include "world/world.h"
 #include <doctest/doctest.h>
+#include <vector>
 
 TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness")
 {
     auto &terrains = TerrainList::get_instance();
+    auto &terrain_configs = TerrainConfigs::get_instance();
     auto &world = AngbandWorld::get_instance();
     const auto old_size = terrains.size();
+    const auto saved_config_count = terrain_configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : terrain_configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
     const auto restore_options = test::scoped_restore(view_hidden_walls, view_special_lite, view_yellow_lite, view_bright_lite, view_granite_lite);
-    const auto restore = util::make_finalizer([&terrains, &world, old_size, wild = world.is_wild_mode()] {
+    const auto restore = util::make_finalizer([&terrains, &terrain_configs, &world, old_size, saved_config_count, saved_configs, wild = world.is_wild_mode()] {
         terrains.resize(old_size);
+        terrain_configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            terrain_configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
         world.set_wild_mode(wild);
     });
     terrains.resize(old_size + 2);
@@ -40,7 +52,6 @@ TEST_CASE("Map terrain observations do not disclose stale knowledge or darkness"
     wall.flags.clear();
     wall.flags.set(TerrainCharacteristics::WALL).set(TerrainCharacteristics::REMEMBER);
     // 大きい ID を先に確保する。後から ensure するとベクタが再確保され、先の参照が無効になる。
-    auto &terrain_configs = TerrainConfigs::get_instance();
     terrain_configs.get_symbols(wall_id);
     auto &plain_symbols = terrain_configs.get_symbols(floor_id);
     auto &wall_symbols = terrain_configs.get_symbols(wall_id);

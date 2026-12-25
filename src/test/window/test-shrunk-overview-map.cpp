@@ -17,6 +17,7 @@
 #include <array>
 #include <doctest/doctest.h>
 #include <memory>
+#include <vector>
 
 namespace {
 /*!
@@ -39,13 +40,24 @@ bool is_same_shrunk_map(const ShrunkOverviewMap &lhs, const ShrunkOverviewMap &r
 TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
 {
     auto &terrains = TerrainList::get_instance();
+    auto &configs = TerrainConfigs::get_instance();
     auto &world = AngbandWorld::get_instance();
     auto &dur = DeferredUpdateRequests::get_instance();
     const auto old_size = terrains.size();
+    const auto saved_config_count = configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
     const auto restore_options = test::scoped_restore(view_hidden_walls, view_unsafe_walls, view_unsafe_grids, view_special_lite, view_granite_lite, view_bright_lite);
     auto &cache = OverviewMapCache::get_instance();
-    const auto restore = util::make_finalizer([&terrains, &world, &dur, &cache, old_size, wild = world.is_wild_mode()] {
+    const auto restore = util::make_finalizer([&terrains, &configs, &world, &dur, &cache, old_size, saved_config_count, saved_configs, wild = world.is_wild_mode()] {
         terrains.resize(old_size);
+        configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
         world.set_wild_mode(wild);
         dur.reset_flag(MainWindowRedrawingFlag::MAP);
 

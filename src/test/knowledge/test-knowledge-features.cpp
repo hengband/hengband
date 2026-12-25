@@ -37,6 +37,13 @@ struct TerrainDefine {
 auto replace_terrains(const std::vector<TerrainDefine> &defines)
 {
     auto &terrains = TerrainList::get_instance();
+    auto &configs = TerrainConfigs::get_instance();
+    const auto saved_config_count = configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
     std::vector<TerrainDefinition> backup(terrains.begin(), terrains.end());
     terrains.resize(defines.size());
     for (short id = 0; const auto &[name, mimic] : defines) {
@@ -48,9 +55,13 @@ auto replace_terrains(const std::vector<TerrainDefine> &defines)
         ++id;
     }
 
-    return util::make_finalizer([&terrains, backup = std::move(backup)] {
+    return util::make_finalizer([&terrains, &configs, backup = std::move(backup), saved_config_count, saved_configs = std::move(saved_configs)] {
         terrains.resize(backup.size());
         std::copy(backup.begin(), backup.end(), terrains.begin());
+        configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
     });
 }
 

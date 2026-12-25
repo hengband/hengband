@@ -43,13 +43,19 @@ TEST_CASE("TerrainConfig updates one lighting level without changing the others"
 TEST_CASE("TerrainConfigs keeps symbols for each terrain")
 {
     auto &configs = TerrainConfigs::get_instance();
+    const auto saved_count = configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_symbols;
+    saved_symbols.reserve(saved_count);
+    for (const auto &config : configs) {
+        saved_symbols.push_back(config.get_symbols());
+    }
     constexpr short floor_id = 1;
     constexpr short wall_id = 2;
-    const auto saved_floor = configs.get_symbols(floor_id);
-    const auto saved_wall = configs.get_symbols(wall_id);
-    const auto restore = util::make_finalizer([&configs, saved_floor, saved_wall] {
-        configs.get_symbols(floor_id) = saved_floor;
-        configs.get_symbols(wall_id) = saved_wall;
+    const auto restore = util::make_finalizer([&configs, saved_count, saved_symbols] {
+        configs.resize(saved_count);
+        for (size_t i = 0; i < saved_symbols.size(); ++i) {
+            configs.get_symbols(static_cast<short>(i)) = saved_symbols[i];
+        }
     });
 
     configs.get_symbols(floor_id).at(FeatureLighting::STANDARD) = { 1, '.' };
@@ -62,18 +68,20 @@ TEST_CASE("TerrainConfigs keeps symbols for each terrain")
 TEST_CASE("TerrainConfigs::reset_from_definitions() copies the defined symbols")
 {
     auto &configs = TerrainConfigs::get_instance();
+    const auto saved_count = configs.size();
     std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_symbols;
-    saved_symbols.reserve(configs.size());
+    saved_symbols.reserve(saved_count);
     for (const auto &config : configs) {
         saved_symbols.push_back(config.get_symbols());
     }
     auto &terrains = TerrainList::get_instance();
     const auto old_size = terrains.size();
-    const auto restore = util::make_finalizer([&configs, &terrains, saved_symbols, old_size] {
-        for (int i = 0; i < static_cast<int>(saved_symbols.size()); ++i) {
+    const auto restore = util::make_finalizer([&configs, &terrains, saved_symbols, saved_count, old_size] {
+        terrains.resize(old_size);
+        configs.resize(saved_count);
+        for (size_t i = 0; i < saved_symbols.size(); ++i) {
             configs.get_symbols(static_cast<short>(i)) = saved_symbols[i];
         }
-        terrains.resize(old_size);
     });
 
     terrains.resize(old_size + 1);
@@ -100,8 +108,9 @@ TEST_CASE("TerrainConfigs::reset_from_definitions() keeps id 0 when a gap idx is
 {
     auto &configs = TerrainConfigs::get_instance();
     auto &terrains = TerrainList::get_instance();
+    const auto saved_count = configs.size();
     std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_symbols;
-    saved_symbols.reserve(configs.size());
+    saved_symbols.reserve(saved_count);
     for (const auto &config : configs) {
         saved_symbols.push_back(config.get_symbols());
     }
@@ -114,15 +123,15 @@ TEST_CASE("TerrainConfigs::reset_from_definitions() keeps id 0 when a gap idx is
         saved_zero_symbols = zero.symbol_definitions;
         saved_zero_idx = zero.idx;
     }
-    const auto restore = util::make_finalizer([&configs, &terrains, saved_symbols, old_size, had_zero, saved_zero_symbols, saved_zero_idx] {
+    const auto restore = util::make_finalizer([&configs, &terrains, saved_symbols, saved_count, old_size, had_zero, saved_zero_symbols, saved_zero_idx] {
         if (had_zero) {
             auto &zero = terrains.get_terrain(0);
             zero.symbol_definitions = saved_zero_symbols;
             zero.idx = saved_zero_idx;
         }
         terrains.resize(old_size);
-        configs.reset_from_definitions();
-        for (int i = 0; i < static_cast<int>(saved_symbols.size()); ++i) {
+        configs.resize(saved_count);
+        for (size_t i = 0; i < saved_symbols.size(); ++i) {
             configs.get_symbols(static_cast<short>(i)) = saved_symbols[i];
         }
     });

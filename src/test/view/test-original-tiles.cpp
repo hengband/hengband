@@ -1066,12 +1066,24 @@ TEST_CASE("Original tiles keep unseen pit neighbors private and preserve glyphs"
     use_graphics = true;
     ANGBAND_GRAF = "original32";
     auto &terrains = TerrainList::get_instance();
+    auto &terrain_configs = TerrainConfigs::get_instance();
     const auto old_size = terrains.size();
-    const auto restore = util::make_finalizer([&terrains, old_size] { terrains.resize(old_size); });
+    const auto saved_config_count = terrain_configs.size();
+    std::vector<std::flat_map<FeatureLighting, DisplaySymbol>> saved_configs;
+    saved_configs.reserve(saved_config_count);
+    for (const auto &config : terrain_configs) {
+        saved_configs.push_back(config.get_symbols());
+    }
+    const auto restore = util::make_finalizer([&terrains, &terrain_configs, old_size, saved_config_count, saved_configs] {
+        terrains.resize(old_size);
+        terrain_configs.resize(saved_config_count);
+        for (size_t i = 0; i < saved_configs.size(); ++i) {
+            terrain_configs.get_symbols(static_cast<short>(i)) = saved_configs[i];
+        }
+    });
     terrains.resize(old_size + 2);
     const auto floor_id = static_cast<short>(old_size);
     const auto pit_id = static_cast<short>(old_size + 1);
-    auto &terrain_configs = TerrainConfigs::get_instance();
     for (const auto id : { floor_id, pit_id }) {
         auto &terrain = terrains.get_terrain(id);
         terrain.idx = id;
