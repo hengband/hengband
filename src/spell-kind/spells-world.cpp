@@ -1,4 +1,5 @@
-/*
+/*!
+ * @file spells-world.cpp
  * @brief 帰還やテレポート・レベル等、フロアを跨ぐ魔法効果の処理
  */
 
@@ -36,10 +37,10 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/services/dungeon-service.h"
-#include "target/projection-path-calculator.h"
 #include "target/target-checker.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
+#include "target/targetable-monster-finder.h"
 #include "term/screen-processor.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
@@ -212,6 +213,12 @@ void teleport_level(PlayerType *player_ptr, MONSTER_IDX m_idx)
     }
 }
 
+/*!
+ * @brief 選んだ対象をテレポート・レベルさせる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 対象の選択を取り消したらfalse、それ以外はtrue
+ * @details 選んだマスのモンスターを狙えないときは、何も起こらずtrueを返す
+ */
 bool teleport_level_other(PlayerType *player_ptr)
 {
     const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
@@ -220,18 +227,12 @@ bool teleport_level_other(PlayerType *player_ptr)
     }
 
     const auto &floor = *player_ptr->current_floor_ptr;
-    const auto &grid = floor.get_grid(*pos);
-    const auto target_m_idx = grid.m_idx;
-    if ((target_m_idx == 0) || !grid.has_los()) {
+    const auto m_idx = TargetableMonsterFinder::find(floor, player_ptr->get_position(), *pos);
+    if (!m_idx) {
         return true;
     }
 
-    const auto p_pos = player_ptr->get_position();
-    if (!projectable(floor, p_pos, *pos)) {
-        return true;
-    }
-
-    const auto &monster = floor.m_list[target_m_idx];
+    const auto &monster = floor.m_list[*m_idx];
     const auto &monrace = monster.get_monrace();
     const auto m_name = monster_desc(player_ptr, monster, 0);
     msg_print(_("{}の足を指さした。", "You gesture at {} feet."), _(m_name, monster_desc(player_ptr, monster, MD_POSSESSIVE)));
@@ -246,7 +247,7 @@ bool teleport_level_other(PlayerType *player_ptr)
     if (is_unaffected) {
         msg_print(_("しかし効果がなかった！", "{} is unaffected!"), str_upcase_first(m_name));
     } else {
-        teleport_level(player_ptr, target_m_idx);
+        teleport_level(player_ptr, *m_idx);
     }
 
     return true;

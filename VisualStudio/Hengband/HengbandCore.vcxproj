@@ -913,6 +913,7 @@
     <ClCompile Include="..\..\src\target\target-setter.cpp" />
     <ClCompile Include="..\..\src\target\target-sorter.cpp" />
     <ClCompile Include="..\..\src\target\target.cpp" />
+    <ClCompile Include="..\..\src\target\targetable-monster-finder.cpp" />
     <ClCompile Include="..\..\src\term\gameterm.cpp" />
     <ClCompile Include="..\..\src\term\screen-processor.cpp" />
     <ClCompile Include="..\..\src\term\z-rand.cpp" />
@@ -2002,6 +2003,7 @@
     <ClInclude Include="..\..\src\target\target-sorter.h" />
     <ClInclude Include="..\..\src\target\target-types.h" />
     <ClInclude Include="..\..\src\target\target.h" />
+    <ClInclude Include="..\..\src\target\targetable-monster-finder.h" />
     <ClInclude Include="..\..\src\term\gameterm.h" />
     <ClInclude Include="..\..\src\term\screen-processor.h" />
     <ClInclude Include="..\..\src\term\term-char.h" />

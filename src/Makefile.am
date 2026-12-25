@@ -1102,6 +1102,7 @@ libhengband_a_SOURCES = \
 	target/target-sorter.cpp target/target-sorter.h \
 	target/target-types.h \
 	target/target.cpp target/target.h \
+	target/targetable-monster-finder.cpp target/targetable-monster-finder.h \
 	\
 	term/gameterm.cpp term/gameterm.h \
 	term/screen-processor.cpp term/screen-processor.h \

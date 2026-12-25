@@ -49,10 +49,10 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/player/player-level.h"
-#include "target/projection-path-calculator.h"
 #include "target/target-getter.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
+#include "target/targetable-monster-finder.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -86,13 +86,12 @@ bool dispel_target_monster(PlayerType *player_ptr)
     }
 
     const auto &floor = *player_ptr->current_floor_ptr;
-    const auto &grid = floor.get_grid(*pos);
-    const auto p_pos = player_ptr->get_position();
-    if (!grid.has_monster() || !grid.has_los() || !projectable(floor, p_pos, *pos)) {
+    const auto m_idx = TargetableMonsterFinder::find(floor, player_ptr->get_position(), *pos);
+    if (!m_idx) {
         return true;
     }
 
-    dispel_monster_status(player_ptr, grid.m_idx);
+    dispel_monster_status(player_ptr, *m_idx);
     return true;
 }
 
