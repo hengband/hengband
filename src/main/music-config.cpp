@@ -21,7 +21,7 @@
 namespace {
 /*!
  * @brief action-valに対応する[Basic]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
+ * @param index "term_request()"の第2引数action-valに対応する値
  * @return 対応するキー名を返す
  */
 tl::optional<std::string> basic_key_at(int index)
@@ -35,7 +35,7 @@ tl::optional<std::string> basic_key_at(int index)
 
 /*!
  * @brief action-valに対応する[Dungeon]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
+ * @param index "term_request()"の第2引数action-valに対応する値
  * @return 対応するキー名を返す
  */
 tl::optional<std::string> dungeon_key_at(int index)
@@ -49,7 +49,7 @@ tl::optional<std::string> dungeon_key_at(int index)
 
 /*!
  * @brief action-valに対応する[Quest]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
+ * @param index "term_request()"の第2引数action-valに対応する値
  * @return 対応するキー名を返す
  */
 tl::optional<std::string> quest_key_at(int index)
@@ -64,7 +64,7 @@ tl::optional<std::string> quest_key_at(int index)
 
 /*!
  * @brief action-valに対応する[Town]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
+ * @param index "term_request()"の第2引数action-valに対応する値
  * @return 対応するキー名を返す
  */
 tl::optional<std::string> town_key_at(int index)
@@ -78,7 +78,7 @@ tl::optional<std::string> town_key_at(int index)
 
 /*!
  * @brief action-valに対応する[Monster]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
+ * @param index "term_request()"の第2引数action-valに対応する値
  * @return 対応するキー名を返す
  */
 tl::optional<std::string> monster_key_at(int index)
@@ -111,16 +111,16 @@ CfgReader create_music_cfg_reader(const std::filesystem::path &music_dir)
 CfgData read_music_cfg(const CfgReader &reader)
 {
     auto cfg_data = reader.read_sections({
-        { "Basic", TERM_XTRA_MUSIC_BASIC, basic_key_at },
-        { "Dungeon", TERM_XTRA_MUSIC_DUNGEON, dungeon_key_at },
-        { "Quest", TERM_XTRA_MUSIC_QUEST, quest_key_at },
-        { "Town", TERM_XTRA_MUSIC_TOWN, town_key_at },
-        { "Monster", TERM_XTRA_MUSIC_MONSTER, monster_key_at, &has_monster_music },
+        { "Basic", enum2i(TerminalRequest::MUSIC_BASIC), basic_key_at },
+        { "Dungeon", enum2i(TerminalRequest::MUSIC_DUNGEON), dungeon_key_at },
+        { "Quest", enum2i(TerminalRequest::MUSIC_QUEST), quest_key_at },
+        { "Town", enum2i(TerminalRequest::MUSIC_TOWN), town_key_at },
+        { "Monster", enum2i(TerminalRequest::MUSIC_MONSTER), monster_key_at, &has_monster_music },
     });
 
     if (!has_monster_music) {
         for (int val = MUSIC_BASIC_UNIQUE; val <= MUSIC_BASIC_HIGHER_LEVEL_MONSTER; val++) {
-            if (cfg_data.has_key(TERM_XTRA_MUSIC_BASIC, val)) {
+            if (cfg_data.has_key(enum2i(TerminalRequest::MUSIC_BASIC), val)) {
                 has_monster_music = true;
                 break;
             }
@@ -131,7 +131,7 @@ CfgData read_music_cfg(const CfgReader &reader)
 }
 
 CurrentMusic::CurrentMusic()
-    : music_type(TERM_XTRA_MUSIC_MUTE)
+    : music_type(TerminalRequest::MUSIC_MUTE)
 {
 }
 
@@ -139,28 +139,28 @@ CurrentMusic::CurrentMusic()
  * @brief 曲の再生の要求を受け、新しく再生を始めるかを決める
  * @param cfg_data BGM の設定 (読み込んでいなければ tl::nullopt)
  * @param music_dir BGM の設定と曲を置いたディレクトリ
- * @param type "term_xtra()"の第1引数action-type
- * @param val "term_xtra()"の第2引数action-val
+ * @param tr term_request() の依頼
+ * @param val "term_request()"の第2引数action-val
  * @return どうするかと、START のときは再生する曲のパス
  * @details START のときは、再生中の曲としてこの曲を覚える。
  */
-std::pair<MusicRequestResult, std::filesystem::path> CurrentMusic::request(const tl::optional<CfgData> &cfg_data, const std::filesystem::path &music_dir, int type, int val)
+std::pair<MusicRequestResult, std::filesystem::path> CurrentMusic::request(const tl::optional<CfgData> &cfg_data, const std::filesystem::path &music_dir, TerminalRequest tr, int val)
 {
-    if ((this->music_type == type) && (this->music_id == val)) {
+    if ((this->music_type == tr) && (this->music_id == val)) {
         return { MusicRequestResult::ALREADY_PLAYING, {} };
     }
 
-    const auto filename = cfg_data ? cfg_data->get_rand(type, val) : tl::nullopt;
+    const auto filename = cfg_data ? cfg_data->get_rand(enum2i(tr), val) : tl::nullopt;
     if (!filename) {
         return { MusicRequestResult::NOT_CONFIGURED, {} };
     }
 
     auto path_music = path_build(music_dir, *filename);
-    if ((this->music_type != TERM_XTRA_MUSIC_MUTE) && (this->music_path == path_music)) {
+    if ((this->music_type != TerminalRequest::MUSIC_MUTE) && (this->music_path == path_music)) {
         return { MusicRequestResult::ALREADY_PLAYING, {} };
     }
 
-    this->music_type = type;
+    this->music_type = tr;
     this->music_id = val;
     this->music_path = path_music;
     return { MusicRequestResult::START, std::move(path_music) };
@@ -171,7 +171,7 @@ std::pair<MusicRequestResult, std::filesystem::path> CurrentMusic::request(const
  */
 void CurrentMusic::reset()
 {
-    this->music_type = TERM_XTRA_MUSIC_MUTE;
+    this->music_type = TerminalRequest::MUSIC_MUTE;
     this->music_id = 0;
     this->music_path.clear();
 }
@@ -182,7 +182,7 @@ void CurrentMusic::reset()
  */
 bool CurrentMusic::is_mute() const
 {
-    return this->music_type == TERM_XTRA_MUSIC_MUTE;
+    return this->music_type == TerminalRequest::MUSIC_MUTE;
 }
 
 /*!

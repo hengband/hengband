@@ -146,7 +146,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
                     print_bolt_pict(player_ptr, pos_path, pos, typ);
                     move_cursor_relative(pos.y, pos.x);
                     term_fresh();
-                    term_xtra(TERM_XTRA_DELAY, delay_factor);
+                    term_request(TerminalRequest::DELAY, delay_factor);
                     lite_spot(player_ptr, pos);
                     term_fresh();
                     if (flag & (PROJECT_BEAM)) {
@@ -155,7 +155,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
 
                     visual = true;
                 } else if (visual) {
-                    term_xtra(TERM_XTRA_DELAY, delay_factor);
+                    term_request(TerminalRequest::DELAY, delay_factor);
                 }
             }
         }
@@ -221,7 +221,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
             move_cursor_relative(pos_impact.y, pos_impact.x);
             term_fresh();
             if (visual || drawn) {
-                term_xtra(TERM_XTRA_DELAY, delay_factor);
+                term_request(TerminalRequest::DELAY, delay_factor);
             }
         }
 

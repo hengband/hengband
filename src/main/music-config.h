@@ -6,6 +6,7 @@
 #pragma once
 
 #include "main/cfg-reader.h"
+#include "term/terminal-request.h"
 #include <filesystem>
 #include <tl/optional.hpp>
 #include <utility>
@@ -27,12 +28,12 @@ enum class MusicRequestResult {
 class CurrentMusic {
 public:
     CurrentMusic();
-    std::pair<MusicRequestResult, std::filesystem::path> request(const tl::optional<CfgData> &cfg_data, const std::filesystem::path &music_dir, int type, int val);
+    std::pair<MusicRequestResult, std::filesystem::path> request(const tl::optional<CfgData> &cfg_data, const std::filesystem::path &music_dir, TerminalRequest tr, int val);
     void reset();
     bool is_mute() const;
 
 private:
-    int music_type; //!< 再生していなければ TERM_XTRA_MUSIC_MUTE (z-term.h を読み込まないよう、コンストラクタで初期化する)
+    TerminalRequest music_type; //!< 再生していなければ MUSIC_MUTE
     int music_id = 0;
     std::filesystem::path music_path;
 };

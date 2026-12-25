@@ -23,9 +23,9 @@ bool injected = false;
 bool reenter = false;
 int event_count = 0;
 
-errr event_hook(int action, int)
+errr event_hook(TerminalRequest tr, int)
 {
-    if (action != TERM_XTRA_EVENT) {
+    if (tr != TerminalRequest::EVENT) {
         return 0;
     }
 
@@ -86,7 +86,7 @@ int main(int argc, char **argv)
 
     term_type term;
     term_init(&term, 80, 24, 64);
-    term.xtra_hook = event_hook;
+    term.request_hook = event_hook;
     term.never_bored = true;
     term.never_fresh = true;
     angband_terms[0] = &term;

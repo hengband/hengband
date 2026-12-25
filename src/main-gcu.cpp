@@ -559,7 +559,7 @@ static void keymap_game_prepare(void)
 /*
  * Suspend/Resume
  */
-static errr game_term_xtra_gcu_alive(int v)
+static errr game_term_request_gcu_alive(int v)
 {
     if (!v) {
         /* Go to normal keymap mode */
@@ -571,7 +571,7 @@ static errr game_term_xtra_gcu_alive(int v)
         curses::nl();
 
         /* Hack -- make sure the cursor is visible */
-        term_xtra(TERM_XTRA_SHAPE, 1);
+        term_request(TerminalRequest::SHAPE, 1);
 
         /* Flush the curses buffer */
         (void)curses::refresh();
@@ -660,7 +660,7 @@ static void game_term_nuke_gcu(term_type *t)
     }
 
     /* Hack -- make sure the cursor is visible */
-    term_xtra(TERM_XTRA_SHAPE, 1);
+    term_request(TerminalRequest::SHAPE, 1);
 
 #ifdef A_COLOR
     /* Reset colors to defaults */
@@ -699,7 +699,7 @@ static void term_string_push(char *buf)
 /*
  * Process events, with optional wait
  */
-static errr game_term_xtra_gcu_event(int v)
+static errr game_term_request_gcu_event(int v)
 {
     int i, k;
 
@@ -784,7 +784,7 @@ static errr game_term_xtra_gcu_event(int v)
 /*
  * Process events (with optional wait)
  */
-static errr game_term_xtra_gcu_event(int v)
+static errr game_term_request_gcu_event(int v)
 {
     int i, k;
 
@@ -875,7 +875,7 @@ static errr game_term_xtra_gcu_event(int v)
 /*
  * Hack -- make a sound
  */
-static errr game_term_xtra_gcu_sound(int v)
+static errr game_term_request_gcu_sound(int v)
 {
     /* Sound disabled */
     if (!use_sound) {
@@ -918,7 +918,7 @@ static int create_color(int i, int scale)
 /*
  * React to changes
  */
-static errr game_term_xtra_gcu_react(void)
+static errr game_term_request_gcu_react(void)
 {
 
 #ifdef A_COLOR
@@ -960,60 +960,72 @@ static errr game_term_xtra_gcu_react(void)
 /*
  * Handle a "special request"
  */
-static errr game_term_xtra_gcu(int n, int v)
+static errr game_term_request_gcu(TerminalRequest tr, int value)
 {
     term_data *td = (term_data *)(game_term->data);
 
-    /* Analyze the request */
-    switch (n) {
+    /* Analyze the tr */
+    switch (tr) {
     /* Clear screen */
-    case TERM_XTRA_CLEAR:
+    case TerminalRequest::CLEAR:
         touchwin(td->win);
         (void)curses::werase(td->win);
         return 0;
 
     /* Make a noise */
-    case TERM_XTRA_NOISE:
+    case TerminalRequest::NOISE:
         return write(1, "\007", 1) != 1;
 
     /* Make a special sound */
-    case TERM_XTRA_SOUND:
-        return game_term_xtra_gcu_sound(v);
+    case TerminalRequest::SOUND:
+        return game_term_request_gcu_sound(value);
 
     /* Flush the Curses buffer */
-    case TERM_XTRA_FRESH:
+    case TerminalRequest::FRESH:
         (void)curses::wrefresh(td->win);
         return 0;
 
     /* Change the cursor visibility */
-    case TERM_XTRA_SHAPE:
-        curses::curs_set(v);
+    case TerminalRequest::SHAPE:
+        curses::curs_set(value);
         return 0;
 
     /* Suspend/Resume curses */
-    case TERM_XTRA_ALIVE:
-        return game_term_xtra_gcu_alive(v);
+    case TerminalRequest::ALIVE:
+        return game_term_request_gcu_alive(value);
 
     /* Process events */
-    case TERM_XTRA_EVENT:
-        return game_term_xtra_gcu_event(v);
+    case TerminalRequest::EVENT:
+        return game_term_request_gcu_event(value);
 
     /* Flush events */
-    case TERM_XTRA_FLUSH:
-        while (!game_term_xtra_gcu_event(false)) {
+    case TerminalRequest::FLUSH:
+        while (!game_term_request_gcu_event(false)) {
             ;
         }
         return 0;
 
     /* Delay */
-    case TERM_XTRA_DELAY:
-        usleep(1000 * v);
+    case TerminalRequest::DELAY:
+        usleep(1000 * value);
         return 0;
 
     /* React to events */
-    case TERM_XTRA_REACT:
-        game_term_xtra_gcu_react();
+    case TerminalRequest::REACT:
+        game_term_request_gcu_react();
         return 0;
+    // このフロントエンドでは扱わない。未対応は 1 を返す。
+    case TerminalRequest::FROSH:
+    case TerminalRequest::BORED:
+    case TerminalRequest::LEVEL:
+    case TerminalRequest::MUSIC_BASIC:
+    case TerminalRequest::MUSIC_DUNGEON:
+    case TerminalRequest::MUSIC_QUEST:
+    case TerminalRequest::MUSIC_TOWN:
+    case TerminalRequest::MUSIC_MONSTER:
+    case TerminalRequest::MUSIC_MUTE:
+    case TerminalRequest::SCENE:
+        return 1;
     }
 
     /* Unknown */
@@ -1214,7 +1226,7 @@ static errr term_data_init_gcu(term_data *td, int rows, int cols, int y, int x)
     t->text_hook = game_term_text_gcu;
     t->wipe_hook = game_term_wipe_gcu;
     t->curs_hook = game_term_curs_gcu;
-    t->xtra_hook = game_term_xtra_gcu;
+    t->request_hook = game_term_request_gcu;
 
     /* Save the data */
     t->data = td;
@@ -1341,7 +1353,7 @@ errr init_gcu(int argc, char *argv[])
             }
 
             colortable[i] = COLOR_PAIR(i);
-            game_term_xtra_gcu_react();
+            game_term_request_gcu_react();
         }
     }
     /* Attempt to use colors */

@@ -6166,6 +6166,9 @@
     <ClInclude Include="..\..\src\term\term-color-types.h">
       <Filter>term</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\term\terminal-request.h">
+      <Filter>term</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\term\tile-layout.h">
       <Filter>term</Filter>
     </ClInclude>

@@ -395,7 +395,7 @@ bool ObjectThrowEntity::check_racial_target_bold()
 void ObjectThrowEntity::check_racial_target_seen()
 {
     if (!panel_contains({ this->ny[this->cur_dis], this->nx[this->cur_dis] }) || !player_can_see_bold(this->player_ptr, this->ny[this->cur_dis], this->nx[this->cur_dis])) {
-        term_xtra(TERM_XTRA_DELAY, this->msec);
+        term_request(TerminalRequest::DELAY, this->msec);
         return;
     }
 
@@ -407,7 +407,7 @@ void ObjectThrowEntity::check_racial_target_seen()
     print_rel(this->player_ptr, symbol, { this->ny[this->cur_dis], this->nx[this->cur_dis] });
     move_cursor_relative(this->ny[this->cur_dis], this->nx[this->cur_dis]);
     term_fresh();
-    term_xtra(TERM_XTRA_DELAY, this->msec);
+    term_request(TerminalRequest::DELAY, this->msec);
     lite_spot(this->player_ptr, { this->ny[this->cur_dis], this->nx[this->cur_dis] });
     term_fresh();
 }
@@ -524,7 +524,7 @@ void ObjectThrowEntity::process_boomerang_throw()
 
     for (auto i = this->cur_dis - 1; i > 0; i--) {
         if (!panel_contains({ this->ny[i], this->nx[i] }) || !player_can_see_bold(this->player_ptr, this->ny[i], this->nx[i])) {
-            term_xtra(TERM_XTRA_DELAY, this->msec);
+            term_request(TerminalRequest::DELAY, this->msec);
             continue;
         }
 
@@ -536,7 +536,7 @@ void ObjectThrowEntity::process_boomerang_throw()
         print_rel(this->player_ptr, symbol, { this->ny[i], this->nx[i] });
         move_cursor_relative(this->ny[i], this->nx[i]);
         term_fresh();
-        term_xtra(TERM_XTRA_DELAY, this->msec);
+        term_request(TerminalRequest::DELAY, this->msec);
         lite_spot(this->player_ptr, { this->ny[i], this->nx[i] });
         term_fresh();
     }

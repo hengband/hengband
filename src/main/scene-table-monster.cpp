@@ -6,6 +6,8 @@
 #include "main/scene-table-monster.h"
 #include "dungeon/quest.h"
 #include "main/music-definitions-table.h"
+#include "term/terminal-request.h"
+#include "util/enum-converter.h"
 #include "system/floor/floor-info.h"
 #include "system/inner-game-data.h"
 #include "system/monrace/monrace-definition.h"
@@ -143,11 +145,11 @@ static bool scene_monster(PlayerType *player_ptr, scene_type *value)
     const auto &monster = player_ptr->current_floor_ptr->m_list[scene_target_monster.m_idx];
 
     if (monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_SHADOWER;
         return true;
     } else {
-        value->type = TERM_XTRA_MUSIC_MONSTER;
+        value->type = enum2i(TerminalRequest::MUSIC_MONSTER);
         value->val = enum2i(monster.ap_r_idx);
         return true;
     }
@@ -158,7 +160,7 @@ static bool scene_unique(PlayerType *player_ptr, scene_type *value)
     (void)player_ptr;
 
     if (scene_target_monster.apparent_monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_UNIQUE;
         return true;
     }
@@ -170,7 +172,7 @@ static bool scene_unknown(PlayerType *player_ptr, scene_type *value)
 {
     const auto &monster = player_ptr->current_floor_ptr->m_list[scene_target_monster.m_idx];
     if (!monster.get_apparent_record().has_been_killed()) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_UNKNOWN_MONSTER;
         return true;
     }
@@ -182,7 +184,7 @@ static bool scene_high_level(PlayerType *player_ptr, scene_type *value)
 {
     const auto &monster = player_ptr->current_floor_ptr->m_list[scene_target_monster.m_idx];
     if (monster.get_apparent_record().has_been_killed() && (scene_target_monster.apparent_monrace->level >= player_ptr->lev)) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_HIGHER_LEVEL_MONSTER;
         return true;
     }

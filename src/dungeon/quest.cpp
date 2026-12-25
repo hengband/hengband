@@ -172,7 +172,7 @@ void complete_quest(PlayerType *player_ptr, QuestId quest_id)
         return;
     }
 
-    play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_QUEST_CLEAR);
+    play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_QUEST_CLEAR);
     msg_print(_("クエストを達成した！", "You just completed your quest!"));
     msg_erase();
 }

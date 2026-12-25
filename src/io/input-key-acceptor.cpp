@@ -174,7 +174,7 @@ static char inkey_aux()
                 break;
             }
 
-            term_xtra(TERM_XTRA_DELAY, w);
+            term_request(TerminalRequest::DELAY, w);
         }
     }
 
@@ -302,7 +302,7 @@ char inkey(bool do_all_term_refresh)
                         break;
                     }
 
-                    term_xtra(TERM_XTRA_DELAY, w);
+                    term_request(TerminalRequest::DELAY, w);
                 }
             }
 

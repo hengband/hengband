@@ -354,7 +354,7 @@ void do_cmd_building(PlayerType *player_ptr)
     command_new = 0;
 
     display_building_service(player_ptr, bldg);
-    play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_BUILD);
+    play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_BUILD);
 
     while (true) {
         prt("", 1, 0);

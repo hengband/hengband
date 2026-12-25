@@ -406,7 +406,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                     print_rel(player_ptr, symbol, pos_impact);
                     move_cursor_relative(pos_impact.y, pos_impact.x);
                     term_fresh();
-                    term_xtra(TERM_XTRA_DELAY, delay_factor);
+                    term_request(TerminalRequest::DELAY, delay_factor);
                     lite_spot(player_ptr, pos_impact);
                     term_fresh();
                 }
@@ -416,7 +416,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
             else {
                 /* Pause anyway, for consistancy **/
                 if (delay_factor > 0) {
-                    term_xtra(TERM_XTRA_DELAY, delay_factor);
+                    term_request(TerminalRequest::DELAY, delay_factor);
                 }
             }
 
@@ -619,7 +619,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                                 move_monster_to(player_ptr, monster, pos_to);
                                 if (delay_factor > 0) {
                                     term_fresh();
-                                    term_xtra(TERM_XTRA_DELAY, delay_factor);
+                                    term_request(TerminalRequest::DELAY, delay_factor);
                                 }
 
                                 x = pos_to.x;

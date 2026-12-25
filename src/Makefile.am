@@ -1103,6 +1103,7 @@ libhengband_a_SOURCES = \
 	term/screen-processor.cpp term/screen-processor.h \
 	term/term-char.h \
 	term/term-color-types.h \
+	term/terminal-request.h \
 	term/z-rand.cpp term/z-rand.h \
 	term/z-term.cpp term/z-term.h term/z-util.cpp term/z-util.h \
 	\
@@ -1433,6 +1434,7 @@ hengband_test_SOURCES = \
 	test/term/test-gameterm.cpp \
 	test/term/test-screen-processor.cpp \
 	test/term/test-term-char.cpp \
+	test/term/test-terminal-request.cpp \
 	test/term/test-z-rand.cpp \
 	test/term/test-z-term.cpp \
 	test/timed-effect/test-player-cut.cpp \

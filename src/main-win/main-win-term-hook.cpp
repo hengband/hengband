@@ -117,7 +117,7 @@ void change_graphics_mode(const GraphicsMode mode)
 /*!
  * @brief React to global changes
  */
-static errr term_xtra_win_react(PlayerType *player_ptr)
+static errr term_request_win_react(PlayerType *player_ptr)
 {
     refresh_color_table();
 
@@ -152,7 +152,7 @@ static errr term_xtra_win_react(PlayerType *player_ptr)
  * @details
  * Make this more efficient
  */
-static errr term_xtra_win_clear()
+static errr term_request_win_clear()
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -178,7 +178,7 @@ static errr term_xtra_win_clear()
 /*!
  * @brief Hack -- make a noise
  */
-static errr term_xtra_win_noise()
+static errr term_request_win_noise()
 {
     MessageBeep(MB_ICONASTERISK);
     return 0;
@@ -187,7 +187,7 @@ static errr term_xtra_win_noise()
 /*!
  * @brief Hack -- make a sound
  */
-static errr term_xtra_win_sound(int v)
+static errr term_request_win_sound(int v)
 {
     if (!use_sound) {
         return 1;
@@ -198,7 +198,7 @@ static errr term_xtra_win_sound(int v)
 /*!
  * @brief Hack -- play a music
  */
-static bool term_xtra_win_music(int n, int v)
+static bool term_request_win_music(int n, int v)
 {
     if (!use_music) {
         return false;
@@ -210,7 +210,7 @@ static bool term_xtra_win_music(int n, int v)
 /*!
  * @brief Hack -- play a music matches a situation
  */
-static bool term_xtra_win_scene(int v)
+static bool term_request_win_scene(int v)
 {
     // TODO 場面に合った壁紙変更対応
     if (!use_music) {
@@ -224,7 +224,7 @@ static bool term_xtra_win_scene(int v)
 /*!
  * @brief Delay for "x" milliseconds
  */
-static int term_xtra_win_delay(int v)
+static int term_request_win_delay(int v)
 {
     Sleep(v);
     return 0;
@@ -234,53 +234,59 @@ static int term_xtra_win_delay(int v)
  * @brief Do a "special thing"
  * @todo z-termに影響があるのでPlayerTypeの追加は保留
  */
-static errr term_xtra_win(int n, int v)
+static errr term_request_win(TerminalRequest tr, int value)
 {
-    switch (n) {
-    case TERM_XTRA_NOISE: {
-        return term_xtra_win_noise();
+    switch (tr) {
+    case TerminalRequest::NOISE: {
+        return term_request_win_noise();
     }
-    case TERM_XTRA_FRESH: {
+    case TerminalRequest::FRESH: {
         term_data *td = (term_data *)(game_term->data);
         if (td->w) {
             UpdateWindow(td->w);
         }
         return 0;
     }
-    case TERM_XTRA_MUSIC_BASIC:
-    case TERM_XTRA_MUSIC_DUNGEON:
-    case TERM_XTRA_MUSIC_QUEST:
-    case TERM_XTRA_MUSIC_TOWN:
-    case TERM_XTRA_MUSIC_MONSTER: {
-        return term_xtra_win_music(n, v) ? 0 : 1;
+    case TerminalRequest::MUSIC_BASIC:
+    case TerminalRequest::MUSIC_DUNGEON:
+    case TerminalRequest::MUSIC_QUEST:
+    case TerminalRequest::MUSIC_TOWN:
+    case TerminalRequest::MUSIC_MONSTER: {
+        return term_request_win_music(enum2i(tr), value) ? 0 : 1;
     }
-    case TERM_XTRA_MUSIC_MUTE:
+    case TerminalRequest::MUSIC_MUTE:
         AngbandMusic::get_instance().stop();
         return 0;
-    case TERM_XTRA_SCENE: {
-        return term_xtra_win_scene(v) ? 0 : 1;
+    case TerminalRequest::SCENE: {
+        return term_request_win_scene(value) ? 0 : 1;
     }
-    case TERM_XTRA_SOUND: {
-        return term_xtra_win_sound(v);
+    case TerminalRequest::SOUND: {
+        return term_request_win_sound(value);
     }
-    case TERM_XTRA_BORED: {
-        return term_xtra_win_event(0);
+    case TerminalRequest::BORED: {
+        return term_request_win_event(0);
     }
-    case TERM_XTRA_EVENT: {
-        return term_xtra_win_event(v);
+    case TerminalRequest::EVENT: {
+        return term_request_win_event(value);
     }
-    case TERM_XTRA_FLUSH: {
-        return term_xtra_win_flush();
+    case TerminalRequest::FLUSH: {
+        return term_request_win_flush();
     }
-    case TERM_XTRA_CLEAR: {
-        return term_xtra_win_clear();
+    case TerminalRequest::CLEAR: {
+        return term_request_win_clear();
     }
-    case TERM_XTRA_REACT: {
-        return term_xtra_win_react(p_ptr);
+    case TerminalRequest::REACT: {
+        return term_request_win_react(p_ptr);
     }
-    case TERM_XTRA_DELAY: {
-        return term_xtra_win_delay(v);
+    case TerminalRequest::DELAY: {
+        return term_request_win_delay(value);
     }
+    // このフロントエンドでは扱わない。未対応は 1 を返す。
+    case TerminalRequest::SHAPE:
+    case TerminalRequest::FROSH:
+    case TerminalRequest::ALIVE:
+    case TerminalRequest::LEVEL:
+        return 1;
     }
 
     return 1;
@@ -299,7 +305,7 @@ void term_data_link(term_data *td)
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
     t->user_hook = term_user_win;
-    t->xtra_hook = term_xtra_win;
+    t->request_hook = term_request_win;
     t->curs_hook = term_curs_win;
     t->bigcurs_hook = term_bigcurs_win;
     t->wipe_hook = term_wipe_win;

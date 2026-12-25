@@ -760,7 +760,7 @@ static errr Infowin_prepare(Window xid)
     iwin->win = xid;
     XGetGeometry(Metadpy->dpy, xid, &tmp_win, &x, &y, &w, &h, &b, &d);
 
-    // 書き換えの途中が見えないよう、オフスクリーンに描いてから TERM_XTRA_FRESH などでウィンドウへ写す
+    // 書き換えの途中が見えないよう、オフスクリーンに描いてから TerminalRequest::FRESH などでウィンドウへ写す
     iwin->drawable = None;
     Infowin_create_buffer(w, h);
 
@@ -1723,7 +1723,7 @@ static void mark_selection(void)
         mark_selection_mark(min.x, min.y, max.x, max.y);
     }
 
-    // 枠を描いた分は TERM_XTRA_FRESH を経ないので、ここでウィンドウへ写す
+    // 枠を描いた分は TerminalRequest::FRESH を経ないので、ここでウィンドウへ写す
     Infowin_present();
 
     if (s_ptr->t != old) {
@@ -2460,7 +2460,7 @@ static void init_sound()
 /*
  * Hack -- make a sound
  */
-static errr game_term_xtra_x11_sound(int v)
+static errr game_term_request_x11_sound(int v)
 {
     if (!use_sound) {
         return 1;
@@ -2491,11 +2491,11 @@ static void init_music()
 
 /*!
  * @brief BGM を再生する
- * @param n BGM の種類 (TERM_XTRA_MUSIC_*)
+ * @param n BGM の種類。TerminalRequest の音楽の番号
  * @param v 種類ごとの BGM の番号
  * @return BGM を使う設定で、unix_music::play_music() が成功を返したなら true
  */
-static bool game_term_xtra_x11_music(int n, int v)
+static bool game_term_request_x11_music(int n, int v)
 {
     if (!use_music) {
         return false;
@@ -2510,7 +2510,7 @@ static bool game_term_xtra_x11_music(int n, int v)
  * @param v 曲を選ぶ場面の表の番号 (get_scene_type_list() に渡す)
  * @return BGM を使う設定なら true
  */
-static bool game_term_xtra_x11_scene(int v)
+static bool game_term_request_x11_scene(int v)
 {
     if (!use_music) {
         return false;
@@ -2524,7 +2524,7 @@ static bool game_term_xtra_x11_scene(int v)
 /*
  * Handle "activation" of a term
  */
-static errr game_term_xtra_x11_level(int v)
+static errr game_term_request_x11_level(int v)
 {
     term_data *td = (term_data *)(game_term->data);
     if (v) {
@@ -2538,7 +2538,7 @@ static errr game_term_xtra_x11_level(int v)
 /*
  * React to changes
  */
-static errr game_term_xtra_x11_react(void)
+static errr game_term_request_x11_react(void)
 {
     int i;
 
@@ -2576,56 +2576,61 @@ static errr game_term_xtra_x11_react(void)
 /*
  * Handle a "special request"
  */
-static errr game_term_xtra_x11(int n, int v)
+static errr game_term_request_x11(TerminalRequest tr, int value)
 {
-    switch (n) {
-    case TERM_XTRA_NOISE:
+    switch (tr) {
+    case TerminalRequest::NOISE:
         Metadpy_do_beep();
         return 0;
-    case TERM_XTRA_SOUND:
-        return game_term_xtra_x11_sound(v);
+    case TerminalRequest::SOUND:
+        return game_term_request_x11_sound(value);
 
         // music volume is not implemented for now
-    case TERM_XTRA_MUSIC_BASIC:
-    case TERM_XTRA_MUSIC_DUNGEON:
-    case TERM_XTRA_MUSIC_QUEST:
-    case TERM_XTRA_MUSIC_TOWN:
-    case TERM_XTRA_MUSIC_MONSTER: {
-        return game_term_xtra_x11_music(n, v) ? 0 : 1;
+    case TerminalRequest::MUSIC_BASIC:
+    case TerminalRequest::MUSIC_DUNGEON:
+    case TerminalRequest::MUSIC_QUEST:
+    case TerminalRequest::MUSIC_TOWN:
+    case TerminalRequest::MUSIC_MONSTER: {
+        return game_term_request_x11_music(enum2i(tr), value) ? 0 : 1;
     }
-    case TERM_XTRA_MUSIC_MUTE:
+    case TerminalRequest::MUSIC_MUTE:
         unix_music::stop_music();
         return 0;
-    case TERM_XTRA_SCENE: {
-        return game_term_xtra_x11_scene(v) ? 0 : 1;
+    case TerminalRequest::SCENE: {
+        return game_term_request_x11_scene(value) ? 0 : 1;
     }
-    case TERM_XTRA_FRESH:
+    case TerminalRequest::FRESH:
         Infowin_present();
         // TrueType フォントで描くときだけ X サーバとの同期を待ち、ビットマップフォントなら送るだけにする
         Metadpy_update(1, use_xft_runtime, 0);
         return 0;
-    case TERM_XTRA_BORED:
+    case TerminalRequest::BORED:
         return CheckEvent(0);
-    case TERM_XTRA_EVENT:
-        return CheckEvent(v);
-    case TERM_XTRA_FLUSH:
+    case TerminalRequest::EVENT:
+        return CheckEvent(value);
+    case TerminalRequest::FLUSH:
         while (!CheckEvent(false)) {
             ;
         }
         return 0;
-    case TERM_XTRA_LEVEL:
-        return game_term_xtra_x11_level(v);
-    case TERM_XTRA_CLEAR:
+    case TerminalRequest::LEVEL:
+        return game_term_request_x11_level(value);
+    case TerminalRequest::CLEAR:
         Infowin_wipe();
         s_ptr->drawn = false;
         return 0;
-    case TERM_XTRA_DELAY:
-        if (v > 0) {
-            usleep(1000 * v);
+    case TerminalRequest::DELAY:
+        if (value > 0) {
+            usleep(1000 * value);
         }
         return 0;
-    case TERM_XTRA_REACT:
-        return game_term_xtra_x11_react();
+    case TerminalRequest::REACT:
+        return game_term_request_x11_react();
+    // このフロントエンドでは扱わない。未対応は 1 を返す。
+    case TerminalRequest::SHAPE:
+    case TerminalRequest::FROSH:
+    case TerminalRequest::ALIVE:
+        return 1;
     }
 
     return 1;
@@ -6355,7 +6360,7 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     t->soft_cursor = true;
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
-    t->xtra_hook = game_term_xtra_x11;
+    t->request_hook = game_term_request_x11;
     t->curs_hook = game_term_curs_x11;
     t->bigcurs_hook = game_term_bigcurs_x11;
     t->wipe_hook = game_term_wipe_x11;

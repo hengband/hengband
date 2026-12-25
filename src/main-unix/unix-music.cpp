@@ -33,6 +33,7 @@
 #include "main/cfg-reader.h"
 #include "main/music-config.h"
 #include "term/z-term.h"
+#include "util/enum-converter.h"
 #include <csignal>
 #include <sys/types.h>
 #include <tl/optional.hpp>
@@ -119,7 +120,7 @@ void stop_music()
  */
 bool play_music(int type, int val)
 {
-    if (type == TERM_XTRA_MUSIC_MUTE) {
+    if (type == enum2i(TerminalRequest::MUSIC_MUTE)) {
         stop_music();
         return true;
     }
@@ -129,7 +130,7 @@ bool play_music(int type, int val)
         current_music.reset();
     }
 
-    const auto [result, path_music] = current_music.request(music_cfg_data, ANGBAND_DIR_XTRA_MUSIC, type, val);
+    const auto [result, path_music] = current_music.request(music_cfg_data, ANGBAND_DIR_XTRA_MUSIC, i2enum<TerminalRequest>(type), val);
     if (result != MusicRequestResult::START) {
         return result == MusicRequestResult::ALREADY_PLAYING;
     }

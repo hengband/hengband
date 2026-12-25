@@ -23,7 +23,7 @@ using cfg_map = std::unordered_map<cfg_key, cfg_values>;
 /*!
  * @brief .cfgファイルの読み取り対象とCfgData格納先のキー指定
  * @details
- * "term_xtra()"の第1引数(action-type)、第2引数(action-val)をデータの格納キーとする。
+ * term_request() の依頼と、それに添える値をデータの格納キーとする。
  * action-typeはaction_typeメンバで指定する。
  * key_atにより、action-valと.cfg内の読取対象キーの対応を取る。
  * key_atの引数にaction-valが渡され、対応する読取対象キーを返す。
@@ -33,11 +33,11 @@ struct cfg_section {
 
     //! The name of the section in cfg file
     std::string section_name;
-    //! the "actions" value of "term_xtra()". see:z-term.h TERM_XTRA_xxxxx
+    //! term_request() の依頼。格納キーでは enum2i() の整数を使う
     int action_type;
     /*!
      * Returns a reference to the name of the key at a specified action-val* in the section.
-     * *action-val : the 2nd parameter of "term_xtra()"
+     * 引数は term_request() に添える値
      */
     std::function<tl::optional<std::string>(int)> key_at;
     //! 1つでもデータを読み込めた場合にtrueを設定する。（nullptrの場合を除く）

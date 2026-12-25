@@ -111,7 +111,7 @@ void do_cmd_store(PlayerType *player_ptr)
     get_com_no_macros = true;
     StoreScreen screen(store, town_index, grid.feat, term_get_size().second);
     tl::optional<BotScreenScope> bot_screen(tl::in_place, make_bot_store_screen(screen));
-    play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_BUILD);
+    play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_BUILD);
     display_store(player_ptr, screen);
     auto should_leave = false;
     auto &dur = DeferredUpdateRequests::get_instance();

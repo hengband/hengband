@@ -17,8 +17,8 @@ constexpr auto SAMPLE_MAX = 16;
  * @brief マップのキーを生成する
  * @details
  * typeを上位16ビット, valを下位16ビットに設定した値をマップのキーとする。
- * @param type the "actions" value of "term_xtra()". see:z-term.h TERM_XTRA_xxxxx
- * @param val the 2nd parameter of "term_xtra()"
+ * @param type term_request() の依頼を enum2i() した値
+ * @param val term_request() に添える値
  * @return 生成したキーを返す
  */
 static cfg_key make_cfg_key(int type, int val)
@@ -28,8 +28,8 @@ static cfg_key make_cfg_key(int type, int val)
 
 /*!
  * @brief 登録されている中からランダムに選択する
- * @param key1_type the "actions" value of "term_xtra()". see:z-term.h TERM_XTRA_xxxxx
- * @param key2_val the 2nd parameter of "term_xtra()"
+ * @param key1_type term_request() の依頼を enum2i() した値
+ * @param key2_val term_request() に添える値
  * @return キーに対応する値、複数のファイル名の中からからランダムに返す。登録されていない場合はtl::nulloptを返す。
  */
 tl::optional<std::string> CfgData::get_rand(int key1_type, int key2_val) const
