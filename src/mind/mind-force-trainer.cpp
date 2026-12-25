@@ -147,6 +147,7 @@ bool set_tim_sh_force(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  * @brief 衝波
  * @param player_ptr プレイヤーへの参照ポインタ
  * @return 方向の入力を取り消したらfalse、それ以外は命中しなくてもtrue
+ * @details 離れたマスをターゲットにしたときも、ビームが当たるのは隣のマスだけなので、そこにいるモンスターを吹き飛ばす
  */
 bool shock_power(PlayerType *player_ptr)
 {
@@ -155,17 +156,26 @@ bool shock_power(PlayerType *player_ptr)
         boost /= 2;
     }
 
-    project_length = 1;
+    constexpr auto range = 1;
+    project_length = range;
     const auto dir = get_aim_dir(player_ptr);
     if (!dir) {
         return false;
     }
 
-    auto pos = player_ptr->get_neighbor(dir);
+    // ターゲットのモンスターをビームで倒すと位置が分からなくなるので、経路は撃つ前に求める
+    const auto p_pos = player_ptr->get_position();
+    auto &floor = *player_ptr->current_floor_ptr;
+    const ProjectionPath path(floor, range, p_pos, dir.get_target_position(p_pos));
     PLAYER_LEVEL plev = player_ptr->lev;
     const auto dam = Dice::roll(8 + ((plev - 5) / 4) + boost / 12, 8);
     fire_beam(player_ptr, AttributeType::MISSILE, dir, dam);
-    auto &floor = *player_ptr->current_floor_ptr;
+    if (path.path_num() == 0) {
+        return true;
+    }
+
+    auto pos = path.front();
+    const auto vec = pos - p_pos;
     const auto &grid = floor.get_grid(pos);
     if (!grid.has_monster()) {
         return true;
@@ -184,9 +194,8 @@ bool shock_power(PlayerType *player_ptr)
         return true;
     }
 
-    const auto p_pos = player_ptr->get_position();
     for (auto i = 0; i < 5; i++) {
-        pos += dir.vec();
+        pos += vec;
         if (floor.is_empty_at(pos) && (pos != p_pos)) {
             pos_target = pos;
         } else {
