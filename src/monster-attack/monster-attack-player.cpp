@@ -517,8 +517,8 @@ void MonsterAttackPlayer::increase_blow_type_seen(const int ap_cnt)
 void MonsterAttackPlayer::postprocess_monster_blows(MonraceRecord &record)
 {
     SpellHex spell_hex(this->player_ptr);
-    spell_hex.store_vengeful_damage(this->get_damage);
-    spell_hex.eyes_on_eyes(this->m_idx, this->get_damage);
+    spell_hex.store_vengeful_damage(this->total_damage);
+    spell_hex.eyes_on_eyes(this->m_idx, this->total_damage);
     musou_counterattack(this->player_ptr, this);
     this->process_thief_teleport(spell_hex);
     if (this->player_ptr->is_dead && !this->player_ptr->current_floor_ptr->inside_arena) {
