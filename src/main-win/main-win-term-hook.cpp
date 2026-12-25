@@ -16,6 +16,7 @@
 #include "main-win/main-win-state.h"
 #include "main-win/main-win-term-window.h"
 #include "main-win/main-win-term.h"
+#include "main-win/main-win-terminal-operations.h"
 #include "main-win/main-win-wndproc.h"
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
@@ -82,7 +83,7 @@ bool OriginalTerrainBigtile::forces_bigtile() const
 /*!
  * @brief Windows版ユーザ設定項目実装部(実装必須) /Interact with the User
  */
-static errr term_user_win(int n)
+errr term_user_win(int n)
 {
     (void)n;
     return 0;
@@ -234,7 +235,7 @@ static int term_request_win_delay(int v)
  * @brief Do a "special thing"
  * @todo z-termに影響があるのでPlayerTypeの追加は保留
  */
-static errr term_request_win(TerminalRequest tr, int value)
+errr term_request_win(TerminalRequest tr, int value)
 {
     switch (tr) {
     case TerminalRequest::NOISE: {
@@ -304,23 +305,6 @@ void term_data_link(term_data *td)
     t->higher_pict = true;
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
-    t->user_hook = term_user_win;
-    t->request_hook = term_request_win;
-    t->curs_hook = term_curs_win;
-    t->bigcurs_hook = term_bigcurs_win;
-    t->wipe_hook = term_wipe_win;
-    // 文章フックの引数は concptr で、関数ポインタの型は変えられない。
-    // 終端で切れる string_view にすると、英語版はマス数の途中にある NUL を落とす。
-    // 日本語版は終端までの長さで、英語版はマス数の長さで作る。切り方は TermTextSpan が行う。
-    t->text_hook = [](TERM_LEN column, TERM_LEN row, int cell_count, TERM_COLOR color, concptr text) -> errr {
-#ifdef JP
-        const auto source = std::string_view(text);
-#else
-        const auto source = std::string_view(text, static_cast<std::size_t>(cell_count));
-#endif
-        const TermTextSpan span(source, cell_count);
-        return term_text_win(column, row, cell_count, color, span.view());
-    };
-    t->pict_hook = term_pict_win;
+    t->frontend = windows_terminal_operations();
     t->data = (vptr)(td);
 }

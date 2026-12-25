@@ -73,6 +73,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fmt/format.h>
+#include <ranges>
 #include <string>
 #include <string_view>
 
@@ -104,14 +105,11 @@ static void quit_hook(std::string_view s)
     shutdown_bot_control_server();
 
     /* Scan windows */
-    for (auto it = angband_terms.rbegin(); it != angband_terms.rend(); ++it) {
-        auto term = *it;
-        /* Unused */
+    for (auto *term : angband_terms | std::views::reverse) {
         if (term == nullptr) {
             continue;
         }
 
-        /* Nuke it */
         term_nuke(term);
     }
 }

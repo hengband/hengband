@@ -13,6 +13,7 @@
 #include "term/z-term.h"
 #include "window/display-sub-windows.h"
 #include "world/world.h"
+#include <ranges>
 
 bool inkey_base; /* See the "inkey()" function */
 bool inkey_xtra; /* See the "inkey()" function */
@@ -49,14 +50,14 @@ bool parse_under = false;
  * @details
  * fresh_once などで描画を止めている間 (never_fresh) にサブウィンドウに描いた内容は画面に出ておらず、
  * 描き直しの要求も残っていないことがある。変更の無い端末は term_fresh() がすぐに戻る。
- * まだ一度も使っていないサブウィンドウは、有効にする (init_hook を呼ぶ) ことになるので外す。
+ * まだ一度も使っていないサブウィンドウは、有効にする (init() を呼ぶ) ことになるので外す。
  * curses 版ではカーソルが最後に反映した端末に置かれるので、メイン画面を最後に反映し、メイン画面を有効にして戻る。
  */
 void fresh_all_terms()
 {
-    for (auto i = 1U; i < angband_terms.size(); ++i) {
-        if ((angband_terms[i] != nullptr) && angband_terms[i]->active_flag) {
-            term_activate(angband_terms[i]);
+    for (auto *term : angband_terms | std::views::drop(1)) {
+        if ((term != nullptr) && term->active_flag) {
+            term_activate(term);
             term_fresh();
         }
     }

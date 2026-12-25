@@ -7,6 +7,7 @@
 
 #include "system/h-basic.h"
 #include "term/term-char.h"
+#include "term/terminal-frontend-operations-base.h"
 #include "term/terminal-request.h"
 #include <cstdint>
 #include <memory>
@@ -105,27 +106,9 @@ struct term_type {
     std::unique_ptr<term_win> tmp; //!< Temporary screen image
     std::stack<std::unique_ptr<term_win>> mem_stack; //!< Memorized screen image stack
 
-    void (*init_hook)(term_type *t){}; //!< Hook for init - ing the term
-    void (*nuke_hook)(term_type *t){}; //!< Hook for nuke - ing the term
+    std::shared_ptr<TerminalFrontendOperationsBase> frontend; //!< 描画と入力。複数の端末で共有する。term_init() が既定の実装を入れる
 
-    errr (*user_hook)(int n){}; //!< ユーザ設定項目実装部 / Hook for user actions
-    errr (*request_hook)(TerminalRequest tr, int value){}; //!< 端末への依頼
-    errr (*curs_hook)(TERM_LEN x, TERM_LEN y){}; //!< カーソル描画実装部 / Hook for placing the cursor
-    errr (*bigcurs_hook)(TERM_LEN x, TERM_LEN y){}; //!< 大型タイル時カーソル描画実装部 / Hook for placing the cursor on bigtile mode
-    errr (*wipe_hook)(TERM_LEN x, TERM_LEN y, int n){}; //!< 指定座標テキスト消去実装部 / Hook for drawing some blank spaces
-    /*!
-     * @brief テキスト描画実装部 / Hook for drawing a string of chars using an attr
-     * @details n は描画するマス数。s は n マスの文字を並べた文字列で、2マス幅の文字は1文字で2マスを占める。
-     */
-    errr (*text_hook)(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, concptr s){};
-    void (*resize_hook)(){}; //!< 画面リサイズ実装部
-    /*!
-     * @brief タイル描画実装部 / Hook for drawing a sequence of special attr / char pairs
-     * @details マス数は foreground_attributes の要素数。background_attributes と二つの文字配列も同じ長さで、行全体でも書き戻す先でもない。
-     * 文字配列は終端の '\0' では切らない。2マス幅の文字の右のマスは '\0' である。
-     */
-    errr (*pict_hook)(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
-        const std::vector<uint8_t> &background_attributes, std::string_view background_characters){};
+    void install_resize(int index, bool resize_main_map);
 
     // std::unique_ptr をメンバに持つため、コピーはできない。
     // コピーコンストラクタ/コピー代入演算子が暗黙に削除されたという
