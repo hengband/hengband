@@ -13,7 +13,7 @@
 namespace {
 /*!
  * @brief action-valに対応する[Sound]セクションのキー名を取得する
- * @param index "term_xtra()"の第2引数action-valに対応する値
+ * @param index "term_request()"の第2引数action-valに対応する値
  * @return 対応するキー名を返す
  */
 tl::optional<std::string> sound_key_at(int index)
@@ -36,7 +36,7 @@ tl::optional<std::string> sound_key_at(int index)
 CfgData read_sound_cfg(const std::filesystem::path &sound_dir)
 {
     const CfgReader reader(sound_dir, { "sound_debug.cfg", "sound.cfg" });
-    return reader.read_sections({ { "Sound", TERM_XTRA_SOUND, sound_key_at } });
+    return reader.read_sections({ { "Sound", enum2i(TerminalRequest::SOUND), sound_key_at } });
 }
 
 /*!
@@ -49,7 +49,7 @@ CfgData read_sound_cfg(const std::filesystem::path &sound_dir)
  */
 tl::optional<std::filesystem::path> choose_sound_file(const tl::optional<CfgData> &cfg_data, const std::filesystem::path &sound_dir, int val)
 {
-    const auto filename = cfg_data ? cfg_data->get_rand(TERM_XTRA_SOUND, val) : tl::nullopt;
+    const auto filename = cfg_data ? cfg_data->get_rand(enum2i(TerminalRequest::SOUND), val) : tl::nullopt;
     if (!filename) {
         return tl::nullopt;
     }

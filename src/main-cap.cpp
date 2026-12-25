@@ -699,7 +699,7 @@ static void keymap_game_prepare(void)
 /*
  * Suspend/Resume
  */
-static errr game_term_xtra_cap_alive(int v)
+static errr game_term_request_cap_alive(int v)
 {
     /* Suspend */
     if (!v) {
@@ -746,7 +746,7 @@ static errr game_term_xtra_cap_alive(int v)
 /*
  * Process an event
  */
-static errr game_term_xtra_cap_event(int v)
+static errr game_term_request_cap_event(int v)
 {
     int i, arg;
     char buf[2];
@@ -876,46 +876,61 @@ static errr game_term_text_cap(int x, int y, int n, byte a, concptr s)
 /*
  * Handle a "special request"
  */
-static errr game_term_xtra_cap(int n, int v)
+static errr game_term_request_cap(TerminalRequest tr, int value)
 {
-    /* Analyze the request */
-    switch (n) {
+    /* Analyze the tr */
+    switch (tr) {
     /* Clear the screen */
-    case TERM_XTRA_CLEAR:
+    case TerminalRequest::CLEAR:
         do_cl();
         do_move(0, 0, 0, 0);
         return 0;
 
     /* Make a noise */
-    case TERM_XTRA_NOISE:
+    case TerminalRequest::NOISE:
         (void)write(1, "\007", 1);
         return 0;
 
     /* Change the cursor visibility */
-    case TERM_XTRA_SHAPE:
-        curv = v;
-        curs_set(v);
+    case TerminalRequest::SHAPE:
+        curv = value;
+        curs_set(value);
         return 0;
 
     /* Suspend/Resume */
-    case TERM_XTRA_ALIVE:
-        return game_term_xtra_cap_alive(v);
+    case TerminalRequest::ALIVE:
+        return game_term_request_cap_alive(value);
 
     /* Process events */
-    case TERM_XTRA_EVENT:
-        return game_term_xtra_cap_event(v);
+    case TerminalRequest::EVENT:
+        return game_term_request_cap_event(value);
 
     /* Flush events */
-    case TERM_XTRA_FLUSH:
-        while (!game_term_xtra_cap_event(false)) {
+    case TerminalRequest::FLUSH:
+        while (!game_term_request_cap_event(false)) {
             ;
         }
         return 0;
 
     /* Delay */
-    case TERM_XTRA_DELAY:
-        usleep(1000 * v);
+    case TerminalRequest::DELAY:
+        usleep(1000 * value);
         return 0;
+    // このフロントエンドでは扱わない。未対応は 1 を返す。
+    case TerminalRequest::FRESH:
+    case TerminalRequest::FROSH:
+    case TerminalRequest::SOUND:
+    case TerminalRequest::BORED:
+    case TerminalRequest::REACT:
+    case TerminalRequest::LEVEL:
+    case TerminalRequest::MUSIC_BASIC:
+    case TerminalRequest::MUSIC_DUNGEON:
+    case TerminalRequest::MUSIC_QUEST:
+    case TerminalRequest::MUSIC_TOWN:
+    case TerminalRequest::MUSIC_MONSTER:
+    case TerminalRequest::MUSIC_MUTE:
+    case TerminalRequest::SCENE:
+        return 1;
     }
 
     /* Not parsed */
@@ -1023,7 +1038,7 @@ errr init_cap(void)
     t->text_hook = game_term_text_cap;
     t->wipe_hook = game_term_wipe_cap;
     t->curs_hook = game_term_curs_cap;
-    t->xtra_hook = game_term_xtra_cap;
+    t->request_hook = game_term_request_cap;
 
     /* Save the term */
     term_screen = t;

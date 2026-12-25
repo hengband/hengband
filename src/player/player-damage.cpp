@@ -399,7 +399,7 @@ int take_hit(PlayerType *player_ptr, int damage_type, int damage, std::string_vi
         const auto q_idx = floor.get_quest_id();
         const auto is_seppuku = hit_from == "Seppuku";
         const auto is_seppuku_by_won = world.total_winner && is_seppuku;
-        play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_GAMEOVER);
+        play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_GAMEOVER);
 
 #ifdef WORLD_SCORE
         screen_dump = make_screen_dump(player_ptr);

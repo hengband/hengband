@@ -168,7 +168,7 @@ static void create_main_window()
 
     SetWindowPos(td->w, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
     AngbandTermColors::get_instance().create_cursor_brush();
-    (void)term_xtra_win_flush();
+    (void)term_request_win_flush();
 }
 
 /*!

@@ -304,7 +304,7 @@ static void generate_world(PlayerType *player_ptr, bool new_game)
 
 static void init_io(PlayerType *player_ptr)
 {
-    term_xtra(TERM_XTRA_REACT, 0);
+    term_request(TerminalRequest::REACT, 0);
     DeferredUpdateRequests::get_instance().fill_up_sub_flags();
     handle_stuff(player_ptr);
     if (arg_force_original) {

@@ -14,6 +14,7 @@
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
 #include "util/angband-files.h"
+#include "util/enum-converter.h"
 #include "view/display-messages.h"
 #include <algorithm>
 #include <cstdint>
@@ -70,7 +71,7 @@ std::pair<int, int> playback_xy_offset = { 0, 0 };
 /*
  * Original hooks
  */
-static errr (*old_xtra_hook)(int n, int v);
+static errr (*old_request_hook)(TerminalRequest tr, int value);
 static errr (*old_curs_hook)(int x, int y);
 static errr (*old_bigcurs_hook)(int x, int y);
 static errr (*old_wipe_hook)(int x, int y, int n);
@@ -79,7 +80,7 @@ static errr (*old_text_hook)(int x, int y, int n, TERM_COLOR a, concptr s);
 static void disable_chuukei_server(void)
 {
     term_type *t = angband_terms[0];
-    t->xtra_hook = old_xtra_hook;
+    t->request_hook = old_request_hook;
     t->curs_hook = old_curs_hook;
     t->bigcurs_hook = old_bigcurs_hook;
     t->wipe_hook = old_wipe_hook;
@@ -301,22 +302,21 @@ static errr send_wipe_to_chuukei_server(int x, int y, int len)
     return (*old_wipe_hook)(x, y, len);
 }
 
-static errr send_xtra_to_chuukei_server(int n, int v)
+static errr send_request_to_chuukei_server(TerminalRequest tr, int value)
 {
-    if (n == TERM_XTRA_CLEAR || n == TERM_XTRA_FRESH || n == TERM_XTRA_SHAPE) {
-        insert_ringbuf(fmt::format("x{:c}", n + 1));
+    if (tr == TerminalRequest::CLEAR || tr == TerminalRequest::FRESH || tr == TerminalRequest::SHAPE) {
+        insert_ringbuf(fmt::format("x{:c}", enum2i(tr) + 1));
 
-        if (n == TERM_XTRA_FRESH) {
+        if (tr == TerminalRequest::FRESH) {
             insert_ringbuf("d", std::to_string(get_current_time() - epoch_time));
         }
     }
 
-    /* Verify the hook */
-    if (!old_xtra_hook) {
+    if (!old_request_hook) {
         return -1;
     }
 
-    return (*old_xtra_hook)(n, v);
+    return (*old_request_hook)(tr, value);
 }
 
 static errr send_curs_to_chuukei_server(int x, int y)
@@ -343,14 +343,14 @@ void prepare_chuukei_hooks(void)
     term_type *t0 = angband_terms[0];
 
     /* Save original z-term hooks */
-    old_xtra_hook = t0->xtra_hook;
+    old_request_hook = t0->request_hook;
     old_curs_hook = t0->curs_hook;
     old_bigcurs_hook = t0->bigcurs_hook;
     old_wipe_hook = t0->wipe_hook;
     old_text_hook = t0->text_hook;
 
     /* Prepare z-term hooks */
-    t0->xtra_hook = send_xtra_to_chuukei_server;
+    t0->request_hook = send_request_to_chuukei_server;
     t0->curs_hook = send_curs_to_chuukei_server;
     t0->bigcurs_hook = send_bigcurs_to_chuukei_server;
     t0->wipe_hook = send_wipe_to_chuukei_server;
@@ -684,11 +684,11 @@ static bool flush_ringbuf_client()
             (void)((*angband_terms[0]->wipe_hook)(x, y, len));
             break;
         case 'x':
-            if (x == TERM_XTRA_CLEAR) {
+            if (i2enum<TerminalRequest>(x) == TerminalRequest::CLEAR) {
                 term_clear();
             }
 
-            (void)((*angband_terms[0]->xtra_hook)(x, 0));
+            (void)((*angband_terms[0]->request_hook)(i2enum<TerminalRequest>(x), 0));
             break;
         case 'c':
             update_term_size(x, y, 1);
@@ -718,12 +718,12 @@ void browse_movie(void)
 {
     term_clear();
     term_fresh();
-    term_xtra(TERM_XTRA_REACT, 0);
+    term_request(TerminalRequest::REACT, 0);
 
     while (read_movie_file()) {
         while (fresh_queue.next != fresh_queue.tail) {
             if (!flush_ringbuf_client()) {
-                term_xtra(TERM_XTRA_FLUSH, 0);
+                term_request(TerminalRequest::FLUSH, 0);
 
                 /* ソケットにデータが来ているかどうか調べる */
 #ifdef _WIN32

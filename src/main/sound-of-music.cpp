@@ -21,7 +21,7 @@ void bell(void)
 {
     term_fresh();
     if (ring_bell) {
-        term_xtra(TERM_XTRA_NOISE, 0);
+        term_request(TerminalRequest::NOISE, 0);
     }
 
     flush();
@@ -37,20 +37,20 @@ void sound(SoundKind sk)
         return;
     }
 
-    term_xtra(TERM_XTRA_SOUND, enum2i(sk));
+    term_request(TerminalRequest::SOUND, enum2i(sk));
 }
 
 /*!
  * @brief Hack -- Play a music
  */
-void play_music(int type, int val)
+void play_music(TerminalRequest tr, int val)
 {
     if (!use_music) {
         return;
     }
 
-    interrupt_scene(type, val);
-    term_xtra(type, val);
+    interrupt_scene(enum2i(tr), val);
+    term_request(tr, val);
 }
 
 /*!
@@ -65,7 +65,7 @@ void select_floor_music(PlayerType *player_ptr)
     }
 
     refresh_scene_table(player_ptr);
-    term_xtra(TERM_XTRA_SCENE, 0);
+    term_request(TerminalRequest::SCENE, 0);
 }
 
 /*!
@@ -80,5 +80,5 @@ void select_monster_music(PlayerType *player_ptr, const std::vector<short> &mons
     }
 
     refresh_scene_table(player_ptr, monster_list);
-    term_xtra(TERM_XTRA_SCENE, 0);
+    term_request(TerminalRequest::SCENE, 0);
 }

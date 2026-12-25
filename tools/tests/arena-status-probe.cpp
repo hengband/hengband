@@ -59,9 +59,9 @@ size_t input_pos = 0;
 int more_count = 0;
 bool passed = true;
 
-errr event_hook(int action, int)
+errr event_hook(TerminalRequest tr, int)
 {
-    if (action == TERM_XTRA_EVENT) {
+    if (tr == TerminalRequest::EVENT) {
         if (is_waiting_for_more()) {
             ++more_count;
             term_key_push(' ');
@@ -163,7 +163,7 @@ int main(int argc, char **argv)
 
     term_type term;
     term_init(&term, 80, 24, 64);
-    term.xtra_hook = event_hook;
+    term.request_hook = event_hook;
     term.never_bored = true;
     term.never_fresh = true;
     angband_terms[0] = &term;

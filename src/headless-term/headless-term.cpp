@@ -46,22 +46,22 @@ std::array<term_type, MAX_TERM_DATA> headless_terms;
 void (*prev_quit_aux)(std::string_view) = nullptr;
 
 /*!
- * @brief 拡張機能の要求を処理する
- * @param n 要求の種類
- * @param v 要求に伴う値
+ * @brief 端末への依頼を処理する
+ * @param tr 頼む仕事
+ * @param value 仕事に添える値
  * @return 保留中のイベントが無い場合1、それ以外は0 (成功)
  * @details
  * 実際に応答が要るのはキー入力イベントだけである。画面消去や描画反映は
  * 要求バッファをそのまま読み出すため何もする必要がなく、音や演出は再生する相手が居ない。
- * TERM_XTRA_DELAYも同様に、演出を見せる相手が居ないため待たずに次の処理へ進む。
+ * 待ち時間の依頼も、演出を見せる相手が居ないため待たずに次の処理へ進む。
  */
-errr headless_term_xtra(int n, int v)
+errr headless_term_request(TerminalRequest tr, int value)
 {
-    if (n != TERM_XTRA_EVENT) {
+    if (tr != TerminalRequest::EVENT) {
         return 0;
     }
 
-    if (v == 0) {
+    if (value == 0) {
         // 取り出せるイベントを持たない。ここで0を返すと、保留中のイベントを取り切ろうとする
         // term_inkey()のループ (z-term.cppを参照) が終わらなくなる
         return 1;
@@ -141,7 +141,7 @@ void term_data_init_headless(int index)
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
 
-    t->xtra_hook = headless_term_xtra;
+    t->request_hook = headless_term_request;
 
     term_activate(t);
     angband_terms[index] = t;

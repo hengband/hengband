@@ -1,6 +1,6 @@
 /*!
  * @file z-term.cpp
- * @brief Purpose: a generic, efficient, terminal window package
+ * @brief 仮想端末の実装
  */
 
 #include "term/z-term.h"
@@ -281,13 +281,18 @@ void term_user()
     (*game_term->user_hook)(0);
 }
 
-void term_xtra(int n, int v)
+/*!
+ * @brief フロントエンドへ依頼する
+ * @param tr 頼む仕事
+ * @param value 仕事に添える値。意味は依頼による
+ */
+void term_request(TerminalRequest tr, int value)
 {
-    if (!game_term->xtra_hook) {
+    if (!game_term->request_hook) {
         return;
     }
 
-    (*game_term->xtra_hook)(n, v);
+    (*game_term->request_hook)(tr, value);
 }
 
 /*** Fake hooks ***/
@@ -981,7 +986,7 @@ void term_fresh()
         const auto nc = game_term->char_blank;
 
         /* Physically erase the entire window */
-        term_xtra(TERM_XTRA_CLEAR, 0);
+        term_request(TerminalRequest::CLEAR, 0);
 
         /* clear all "cursor" data */
         old->cv = old->cu = false;
@@ -1084,7 +1089,7 @@ void term_fresh()
     /* Hide the hardware cursor while drawing */
     else {
         /* Cursor will be invisible */
-        term_xtra(TERM_XTRA_SHAPE, 0);
+        term_request(TerminalRequest::SHAPE, 0);
     }
 
     pict_source = nullptr;
@@ -1139,7 +1144,7 @@ void term_fresh()
 
                 /* Flush that row (if allowed) */
                 if (!game_term->never_frosh) {
-                    term_xtra(TERM_XTRA_FROSH, y);
+                    term_request(TerminalRequest::FROSH, y);
                 }
             }
         }
@@ -1181,11 +1186,11 @@ void term_fresh()
     old->cy = scr->cy;
 
     /* Actually flush the output */
-    term_xtra(TERM_XTRA_FRESH, 0);
+    term_request(TerminalRequest::FRESH, 0);
 
     if (!game_term->soft_cursor && !scr->cu && scr->cv) {
         /* The cursor is visible, display it correctly */
-        term_xtra(TERM_XTRA_SHAPE, 1);
+        term_request(TerminalRequest::SHAPE, 1);
     }
 }
 
@@ -1735,7 +1740,7 @@ void term_win::append_text(int x, int y, int n, std::string &text) const
 void term_flush()
 {
     /* Flush all events */
-    term_xtra(TERM_XTRA_FLUSH, 0);
+    term_request(TerminalRequest::FLUSH, 0);
 
     /* Forget all keypresses */
     game_term->key_head = game_term->key_tail = 0;
@@ -1852,16 +1857,16 @@ errr term_keys_append(std::string_view keys)
  * @brief 保留中のイベントを1件だけ取り出す
  * @return 取り出した場合0、保留中のイベントが無い場合または取り出せない場合は非0
  * @details
- * term_xtra()は戻り値を捨てるため、イベントを取り切ったか否かを判定できない。
+ * term_request()は戻り値を捨てるため、イベントを取り切ったか否かを判定できない。
  * ポーリングによる入力待ちでは打ち切る条件が要るため、ここだけフックを直接呼ぶ。
  */
 static errr take_pending_event()
 {
-    if (!game_term->xtra_hook) {
+    if (!game_term->request_hook) {
         return 1;
     }
 
-    return (*game_term->xtra_hook)(TERM_XTRA_EVENT, false);
+    return (*game_term->request_hook)(TerminalRequest::EVENT, false);
 }
 
 /*!
@@ -1875,13 +1880,13 @@ char term_inkey(bool wait, bool take)
     /* get bored */
     if (!game_term->never_bored) {
         /* Process random events */
-        term_xtra(TERM_XTRA_BORED, 0);
+        term_request(TerminalRequest::BORED, 0);
     }
 
     if (wait) {
         while (game_term->key_head == game_term->key_tail) {
             if (term_inkey_wait_hook == nullptr) {
-                term_xtra(TERM_XTRA_EVENT, true);
+                term_request(TerminalRequest::EVENT, true);
                 continue;
             }
 
@@ -1897,7 +1902,7 @@ char term_inkey(bool wait, bool take)
             }
         }
     } else if (game_term->key_head == game_term->key_tail) {
-        term_xtra(TERM_XTRA_EVENT, false);
+        term_request(TerminalRequest::EVENT, false);
     }
 
     /* No keys are ready */
@@ -2040,7 +2045,7 @@ void term_activate(term_type *t)
 
     /* Deactivate the old Term */
     if (game_term) {
-        term_xtra(TERM_XTRA_LEVEL, 0);
+        term_request(TerminalRequest::LEVEL, 0);
     }
 
     /* Call the special "init" hook */
@@ -2062,7 +2067,7 @@ void term_activate(term_type *t)
 
     /* Activate the new Term */
     if (game_term) {
-        term_xtra(TERM_XTRA_LEVEL, 1);
+        term_request(TerminalRequest::LEVEL, 1);
     }
 }
 
