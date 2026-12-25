@@ -15,7 +15,6 @@
 #include "monster-floor/monster-summon.h"
 #include "monster-floor/place-monster-types.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-status.h"
 #include "monster/monster-update.h"
 #include "monster/monster-util.h"
 #include "pet/pet-util.h"
@@ -25,6 +24,7 @@
 #include "player/player-damage.h"
 #include "spell-kind/spells-launcher.h"
 #include "spell-kind/spells-lite.h"
+#include "spell/spells-status.h"
 #include "spell/summon-types.h"
 #include "status/temporary-resistance.h"
 #include "status/timed-effect-setter.h"
@@ -35,10 +35,7 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
-#include "target/target-checker.h"
 #include "target/target-getter.h"
-#include "target/target-setter.h"
-#include "target/target-types.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
@@ -282,24 +279,12 @@ bool cast_force_spell(PlayerType *player_ptr, MindForceTrainerType spell)
         fire_ball(player_ptr, AttributeType::MISSILE, dir, Dice::roll(10, 6) + plev * 3 / 2 + boost * 3 / 5, (plev < 30) ? 2 : 3);
         break;
     }
-    case MindForceTrainerType::DISPEL_MAGIC: {
-        const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
-        if (!pos) {
+    case MindForceTrainerType::DISPEL_MAGIC:
+        if (!dispel_target_monster(player_ptr)) {
             return false;
         }
 
-        const auto &floor = *player_ptr->current_floor_ptr;
-        const auto &grid = floor.get_grid(*pos);
-        const auto m_idx = grid.m_idx;
-        const auto p_pos = player_ptr->get_position();
-        const auto is_projectable = projectable(floor, p_pos, *pos);
-        if ((m_idx == 0) || !grid.has_los() || !is_projectable) {
-            break;
-        }
-
-        dispel_monster_status(player_ptr, m_idx);
         break;
-    }
     case MindForceTrainerType::SUMMON_GHOST: {
         bool success = false;
         for (int i = 0; i < 1 + boost / 100; i++) {

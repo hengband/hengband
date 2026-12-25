@@ -22,6 +22,7 @@
 #include "main/sound-of-music.h"
 #include "mind/mind-force-trainer.h"
 #include "monster/monster-describer.h"
+#include "monster/monster-status.h"
 #include "player-base/player-class.h"
 #include "player-info/class-info.h"
 #include "player-info/magic-eater-data-type.h"
@@ -48,7 +49,10 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/player/player-level.h"
+#include "target/projection-path-calculator.h"
 #include "target/target-getter.h"
+#include "target/target-setter.h"
+#include "target/target-types.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
@@ -66,6 +70,30 @@ bool heal_monster(PlayerType *player_ptr, const Direction &dir, int dam)
 {
     BIT_FLAGS flg = PROJECT_STOP | PROJECT_KILL | PROJECT_REFLECTABLE;
     return project_hook(player_ptr, AttributeType::OLD_HEAL, dir, dam, flg);
+}
+
+/*!
+ * @brief 対象を 1 体選び、モンスターの魔力を消去する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 対象の選択を取り消したらfalse、それ以外はtrue
+ * @details 選んだマスにモンスターがいないとき、視線か射線が通らないときは、何も起こらずtrueを返す
+ */
+bool dispel_target_monster(PlayerType *player_ptr)
+{
+    const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
+    if (!pos) {
+        return false;
+    }
+
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto &grid = floor.get_grid(*pos);
+    const auto p_pos = player_ptr->get_position();
+    if (!grid.has_monster() || !grid.has_los() || !projectable(floor, p_pos, *pos)) {
+        return true;
+    }
+
+    dispel_monster_status(player_ptr, grid.m_idx);
+    return true;
 }
 
 /*!

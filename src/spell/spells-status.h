@@ -1,3 +1,8 @@
+/*!
+ * @file spells-status.h
+ * @brief スピード等のステータスに影響のある魔法の処理
+ */
+
 #pragma once
 
 #include "spell/spells-util.h"
@@ -9,6 +14,7 @@ class ItemEntity;
 class PlayerType;
 class MonsterEntity;
 bool heal_monster(PlayerType *player_ptr, const Direction &dir, int dam);
+bool dispel_target_monster(PlayerType *player_ptr);
 bool speed_monster(PlayerType *player_ptr, const Direction &dir, int power);
 bool slow_monster(PlayerType *player_ptr, const Direction &dir, int power);
 bool sleep_monster(PlayerType *player_ptr, const Direction &dir, int power);

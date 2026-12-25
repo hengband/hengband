@@ -14,7 +14,6 @@
 #include "monster-race/race-flags-resistance.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
-#include "monster/monster-status.h"
 #include "mspell/mspell-damage-calculator.h"
 #include "mspell/mspell-projection-table.h"
 #include "spell-kind/spells-launcher.h"
@@ -33,30 +32,10 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
-#include "target/target-checker.h"
 #include "target/target-getter.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
 #include "view/display-messages.h"
-
-bool cast_blue_dispel(PlayerType *player_ptr)
-{
-    const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
-    if (!pos) {
-        return false;
-    }
-
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto &grid = floor.get_grid(*pos);
-    const auto m_idx = grid.m_idx;
-    const auto p_pos = player_ptr->get_position();
-    if ((m_idx == 0) || !grid.has_los() || !projectable(floor, p_pos, *pos)) {
-        return true;
-    }
-
-    dispel_monster_status(player_ptr, m_idx);
-    return true;
-}
 
 static bool cast_blue_rocket(PlayerType *player_ptr, bmc_type *bmc_ptr)
 {
@@ -211,7 +190,7 @@ static bool switch_cast_blue_magic(PlayerType *player_ptr, bmc_type *bmc_ptr)
     case MonsterAbilityType::XXX4:
         return true;
     case MonsterAbilityType::DISPEL:
-        return cast_blue_dispel(player_ptr);
+        return dispel_target_monster(player_ptr);
     case MonsterAbilityType::ROCKET:
         return cast_blue_rocket(player_ptr, bmc_ptr);
     case MonsterAbilityType::SHOOT:

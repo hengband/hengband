@@ -1,5 +1,9 @@
+/*!
+ * @file realm-crusade.cpp
+ * @brief 破邪領域の魔法の処理
+ */
+
 #include "realm/realm-crusade.h"
-#include "blue-magic/blue-magic-caster.h"
 #include "cmd-action/cmd-spell.h"
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
@@ -316,7 +320,7 @@ tl::optional<std::string> do_crusade_spell(PlayerType *player_ptr, SPELL_IDX spe
 
     case 22: {
         if (cast) {
-            cast_blue_dispel(player_ptr);
+            dispel_target_monster(player_ptr);
         }
     } break;
 
