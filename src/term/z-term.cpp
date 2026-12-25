@@ -4,15 +4,18 @@
  */
 
 #include "term/z-term.h"
+#include "core/window-redrawer.h"
 #include "game-option/map-screen-options.h"
 #include "game-option/runtime-arguments.h"
 #include "game-option/special-options.h"
+#include "io/screen-util.h"
 #include "locale/multibyte-char.h"
 #include "term/gameterm.h"
 #include "term/term-color-types.h"
 #include "term/tile-layout.h"
 #include "view/display-symbol.h"
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -34,9 +37,120 @@ static bool is_tile_cell(TERM_COLOR a, const TermChar &ch)
     return (a & AF_TILE1) && !ch.is_wide_lead() && (ch.front() & 0x80);
 }
 
+namespace {
+
+/*!
+ * @brief 画面サイズの変更だけを差し替え、ほかの操作は内側へ渡す
+ */
+class ResizeOperations : public TerminalFrontendOperationsBase {
+public:
+    void bind(std::shared_ptr<TerminalFrontendOperationsBase> next, bool main_map)
+    {
+        this->inner = std::move(next);
+        this->resize_main_map = main_map;
+    }
+
+    std::shared_ptr<TerminalFrontendOperationsBase> next_operations() const override
+    {
+        return this->inner;
+    }
+
+    void resize() override
+    {
+        if (this->resize_main_map) {
+            resize_map();
+            return;
+        }
+        redraw_window();
+    }
+
+    void init(term_type &term) override
+    {
+        this->inner->init(term);
+    }
+
+    void nuke(term_type &term) override
+    {
+        this->inner->nuke(term);
+    }
+
+    void user(int code) override
+    {
+        this->inner->user(code);
+    }
+
+    int request(TerminalRequest tr, int value) override
+    {
+        return this->inner->request(tr, value);
+    }
+
+    void draw_cursor(int column, int row) override
+    {
+        this->inner->draw_cursor(column, row);
+    }
+
+    void draw_big_cursor(int column, int row) override
+    {
+        this->inner->draw_big_cursor(column, row);
+    }
+
+    void wipe(int column, int row, int cell_count) override
+    {
+        this->inner->wipe(column, row, cell_count);
+    }
+
+    void draw_text(int column, int row, int cell_count, TERM_COLOR color, std::string_view text) override
+    {
+        this->inner->draw_text(column, row, cell_count, color, text);
+    }
+
+    void draw_tile(int column, int row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
+        const std::vector<uint8_t> &background_attributes, std::string_view background_characters) override
+    {
+        this->inner->draw_tile(column, row, foreground_attributes, foreground_characters, background_attributes, background_characters);
+    }
+
+private:
+    std::shared_ptr<TerminalFrontendOperationsBase> inner;
+    bool resize_main_map = false;
+};
+
+std::array<std::shared_ptr<ResizeOperations>, MAX_TERM_DATA> resize_operations = [] {
+    std::array<std::shared_ptr<ResizeOperations>, MAX_TERM_DATA> layers{};
+    for (auto &layer : layers) {
+        layer = std::make_shared<ResizeOperations>();
+    }
+    return layers;
+}();
+
+}
+
 //! The current "term"
 term_type *game_term = nullptr;
 static const term_win *pict_source = nullptr;
+
+/*!
+ * @brief 画面サイズ変更の操作を、この端末のフロントエンドの外側に付ける
+ * @param index 端末の番号。端末ごとの差し替え先を選ぶ
+ * @param resize_main_map 主画面の地図を広げるなら true、サブウィンドウを描き直すなら false
+ * @details 同じ差し替え先が既に付いていれば、重ねない。
+ */
+void term_type::install_resize(int index, bool resize_main_map)
+{
+    if (!this->frontend) {
+        return;
+    }
+
+    const auto &layer = resize_operations[static_cast<size_t>(index)];
+    for (auto cursor = this->frontend; cursor; cursor = cursor->next_operations()) {
+        if (cursor == layer) {
+            return;
+        }
+    }
+
+    layer->bind(this->frontend, resize_main_map);
+    this->frontend = layer;
+}
 
 const term_win &term_pict_buffer()
 {
@@ -274,11 +388,11 @@ TermCellSymbol term_win::get_cell(int x, int y) const
 
 void term_user()
 {
-    if (!game_term->user_hook) {
+    if (!game_term->frontend) {
         return;
     }
 
-    (*game_term->user_hook)(0);
+    game_term->frontend->user(0);
 }
 
 /*!
@@ -288,77 +402,11 @@ void term_user()
  */
 void term_request(TerminalRequest tr, int value)
 {
-    if (!game_term->request_hook) {
+    if (!game_term->frontend) {
         return;
     }
 
-    (*game_term->request_hook)(tr, value);
-}
-
-/*** Fake hooks ***/
-
-/*!
- * Fake hook for "term_curs()" (see above)
- */
-static errr term_curs_hack(TERM_LEN x, TERM_LEN y)
-{
-    /* Unused */
-    (void)x;
-    (void)y;
-
-    return -1;
-}
-
-/*!
- * Fake hook for "term_bigcurs()" (see above)
- */
-static errr term_bigcurs_hack(TERM_LEN x, TERM_LEN y)
-{
-    return (*game_term->curs_hook)(x, y);
-}
-
-/*!
- * Fake hook for "term_wipe()" (see above)
- */
-static errr term_wipe_hack(TERM_LEN x, TERM_LEN y, int n)
-{
-    /* Unused */
-    (void)x;
-    (void)y;
-    (void)n;
-
-    return -1;
-}
-
-/*!
- * Fake hook for "term_text()" (see above)
- */
-static errr term_text_hack(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, concptr cp)
-{
-    /* Unused */
-    (void)x;
-    (void)y;
-    (void)n;
-    (void)a;
-    (void)cp;
-
-    return -1;
-}
-
-/*!
- * Fake hook for "term_pict()" (see above)
- */
-static errr term_pict_hack(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters, const std::vector<uint8_t> &background_attributes, std::string_view background_characters)
-{
-    /* Unused */
-    (void)x;
-    (void)y;
-    (void)foreground_attributes;
-    (void)foreground_characters;
-    (void)background_attributes;
-    (void)background_characters;
-
-    return -1;
+    game_term->frontend->request(tr, value);
 }
 
 /*** Efficient routines ***/
@@ -473,7 +521,7 @@ static bool term_queue_char_aux(TERM_LEN x, TERM_LEN y, const DisplaySymbolPair 
  * @param x 範囲の先頭の桁
  * @param y 行
  * @param n 範囲のマス数
- * @return text_hook に渡す文字列 (次に呼ぶまで有効)
+ * @return draw_text に渡す文字列 (次に呼ぶまで有効)
  * @details 描画のたびに確保しないよう、バッファを使い回す。文字の並べ方は term_win::append_text() を参照。
  */
 static const std::string &make_cells_text(const term_win &win, TERM_LEN x, TERM_LEN y, int n)
@@ -485,7 +533,7 @@ static const std::string &make_cells_text(const term_win &win, TERM_LEN x, TERM_
 }
 
 /*!
- * @brief pict_hook に渡す、マスごとの文字の先頭バイトを並べた配列を作る
+ * @brief draw_tile に渡す、マスごとの文字の先頭バイトを並べた配列を作る
  * @param cc 1行分のマスの文字
  * @param x 範囲の先頭の桁
  * @param n 範囲のマス数
@@ -504,7 +552,7 @@ static const std::string &make_cells_front_bytes(const std::vector<TermChar> &cc
 }
 
 /*!
- * @brief pict_hook に渡す、描くマスだけの属性を集める
+ * @brief draw_tile に渡す、描くマスだけの属性を集める
  * @param foreground_row 前景の1行。桁数は画面の幅として先に決まっている
  * @param background_row 背景の1行
  * @param x 範囲の先頭の桁
@@ -763,60 +811,60 @@ static void save_fresh_cells(TERM_LEN y, TERM_LEN x, int width, bool saves_tiles
  * Flush a row of the current window (see "term_fresh")
  * Display text using "term_pict()"
  */
-static void term_fresh_row_pict(TERM_LEN y, TERM_LEN x1, TERM_LEN x2)
+static void term_fresh_row_pict(int row, int start_column, int end_column)
 {
-    const auto &scr_aa = game_term->scr->a[y];
-    const auto &scr_cc = game_term->scr->c[y];
-    const auto &scr_taa = game_term->scr->ta[y];
-    const auto &scr_tcc = game_term->scr->tc[y];
+    const auto &scr_aa = game_term->scr->a[row];
+    const auto &scr_cc = game_term->scr->c[row];
+    const auto &scr_taa = game_term->scr->ta[row];
+    const auto &scr_tcc = game_term->scr->tc[row];
 
     // まとめて描くマスの数と先頭の桁
-    TERM_LEN fn = 0;
-    TERM_LEN fx = 0;
+    auto cell_count = 0;
+    auto first_column = 0;
 
     const auto flush = [&] {
-        if (fn == 0) {
+        if (cell_count == 0) {
             return;
         }
 
-        const auto &chars = make_cells_front_bytes(scr_cc, fx, fn);
+        const auto &chars = make_cells_front_bytes(scr_cc, first_column, cell_count);
         const auto foreground = std::string_view(chars);
-        const auto background = std::string_view(scr_tcc.data() + fx, static_cast<size_t>(fn));
-        const auto &[foreground_attributes, background_attributes] = make_cell_attributes(scr_aa, scr_taa, fx, fn);
-        (void)((*game_term->pict_hook)(fx, y, foreground_attributes, foreground, background_attributes, background));
-        fn = 0;
+        const auto background = std::string_view(scr_tcc.data() + first_column, static_cast<size_t>(cell_count));
+        const auto &[foreground_attributes, background_attributes] = make_cell_attributes(scr_aa, scr_taa, first_column, cell_count);
+        (void)(game_term->frontend->draw_tile(first_column, row, foreground_attributes, foreground, background_attributes, background));
+        cell_count = 0;
     };
 
-    for (TERM_LEN x = expand_fresh_start(y, x1); x <= x2; x++) {
+    for (auto column = expand_fresh_start(row, start_column); column <= end_column; column++) {
         // 2マス幅の文字は左右のマスをまとめて扱う
-        const auto width = fresh_cell_width(scr_cc, x);
-        if (is_fresh_cells_unchanged(y, x, width, true)) {
+        const auto width = fresh_cell_width(scr_cc, column);
+        if (is_fresh_cells_unchanged(row, column, width, true)) {
             flush();
-            x += width - 1;
+            column += width - 1;
             continue;
         }
 
-        save_fresh_cells(y, x, width, true);
-        if (fn == 0) {
-            fx = x;
+        save_fresh_cells(row, column, width, true);
+        if (cell_count == 0) {
+            first_column = column;
         }
 
-        fn += width;
-        x += width - 1;
+        cell_count += width;
+        column += width - 1;
     }
 
     flush();
 }
 
 /*!
- * @brief 描き直す文字を text_hook で描くか、wipe_hook で消す
- * @param x 先頭の桁
- * @param y 行
+ * @brief 描き直す文字を draw_text で描くか、wipe で消す
+ * @param column 先頭の桁
+ * @param row 行
  * @param n マス数
  * @param a 色
  * @param win 画面
  */
-static void term_fresh_text(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, const term_win &win)
+static void term_fresh_text(TERM_LEN column, TERM_LEN row, int n, TERM_COLOR a, const term_win &win)
 {
     if (n == 0) {
         return;
@@ -824,12 +872,12 @@ static void term_fresh_text(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, const t
 
     // 色が黒 (0) なら、always_text でない限り文字を描かずに消す
     if (a || game_term->always_text) {
-        const auto &text = make_cells_text(win, x, y, n);
-        (void)((*game_term->text_hook)(x, y, n, a, text.data()));
+        const auto &text = make_cells_text(win, column, row, n);
+        (void)(game_term->frontend->draw_text(column, row, n, a, text));
         return;
     }
 
-    (void)((*game_term->wipe_hook)(x, y, n));
+    (void)(game_term->frontend->wipe(column, row, n));
 }
 
 /*!
@@ -838,48 +886,48 @@ static void term_fresh_text(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, const t
  * Display text using "term_text()" and "term_wipe()",
  * but use "term_pict()" for high-bit attr/char pairs
  */
-static void term_fresh_row_both(TERM_LEN y, int x1, int x2)
+static void term_fresh_row_both(int row, int start_column, int end_column)
 {
-    const auto &scr_aa = game_term->scr->a[y];
-    const auto &scr_cc = game_term->scr->c[y];
-    const auto &scr_taa = game_term->scr->ta[y];
-    const auto &scr_tcc = game_term->scr->tc[y];
+    const auto &scr_aa = game_term->scr->a[row];
+    const auto &scr_cc = game_term->scr->c[row];
+    const auto &scr_taa = game_term->scr->ta[row];
+    const auto &scr_tcc = game_term->scr->tc[row];
 
     // まとめて描くマスの数・先頭の桁・色
-    int fn = 0;
-    int fx = 0;
+    auto cell_count = 0;
+    auto first_column = 0;
     byte fa = game_term->attr_blank;
 
     const auto flush = [&] {
-        term_fresh_text(fx, y, fn, fa, *game_term->scr);
-        fn = 0;
+        term_fresh_text(first_column, row, cell_count, fa, *game_term->scr);
+        cell_count = 0;
     };
 
-    for (TERM_LEN x = expand_fresh_start(y, x1); x <= x2; x++) {
+    for (auto column = expand_fresh_start(row, start_column); column <= end_column; column++) {
         // 2マス幅の文字は左右のマスをまとめて扱う
-        const auto width = fresh_cell_width(scr_cc, x);
-        if (is_fresh_cells_unchanged(y, x, width, true)) {
+        const auto width = fresh_cell_width(scr_cc, column);
+        if (is_fresh_cells_unchanged(row, column, width, true)) {
             flush();
-            x += width - 1;
+            column += width - 1;
             continue;
         }
 
-        save_fresh_cells(y, x, width, true);
+        save_fresh_cells(row, column, width, true);
 
-        auto na = scr_aa[x];
+        auto na = scr_aa[column];
         if ((na & AF_BIGTILE2) == AF_BIGTILE2) {
             // 大きなタイルの右のマス (拡大タイルの下段には起点がない) は描かないので、手前でまとめて描く
             flush();
             continue;
         }
 
-        // タイル (属性と文字の最上位ビットが立っている) は pict_hook で描く
-        if (is_tile_cell(na, scr_cc[x])) {
+        // タイル (属性と文字の最上位ビットが立っている) は draw_tile で描く
+        if (is_tile_cell(na, scr_cc[column])) {
             flush();
-            auto nc = scr_cc[x].front();
-            auto ntc = scr_tcc[x];
-            const auto &[foreground_attributes, background_attributes] = make_cell_attributes(scr_aa, scr_taa, x, 1);
-            (void)((*game_term->pict_hook)(x, y, foreground_attributes, std::string_view(&nc, 1), background_attributes, std::string_view(&ntc, 1)));
+            auto nc = scr_cc[column].front();
+            auto ntc = scr_tcc[column];
+            const auto &[foreground_attributes, background_attributes] = make_cell_attributes(scr_aa, scr_taa, column, 1);
+            (void)(game_term->frontend->draw_tile(column, row, foreground_attributes, std::string_view(&nc, 1), background_attributes, std::string_view(&ntc, 1)));
             continue;
         }
 
@@ -889,12 +937,12 @@ static void term_fresh_row_both(TERM_LEN y, int x1, int x2)
             fa = color;
         }
 
-        if (fn == 0) {
-            fx = x;
+        if (cell_count == 0) {
+            first_column = column;
         }
 
-        fn += width;
-        x += width - 1;
+        cell_count += width;
+        column += width - 1;
     }
 
     flush();
@@ -1056,7 +1104,7 @@ void term_fresh()
                 const auto foreground = std::string_view(chars);
                 const auto background = std::string_view(old_tcc.data() + tx, static_cast<size_t>(csize));
                 const auto &[foreground_attributes, background_attributes] = make_cell_attributes(old_aa, old_taa, tx, csize);
-                (void)((*game_term->pict_hook)(tx, ty, foreground_attributes, foreground, background_attributes, background));
+                (void)(game_term->frontend->draw_tile(tx, ty, foreground_attributes, foreground, background_attributes, background));
             }
 
             /* Use "term_pict()" sometimes */
@@ -1064,24 +1112,24 @@ void term_fresh()
                 auto pict_char = old_cc[tx].front();
                 auto background_char = old_tcc[tx];
                 const auto &[foreground_attributes, background_attributes] = make_cell_attributes(old_aa, old_taa, tx, 1);
-                (void)((*game_term->pict_hook)(tx, ty, foreground_attributes, std::string_view(&pict_char, 1), background_attributes, std::string_view(&background_char, 1)));
+                (void)(game_term->frontend->draw_tile(tx, ty, foreground_attributes, std::string_view(&pict_char, 1), background_attributes, std::string_view(&background_char, 1)));
             }
 
             /*
              * Restore the actual character
              * 元の文字の描画範囲がカーソルより小さいと、
              * 上書きされなかった部分がゴミとして残る。
-             * wipe_hook でカーソルを消去して text_hook で書き直す。
+             * wipe でカーソルを消去して draw_text で書き直す。
              */
             else if (old_aa[tx] || game_term->always_text) {
-                (void)((*game_term->wipe_hook)(tx, ty, csize));
+                (void)(game_term->frontend->wipe(tx, ty, csize));
                 const auto &text = make_cells_text(*old, tx, ty, csize);
-                (void)((*game_term->text_hook)(tx, ty, csize, (unsigned char)(old_aa[tx] & 0xf), text.data()));
+                (void)(game_term->frontend->draw_text(tx, ty, csize, (unsigned char)(old_aa[tx] & 0xf), text));
             }
 
             /* Erase the grid */
             else {
-                (void)((*game_term->wipe_hook)(tx, ty, csize));
+                (void)(game_term->frontend->wipe(tx, ty, csize));
             }
         }
     }
@@ -1160,10 +1208,10 @@ void term_fresh()
         if (!scr->cu && scr->cv) {
             if ((scr->cx + 1 < w) && ((old->a[scr->cy][scr->cx + 1] & AF_BIGTILE2) == AF_BIGTILE2 || old->c[scr->cy][scr->cx].is_wide_lead())) {
                 /* Double width cursor for the Bigtile mode */
-                (void)((*game_term->bigcurs_hook)(scr->cx, scr->cy));
+                (void)(game_term->frontend->draw_big_cursor(scr->cx, scr->cy));
             } else {
                 /* Call the cursor display routine */
-                (void)((*game_term->curs_hook)(scr->cx, scr->cy));
+                (void)(game_term->frontend->draw_cursor(scr->cx, scr->cy));
             }
         }
     }
@@ -1172,10 +1220,10 @@ void term_fresh()
     else {
         if (scr->cu) {
             /* Paranoia -- Put the cursor NEAR where it belongs */
-            (void)((*game_term->curs_hook)(w - 1, scr->cy));
+            (void)(game_term->frontend->draw_cursor(w - 1, scr->cy));
         } else {
             /* Put the cursor where it belongs */
-            (void)((*game_term->curs_hook)(scr->cx, scr->cy));
+            (void)(game_term->frontend->draw_cursor(scr->cx, scr->cy));
         }
     }
 
@@ -1860,13 +1908,13 @@ errr term_keys_append(std::string_view keys)
  * term_request()は戻り値を捨てるため、イベントを取り切ったか否かを判定できない。
  * ポーリングによる入力待ちでは打ち切る条件が要るため、ここだけフックを直接呼ぶ。
  */
-static errr take_pending_event()
+static int take_pending_event()
 {
-    if (!game_term->request_hook) {
+    if (!game_term->frontend) {
         return 1;
     }
 
-    return (*game_term->request_hook)(TerminalRequest::EVENT, false);
+    return game_term->frontend->request(TerminalRequest::EVENT, false);
 }
 
 /*!
@@ -2021,9 +2069,8 @@ void term_resize(int w, int h)
     game_term->y1 = 0;
     game_term->y2 = h - 1;
 
-    /* Execute the "resize_hook" hook, if available */
-    if (game_term->resize_hook) {
-        game_term->resize_hook();
+    if (game_term->frontend) {
+        game_term->frontend->resize();
     }
 }
 
@@ -2051,8 +2098,8 @@ void term_activate(term_type *t)
     /* Call the special "init" hook */
     if (t && !t->active_flag) {
         /* Call the "init" hook */
-        if (t->init_hook) {
-            (*t->init_hook)(t);
+        if (t->frontend) {
+            t->frontend->init(*t);
         }
 
         /* Remember */
@@ -2123,12 +2170,7 @@ void term_init(term_type *t, int w, int h, int k)
     t->attr_blank = 0;
     t->char_blank = ' ';
 
-    /* Prepare "fake" hooks to prevent core dumps */
-    t->curs_hook = term_curs_hack;
-    t->bigcurs_hook = term_bigcurs_hack;
-    t->wipe_hook = term_wipe_hack;
-    t->text_hook = term_text_hack;
-    t->pict_hook = term_pict_hack;
+    t->frontend = default_term_frontend_operations();
 }
 
 #ifdef JP
@@ -2160,8 +2202,8 @@ void term_putstr_v(int x, int y_initial, uint8_t color, std::string_view sv)
 errr term_nuke(term_type *t)
 {
     if (t->active_flag) {
-        if (t->nuke_hook) {
-            (*t->nuke_hook)(t);
+        if (t->frontend) {
+            t->frontend->nuke(*t);
         }
 
         t->active_flag = false;

@@ -93,30 +93,34 @@ TEST_CASE("Original tiles zoom blocks repaint and erase safely from every covere
     terminal.higher_pict = terminal.soft_cursor = true;
     struct Probe {
         int calls = 0;
-        int x = 0;
-        int y = 0;
+        int column = 0;
+        int row = 0;
         int width = 0;
         int height = 0;
         bool old_buffer = false;
     } probe;
     terminal.data = &probe;
-    terminal.pict_hook = [](TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &, std::string_view) -> errr {
-        auto &p = *static_cast<Probe *>(game_term->data);
-        const auto n = static_cast<int>(a.size());
-        for (auto i = 0; i < n; ++i) {
-            if (!(a[i] & 0x80) || !(c[i] & 0x80) || term_is_tile_continuation({ a[i], c[i] })) {
-                continue;
+    struct PictOperations : TerminalFrontendNoOperation {
+        void draw_tile(int column, int row, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &, std::string_view) override
+        {
+            auto &p = *static_cast<Probe *>(game_term->data);
+            const auto n = static_cast<int>(a.size());
+            for (auto i = 0; i < n; ++i) {
+                if (!(a[i] & 0x80) || !(c[i] & 0x80) || term_is_tile_continuation({ a[i], c[i] })) {
+                    continue;
+                }
+                const auto block = term_tile_block_at(term_pict_buffer(), column + i, row);
+                ++p.calls;
+                p.column = column + i;
+                p.row = row;
+                p.width = block.width;
+                p.height = block.height;
+                p.old_buffer = &term_pict_buffer() == game_term->old.get();
             }
-            const auto block = term_tile_block_at(term_pict_buffer(), x + i, y);
-            ++p.calls;
-            p.x = x + i;
-            p.y = y;
-            p.width = block.width;
-            p.height = block.height;
-            p.old_buffer = &term_pict_buffer() == game_term->old.get();
         }
-        return 0;
     };
+    const auto operations = std::make_shared<PictOperations>();
+    terminal.frontend = operations;
     term_fresh();
     const DisplaySymbolPair tile{ original_tiles::player_tile_symbol(0, 1), original_tiles::tile_symbol(0, 0) };
     term_putstr(3, 2, 1, 1, "L");
@@ -137,7 +141,7 @@ TEST_CASE("Original tiles zoom blocks repaint and erase safely from every covere
                     original_tiles::queue_map_tile(4, 2, { symbol, tile.symbol_background });
                     probe.calls = 0;
                     term_fresh();
-                    errors += probe.calls != 1 || probe.x != 4 || probe.y != 2 || probe.width != 4 || probe.height != 2;
+                    errors += probe.calls != 1 || probe.column != 4 || probe.row != 2 || probe.width != 4 || probe.height != 2;
                 }
             }
         }
@@ -145,7 +149,7 @@ TEST_CASE("Original tiles zoom blocks repaint and erase safely from every covere
             for (auto dx = 0; dx < 4; ++dx) {
                 probe.calls = 0;
                 term_redraw_section(4 + dx, 2 + dy, 4 + dx, 2 + dy);
-                errors += probe.calls != 1 || probe.x != 4 || probe.y != 2 || probe.width != 4 || probe.height != 2;
+                errors += probe.calls != 1 || probe.column != 4 || probe.row != 2 || probe.width != 4 || probe.height != 2;
             }
         }
     }
@@ -231,36 +235,42 @@ TEST_CASE("Original tiles keep pending text separate across the lower zoom row")
             std::array<std::array<char, 16>, 4> pixels{};
         } probe;
         terminal.data = &probe;
-        terminal.text_hook = [](TERM_LEN x, TERM_LEN y, int n, TERM_COLOR, concptr text) -> errr {
-            auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
-            for (auto i = 0; i < n; ++i) {
-                pixels[y][x + i] = text[i];
-            }
-            return 0;
-        };
-        terminal.wipe_hook = [](TERM_LEN x, TERM_LEN y, int n) -> errr {
-            auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
-            for (auto i = 0; i < n; ++i) {
-                pixels[y][x + i] = ' ';
-            }
-            return 0;
-        };
-        terminal.pict_hook = [](TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &, std::string_view) -> errr {
-            auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
-            const auto n = static_cast<int>(a.size());
-            for (auto i = 0; i < n; ++i) {
-                if (term_is_tile_continuation({ a[i], c[i] })) {
-                    continue;
+        struct DrawOperations : TerminalFrontendNoOperation {
+            void draw_text(int column, int row, int n, TERM_COLOR, std::string_view text) override
+            {
+                auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
+                for (auto i = 0; i < n; ++i) {
+                    pixels[row][column + i] = text[static_cast<size_t>(i)];
                 }
-                const auto block = term_tile_block_at(term_pict_buffer(), x + i, y);
-                for (auto dy = 0; dy < block.height; ++dy) {
-                    for (auto dx = 0; dx < block.width; ++dx) {
-                        pixels[y + dy][x + i + dx] = '@';
+            }
+
+            void wipe(int column, int row, int n) override
+            {
+                auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
+                for (auto i = 0; i < n; ++i) {
+                    pixels[row][column + i] = ' ';
+                }
+            }
+
+            void draw_tile(int column, int row, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &, std::string_view) override
+            {
+                auto &pixels = static_cast<Probe *>(game_term->data)->pixels;
+                const auto n = static_cast<int>(a.size());
+                for (auto i = 0; i < n; ++i) {
+                    if (term_is_tile_continuation({ a[i], c[i] })) {
+                        continue;
+                    }
+                    const auto block = term_tile_block_at(term_pict_buffer(), column + i, row);
+                    for (auto dy = 0; dy < block.height; ++dy) {
+                        for (auto dx = 0; dx < block.width; ++dx) {
+                            pixels[row + dy][column + i + dx] = '@';
+                        }
                     }
                 }
             }
-            return 0;
         };
+        const auto operations = std::make_shared<DrawOperations>();
+        terminal.frontend = operations;
         for (auto y = 0; y < 4; ++y) {
             term_putstr(0, y, 16, 1, "XXXXXXXXXXXXXXXX");
         }
@@ -589,23 +599,27 @@ TEST_CASE("Original tiles survive incremental terminal refresh without continuat
     terminal.soft_cursor = true;
     struct Probe {
         int calls = 0;
-        TERM_LEN x = -1;
+        int column = -1;
         DisplaySymbolPair symbols{ {}, {} };
     } probe;
     terminal.data = &probe;
-    terminal.pict_hook = [](TERM_LEN x, TERM_LEN, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &ta, std::string_view tc) -> errr {
-        auto &record = *static_cast<Probe *>(game_term->data);
-        const auto n = static_cast<int>(a.size());
-        for (auto i = 0; i < n; ++i) {
-            if (original_tiles::is_bigtile_continuation({ a[i], c[i] }) || !(a[i] & 0x80) || !(c[i] & 0x80)) {
-                continue;
+    struct PictOperations : TerminalFrontendNoOperation {
+        void draw_tile(int column, int, const std::vector<uint8_t> &a, std::string_view c, const std::vector<uint8_t> &ta, std::string_view tc) override
+        {
+            auto &record = *static_cast<Probe *>(game_term->data);
+            const auto n = static_cast<int>(a.size());
+            for (auto i = 0; i < n; ++i) {
+                if (original_tiles::is_bigtile_continuation({ a[i], c[i] }) || !(a[i] & 0x80) || !(c[i] & 0x80)) {
+                    continue;
+                }
+                ++record.calls;
+                record.column = column + i;
+                record.symbols = { { a[i], c[i] }, { ta[i], tc[i] } };
             }
-            ++record.calls;
-            record.x = x + i;
-            record.symbols = { { a[i], c[i] }, { ta[i], tc[i] } };
         }
-        return 0;
     };
+    const auto operations = std::make_shared<PictOperations>();
+    terminal.frontend = operations;
     term_fresh();
     const auto background = original_tiles::tile_symbol(0, 0);
     auto errors = 0;
@@ -632,7 +646,7 @@ TEST_CASE("Original tiles survive incremental terminal refresh without continuat
                     probe.calls = 0;
                     term_queue_bigchar(4, 1, { symbol, background });
                     term_fresh();
-                    errors += probe.calls != 1 || probe.x != 4 || probe.symbols != DisplaySymbolPair{ symbol, background };
+                    errors += probe.calls != 1 || probe.column != 4 || probe.symbols != DisplaySymbolPair{ symbol, background };
                     probe.calls = 0;
                     term_fresh();
                     errors += probe.calls != 0;
@@ -642,11 +656,11 @@ TEST_CASE("Original tiles survive incremental terminal refresh without continuat
         const DisplaySymbolPair expected{ original_tiles::monster_catalog_tile_symbol(original_tiles::MONSTER_CATALOG_ICONS - 1, 15), background };
         probe.calls = 0;
         term_redraw();
-        repaint_errors += probe.calls != 1 || probe.x != 4 || probe.symbols != expected;
+        repaint_errors += probe.calls != 1 || probe.column != 4 || probe.symbols != expected;
         if (bigtile) {
             probe.calls = 0;
             term_redraw_section(5, 1, 5, 1);
-            repaint_errors += probe.calls != 1 || probe.x != 4 || probe.symbols != expected;
+            repaint_errors += probe.calls != 1 || probe.column != 4 || probe.symbols != expected;
         }
     }
     CHECK_EQ(collisions, 0);

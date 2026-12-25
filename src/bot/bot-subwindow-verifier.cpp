@@ -18,6 +18,7 @@
 #include "util/enum-converter.h"
 #include <algorithm>
 #include <nlohmann/json.hpp>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -37,10 +38,9 @@ namespace {
 std::vector<size_t> collect_subwindow_indices()
 {
     std::vector<size_t> indices;
-    for (auto i = 1U; i < angband_terms.size(); ++i) {
-        const auto *t = angband_terms[i];
-        if ((t != nullptr) && !t->never_fresh && t->mapped_flag && t->active_flag && (g_window_flags[i].count() == 1)) {
-            indices.push_back(i);
+    for (const auto &[index, term] : std::views::zip(std::views::iota(1), angband_terms | std::views::drop(1))) {
+        if ((term != nullptr) && !term->never_fresh && term->mapped_flag && term->active_flag && (g_window_flags[static_cast<size_t>(index)].count() == 1)) {
+            indices.push_back(static_cast<size_t>(index));
         }
     }
 

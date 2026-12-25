@@ -22,6 +22,7 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <ranges>
 #include <string>
 
 /* Used in msg_print() for "buffering" */
@@ -209,14 +210,15 @@ void message_add(std::string_view msg)
 
 bool is_msg_window_flowed(void)
 {
-    auto i = 0U;
-    for (; i < angband_terms.size(); ++i) {
-        if (angband_terms[i] && g_window_flags[i].has(SubWindowRedrawingFlag::MESSAGE)) {
+    term_type *message_term = nullptr;
+    for (const auto &[index, term] : std::views::zip(std::views::iota(0), angband_terms)) {
+        if ((term != nullptr) && g_window_flags[static_cast<size_t>(index)].has(SubWindowRedrawingFlag::MESSAGE)) {
+            message_term = term;
             break;
         }
     }
-    if (i < 8) {
-        if (num_more < angband_terms[i]->hgt) {
+    if (message_term != nullptr) {
+        if (num_more < message_term->hgt) {
             return false;
         }
 

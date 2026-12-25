@@ -62,6 +62,7 @@
 #include <concepts>
 #include <fmt/format.h>
 #include <mutex>
+#include <ranges>
 #include <string>
 #include <tl/optional.hpp>
 
@@ -94,13 +95,12 @@ static void display_sub_windows(SubWindowRedrawingFlag pw_flag, std::invocable a
 {
     auto current_term = game_term;
 
-    for (auto i = 0U; i < angband_terms.size(); ++i) {
-        auto term = angband_terms[i];
+    for (const auto &[index, term] : std::views::zip(std::views::iota(0), angband_terms)) {
         if (term == nullptr) {
             continue;
         }
 
-        if (!g_window_flags[i].has(pw_flag)) {
+        if (!g_window_flags[static_cast<size_t>(index)].has(pw_flag)) {
             continue;
         }
 
@@ -968,21 +968,22 @@ void fix_spell(PlayerType *player_ptr)
 void toggle_inventory_equipment()
 {
     auto &dur = DeferredUpdateRequests::get_instance();
-    for (auto i = 0U; i < angband_terms.size(); ++i) {
-        if (!angband_terms[i]) {
+    for (const auto &[index, term] : std::views::zip(std::views::iota(0), angband_terms)) {
+        if (term == nullptr) {
             continue;
         }
 
-        if (g_window_flags[i].has(SubWindowRedrawingFlag::INVENTORY)) {
-            g_window_flags[i].reset(SubWindowRedrawingFlag::INVENTORY);
-            g_window_flags[i].set(SubWindowRedrawingFlag::EQUIPMENT);
+        auto &flags = g_window_flags[static_cast<size_t>(index)];
+        if (flags.has(SubWindowRedrawingFlag::INVENTORY)) {
+            flags.reset(SubWindowRedrawingFlag::INVENTORY);
+            flags.set(SubWindowRedrawingFlag::EQUIPMENT);
             dur.set_flag(SubWindowRedrawingFlag::EQUIPMENT);
             continue;
         }
 
-        if (g_window_flags[i].has(SubWindowRedrawingFlag::EQUIPMENT)) {
-            g_window_flags[i].reset(SubWindowRedrawingFlag::EQUIPMENT);
-            g_window_flags[i].set(SubWindowRedrawingFlag::INVENTORY);
+        if (flags.has(SubWindowRedrawingFlag::EQUIPMENT)) {
+            flags.reset(SubWindowRedrawingFlag::EQUIPMENT);
+            flags.set(SubWindowRedrawingFlag::INVENTORY);
             dur.set_flag(SubWindowRedrawingFlag::INVENTORY);
         }
     }

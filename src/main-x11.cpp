@@ -125,6 +125,7 @@
 #include "main-unix/x11-settings-menu.h"
 #include "main-unix/x11-settings.h"
 #include "main-unix/x11-type-string.h"
+#include "main-unix/x11/x11-terminal-operations.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "system/angband-system.h"
@@ -1237,14 +1238,14 @@ static void fill_text_background(int x, int y, int width)
 /*
  * Standard Text
  */
-static errr Infofnt_text_std(int x, int y, concptr str, int len)
+static errr Infofnt_text_std(int x, int y, std::string_view str, int len)
 {
-    if (!str || !*str) {
+    if (str.empty()) {
         return -1;
     }
 
     if (len < 0) {
-        len = strlen(str);
+        len = static_cast<int>(str.size());
     }
 
     /* If using bitmap/fontset at runtime, convert cell coords to pixels */
@@ -1267,13 +1268,13 @@ static errr Infofnt_text_std(int x, int y, concptr str, int len)
 
     if (use_xft_runtime) {
 #ifdef USE_XFT
-        Infofnt_text_std_xft(x, y, len, Infoclr->fg.xft, Infoclr->bg.xft, _(utf8_buf, str), _(utf8_len, len));
+        Infofnt_text_std_xft(x, y, len, Infoclr->fg.xft, Infoclr->bg.xft, _(utf8_buf, str.data()), _(utf8_len, static_cast<int>(str.size())));
 #else
         /* unreachable when XFT not compiled */
 #endif
     } else {
         fill_text_background(x, y - Infofnt->asc, len * Infofnt->wid);
-        XmbDrawString(Metadpy->dpy, Infowin->drawable, Infofnt->fontset_info, Infoclr->gc, x, y, _(utf8_buf, str), _(utf8_len, len));
+        XmbDrawString(Metadpy->dpy, Infowin->drawable, Infofnt->fontset_info, Infoclr->gc, x, y, _(utf8_buf, str.data()), _(utf8_len, static_cast<int>(str.size())));
     }
 
     return 0;
@@ -2576,7 +2577,7 @@ static errr game_term_request_x11_react(void)
 /*
  * Handle a "special request"
  */
-static errr game_term_request_x11(TerminalRequest tr, int value)
+errr game_term_request_x11(TerminalRequest tr, int value)
 {
     switch (tr) {
     case TerminalRequest::NOISE:
@@ -2658,7 +2659,7 @@ static void draw_tile_cursor(int x, int y, int width, int height)
  *
  * Consider a rectangular outline like "main-mac.c".  XXX XXX
  */
-static errr game_term_curs_x11(int x, int y)
+errr game_term_curs_x11(int x, int y)
 {
     if (use_graphics) {
         draw_tile_cursor(x, y, Infofnt->wid, Infofnt->hgt);
@@ -2673,7 +2674,7 @@ static errr game_term_curs_x11(int x, int y)
 /*
  * Draw the double width cursor
  */
-static errr game_term_bigcurs_x11(int x, int y)
+errr game_term_bigcurs_x11(int x, int y)
 {
     if (use_graphics) {
         // 地図を拡大したタイル (4 セル × 2 行) の中なら、そのブロック全体を囲む (Windows 版と同じ)
@@ -2699,7 +2700,7 @@ static errr game_term_bigcurs_x11(int x, int y)
 /*
  * Erase some characters.
  */
-static errr game_term_wipe_x11(int x, int y, int n)
+errr game_term_wipe_x11(int x, int y, int n)
 {
     Infoclr_set(clr[TERM_DARK].get());
     Infofnt_text_non(x, y, "", n);
@@ -2710,10 +2711,10 @@ static errr game_term_wipe_x11(int x, int y, int n)
 /*
  * Draw some textual characters.
  */
-static errr game_term_text_x11(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, concptr s)
+errr game_term_text_x11(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, std::string_view text)
 {
     Infoclr_set(clr[a].get());
-    Infofnt_text_std(x, y, s, n);
+    Infofnt_text_std(x, y, text, n);
     s_ptr->drawn = false;
     return 0;
 }
@@ -2721,7 +2722,7 @@ static errr game_term_text_x11(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, conc
 /*
  * Draw some graphical characters.
  */
-static errr game_term_pict_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
+errr game_term_pict_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
 {
     const auto n = static_cast<int>(foreground_attributes.size());
     int i, x1, y1;
@@ -3059,7 +3060,7 @@ void draw_original32_glyph(const term_data &td, int x, int y, int width, int hei
  * @brief Original32 のタイルを描く
  * @details Windows 版の term_pict_win() の Original32 の描画と同じ順で、地形の上にアクターやアイテムを重ねる。
  */
-static errr game_term_pict_original32_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
+errr game_term_pict_original32_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
 {
     const auto n = static_cast<int>(foreground_attributes.size());
     auto *td = static_cast<term_data *>(game_term->data);
@@ -4907,7 +4908,7 @@ void draw_settings_menu()
         }
 
         Infoclr_set(line.selected ? menu_window.selected_clr.get() : clr[TERM_WHITE].get());
-        Infofnt_text_std(0, y, text.data(), static_cast<int>(str_display_width(text)));
+        Infofnt_text_std(0, y, text, static_cast<int>(str_display_width(text)));
     }
 
     Infowin_present();
@@ -5646,22 +5647,8 @@ void install_tiles(term_data &td, const ResizedTiles &resized, X11Graphics graph
         XDestroyImage(resized.tiles);
     }
 
-    auto &t = td.t;
-    t.higher_pict = graphics != X11Graphics::NONE;
-    switch (graphics) {
-    case X11Graphics::NONE:
-        t.pict_hook = nullptr;
-        break;
-    case X11Graphics::ORIGINAL:
-    case X11Graphics::ADAM_BOLT:
-        t.pict_hook = game_term_pict_x11;
-        break;
-    case X11Graphics::ORIGINAL_TERRAIN:
-#ifdef HAVE_LIBPNG
-        t.pict_hook = game_term_pict_original32_x11;
-#endif
-        break;
-    }
+    td.t.higher_pict = graphics != X11Graphics::NONE;
+    x11_terminal_set_graphics(static_cast<int>(&td - data), graphics);
 }
 
 /*!
@@ -6226,7 +6213,7 @@ static char force_lower(char a)
  * @brief ターミナルを閉じるときに、ウィンドウの設定を保存してすべてのウィンドウと X の資源を解放する
  * @details quit() から呼ばれる。どのターミナルから呼ばれても、すべてのターミナルを一度に片付ける
  */
-static void game_term_nuke_x11(term_type *)
+void game_term_nuke_x11(term_type *)
 {
     // ウィンドウの位置を X サーバに問い合わせるので、ウィンドウを消す前に書き戻す
     save_settings();
@@ -6360,12 +6347,7 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     t->soft_cursor = true;
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
-    t->request_hook = game_term_request_x11;
-    t->curs_hook = game_term_curs_x11;
-    t->bigcurs_hook = game_term_bigcurs_x11;
-    t->wipe_hook = game_term_wipe_x11;
-    t->text_hook = game_term_text_x11;
-    t->nuke_hook = game_term_nuke_x11;
+    t->frontend = x11_terminal_operations(i);
     t->data = &td;
     term_activate(t);
 

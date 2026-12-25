@@ -46,6 +46,15 @@ std::array<term_type, MAX_TERM_DATA> headless_terms;
 void (*prev_quit_aux)(std::string_view) = nullptr;
 
 /*!
+ * @brief ヘッドレスの描画と入力
+ * @details 描画は既定のままにする。依頼だけを処理する。
+ */
+class HeadlessTerminalOperations : public TerminalFrontendNoOperation {
+public:
+    int request(TerminalRequest tr, int value) override;
+};
+
+/*!
  * @brief 端末への依頼を処理する
  * @param tr 頼む仕事
  * @param value 仕事に添える値
@@ -55,7 +64,7 @@ void (*prev_quit_aux)(std::string_view) = nullptr;
  * 要求バッファをそのまま読み出すため何もする必要がなく、音や演出は再生する相手が居ない。
  * 待ち時間の依頼も、演出を見せる相手が居ないため待たずに次の処理へ進む。
  */
-errr headless_term_request(TerminalRequest tr, int value)
+int HeadlessTerminalOperations::request(TerminalRequest tr, int value)
 {
     if (tr != TerminalRequest::EVENT) {
         return 0;
@@ -141,7 +150,8 @@ void term_data_init_headless(int index)
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
 
-    t->request_hook = headless_term_request;
+    static const auto operations = std::make_shared<HeadlessTerminalOperations>();
+    t->frontend = operations;
 
     term_activate(t);
     angband_terms[index] = t;
@@ -155,7 +165,7 @@ void term_data_init_headless(int index)
  * @details
  * 実際のフロントエンドでウィンドウの大きさを変えた時を模倣する。X11版がウィンドウの
  * 大きさの変化を受けた時と同じく、対象の端末を有効にしてterm_resize()を呼び、
- * 元の端末へ戻す。再描画はterm_resize()が呼ぶ端末ごとのresize_hookに任せる。
+ * 元の端末へ戻す。再描画は term_resize() が呼ぶ resize() に任せる。
  *
  * 制御サーバがキー入力待ちの間に呼ぶため、X11版がイベントを処理するのと同じ時機になる。
  * 端末の添字の妥当性は制御サーバが確かめる。

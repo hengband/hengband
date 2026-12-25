@@ -29,6 +29,7 @@
 #include "view/display-symbol.h"
 #include "world/world.h"
 #include <fmt/format.h>
+#include <ranges>
 #include <string>
 
 namespace {
@@ -303,17 +304,18 @@ static void do_cmd_options_win(PlayerType *player_ptr)
         }
     }
 
-    for (auto term_index = 0U; term_index < angband_terms.size(); ++term_index) {
+    for (const auto &[term_index, term] : std::views::zip(std::views::iota(0), angband_terms)) {
         term_type *old = game_term;
-        if (!angband_terms[term_index]) {
+        if (term == nullptr) {
             continue;
         }
 
-        if (g_window_flags[term_index] == old_flags[term_index]) {
+        const auto flag_index = static_cast<size_t>(term_index);
+        if (g_window_flags[flag_index] == old_flags[flag_index]) {
             continue;
         }
 
-        term_activate(angband_terms[term_index]);
+        term_activate(term);
         term_clear();
         term_fresh();
         term_activate(old);
