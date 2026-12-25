@@ -107,6 +107,7 @@
  *
  */
 
+#include "main-x11.h"
 #include "cmd-io/macro-util.h"
 #include "cmd-visual/cmd-draw.h"
 #include "core/special-internal-keys.h"
@@ -6632,25 +6633,26 @@ void forget_offscreen_positions(X11Settings &settings)
 
 /*!
  * @brief X11 版のフロントエンドを初期化する
- * @param argc 引数の数
- * @param argv 引数 ("--" より後ろの、X11 版のオプション)
- * @return X に接続できなければ -1、それ以外は 0
+ * @param arguments "--" より後ろの、X11 版のオプション
+ * @return X に接続できなければ false、できれば true
  * @details ウィンドウの設定は、設定ファイル (x11.json) < 環境変数 < コマンドライン の順に重ねて決める。
  * タイル・効果音・BGM は、設定ファイルと、本体と X11 版のコマンドラインで決める
  */
-errr init_x11(int argc, char *argv[])
+bool init_x11(const std::vector<std::string> &arguments)
 {
     int i;
+    std::string display_name;
     concptr dpy_name = "";
     X11Settings command_line_settings;
 
-    for (i = 1; i < argc; i++) {
-        if (prefix(argv[i], "-d")) {
-            dpy_name = &argv[i][2];
+    for (const auto &argument : arguments) {
+        if (prefix(argument, "-d")) {
+            display_name = argument.substr(2);
+            dpy_name = display_name.data();
             continue;
         }
 
-        if (streq(argv[i], "-ft")) {
+        if (argument == "-ft") {
 #ifdef USE_XFT
             command_line_settings.use_truetype = true;
 #else
@@ -6659,51 +6661,51 @@ errr init_x11(int argc, char *argv[])
             continue;
         }
 
-        if (streq(argv[i], "-fb")) {
+        if (argument == "-fb") {
             command_line_settings.use_truetype = false;
             continue;
         }
 
-        if (prefix(argv[i], "-s")) {
+        if (prefix(argument, "-s")) {
             smoothRescaling = false;
             continue;
         }
 
-        if (prefix(argv[i], "-a")) {
+        if (prefix(argument, "-a")) {
             command_line_settings.graphics = X11Graphics::ADAM_BOLT;
             continue;
         }
 
-        if (prefix(argv[i], "-o")) {
+        if (prefix(argument, "-o")) {
             command_line_settings.graphics = X11Graphics::ORIGINAL;
             continue;
         }
 
-        if (prefix(argv[i], "-t")) {
+        if (prefix(argument, "-t")) {
             command_line_settings.graphics = X11Graphics::ORIGINAL_TERRAIN;
             continue;
         }
 
-        if (prefix(argv[i], "-z")) {
+        if (prefix(argument, "-z")) {
             command_line_settings.double_map_size = true;
             continue;
         }
 
-        if (prefix(argv[i], "-b")) {
+        if (prefix(argument, "-b")) {
             command_line_settings.bigtile = true;
             continue;
         }
 
-        if (prefix(argv[i], "-n")) {
-            command_line_settings.term_count = std::clamp(atoi(&argv[i][2]), 1, MAX_TERM_DATA);
+        if (prefix(argument, "-n")) {
+            command_line_settings.term_count = std::clamp(atoi(argument.substr(2).data()), 1, MAX_TERM_DATA);
             continue;
         }
 
-        if (prefix(argv[i], "--")) {
+        if (prefix(argument, "--")) {
             continue;
         }
 
-        plog(fmt::format("Ignoring option: {}", argv[i]));
+        plog(fmt::format("Ignoring option: {}", argument));
     }
 
 #ifdef USE_LOCALE
@@ -6733,7 +6735,7 @@ errr init_x11(int argc, char *argv[])
 #endif /* USE_LOCALE */
 
     if (Metadpy_init_name(dpy_name)) {
-        return -1;
+        return false;
     }
 
     // 設定は 設定ファイル < 環境変数 < コマンドライン の順に重ねる
@@ -6833,7 +6835,7 @@ errr init_x11(int argc, char *argv[])
         }
     }
 
-    return 0;
+    return true;
 }
 
 #endif /* USE_X11 */

@@ -1511,6 +1511,9 @@ TESTS = $(check_PROGRAMS)
 EXTRA_DIST = \
 	$(top_srcdir)/tools/tests/arena-status-probe.cpp \
 	$(top_srcdir)/tools/tests/main-window-wipe-probe.cpp \
+	main-cap.h \
+	main-gcu.h \
+	main-x11.h \
 	main-unix/cap/cap-terminal-operations.cpp main-unix/cap/cap-terminal-operations.h \
 	test/README.md
 
