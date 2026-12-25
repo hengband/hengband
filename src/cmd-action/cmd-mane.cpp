@@ -26,7 +26,6 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor.h"
-#include "monster/monster-status.h"
 #include "mspell/monster-power-table.h"
 #include "mspell/mspell-projection-table.h"
 #include "player-base/player-class.h"
@@ -53,7 +52,6 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/projection-path-calculator.h"
-#include "target/target-checker.h"
 #include "target/target-getter.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
@@ -346,25 +344,8 @@ static bool use_mane(PlayerType *player_ptr, MonsterAbilityType spell)
     case MonsterAbilityType::XXX1:
         break;
 
-    case MonsterAbilityType::DISPEL: {
-        const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
-        if (!pos) {
-            return false;
-        }
-
-        const auto &floor = *player_ptr->current_floor_ptr;
-        const auto &grid = floor.get_grid(*pos);
-        const auto p_pos = player_ptr->get_position();
-        auto should_dispel = grid.has_monster();
-        should_dispel &= grid.has_los();
-        should_dispel &= projectable(floor, p_pos, *pos);
-        if (!should_dispel) {
-            break;
-        }
-
-        dispel_monster_status(player_ptr, grid.m_idx);
-        break;
-    }
+    case MonsterAbilityType::DISPEL:
+        return dispel_target_monster(player_ptr);
 
     case MonsterAbilityType::ROCKET:
         msg_print(_("ロケットを発射した。", "You fire a rocket."));
