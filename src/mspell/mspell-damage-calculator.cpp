@@ -130,8 +130,10 @@ int monspell_damage_base(
         dam = std::min(hp / 3, 150);
         break;
     case MonsterAbilityType::BR_INER:
-    case MonsterAbilityType::BR_GRAV:
         dam = std::min(hp / 6, 200);
+        break;
+    case MonsterAbilityType::BR_GRAV:
+        dam = std::min(hp / 3, 200);
         break;
     case MonsterAbilityType::BR_SHAR:
         dam = std::min(hp / 6, 500);
@@ -236,8 +238,8 @@ int monspell_damage_base(
         dice = Dice(3, rlev);
         break;
     case MonsterAbilityType::DRAIN_MANA:
-        dam = rlev;
-        div = 1;
+        dam = 1;
+        div = 2;
         dice = Dice(1, rlev);
         break;
     case MonsterAbilityType::MIND_BLAST:
@@ -455,12 +457,17 @@ int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, Mon
  * @brief 青魔導師の使う呪文の威力を返す
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param ms_type 呪文番号
- * @param plev 使用するレベル。2倍して扱う。
+ * @param plev 使用するレベル。魔力吸収のほかは、2倍して扱う。
  * @param type DAM_MAXで最大値を返し、DAM_MINで最小値を返す。DAM_ROLLはダイスを振って値を決定する。
  * @return 攻撃呪文のダメージを返す。攻撃呪文以外は-1を返す。
+ * @details 魔力吸収は、モンスターの式にレベルの2倍を渡しても青魔法の量にならないので、別に計算する
  */
 int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev, int type)
 {
+    if (ms_type == MonsterAbilityType::DRAIN_MANA) {
+        return monspell_damage_roll(plev, Dice(1, plev), 1, 1, type);
+    }
+
     ItemEntity *o_ptr = nullptr;
 
     if (has_melee_weapon(player_ptr, INVEN_MAIN_HAND)) {
