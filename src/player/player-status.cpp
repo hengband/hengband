@@ -104,6 +104,7 @@
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "system/services/dungeon-service.h"
 #include "system/terrain/terrain-definition.h"
 #include "term/screen-processor.h"
@@ -2757,7 +2758,7 @@ void check_experience(PlayerType *player_ptr)
     bool level_reward = false;
     bool level_mutation = false;
     bool level_inc_stat = false;
-    while ((player_ptr->lev < PY_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->lev, player_ptr->expfact, android))) {
+    while ((player_ptr->lev < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->lev, player_ptr->expfact, android))) {
         player_ptr->lev++;
         if (player_ptr->lev > player_ptr->max_plv) {
             player_ptr->max_plv = player_ptr->lev;

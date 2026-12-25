@@ -1,6 +1,6 @@
-/*
+/*!
  * @file game-closer.cpp
- * @brief ゲーム終了処理
+ * @brief ゲーム終了処理の実装
  */
 
 #include "core/game-closer.h"
@@ -79,10 +79,11 @@ static bool check_death(PlayerType *player_ptr)
 }
 
 /*!
- * @brief 勝利者用の引退演出処理 /
- * Change the player into a King! -RAK-
+ * @brief 勝利者が引退するときの演出を行う
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @details 切腹のときは死亡理由を残す。それ以外は引退として死亡理由と日記を書く。
  */
-static void kingly(PlayerType *player_ptr)
+static void retire_as_winner(PlayerType *player_ptr)
 {
     bool seppuku = streq(player_ptr->died_from, "Seppuku");
     auto &floor = *player_ptr->current_floor_ptr;
@@ -154,7 +155,7 @@ void close_game(PlayerType *player_ptr)
 
     TermCenteredOffsetSetter tcos(MAIN_TERM_MIN_COLS, MAIN_TERM_MIN_ROWS);
     if (world.total_winner) {
-        kingly(player_ptr);
+        retire_as_winner(player_ptr);
     }
 
     print_tomb(player_ptr);

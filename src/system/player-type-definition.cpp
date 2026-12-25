@@ -1,3 +1,8 @@
+/*!
+ * @file player-type-definition.cpp
+ * @brief プレイヤーの状態の実装
+ */
+
 #include "system/player-type-definition.h"
 #include "floor/geometry.h"
 #include "inventory/inventory-slot-types.h"
@@ -9,6 +14,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monster-entity.h"
+#include "system/player/player-level.h"
 #include "timed-effect/timed-effects.h"
 #include "world/world.h"
 #include <algorithm>
@@ -234,11 +240,11 @@ bool PlayerType::in_saved_floor() const
  */
 int PlayerType::calc_life_rating() const
 {
-    const auto actual_hp = this->player_hp[PY_MAX_LEVEL - 1];
+    const auto actual_hp = this->player_hp[PLAYER_MAX_MAX_LEVEL - 1];
 
     // ダイスによる上昇回数は52回（初期3回+LV50までの49回）なので
     // 期待値計算のため2で割っても端数は出ない
-    constexpr auto roll_num = 3 + PY_MAX_LEVEL - 1;
+    constexpr auto roll_num = 3 + PLAYER_MAX_MAX_LEVEL - 1;
     const auto expected_hp = this->hit_dice.maxroll() + this->hit_dice.floored_expected_value_multiplied_by(roll_num);
 
     return actual_hp * 100 / expected_hp;

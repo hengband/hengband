@@ -1,5 +1,10 @@
+/*!
+ * @file magic-aptitude.cpp
+ * @brief 魔法の得意さによる職業別の値の補正
+ */
+
 #include "spell/magic-aptitude.h"
-#include "system/system-variables.h"
+#include "system/player/player-level.h"
 #include <algorithm>
 #include <cstdlib>
 #include <limits>
@@ -48,8 +53,8 @@ tl::optional<magic_type> derive_magic_by_aptitude(const magic_type &base, const 
     }
 
     const int base_level = base.get_learn_level();
-    const auto level_move = round_half_away_from_zero(base_level * (PY_MAX_LEVEL - base_level) * steps.learn_level_percent * aptitude, PY_MAX_LEVEL * 100);
-    const auto learn_level = std::clamp(base_level - level_move, 1, PY_MAX_LEVEL);
+    const auto level_move = round_half_away_from_zero(base_level * (PLAYER_MAX_MAX_LEVEL - base_level) * steps.learn_level_percent * aptitude, PLAYER_MAX_MAX_LEVEL * 100);
+    const auto learn_level = std::clamp(base_level - level_move, 1, PLAYER_MAX_MAX_LEVEL);
     const auto difficulty = std::clamp(base.sfail - steps.difficulty * aptitude, 0, 100);
 
     magic_type derived;

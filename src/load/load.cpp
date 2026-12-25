@@ -48,7 +48,7 @@
 #include "system/inner-game-data.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
-#include "system/system-variables.h"
+#include "system/player/player-level.h"
 #include "term/z-util.h"
 #include "util/angband-files.h"
 #include "util/enum-converter.h"
@@ -200,7 +200,7 @@ static void load_player_world(PlayerType *player_ptr)
 static errr load_hp(PlayerType *player_ptr)
 {
     auto tmp16u = rd_u16b();
-    if (tmp16u > PY_MAX_LEVEL) {
+    if (tmp16u > PLAYER_MAX_MAX_LEVEL) {
         load_note(fmt::format(_("ヒットポイント配列が大きすぎる({})！", "Too many ({}) hitpoint entries!"), tmp16u));
         return 25;
     }

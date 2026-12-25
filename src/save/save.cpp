@@ -28,6 +28,7 @@
 #include "system/inner-game-data.h"
 #include "system/monrace/monrace-list.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "util/angband-files.h"
 #include "util/finalizer.h"
 #include "view/display-messages.h"
@@ -139,7 +140,7 @@ static bool wr_savefile_new(PlayerType *player_ptr)
     wr_FlagGroup(igd.get_retired_classes(), wr_byte);
 
     wr_player(player_ptr);
-    tmp16u = PY_MAX_LEVEL;
+    tmp16u = PLAYER_MAX_MAX_LEVEL;
     wr_u16b(tmp16u);
     for (int i = 0; i < tmp16u; i++) {
         wr_s16b((int16_t)player_ptr->player_hp[i]);

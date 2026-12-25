@@ -209,6 +209,7 @@
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-record-knowledge.cpp" />
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-record.cpp" />
     <ClCompile Include="..\..\src\test\system\monrace\test-monrace-service.cpp" />
+    <ClCompile Include="..\..\src\test\system\player\test-player-level.cpp" />
     <ClCompile Include="..\..\src\test\system\test-building-type-definition.cpp" />
     <ClCompile Include="..\..\src\test\system\test-deferred-update-requests.cpp" />
     <ClCompile Include="..\..\src\test\system\test-dungeon-record.cpp" />

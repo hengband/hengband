@@ -1,3 +1,8 @@
+/*!
+ * @file magic-reader.cpp
+ * @brief 職業魔法の定義を JSON から読み込む
+ */
+
 #include "definitions-reader/magic-reader.h"
 #include "definitions-reader/json-reader-util.h"
 #include "definitions-reader/magic-tokens-table.h"
@@ -7,8 +12,8 @@
 #include "player-info/class-info.h"
 #include "player-info/class-types.h"
 #include "player/player-realm.h"
+#include "system/player/player-level.h"
 #include "system/spell-info-list.h"
-#include "system/system-variables.h"
 #include "util/enum-converter.h"
 #include "util/enum-range.h"
 #include "view/display-messages.h"
@@ -161,7 +166,7 @@ tl::expected<void, ParseErrorType> MagicReader::read() const
     magics_info.spell_first = tl::nullopt;
     if (const auto &first_spell_level = get_json_value(this->class_data, "first_spell_level"); !first_spell_level.is_null()) {
         int spell_first{};
-        if (const auto result = info_set_integer(first_spell_level, spell_first, true, Range(0, PY_MAX_LEVEL)); !result) {
+        if (const auto result = info_set_integer(first_spell_level, spell_first, true, Range(0, PLAYER_MAX_MAX_LEVEL)); !result) {
             msg_print(_("呪文行使開始レベル読込失敗。", "Failed to load spell-first level."));
             return result;
         }

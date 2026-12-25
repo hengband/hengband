@@ -1,3 +1,8 @@
+/*!
+ * @file dungeon-reader.cpp
+ * @brief ダンジョン定義を JSON から読み込む
+ */
+
 #include "definitions-reader/dungeon-reader.h"
 #include "artifact/fixed-art-types.h"
 #include "definitions-reader/definitions-reader-util.h"
@@ -17,7 +22,7 @@
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
-#include "system/system-variables.h"
+#include "system/player/player-level.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
 #include "util/enum-converter.h"
@@ -329,7 +334,7 @@ tl::expected<void, ParseErrorType> DungeonReader::set_dungeon_generation(Dungeon
             dungeon.mindepth, dungeon.maxdepth);
         return tl::make_unexpected(ParseErrorType::INVALID_VALUE);
     }
-    if (const auto result = info_set_integer(get_json_value(generation_obj, "minPlayerLevel"), dungeon.min_plev, true, Range(0, PY_MAX_LEVEL)); !result) {
+    if (const auto result = info_set_integer(get_json_value(generation_obj, "minPlayerLevel"), dungeon.min_plev, true, Range(0, PLAYER_MAX_MAX_LEVEL)); !result) {
         return result;
     }
     if (const auto result = info_set_integer(get_json_value(generation_obj, "objGood"), dungeon.obj_good, true, Range(0, 100)); !result) {

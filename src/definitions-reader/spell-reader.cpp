@@ -1,9 +1,14 @@
+/*!
+ * @file spell-reader.cpp
+ * @brief 呪文定義を JSON から読み込む
+ */
+
 #include "definitions-reader/spell-reader.h"
 #include "definitions-reader/json-reader-util.h"
 #include "definitions-reader/parse-error-types.h"
 #include "player-info/class-info.h"
+#include "system/player/player-level.h"
 #include "system/spell-info-list.h"
-#include "system/system-variables.h"
 #include "view/display-messages.h"
 #include <limits>
 #include <map>
@@ -125,7 +130,7 @@ tl::expected<void, ParseErrorType> SpellReader::set_spell_data(const nlohmann::j
         return result;
     }
     PLAYER_LEVEL learn_level{};
-    if (const auto result = info_set_integer(get_json_value(spell_data, "learn_level"), learn_level, true, Range(1, PY_MAX_LEVEL)); !result) {
+    if (const auto result = info_set_integer(get_json_value(spell_data, "learn_level"), learn_level, true, Range(1, PLAYER_MAX_MAX_LEVEL)); !result) {
         msg_print(_("呪文の基準習得レベル読込失敗。", "Failed to load spell base learn_level."));
         return result;
     }
