@@ -106,7 +106,7 @@ struct term_type {
     std::unique_ptr<term_win> tmp; //!< Temporary screen image
     std::stack<std::unique_ptr<term_win>> mem_stack; //!< Memorized screen image stack
 
-    std::shared_ptr<TerminalFrontendOperationsBase> frontend; //!< 描画と入力。複数の端末で共有する。term_init() が既定の実装を入れる
+    std::shared_ptr<TerminalFrontendOperationsBase> frontend; //!< 描画と入力。複数のターミナルで共有する。term_init() が既定の実装を入れる
 
     void install_resize(int index, bool resize_main_map);
 

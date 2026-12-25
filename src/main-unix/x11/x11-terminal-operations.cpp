@@ -16,20 +16,22 @@ errr game_term_wipe_x11(int column, int row, int cell_count);
 errr game_term_text_x11(TERM_LEN column, TERM_LEN row, int cell_count, TERM_COLOR color, std::string_view text);
 errr game_term_pict_x11(TERM_LEN column, TERM_LEN row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
     const std::vector<uint8_t> &background_attributes, std::string_view background_characters);
+#ifdef HAVE_LIBPNG
 errr game_term_pict_original32_x11(TERM_LEN column, TERM_LEN row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
     const std::vector<uint8_t> &background_attributes, std::string_view background_characters);
+#endif
 
 /*!
- * @brief 端末を捨てる
- * @param term 捨てる端末
+ * @brief ターミナルの利用を終える
+ * @param term 利用を終えるターミナル
  */
-void X11TerminalOperations::nuke(term_type &term)
+void X11TerminalOperations::shutdown(term_type &term)
 {
     game_term_nuke_x11(&term);
 }
 
 /*!
- * @brief 端末への依頼を処理する
+ * @brief ターミナルへの依頼を処理する
  * @param tr 頼む仕事
  * @param value 仕事に添える値
  * @return 依頼を受けた結果
@@ -100,7 +102,9 @@ void X11TerminalOperations::draw_tile(int column, int row, const std::vector<uin
         game_term_pict_x11(column, row, foreground_attributes, foreground_characters, background_attributes, background_characters);
         return;
     case PictKind::ORIGINAL32:
+#ifdef HAVE_LIBPNG
         game_term_pict_original32_x11(column, row, foreground_attributes, foreground_characters, background_attributes, background_characters);
+#endif
         return;
     case PictKind::NONE:
         return;

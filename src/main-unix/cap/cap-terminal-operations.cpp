@@ -18,25 +18,25 @@ errr game_term_wipe_cap(int column, int row, int cell_count);
 errr game_term_text_cap(int column, int row, int cell_count, byte color, std::string_view text);
 
 /*!
- * @brief 端末を使い始める
- * @param term 使い始める端末
+ * @brief ターミナルを使い始める
+ * @param term 使い始めるターミナル
  */
-void CapTerminalOperations::init(term_type &term)
+void CapTerminalOperations::initialize(term_type &term)
 {
     game_term_init_cap(&term);
 }
 
 /*!
- * @brief 端末を捨てる
- * @param term 捨てる端末
+ * @brief ターミナルの利用を終える
+ * @param term 利用を終えるターミナル
  */
-void CapTerminalOperations::nuke(term_type &term)
+void CapTerminalOperations::shutdown(term_type &term)
 {
     game_term_nuke_cap(&term);
 }
 
 /*!
- * @brief 端末への依頼を処理する
+ * @brief ターミナルへの依頼を処理する
  * @param tr 頼む仕事
  * @param value 仕事に添える値
  * @return 依頼を受けた結果

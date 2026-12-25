@@ -13,8 +13,8 @@
  */
 class GcuTerminalOperations : public TerminalFrontendNoOperation {
 public:
-    void init(term_type &term) override;
-    void nuke(term_type &term) override;
+    void initialize(term_type &term) override;
+    void shutdown(term_type &term) override;
     int request(TerminalRequest tr, int value) override;
     void draw_cursor(int column, int row) override;
     void wipe(int column, int row, int cell_count) override;
@@ -23,7 +23,7 @@ public:
 
 /*!
  * @brief GCU の描画と入力を返す
- * @return 全端末で共有する実装
+ * @return 全ターミナルで共有する実装
  */
 inline std::shared_ptr<TerminalFrontendOperationsBase> gcu_terminal_operations()
 {

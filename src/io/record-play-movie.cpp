@@ -235,15 +235,18 @@ static void send_text_to_chuukei_server(int column, int row, int cell_count, TER
     buffer.resize(static_cast<size_t>(cell_count), ' ');
     std::fill(buffer.begin() + find_split(buffer, cell_count), buffer.end(), ' ');
     auto payload = std::string_view(buffer);
+    // 描画も記録と同じく、最初の NUL までにする
+    const auto display = source;
 #else
     auto payload = str;
+    const auto display = str;
 #endif
 
     if (cell_count == 1) {
         send_offset_update(column, row);
         const auto head = payload.empty() ? '\0' : payload.front();
         insert_ringbuf(fmt::format("s{:c}{:c}{:c}{:c}", (column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, col, head));
-        saved_operations->draw_text(column, row, cell_count, col, str);
+        saved_operations->draw_text(column, row, cell_count, col, display);
         return;
     }
 
@@ -266,7 +269,7 @@ static void send_text_to_chuukei_server(int column, int row, int cell_count, TER
 
         send_offset_update(record_column, row);
         insert_ringbuf(formatted_text);
-        saved_operations->draw_text(column, row, cell_count, col, str);
+        saved_operations->draw_text(column, row, cell_count, col, display);
         return;
     }
 
@@ -283,7 +286,7 @@ static void send_text_to_chuukei_server(int column, int row, int cell_count, TER
 
     send_offset_update(record_column, row);
     insert_ringbuf(fmt::format("t{:c}{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, rb_len, col), payload.substr(0, static_cast<size_t>(rb_len)));
-    saved_operations->draw_text(column, row, cell_count, col, str);
+    saved_operations->draw_text(column, row, cell_count, col, display);
 }
 
 static void send_wipe_to_chuukei_server(int column, int row, int len)
@@ -338,7 +341,7 @@ static void send_bigcurs_to_chuukei_server(int column, int row)
 namespace {
 
 /*!
- * @brief 主端末の描画と依頼を記録してから内側へ渡す
+ * @brief 主ターミナルの描画と依頼を記録してから内側へ渡す
  */
 class ChuukeiOperations : public TerminalFrontendOperationsBase {
 public:
@@ -367,19 +370,19 @@ public:
         send_text_to_chuukei_server(column, row, cell_count, color, text);
     }
 
-    void init(term_type &term) override
+    void initialize(term_type &term) override
     {
-        saved_operations->init(term);
+        saved_operations->initialize(term);
     }
 
-    void nuke(term_type &term) override
+    void shutdown(term_type &term) override
     {
-        saved_operations->nuke(term);
+        saved_operations->shutdown(term);
     }
 
-    void user(int code) override
+    void perform_user_action(int code) override
     {
-        saved_operations->user(code);
+        saved_operations->perform_user_action(code);
     }
 
     void resize() override

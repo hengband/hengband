@@ -1,6 +1,6 @@
 /*!
  * @file test-terminal-request.cpp
- * @brief 端末への依頼の番号が、ムービーの記録と一致することを確かめる
+ * @brief ターミナルへの依頼の番号が、ムービーの記録と一致することを確かめる
  */
 
 #include "term/terminal-request.h"

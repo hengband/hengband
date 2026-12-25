@@ -7,7 +7,7 @@
 #include "term/z-term.h"
 
 /*!
- * @brief 端末への依頼を処理する
+ * @brief ターミナルへの依頼を処理する
  * @param tr 頼む仕事
  * @param value 仕事に添える値
  * @return 未対応を表す 1
@@ -39,7 +39,7 @@ void TerminalFrontendOperationsBase::resize()
 }
 
 /*!
- * @brief フロントエンドをまだ割り当てていない端末が使う操作を返す
+ * @brief フロントエンドをまだ割り当てていないターミナルが使う操作を返す
  */
 std::shared_ptr<TerminalFrontendOperationsBase> default_term_frontend_operations()
 {

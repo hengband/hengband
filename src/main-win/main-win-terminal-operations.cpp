@@ -249,7 +249,7 @@ namespace {
  */
 class WindowsTerminalOperations : public TerminalFrontendNoOperation {
 public:
-    void user(int code) override
+    void perform_user_action(int code) override
     {
         term_user_win(code);
     }
@@ -300,7 +300,7 @@ public:
 
 /*!
  * @brief Windows の描画と入力を返す
- * @return 全端末で共有する実装
+ * @return 全ターミナルで共有する実装
  */
 std::shared_ptr<TerminalFrontendOperationsBase> windows_terminal_operations()
 {

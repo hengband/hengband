@@ -15,7 +15,7 @@ struct term_type;
 
 /*!
  * @brief フロントエンドの描画と入力
- * @details 端末は操作の実装を 1 つだけ指す。中継や画面サイズの変更は、この型を継承して内側へ転送する。
+ * @details ターミナルは操作の実装を 1 つだけ指す。中継や画面サイズの変更は、この型を継承して内側へ転送する。
  * 引数を使わない既定は持たない。未対応の依頼、大きいカーソル、画面サイズの変更、内側の操作だけ既定を持つ。
  */
 class TerminalFrontendOperationsBase {
@@ -23,22 +23,22 @@ public:
     virtual ~TerminalFrontendOperationsBase() = default;
 
     /*!
-     * @brief 端末を使い始める
-     * @param term 使い始める端末
+     * @brief ターミナルを使い始める
+     * @param term 使い始めるターミナル
      */
-    virtual void init(term_type &term) = 0;
+    virtual void initialize(term_type &term) = 0;
 
     /*!
-     * @brief 端末を捨てる
-     * @param term 捨てる端末
+     * @brief ターミナルの利用を終える
+     * @param term 利用を終えるターミナル
      */
-    virtual void nuke(term_type &term) = 0;
+    virtual void shutdown(term_type &term) = 0;
 
     /*!
      * @brief 利用者向けの操作を行う
      * @param code 操作の番号
      */
-    virtual void user(int code) = 0;
+    virtual void perform_user_action(int code) = 0;
 
     virtual int request(TerminalRequest tr, int value);
 
@@ -95,19 +95,19 @@ public:
 
 /*!
  * @brief 描画も入力も行わないフロントエンド
- * @details 端末を作り始めたときと、描画しない派生が使う。
+ * @details ターミナルを作り始めたときと、描画しない派生が使う。
  */
 class TerminalFrontendNoOperation : public TerminalFrontendOperationsBase {
 public:
-    void init(term_type &) override
+    void initialize(term_type &) override
     {
     }
 
-    void nuke(term_type &) override
+    void shutdown(term_type &) override
     {
     }
 
-    void user(int) override
+    void perform_user_action(int) override
     {
     }
 
@@ -129,6 +129,6 @@ public:
 };
 
 /*!
- * @brief フロントエンドをまだ割り当てていない端末が使う操作を返す
+ * @brief フロントエンドをまだ割り当てていないターミナルが使う操作を返す
  */
 std::shared_ptr<TerminalFrontendOperationsBase> default_term_frontend_operations();

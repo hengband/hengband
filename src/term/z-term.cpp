@@ -1,6 +1,6 @@
 /*!
  * @file z-term.cpp
- * @brief 仮想端末の実装
+ * @brief 仮想ターミナルの実装
  */
 
 #include "term/z-term.h"
@@ -64,19 +64,19 @@ public:
         redraw_window();
     }
 
-    void init(term_type &term) override
+    void initialize(term_type &term) override
     {
-        this->inner->init(term);
+        this->inner->initialize(term);
     }
 
-    void nuke(term_type &term) override
+    void shutdown(term_type &term) override
     {
-        this->inner->nuke(term);
+        this->inner->shutdown(term);
     }
 
-    void user(int code) override
+    void perform_user_action(int code) override
     {
-        this->inner->user(code);
+        this->inner->perform_user_action(code);
     }
 
     int request(TerminalRequest tr, int value) override
@@ -130,8 +130,8 @@ term_type *game_term = nullptr;
 static const term_win *pict_source = nullptr;
 
 /*!
- * @brief 画面サイズ変更の操作を、この端末のフロントエンドの外側に付ける
- * @param index 端末の番号。端末ごとの差し替え先を選ぶ
+ * @brief 画面サイズ変更の操作を、このターミナルのフロントエンドの外側に付ける
+ * @param index ターミナルの番号。ターミナルごとの差し替え先を選ぶ
  * @param resize_main_map 主画面の地図を広げるなら true、サブウィンドウを描き直すなら false
  * @details 同じ差し替え先が既に付いていれば、重ねない。
  */
@@ -392,7 +392,7 @@ void term_user()
         return;
     }
 
-    game_term->frontend->user(0);
+    game_term->frontend->perform_user_action(0);
 }
 
 /*!
@@ -2095,11 +2095,10 @@ void term_activate(term_type *t)
         term_request(TerminalRequest::LEVEL, 0);
     }
 
-    /* Call the special "init" hook */
+    // 最初に有効にするときだけ、フロントエンドを使い始める
     if (t && !t->active_flag) {
-        /* Call the "init" hook */
         if (t->frontend) {
-            t->frontend->init(*t);
+            t->frontend->initialize(*t);
         }
 
         /* Remember */
@@ -2203,7 +2202,7 @@ errr term_nuke(term_type *t)
 {
     if (t->active_flag) {
         if (t->frontend) {
-            t->frontend->nuke(*t);
+            t->frontend->shutdown(*t);
         }
 
         t->active_flag = false;

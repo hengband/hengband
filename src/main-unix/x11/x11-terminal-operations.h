@@ -1,7 +1,7 @@
 /*!
  * @file x11-terminal-operations.h
  * @brief X11 の描画と入力
- * @details タイルの種類はこのヘッダで端末ごとに覚える。
+ * @details タイルの種類はこのヘッダでターミナルごとに覚える。
  */
 
 #pragma once
@@ -25,7 +25,7 @@ public:
     };
 
     /*!
-     * @brief この端末が描くタイルの種類を覚える
+     * @brief このターミナルが描くタイルの種類を覚える
      * @param graphics タイルの種類
      */
     void set_graphics(X11Graphics graphics)
@@ -46,7 +46,7 @@ public:
         }
     }
 
-    void nuke(term_type &term) override;
+    void shutdown(term_type &term) override;
     int request(TerminalRequest tr, int value) override;
     void draw_cursor(int column, int row) override;
     void draw_big_cursor(int column, int row) override;
