@@ -1,3 +1,8 @@
+/*!
+ * @file mind-force-trainer.cpp
+ * @brief 練気術師の気の管理と練気術の処理
+ */
+
 #include "mind/mind-force-trainer.h"
 #include "avatar/avatar.h"
 #include "core/disturbance.h"
@@ -141,7 +146,7 @@ bool set_tim_sh_force(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 /*!
  * @brief 衝波
  * @param player_ptr プレイヤーへの参照ポインタ
- * @return 命中したらTRUE
+ * @return 方向の入力を取り消したらfalse、それ以外は命中しなくてもtrue
  */
 bool shock_power(PlayerType *player_ptr)
 {
@@ -201,10 +206,11 @@ bool shock_power(PlayerType *player_ptr)
 }
 
 /*!
- * @brief 練気術の発動 /
- * do_cmd_cast calls this function if the player's class is 'ForceTrainer'.
+ * @brief 練気術の発動
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param spell 発動する特殊技能のID
- * @return 処理を実行したらTRUE、キャンセルした場合FALSEを返す。
+ * @return 方向や対象の選択を取り消したらfalse、それ以外はtrue
+ * @details 技を使うと溜めた気は0に戻る。気を練って暴走しなかったときだけは溜めたままにする。
  */
 bool cast_force_spell(PlayerType *player_ptr, MindForceTrainerType spell)
 {
@@ -262,7 +268,10 @@ bool cast_force_spell(PlayerType *player_ptr, MindForceTrainerType spell)
         set_tim_sh_force(player_ptr, randint1(plev / 2) + 15 + boost / 7, false);
         break;
     case MindForceTrainerType::SHOCK_POWER:
-        return shock_power(player_ptr);
+        if (!shock_power(player_ptr)) {
+            return false;
+        }
+
         break;
     case MindForceTrainerType::LARGE_FORCE_BALL: {
         const auto dir = get_aim_dir(player_ptr);
