@@ -1,3 +1,8 @@
+/*!
+ * @file player-status-flags.cpp
+ * @brief 装備・種族・職業などから、プレイヤーが持つ耐性や能力を求める処理
+ */
+
 #include "player/player-status-flags.h"
 #include "artifact/fixed-art-types.h"
 #include "inventory/inventory-slot-types.h"
@@ -994,6 +999,17 @@ BIT_FLAGS has_sustain_chr(PlayerType *player_ptr)
     }
 
     return result;
+}
+
+/*!
+ * @brief 指定した能力値を維持している要因を返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param stat 能力値の種類 (A_STR から A_CHR まで)
+ * @return 維持している要因のフラグ。維持していなければ 0
+ */
+BIT_FLAGS has_sustain_stat(PlayerType *player_ptr, int stat)
+{
+    return get_player_flags(player_ptr, TR_SUST_STATUS_LIST[stat]);
 }
 
 BIT_FLAGS has_levitation(PlayerType *player_ptr)

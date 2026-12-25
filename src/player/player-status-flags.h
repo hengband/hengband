@@ -1,3 +1,8 @@
+/*!
+ * @file player-status-flags.h
+ * @brief 装備・種族・職業などから、プレイヤーが持つ耐性や能力を求める処理
+ */
+
 #pragma once
 
 #include "inventory/inventory-slot-types.h"
@@ -96,6 +101,7 @@ BIT_FLAGS has_sustain_wis(PlayerType *player_ptr);
 BIT_FLAGS has_sustain_dex(PlayerType *player_ptr);
 BIT_FLAGS has_sustain_con(PlayerType *player_ptr);
 BIT_FLAGS has_sustain_chr(PlayerType *player_ptr);
+BIT_FLAGS has_sustain_stat(PlayerType *player_ptr, int stat);
 BIT_FLAGS has_levitation(PlayerType *player_ptr);
 bool has_can_swim(PlayerType *player_ptr);
 BIT_FLAGS has_slow_digest(PlayerType *player_ptr);
