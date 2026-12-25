@@ -241,8 +241,8 @@ static MonsterSpellResult spell_RF6_SPECIAL_B(PlayerType *player_ptr, POSITION y
     }
 
     if (monster_to_player && player_ptr->riding) {
-        const auto &m_ref = floor.m_list[player_ptr->riding];
-        mon_take_hit_mon(player_ptr, player_ptr->riding, dam, &dead, &fear, m_ref.get_died_message(), m_idx);
+        const auto &riding_monster = floor.m_list[player_ptr->riding];
+        mon_take_hit_mon(player_ptr, player_ptr->riding, dam, &dead, &fear, riding_monster.get_died_message(), m_idx);
     }
 
     if (monster_to_monster) {

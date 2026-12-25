@@ -38,7 +38,7 @@
  */
 static bool is_immune_to_aura(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr, const EnumClassFlagGroup<MonsterResistanceType> &immune_mask)
 {
-    auto &monrace = monap_ptr->m_ptr->get_monrace();
+    const auto &monrace = monap_ptr->m_ptr->get_monrace();
     if (monrace.resistance_flags.has_none_of(immune_mask)) {
         return false;
     }
@@ -126,7 +126,7 @@ static void aura_holy_by_monster_attack(PlayerType *player_ptr, MonsterAttackPla
         return;
     }
 
-    auto &monrace = monap_ptr->m_ptr->get_monrace();
+    const auto &monrace = monap_ptr->m_ptr->get_monrace();
     if (monrace.kind_flags.has_not(MonsterKindType::EVIL)) {
         return;
     }

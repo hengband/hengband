@@ -78,14 +78,14 @@ std::tuple<int, int, int> AngbandWorld::extract_date_time(PlayerRaceType start_r
     return { day, hour, min };
 }
 
-MonraceDefinition &AngbandWorld::get_today_bounty()
-{
-    return MonraceList::get_instance().get_monrace(this->today_mon);
-}
-
+/*!
+ * @brief 今日の懸賞の対象モンスターを返す
+ * @return 対象の種族定義
+ */
 const MonraceDefinition &AngbandWorld::get_today_bounty() const
 {
-    return MonraceList::get_instance().get_monrace(this->today_mon);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->today_mon);
 }
 
 bool AngbandWorld::is_player_true_winner() const

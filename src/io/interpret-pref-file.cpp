@@ -63,12 +63,12 @@ static bool interpret_r_token(std::string_view buf)
     const auto i = std::stoi(tokens[0], nullptr, 0);
     const auto n1 = static_cast<uint8_t>(std::stoi(tokens[1], nullptr, 0));
     const auto n2 = static_cast<char>(std::stoi(tokens[2], nullptr, 0));
-    auto &monraces = MonraceList::get_instance();
+    const auto &monraces = MonraceList::get_instance();
     if ((i < 0) || (i >= std::ssize(monraces))) {
         return false;
     }
 
-    auto &monrace = monraces.get_monrace(i2enum<MonraceId>(i));
+    const auto &monrace = monraces.get_monrace(i2enum<MonraceId>(i));
     auto &config = MonraceConfigs::get_instance().get_config(monrace.idx);
     /* Allow TERM_DARK text */
     if (n1 || (!(n2 & 0x80) && n2)) {

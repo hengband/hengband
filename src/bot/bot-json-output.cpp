@@ -2267,10 +2267,10 @@ nlohmann::json make_knowledge_json(PlayerType *player_ptr, BotKnowledgeCategory 
     }
     case BotKnowledgeCategory::BOUNTY: {
         const auto &world = AngbandWorld::get_instance();
-        const auto &monraces = MonraceList::get_instance();
         result["today"] = world.knows_daily_bounty
                               ? nlohmann::json{ { "id", enum2i(world.today_mon) }, { "name", to_json_utf8(world.get_today_bounty().name.string()) } }
                               : nlohmann::json(nullptr);
+        const auto &monraces = MonraceList::get_instance();
         for (const auto &[id, achieved] : world.bounties) {
             if (!achieved) {
                 rows.push_back({ { "id", enum2i(id) }, { "name", to_json_utf8(monraces.get_monrace(id).name.string()) } });
@@ -3222,7 +3222,8 @@ void output_bot_json_lore_snapshot(PlayerType *player_ptr, MonraceId monrace_id,
     const auto output = LoreOutputFactory::create_text(text);
     process_monster_lore(player_ptr, monrace_id, static_cast<monster_lore_mode>(lore_mode), *output);
 
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     auto lore = nlohmann::json{
         { "race_id", enum2i(monrace_id) },
         { "name", to_json_utf8(monrace.name.string()) },

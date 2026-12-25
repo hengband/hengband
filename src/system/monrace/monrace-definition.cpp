@@ -48,9 +48,14 @@ bool Reinforce::is_valid() const
     return MonraceList::is_valid(this->monrace_id) && this->dice.is_valid();
 }
 
+/*!
+ * @brief 護衛モンスターの種族定義を返す
+ * @return 種族定義
+ */
 const MonraceDefinition &Reinforce::get_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->monrace_id);
 }
 
 std::string Reinforce::get_dice_as_string() const
@@ -253,12 +258,14 @@ std::string MonraceDefinition::get_pronoun_of_summoned_kin() const
  */
 const MonraceDefinition &MonraceDefinition::get_next() const
 {
-    return MonraceList::get_instance().get_monrace(this->next_r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->next_r_idx);
 }
 
 std::shared_ptr<const MonraceDefinition> MonraceDefinition::get_next_shared() const
 {
-    return MonraceList::get_instance().get_monrace_shared(this->next_r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace_shared(this->next_r_idx);
 }
 
 /*!

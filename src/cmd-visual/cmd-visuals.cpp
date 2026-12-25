@@ -229,12 +229,12 @@ void do_cmd_visuals(PlayerType *player_ptr)
         }
         case '4': {
             short num = 0;
-            auto &monraces = MonraceList::get_instance();
+            const auto &monraces = MonraceList::get_instance();
             static auto choice_msg = _("モンスターの[色/文字]を変更します", "Change monster attr/chars");
             static auto monrace_id = monraces.begin()->second->idx;
             prt(std::string(VISUALS_COMMAND_PROMPT).append(choice_msg), 15, 0);
             while (true) {
-                auto &monrace = monraces.get_monrace(monrace_id);
+                const auto &monrace = monraces.get_monrace(monrace_id);
                 int c;
                 const auto &symbol_definition = monrace.symbol_definition;
                 const auto symbol_config = monrace_configs.get_symbol(monrace.idx);

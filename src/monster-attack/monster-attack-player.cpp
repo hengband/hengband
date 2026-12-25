@@ -289,7 +289,7 @@ bool MonsterAttackPlayer::process_monster_attack_hit()
  */
 bool MonsterAttackPlayer::effect_protecion_from_evil()
 {
-    auto &monrace = this->m_ptr->get_monrace();
+    const auto &monrace = this->m_ptr->get_monrace();
     auto is_protected = this->player_ptr->effects()->protection().is_active();
     is_protected &= monrace.kind_flags.has(MonsterKindType::EVIL);
     is_protected &= this->player_ptr->lev >= this->rlev;

@@ -28,7 +28,6 @@ public:
     bool is_player_victor() const;
     bool is_player_true_victor() const;
     const BaseitemKey &get_bi_key() const;
-    MonraceDefinition &get_monrace();
     const MonraceDefinition &get_monrace() const;
     ArenaRecord check_arena_record() const;
     std::string get_poster_message() const;

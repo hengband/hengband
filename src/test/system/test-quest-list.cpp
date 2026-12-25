@@ -720,7 +720,8 @@ TEST_CASE("QuestList test access restores quest and monrace identity after excep
     CHECK_THROWS_AS(throw_with_fixtures(), std::runtime_error);
     CHECK_EQ(&QuestList::get_instance().get_quest(QuestId::THIEF), quest);
     CHECK_EQ(MonraceList::get_instance().get_monrace_shared(static_cast<MonraceId>(0)), saved_monrace);
-    CHECK_EQ(&MonraceList::get_instance().get_monrace(static_cast<MonraceId>(0)), &monrace);
+    const auto &monraces = MonraceList::get_instance();
+    CHECK_EQ(&monraces.get_monrace(static_cast<MonraceId>(0)), &monrace);
     CHECK_UNARY(QuestFixedMapList::get_instance().find(QuestId::THIEF));
 }
 
@@ -838,7 +839,8 @@ TEST_CASE("QuestList rejects missing local and base legend references before pub
                 LegendReferenceState state;
                 auto &list = QuestList::get_instance();
                 auto &maps = QuestFixedMapList::get_instance();
-                auto &target = MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1));
+                const auto &monraces = MonraceList::get_instance();
+                const auto &target = monraces.get_monrace(static_cast<MonraceId>(1));
                 const auto old_flags = target.misc_flags;
                 QuestType old_quest;
                 old_quest.name = "Existing";
@@ -950,7 +952,8 @@ TEST_CASE("QuestList preserves legend fixed references and generation parameters
             files.write("quests/02.jsonc", second);
             REQUIRE_NOTHROW(QuestList::get_instance().initialize());
             CHECK_EQ(QuestList::get_instance().size(), 3);
-            CHECK_UNARY(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags.has(MonsterMiscType::QUESTOR));
+            const auto &monraces = MonraceList::get_instance();
+            CHECK_UNARY(monraces.get_monrace(static_cast<MonraceId>(1)).misc_flags.has(MonsterMiscType::QUESTOR));
             const auto map = QuestFixedMapList::get_instance().find(QuestId::THIEF);
             REQUIRE_UNARY(map);
             const auto &parsed = base ? QuestFixedMapList::get_instance().get_base_legend().at('!') : map->legend.at('!');
@@ -1034,7 +1037,8 @@ TEST_CASE("QuestList validates common legends separately for fixed and surface c
             files.write("quests/01.jsonc", first);
             files.write("quests/02.jsonc", second);
             auto &list = QuestList::get_instance();
-            const auto flags = MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags;
+            const auto &monraces = MonraceList::get_instance();
+            const auto flags = monraces.get_monrace(static_cast<MonraceId>(1)).misc_flags;
             if (valid) {
                 REQUIRE_NOTHROW(list.initialize());
                 CHECK_EQ(list.size(), 3);
@@ -1042,7 +1046,7 @@ TEST_CASE("QuestList validates common legends separately for fixed and surface c
                 CHECK_THROWS_AS(list.initialize(), std::runtime_error);
                 CHECK_UNARY(list.empty());
                 CHECK_UNARY(QuestFixedMapList::get_instance().get_base_legend().empty());
-                CHECK_EQ(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags, flags);
+                CHECK_EQ(monraces.get_monrace(static_cast<MonraceId>(1)).misc_flags, flags);
             }
         }
     }
@@ -1094,7 +1098,8 @@ TEST_CASE("QuestList validates every converted terrain candidate without consumi
                     files.write("quests/01.jsonc", first);
                     files.write("quests/02.jsonc", make_quest(2));
                     auto &list = QuestList::get_instance();
-                    const auto old_flags = MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags;
+                    const auto &monraces = MonraceList::get_instance();
+                    const auto old_flags = monraces.get_monrace(static_cast<MonraceId>(1)).misc_flags;
                     if (valid) {
                         REQUIRE_NOTHROW(list.initialize());
                         CHECK_EQ(list.size(), 3);
@@ -1102,7 +1107,7 @@ TEST_CASE("QuestList validates every converted terrain candidate without consumi
                         CHECK_THROWS_AS(list.initialize(), std::runtime_error);
                         CHECK_UNARY(list.empty());
                         CHECK_UNARY(QuestFixedMapList::get_instance().get_base_legend().empty());
-                        CHECK_EQ(MonraceList::get_instance().get_monrace(static_cast<MonraceId>(1)).misc_flags, old_flags);
+                        CHECK_EQ(monraces.get_monrace(static_cast<MonraceId>(1)).misc_flags, old_flags);
                     }
                     std::array<xso::rng32::word_type, xso::rng32::word_count()> rng_after{};
                     get_game_rng().get_state(rng_after.begin());

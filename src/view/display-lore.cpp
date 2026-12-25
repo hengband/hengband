@@ -38,7 +38,8 @@ void roff_top(MonraceId monrace_id)
     term_erase(0, 0);
     term_gotoxy(0, 0);
 
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
 #ifdef JP
 #else
     if (monrace.kind_flags.has_not(MonsterKindType::UNIQUE)) {

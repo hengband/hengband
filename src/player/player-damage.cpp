@@ -612,7 +612,7 @@ int take_hit(PlayerType *player_ptr, int damage_type, int damage, std::string_vi
  */
 static void process_aura_damage(const MonsterEntity &monster, PlayerType *player_ptr, bool immune, MonsterAuraType aura_flag, dam_func dam_func, concptr message)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     if (monrace.aura_flags.has_not(aura_flag) || immune) {
         return;
     }

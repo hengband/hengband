@@ -261,7 +261,7 @@ bool destroy_area(PlayerType *player_ptr, const POSITION y1, const POSITION x1, 
 
         if (grid.has_monster()) {
             auto &monster = floor.m_list[grid.m_idx];
-            auto &monrace = monster.get_monrace();
+            const auto &monrace = monster.get_monrace();
 
             if (in_generate) /* In generation */
             {

@@ -123,7 +123,7 @@ bool MonsterDamageProcessor::genocide_chaos_patron()
 bool MonsterDamageProcessor::process_dead_exp_virtue(std::string_view note, const MonsterEntity &exp_mon)
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    auto &monrace = monster.get_real_monrace();
+    const auto &monrace = monster.get_real_monrace();
     if (monster.hp >= 0) {
         return false;
     }
@@ -159,7 +159,7 @@ void MonsterDamageProcessor::death_special_flag_monster()
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
     auto monrace_id = monster.r_idx;
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &monrace_records = MonraceRecords::get_instance();
     if (monrace.misc_flags.has(MonsterMiscType::TANUKI)) {
         monster.ap_r_idx = monrace_id;
@@ -190,7 +190,7 @@ void MonsterDamageProcessor::death_special_flag_monster()
 void MonsterDamageProcessor::increase_kill_numbers()
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    auto &monrace = monster.get_real_monrace();
+    const auto &monrace = monster.get_real_monrace();
     auto record = MonraceRecords::get_instance().get_record_shared(monster.get_real_monrace_id());
     record->increment_kills_this_game();
 
@@ -214,8 +214,8 @@ void MonsterDamageProcessor::increase_kill_numbers()
 void MonsterDamageProcessor::death_amberites(std::string_view m_name)
 {
     const auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    const auto &r_ref = monster.get_real_monrace();
-    if (r_ref.kind_flags.has_not(MonsterKindType::AMBERITE) || one_in_(2)) {
+    const auto &monrace = monster.get_real_monrace();
+    if (monrace.kind_flags.has_not(MonsterKindType::AMBERITE) || one_in_(2)) {
         return;
     }
 
@@ -232,12 +232,12 @@ void MonsterDamageProcessor::death_amberites(std::string_view m_name)
 void MonsterDamageProcessor::dying_scream(std::string_view m_name)
 {
     const auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
-    const auto &r_ref = monster.get_real_monrace();
-    if (r_ref.speak_flags.has_none_of({ MonsterSpeakType::SPEAK_ALL, MonsterSpeakType::SPEAK_DEATH })) {
+    const auto &monrace = monster.get_real_monrace();
+    if (monrace.speak_flags.has_none_of({ MonsterSpeakType::SPEAK_ALL, MonsterSpeakType::SPEAK_DEATH })) {
         return;
     }
 
-    const auto death_message = r_ref.get_message(m_name, MonsterMessageType::SPEAK_DEATH);
+    const auto death_message = monrace.get_message(m_name, MonsterMessageType::SPEAK_DEATH);
     if (death_message) {
         msg_print(*death_message);
     }

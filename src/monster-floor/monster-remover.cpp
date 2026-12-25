@@ -28,7 +28,7 @@ void delete_monster_idx(PlayerType *player_ptr, short m_idx)
 {
     auto &floor = *player_ptr->current_floor_ptr;
     auto &monster = floor.m_list[m_idx];
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     const auto m_pos = monster.get_position();
     MonracePopulations::get_instance().get_population(monster.get_real_monrace_id()).decrement_current_numbers();
     if (monrace.misc_flags.has(MonsterMiscType::MULTIPLY)) {

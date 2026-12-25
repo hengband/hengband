@@ -70,7 +70,8 @@ static bool is_possible_monster_or(const EnumClassFlagGroup<T> &r_flags, const E
  */
 bool restrict_monster_to_dungeon(const DungeonDefinition &dungeon, int floor_level, MonraceId monrace_id, bool has_summon_specific_type, bool is_chameleon_polymorph)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     if (dungeon.flags.has(DungeonFeatureType::CHAMELEON)) {
         if (is_chameleon_polymorph) {
             return true;
@@ -426,7 +427,8 @@ static bool summon_specific_okay(PlayerType *player_ptr, MonraceId monrace_id, c
         return false;
     }
 
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     if (condition.summoner_m_idx) {
         const auto &monster = floor.m_list[*condition.summoner_m_idx];
         if (monster_has_hostile_to_other_monster(monster, monrace)) {
@@ -526,7 +528,8 @@ static bool monster_hook_chameleon_lord(PlayerType *player_ptr, const ChameleonT
  */
 static bool monster_hook_chameleon(PlayerType *player_ptr, const ChameleonTransformation &ct, MonraceId monrace_id)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     if (monrace.kind_flags.has(MonsterKindType::UNIQUE)) {
         return false;
     }

@@ -223,12 +223,12 @@ static int calc_temporary_speed(PlayerType *player_ptr)
             tmp_speed = 99;
         }
     } else {
-        const auto &m_ref = player_ptr->current_floor_ptr->m_list[player_ptr->riding];
-        if (m_ref.has_timed_effect(MonsterTimedEffect::FAST)) {
+        const auto &monster = player_ptr->current_floor_ptr->m_list[player_ptr->riding];
+        if (monster.has_timed_effect(MonsterTimedEffect::FAST)) {
             tmp_speed += 10;
         }
 
-        if (m_ref.has_timed_effect(MonsterTimedEffect::SLOW)) {
+        if (monster.has_timed_effect(MonsterTimedEffect::SLOW)) {
             tmp_speed -= 10;
         }
     }

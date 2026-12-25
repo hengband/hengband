@@ -29,7 +29,8 @@ MonraceId LoreTracker::get_trackee() const
  */
 const MonraceDefinition &LoreTracker::get_tracking_monrace() const
 {
-    return MonraceList::get_instance().get_monrace(this->monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->monrace_id);
 }
 
 /*!

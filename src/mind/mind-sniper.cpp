@@ -393,7 +393,7 @@ static int get_snipe_power(PlayerType *player_ptr, COMMAND_CODE *sn, bool only_b
  */
 MULTIPLY calc_snipe_damage_with_slay(PlayerType *player_ptr, MULTIPLY mult, const MonsterEntity &monster, SPELL_IDX snipe_type)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
     bool seen = is_seen(player_ptr, monster);
 

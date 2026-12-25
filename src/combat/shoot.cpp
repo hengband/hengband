@@ -147,7 +147,7 @@ static MULTIPLY calc_shot_damage_with_slay(
 {
     MULTIPLY mult = 10;
 
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
 
     const auto arrow_flags = arrow_ptr->get_flags();
     const auto bow_flags = bow_ptr->get_flags();
@@ -446,7 +446,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                 Grid *c_mon_ptr = &floor.grid_array[y][x];
 
                 auto &monster = floor.m_list[c_mon_ptr->m_idx];
-                auto &monrace = monster.get_monrace();
+                const auto &monrace = monster.get_monrace();
 
                 /* Check the visibility */
                 auto visible = monster.ml;

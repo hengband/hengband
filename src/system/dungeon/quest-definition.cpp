@@ -108,5 +108,6 @@ MonraceDefinition &QuestType::get_bounty()
  */
 const MonraceDefinition &QuestType::get_bounty() const
 {
-    return MonraceList::get_instance().get_monrace(this->r_idx);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(this->r_idx);
 }

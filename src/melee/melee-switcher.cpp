@@ -26,7 +26,7 @@
  */
 static bool monster_has_chaos_resist(PlayerType *player_ptr, const MonsterEntity &monster)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     if (monrace.resistance_flags.has(MonsterResistanceType::RESIST_CHAOS)) {
         if (is_original_ap_and_seen(player_ptr, monster)) {
             monster.get_record().learn_resistance(MonsterResistanceType::RESIST_CHAOS);

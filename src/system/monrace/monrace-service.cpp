@@ -26,9 +26,15 @@ int count_lore_mflag_group(const EnumClassFlagGroup<T> &flags, const EnumClassFl
     return result_flags.reset(r_flags).count();
 }
 
+/*!
+ * @brief 種族IDから種族定義を得る
+ * @param monrace_id 種族ID
+ * @return 種族定義
+ */
 const MonraceDefinition &definition_of(MonraceId monrace_id)
 {
-    return MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    return monraces.get_monrace(monrace_id);
 }
 
 MonracePopulation &population_of(MonraceId monrace_id)
@@ -115,7 +121,8 @@ std::vector<MonraceId> MonraceService::search_by_symbol(char symbol, bool is_kno
  */
 tl::optional<std::string> MonraceService::probe_lore(MonraceId monrace_id)
 {
-    auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     auto &record = MonraceRecords::get_instance().get_record(monrace_id);
     auto learned = false;
     if (record.get_woken_count() != MAX_UCHAR) {
@@ -214,7 +221,8 @@ tl::optional<std::string> MonraceService::probe_lore(MonraceId monrace_id)
  */
 bool MonraceService::is_blow_damage_known(MonraceId monrace_id, int blow_index)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     const auto &record = MonraceRecords::get_instance().get_record(monrace_id);
     const auto seen_blows = record.get_seen_blows_count(blow_index);
     auto max_damage = monrace.blows[blow_index].damage_dice.maxroll();
@@ -241,7 +249,8 @@ bool MonraceService::is_blow_damage_known(MonraceId monrace_id, int blow_index)
  */
 void MonraceService::make_lore_treasure(MonraceId monrace_id, int num_item, int num_gold)
 {
-    auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     auto &record = MonraceRecords::get_instance().get_record(monrace_id);
     record.raise_most_items_dropped(num_item);
     record.raise_most_gold_dropped(num_gold);
@@ -262,7 +271,8 @@ void MonraceService::make_lore_treasure(MonraceId monrace_id, int num_item, int 
  */
 bool MonraceService::is_details_known(MonraceId monrace_id)
 {
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     const auto &record = MonraceRecords::get_instance().get_record(monrace_id);
     const auto kills_all_games = record.get_kills_all_games();
     if ((record.get_seen_spell_kinds_count() == MAX_UCHAR) || (kills_all_games > 304 / (4 + monrace.level))) {

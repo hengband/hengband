@@ -108,7 +108,8 @@ tl::optional<std::string> get_random_line(xso::rng32 &rng, concptr file_name, in
     auto test = 0;
     auto line_num = 0;
     const auto monrace_id = i2enum<MonraceId>(entry);
-    const auto &monrace = MonraceList::get_instance().get_monrace(monrace_id);
+    const auto &monraces = MonraceList::get_instance();
+    const auto &monrace = monraces.get_monrace(monrace_id);
     while (true) {
         const auto line_str = angband_fgets(ifs);
         if (!line_str) {

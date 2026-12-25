@@ -15,7 +15,7 @@
  */
 bool common_saving_throw_charm(PlayerType *player_ptr, int pow, const MonsterEntity &monster)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
     auto &record = monster.get_record();
 
     if (player_ptr->current_floor_ptr->inside_arena) {
@@ -56,7 +56,7 @@ bool common_saving_throw_charm(PlayerType *player_ptr, int pow, const MonsterEnt
  */
 bool common_saving_throw_control(PlayerType *player_ptr, int pow, const MonsterEntity &monster)
 {
-    auto &monrace = monster.get_monrace();
+    const auto &monrace = monster.get_monrace();
 
     if (player_ptr->current_floor_ptr->inside_arena) {
         return true;

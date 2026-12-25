@@ -338,10 +338,10 @@ bool dispel_check(PlayerType *player_ptr, MONSTER_IDX m_idx)
         return true;
     }
 
-    const auto &m_ref = floor_ref.m_list[player_ptr->riding];
+    const auto &riding_monster = floor_ref.m_list[player_ptr->riding];
     if (player_ptr->riding == 0) {
         return false;
     }
 
-    return (floor_ref.m_list[player_ptr->riding].mspeed < threshold_speed) && m_ref.has_timed_effect(MonsterTimedEffect::FAST);
+    return (floor_ref.m_list[player_ptr->riding].mspeed < threshold_speed) && riding_monster.has_timed_effect(MonsterTimedEffect::FAST);
 }
