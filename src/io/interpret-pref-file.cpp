@@ -138,9 +138,10 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
         symbols[j] = DisplaySymbol(color, character);
     }
 
-    const auto &terrain = TerrainList::get_instance().get_terrain(static_cast<short>(i));
+    // 範囲検査を通った並びの位置を使う。欠番の idx は 0 のままなので、そちらへ書くと未知の地形を書き換える。
+    const auto terrain_id = static_cast<short>(i);
     auto &terrain_configs = TerrainConfigs::get_instance();
-    auto &configured = terrain_configs.get_symbols(terrain.idx);
+    auto &configured = terrain_configs.get_symbols(terrain_id);
     const auto update_symbol = [&configured](FeatureLighting lighting, const DisplaySymbol &symbol) {
         auto &symbol_config = configured.at(lighting);
         const auto has_character = symbol.character != '\0';
@@ -167,7 +168,7 @@ static void decide_feature_type(int i, int num, const std::vector<std::string> &
         return;
     }
     case 4:
-        TerrainService::apply_configured_lighting(terrain.idx);
+        TerrainService::apply_configured_lighting(terrain_id);
         return;
     case enum2i(FeatureLighting::MAX) * 2 + 1:
         /* Use desired lighting */
