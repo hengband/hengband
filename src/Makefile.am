@@ -453,8 +453,8 @@ libhengband_a_SOURCES = \
 	lore/monster-lore.cpp lore/monster-lore.h \
 	\
 	main-x11.cpp main-gcu.cpp \
-	main-unix/gcu/gcu-terminal-operations.cpp main-unix/gcu/gcu-terminal-operations.h \
-	main-unix/x11/x11-terminal-operations.cpp main-unix/x11/x11-terminal-operations.h \
+	main-unix/gcu/gcu-terminal-operations.h \
+	main-unix/x11/x11-terminal-operations.h \
 	\
 	main/angband-initializer.cpp main/angband-initializer.h \
 	main/cfg-reader.cpp main/cfg-reader.h \
@@ -1505,7 +1505,7 @@ TESTS = $(check_PROGRAMS)
 EXTRA_DIST = \
 	$(top_srcdir)/tools/tests/arena-status-probe.cpp \
 	$(top_srcdir)/tools/tests/main-window-wipe-probe.cpp \
-	main-unix/cap/cap-terminal-operations.cpp main-unix/cap/cap-terminal-operations.h \
+	main-unix/cap/cap-terminal-operations.h \
 	test/README.md
 
 DEFAULT_INCLUDES = \

@@ -624,7 +624,7 @@ static bool init_sound()
 /*
  * Init the "curses" system
  */
-void game_term_init_gcu(term_type *t)
+static void game_term_init_gcu(term_type *t)
 {
     term_data *td = (term_data *)(t->data);
 
@@ -649,7 +649,7 @@ void game_term_init_gcu(term_type *t)
 /*
  * Nuke the "curses" system
  */
-void game_term_nuke_gcu(term_type *t)
+static void game_term_nuke_gcu(term_type *t)
 {
     term_data *td = (term_data *)(t->data);
 
@@ -962,7 +962,7 @@ static errr game_term_request_gcu_react(void)
 /*
  * Handle a "special request"
  */
-errr game_term_request_gcu(TerminalRequest tr, int value)
+static errr game_term_request_gcu(TerminalRequest tr, int value)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1037,7 +1037,7 @@ errr game_term_request_gcu(TerminalRequest tr, int value)
 /*
  * Actually MOVE the hardware cursor
  */
-errr game_term_curs_gcu(int x, int y)
+static errr game_term_curs_gcu(int x, int y)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1052,7 +1052,7 @@ errr game_term_curs_gcu(int x, int y)
  * Erase a grid of space
  * Hack -- try to be "semi-efficient".
  */
-errr game_term_wipe_gcu(int x, int y, int n)
+static errr game_term_wipe_gcu(int x, int y, int n)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1108,7 +1108,7 @@ static void game_term_acs_text_gcu(int x, int y, int n, byte a, std::string_view
 /*
  * Place some text on the screen using an attribute
  */
-errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, std::string_view text)
+static errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, std::string_view text)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1188,6 +1188,36 @@ errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, std::strin
 
     /* Success */
     return 0;
+}
+
+void GcuTerminalOperations::init(term_type &term)
+{
+    game_term_init_gcu(&term);
+}
+
+void GcuTerminalOperations::nuke(term_type &term)
+{
+    game_term_nuke_gcu(&term);
+}
+
+int GcuTerminalOperations::request(TerminalRequest tr, int value)
+{
+    return game_term_request_gcu(tr, value);
+}
+
+void GcuTerminalOperations::draw_cursor(int column, int row)
+{
+    game_term_curs_gcu(column, row);
+}
+
+void GcuTerminalOperations::wipe(int column, int row, int cell_count)
+{
+    game_term_wipe_gcu(column, row, cell_count);
+}
+
+void GcuTerminalOperations::draw_text(int column, int row, int cell_count, TERM_COLOR color, std::string_view text)
+{
+    game_term_text_gcu(column, row, cell_count, color, text);
 }
 
 /**

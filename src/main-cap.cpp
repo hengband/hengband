@@ -799,7 +799,7 @@ static errr game_term_request_cap_event(int v)
 /*
  * Actually move the hardware cursor
  */
-errr game_term_curs_cap(int x, int y)
+static errr game_term_curs_cap(int x, int y)
 {
     /* Literally move the cursor */
     do_move(curx, cury, x, y);
@@ -819,7 +819,7 @@ errr game_term_curs_cap(int x, int y)
  * bottom line all the way to the bottom right edge, since we
  * have set the "avoid the bottom right corner" flag.
  */
-errr game_term_wipe_cap(int x, int y, int n)
+static errr game_term_wipe_cap(int x, int y, int n)
 {
     int dx;
 
@@ -846,7 +846,7 @@ errr game_term_wipe_cap(int x, int y, int n)
 /*
  * Place some text on the screen using an attribute
  */
-errr game_term_text_cap(int x, int y, [[maybe_unused]] int n, byte a, std::string_view text)
+static errr game_term_text_cap(int x, int y, [[maybe_unused]] int n, byte a, std::string_view text)
 {
     /* Move the cursor */
     game_term_curs_cap(x, y);
@@ -875,7 +875,7 @@ errr game_term_text_cap(int x, int y, [[maybe_unused]] int n, byte a, std::strin
 /*
  * Handle a "special request"
  */
-errr game_term_request_cap(TerminalRequest tr, int value)
+static errr game_term_request_cap(TerminalRequest tr, int value)
 {
     /* Analyze the tr */
     switch (tr) {
@@ -939,7 +939,7 @@ errr game_term_request_cap(TerminalRequest tr, int value)
 /*
  * Init a "term" for this file
  */
-void game_term_init_cap(term_type *initialized)
+static void game_term_init_cap(term_type *initialized)
 {
     if (active) {
         return;
@@ -965,7 +965,7 @@ void game_term_init_cap(term_type *initialized)
 /*
  * Nuke a "term" for this file
  */
-void game_term_nuke_cap(term_type *t)
+static void game_term_nuke_cap(term_type *t)
 {
     if (!active) {
         return;
@@ -1038,6 +1038,36 @@ errr init_cap(void)
 
     /* Success */
     return 0;
+}
+
+void CapTerminalOperations::init(term_type &term)
+{
+    game_term_init_cap(&term);
+}
+
+void CapTerminalOperations::nuke(term_type &term)
+{
+    game_term_nuke_cap(&term);
+}
+
+int CapTerminalOperations::request(TerminalRequest tr, int value)
+{
+    return game_term_request_cap(tr, value);
+}
+
+void CapTerminalOperations::draw_cursor(int column, int row)
+{
+    game_term_curs_cap(column, row);
+}
+
+void CapTerminalOperations::wipe(int column, int row, int cell_count)
+{
+    game_term_wipe_cap(column, row, cell_count);
+}
+
+void CapTerminalOperations::draw_text(int column, int row, int cell_count, TERM_COLOR color, std::string_view text)
+{
+    game_term_text_cap(column, row, cell_count, color, text);
 }
 
 #endif /* USE_CAP */

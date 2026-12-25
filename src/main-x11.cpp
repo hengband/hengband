@@ -2577,7 +2577,7 @@ static errr game_term_request_x11_react(void)
 /*
  * Handle a "special request"
  */
-errr game_term_request_x11(TerminalRequest tr, int value)
+static errr game_term_request_x11(TerminalRequest tr, int value)
 {
     switch (tr) {
     case TerminalRequest::NOISE:
@@ -2659,7 +2659,7 @@ static void draw_tile_cursor(int x, int y, int width, int height)
  *
  * Consider a rectangular outline like "main-mac.c".  XXX XXX
  */
-errr game_term_curs_x11(int x, int y)
+static errr game_term_curs_x11(int x, int y)
 {
     if (use_graphics) {
         draw_tile_cursor(x, y, Infofnt->wid, Infofnt->hgt);
@@ -2674,7 +2674,7 @@ errr game_term_curs_x11(int x, int y)
 /*
  * Draw the double width cursor
  */
-errr game_term_bigcurs_x11(int x, int y)
+static errr game_term_bigcurs_x11(int x, int y)
 {
     if (use_graphics) {
         // 地図を拡大したタイル (4 セル × 2 行) の中なら、そのブロック全体を囲む (Windows 版と同じ)
@@ -2700,7 +2700,7 @@ errr game_term_bigcurs_x11(int x, int y)
 /*
  * Erase some characters.
  */
-errr game_term_wipe_x11(int x, int y, int n)
+static errr game_term_wipe_x11(int x, int y, int n)
 {
     Infoclr_set(clr[TERM_DARK].get());
     Infofnt_text_non(x, y, "", n);
@@ -2711,7 +2711,7 @@ errr game_term_wipe_x11(int x, int y, int n)
 /*
  * Draw some textual characters.
  */
-errr game_term_text_x11(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, std::string_view text)
+static errr game_term_text_x11(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, std::string_view text)
 {
     Infoclr_set(clr[a].get());
     Infofnt_text_std(x, y, text, n);
@@ -2722,7 +2722,7 @@ errr game_term_text_x11(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, std::string
 /*
  * Draw some graphical characters.
  */
-errr game_term_pict_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
+static errr game_term_pict_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
 {
     const auto n = static_cast<int>(foreground_attributes.size());
     int i, x1, y1;
@@ -3060,7 +3060,7 @@ void draw_original32_glyph(const term_data &td, int x, int y, int width, int hei
  * @brief Original32 のタイルを描く
  * @details Windows 版の term_pict_win() の Original32 の描画と同じ順で、地形の上にアクターやアイテムを重ねる。
  */
-errr game_term_pict_original32_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
+static errr game_term_pict_original32_x11(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view cp, const std::vector<uint8_t> &background_attributes, std::string_view tcp)
 {
     const auto n = static_cast<int>(foreground_attributes.size());
     auto *td = static_cast<term_data *>(game_term->data);
@@ -6213,7 +6213,7 @@ static char force_lower(char a)
  * @brief ターミナルを閉じるときに、ウィンドウの設定を保存してすべてのウィンドウと X の資源を解放する
  * @details quit() から呼ばれる。どのターミナルから呼ばれても、すべてのターミナルを一度に片付ける
  */
-void game_term_nuke_x11(term_type *)
+static void game_term_nuke_x11(term_type *)
 {
     // ウィンドウの位置を X サーバに問い合わせるので、ウィンドウを消す前に書き戻す
     save_settings();
@@ -6357,6 +6357,51 @@ static errr term_data_init(term_data &td, int i, std::string_view font, const X1
     }
 
     return 0;
+}
+
+void X11TerminalOperations::nuke(term_type &term)
+{
+    game_term_nuke_x11(&term);
+}
+
+int X11TerminalOperations::request(TerminalRequest tr, int value)
+{
+    return game_term_request_x11(tr, value);
+}
+
+void X11TerminalOperations::draw_cursor(int column, int row)
+{
+    game_term_curs_x11(column, row);
+}
+
+void X11TerminalOperations::draw_big_cursor(int column, int row)
+{
+    game_term_bigcurs_x11(column, row);
+}
+
+void X11TerminalOperations::wipe(int column, int row, int cell_count)
+{
+    game_term_wipe_x11(column, row, cell_count);
+}
+
+void X11TerminalOperations::draw_text(int column, int row, int cell_count, TERM_COLOR color, std::string_view text)
+{
+    game_term_text_x11(column, row, cell_count, color, text);
+}
+
+void X11TerminalOperations::draw_tile(int column, int row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
+    const std::vector<uint8_t> &background_attributes, std::string_view background_characters)
+{
+    switch (this->pict_kind) {
+    case PictKind::TILE:
+        game_term_pict_x11(column, row, foreground_attributes, foreground_characters, background_attributes, background_characters);
+        return;
+    case PictKind::ORIGINAL32:
+        game_term_pict_original32_x11(column, row, foreground_attributes, foreground_characters, background_attributes, background_characters);
+        return;
+    case PictKind::NONE:
+        return;
+    }
 }
 
 namespace {
