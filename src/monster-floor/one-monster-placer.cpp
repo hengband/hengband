@@ -303,7 +303,6 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
 
     monster.fy = pos.y;
     monster.fx = pos.x;
-    monster.current_floor_ptr = &floor;
 
     for (const auto mte : MONSTER_TIMED_EFFECT_RANGE) {
         monster.set_timed_effect(mte, 0);

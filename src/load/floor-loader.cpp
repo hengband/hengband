@@ -216,7 +216,7 @@ errr rd_saved_floor(PlayerType *player_ptr, saved_floor_type *sf_ptr)
         return 161;
     }
 
-    auto monster_loader = MonsterLoaderFactory::create_loader(player_ptr);
+    auto monster_loader = MonsterLoaderFactory::create_loader();
     for (auto i = 1; i < limit; i++) {
         const auto m_idx = floor.pop_empty_index_monster();
         if (i != m_idx) {

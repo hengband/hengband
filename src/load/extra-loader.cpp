@@ -109,7 +109,7 @@ void rd_extra(PlayerType *player_ptr)
         player_ptr->floor_id = rd_s16b();
     }
 
-    rd_dummy_monsters(player_ptr);
+    rd_dummy_monsters();
     auto &world = AngbandWorld::get_instance();
     if (h_older_than(0, 1, 2)) {
         world.play_time = ElapsedTime();

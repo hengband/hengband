@@ -42,6 +42,6 @@ class MonraceDefinition;
 class MonraceRecord;
 class PlayerType;
 void rd_item_old(ItemEntity *o_ptr);
-void rd_monster_old(PlayerType *player_ptr, MonsterEntity &monster);
+void rd_monster_old(MonsterEntity &monster);
 void set_old_lore(MonraceDefinition &monrace, MonraceRecord &record, BIT_FLAGS f3, BIT_FLAGS f4, const MonraceId r_idx);
 errr rd_dungeon_old(PlayerType *player_ptr);

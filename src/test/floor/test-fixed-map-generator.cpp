@@ -855,7 +855,6 @@ TEST_CASE("FixedMapPD quest start deletes an occupying monster and decrements it
         }
         auto &monster = fixture.floor_ptr->m_list[index];
         monster.r_idx = monster.ap_r_idx = monrace_id;
-        monster.current_floor_ptr = fixture.floor_ptr;
         monster.set_position(Pos2D(2, 3));
         fixture.floor_ptr->grid_array[2][3].m_idx = index;
         fixture.floor_ptr->m_cnt = 1;

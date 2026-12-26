@@ -48,7 +48,7 @@ MonsterEntity write_and_read(const MonsterEntity &monster, MonsterEntity loaded 
     system.set_version({ H_VER_MAJOR, H_VER_MINOR, H_VER_PATCH, H_VER_EXTRA });
     loaded.mflag.set(MonsterTemporaryFlagType::LOS); // 読み込みで消えることを確かめるための古い値
     loaded.ml = !monster.ml; // 読み込みで書いた値に戻ることを確かめるための逆の値
-    MonsterLoader50(nullptr).rd_monster(loaded);
+    MonsterLoader50().rd_monster(loaded);
     CHECK_EQ(rd_u16b(), 0x1234);
     return loaded;
 }

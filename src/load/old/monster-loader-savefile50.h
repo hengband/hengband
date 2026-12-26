@@ -3,12 +3,8 @@
 #include "load/monster/monster-loader-base.h"
 
 class MonsterEntity;
-class PlayerType;
 class MonsterLoader50 : public MonsterLoaderBase {
 public:
-    MonsterLoader50(PlayerType *player_ptr);
+    MonsterLoader50() = default;
     void rd_monster(MonsterEntity &monster) override;
-
-private:
-    PlayerType *player_ptr;
 };
