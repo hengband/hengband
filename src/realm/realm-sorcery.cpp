@@ -39,7 +39,7 @@ tl::optional<std::string> do_sorcery_spell(PlayerType *player_ptr, SPELL_IDX spe
     bool info = mode == SpellProcessType::INFO;
     bool cast = mode == SpellProcessType::CAST;
 
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
 
     switch (spell) {
     case 0: {
@@ -94,7 +94,7 @@ tl::optional<std::string> do_sorcery_spell(PlayerType *player_ptr, SPELL_IDX spe
     } break;
 
     case 4: {
-        PLAYER_LEVEL power = (plev * 3) / 2;
+        int power = (plev * 3) / 2;
 
         if (info) {
             return info_power(power);

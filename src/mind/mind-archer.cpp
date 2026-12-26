@@ -33,7 +33,7 @@ enum ammo_creation_type {
     AMMO_BOLT = 3,
 };
 
-static bool select_ammo_creation_type(ammo_creation_type &type, PLAYER_LEVEL plev)
+static bool select_ammo_creation_type(ammo_creation_type &type, int plev)
 {
     const auto code = repeat_pull();
     if (code) {

@@ -286,7 +286,7 @@ static int number_of_mirrors(const FloorType &floor)
  */
 bool cast_mirror_spell(PlayerType *player_ptr, MindMirrorMasterType spell)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     int tmp;
     TIME_EFFECT t;
     const auto &grid = player_ptr->current_floor_ptr->grid_array[player_ptr->y][player_ptr->x];

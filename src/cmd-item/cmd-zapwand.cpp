@@ -53,7 +53,7 @@
 bool wand_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool powerful, bool magic)
 {
     bool ident = false;
-    PLAYER_LEVEL lev = powerful ? player_ptr->lev * 2 : player_ptr->lev;
+    int power = powerful ? player_ptr->lev * 2 : player_ptr->lev;
     POSITION rad = powerful ? 3 : 2;
 
     /* XXX Hack -- Wand of wonder can do anything before it */
@@ -94,7 +94,7 @@ bool wand_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool po
     }
 
     case SV_WAND_HASTE_MONSTER: {
-        if (speed_monster(player_ptr, dir, lev)) {
+        if (speed_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
@@ -152,104 +152,104 @@ bool wand_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool po
     }
 
     case SV_WAND_SLEEP_MONSTER: {
-        if (sleep_monster(player_ptr, dir, lev)) {
+        if (sleep_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_SLOW_MONSTER: {
-        if (slow_monster(player_ptr, dir, lev)) {
+        if (slow_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_CONFUSE_MONSTER: {
-        if (confuse_monster(player_ptr, dir, lev)) {
+        if (confuse_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_FEAR_MONSTER: {
-        if (fear_monster(player_ptr, dir, lev)) {
+        if (fear_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_HYPODYNAMIA: {
-        if (hypodynamic_bolt(player_ptr, dir, 80 + lev)) {
+        if (hypodynamic_bolt(player_ptr, dir, 80 + power)) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_POLYMORPH: {
-        if (poly_monster(player_ptr, dir, lev)) {
+        if (poly_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_STINKING_CLOUD: {
-        fire_ball(player_ptr, AttributeType::POIS, dir, 12 + lev / 4, rad);
+        fire_ball(player_ptr, AttributeType::POIS, dir, 12 + power / 4, rad);
         ident = true;
         break;
     }
 
     case SV_WAND_MAGIC_MISSILE: {
-        fire_bolt_or_beam(player_ptr, 20, AttributeType::MISSILE, dir, Dice::roll(2 + lev / 10, 6));
+        fire_bolt_or_beam(player_ptr, 20, AttributeType::MISSILE, dir, Dice::roll(2 + power / 10, 6));
         ident = true;
         break;
     }
 
     case SV_WAND_ACID_BOLT: {
-        fire_bolt_or_beam(player_ptr, 20, AttributeType::ACID, dir, Dice::roll(6 + lev / 7, 8));
+        fire_bolt_or_beam(player_ptr, 20, AttributeType::ACID, dir, Dice::roll(6 + power / 7, 8));
         ident = true;
         break;
     }
 
     case SV_WAND_CHARM_MONSTER: {
-        if (charm_monster(player_ptr, dir, std::max<short>(20, lev))) {
+        if (charm_monster(player_ptr, dir, std::max(20, power))) {
             ident = true;
         }
         break;
     }
 
     case SV_WAND_FIRE_BOLT: {
-        fire_bolt_or_beam(player_ptr, 20, AttributeType::FIRE, dir, Dice::roll(7 + lev / 6, 8));
+        fire_bolt_or_beam(player_ptr, 20, AttributeType::FIRE, dir, Dice::roll(7 + power / 6, 8));
         ident = true;
         break;
     }
 
     case SV_WAND_COLD_BOLT: {
-        fire_bolt_or_beam(player_ptr, 20, AttributeType::COLD, dir, Dice::roll(5 + lev / 8, 8));
+        fire_bolt_or_beam(player_ptr, 20, AttributeType::COLD, dir, Dice::roll(5 + power / 8, 8));
         ident = true;
         break;
     }
 
     case SV_WAND_ACID_BALL: {
-        fire_ball(player_ptr, AttributeType::ACID, dir, 60 + 3 * lev / 4, rad);
+        fire_ball(player_ptr, AttributeType::ACID, dir, 60 + 3 * power / 4, rad);
         ident = true;
         break;
     }
 
     case SV_WAND_ELEC_BALL: {
-        fire_ball(player_ptr, AttributeType::ELEC, dir, 40 + 3 * lev / 4, rad);
+        fire_ball(player_ptr, AttributeType::ELEC, dir, 40 + 3 * power / 4, rad);
         ident = true;
         break;
     }
 
     case SV_WAND_FIRE_BALL: {
-        fire_ball(player_ptr, AttributeType::FIRE, dir, 70 + 3 * lev / 4, rad);
+        fire_ball(player_ptr, AttributeType::FIRE, dir, 70 + 3 * power / 4, rad);
         ident = true;
         break;
     }
 
     case SV_WAND_COLD_BALL: {
-        fire_ball(player_ptr, AttributeType::COLD, dir, 50 + 3 * lev / 4, rad);
+        fire_ball(player_ptr, AttributeType::COLD, dir, 50 + 3 * power / 4, rad);
         ident = true;
         break;
     }
@@ -293,26 +293,26 @@ bool wand_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool po
     }
 
     case SV_WAND_DISINTEGRATE: {
-        fire_ball(player_ptr, AttributeType::DISINTEGRATE, dir, 200 + randint1(lev * 2), rad);
+        fire_ball(player_ptr, AttributeType::DISINTEGRATE, dir, 200 + randint1(power * 2), rad);
         ident = true;
         break;
     }
 
     case SV_WAND_ROCKETS: {
         msg_print(_("ロケットを発射した！", "You launch a rocket!"));
-        fire_rocket(player_ptr, AttributeType::ROCKET, dir, 250 + lev * 3, rad);
+        fire_rocket(player_ptr, AttributeType::ROCKET, dir, 250 + power * 3, rad);
         ident = true;
         break;
     }
 
     case SV_WAND_STRIKING: {
-        fire_bolt(player_ptr, AttributeType::METEOR, dir, Dice::roll(15 + lev / 3, 13));
+        fire_bolt(player_ptr, AttributeType::METEOR, dir, Dice::roll(15 + power / 3, 13));
         ident = true;
         break;
     }
 
     case SV_WAND_GENOCIDE: {
-        fire_ball_hide(player_ptr, AttributeType::GENOCIDE, dir, magic ? lev + 50 : 250, 0);
+        fire_ball_hide(player_ptr, AttributeType::GENOCIDE, dir, magic ? power + 50 : 250, 0);
         ident = true;
         break;
     }

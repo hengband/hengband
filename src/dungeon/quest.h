@@ -17,7 +17,7 @@ class QuestType;
 bool populate_quest_text_lines(QuestId quest_id);
 void assign_json_quest_metadata(QuestId quest_id);
 void determine_random_questor(PlayerType *player_ptr, QuestType &quest);
-void record_quest_final_status(QuestType *q_ptr, short lev, QuestStatusType stat);
+void record_quest_final_status(QuestType *q_ptr, int lev, QuestStatusType stat);
 void complete_quest(PlayerType *player_ptr, QuestId quest_num);
 void check_find_art_quest_completion(PlayerType *player_ptr, ItemEntity *o_ptr);
 void quest_discovery(QuestId quest_id);

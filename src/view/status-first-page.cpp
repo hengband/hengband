@@ -77,7 +77,7 @@ void calc_player_shot_params(PlayerType *player_ptr, ItemEntity *o_ptr, int *sho
  */
 static bool calc_weapon_damage_limit(PlayerType *player_ptr, int hand, int *damage, int *basedam, ItemEntity *o_ptr)
 {
-    PLAYER_LEVEL level = player_ptr->lev;
+    int player_level = player_ptr->lev;
     if (hand > 0) {
         damage[hand] = 0;
         return false;
@@ -85,15 +85,15 @@ static bool calc_weapon_damage_limit(PlayerType *player_ptr, int hand, int *dama
 
     PlayerClass pc(player_ptr);
     if (pc.equals(PlayerClassType::FORCETRAINER)) {
-        level = std::max<short>(1, level - 3);
+        player_level = std::max(1, player_level - 3);
     }
 
     if (pc.monk_stance_is(MonkStanceType::BYAKKO)) {
-        *basedam = monk_ave_damage[level][1];
+        *basedam = monk_ave_damage[player_level][1];
     } else if (pc.monk_stance_is(MonkStanceType::GENBU) || pc.monk_stance_is(MonkStanceType::SUZAKU)) {
-        *basedam = monk_ave_damage[level][2];
+        *basedam = monk_ave_damage[player_level][2];
     } else {
-        *basedam = monk_ave_damage[level][0];
+        *basedam = monk_ave_damage[player_level][0];
     }
     bool impact = player_ptr->impact != 0;
     WEIGHT weight = player_ptr->lev * calc_monk_attack_weight(player_ptr);

@@ -16,11 +16,11 @@ public:
     EXP sexp{}; /* Encoded experience bonus */
 
     bool is_learnable() const;
-    bool can_learn_at(PLAYER_LEVEL level) const;
-    PLAYER_LEVEL get_learn_level() const;
-    void set_learn_level(PLAYER_LEVEL level);
+    bool can_learn_at(int player_level) const;
+    int get_learn_level() const;
+    void set_learn_level(int learn_level);
     bool operator==(const magic_type &other) const = default;
 
 private:
-    tl::optional<PLAYER_LEVEL> slevel; /* 習得レベル (習得できない魔法は値なし) */
+    tl::optional<int> slevel; /* 習得レベル (習得できない魔法は値なし) */
 };

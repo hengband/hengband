@@ -396,7 +396,7 @@ static mind_type get_elemental_info(PlayerType *player_ptr, int spell_idx)
  */
 static std::string get_element_effect_info(PlayerType *player_ptr, int spell_idx)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     auto spell = i2enum<ElementSpells>(spell_idx);
     int dam = 0;
 
@@ -701,7 +701,7 @@ static bool get_element_power(PlayerType *player_ptr, SPELL_IDX *sn, bool only_b
     int num = 0;
     TERM_LEN y = 1;
     TERM_LEN x = 10;
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     bool flag, redraw;
     int menu_line = (use_menu ? 1 : 0);
 
@@ -1085,18 +1085,18 @@ ProcessResult effect_monster_elemental_genocide(PlayerType *player_ptr, EffectMo
  * @brief 元素領域とレベルの条件に見合うかチェックする
  * @param player_ptr プレイヤー情報への参照ポインタ
  * @param realm 領域
- * @param lev プレイヤーレベル
+ * @param required_level 耐性を得るために必要なプレイヤーレベル
  * @return 見合うならTRUE、そうでなければFALSE
  * @details
  * レベルに応じて取得する耐性などの判定に使用する
  */
-bool has_element_resist(PlayerType *player_ptr, ElementRealmType realm, PLAYER_LEVEL lev)
+bool has_element_resist(PlayerType *player_ptr, ElementRealmType realm, int required_level)
 {
     if (!PlayerClass(player_ptr).equals(PlayerClassType::ELEMENTALIST)) {
         return false;
     }
 
-    return (player_ptr->element_realm == realm) && (player_ptr->lev >= lev);
+    return (player_ptr->element_realm == realm) && (player_ptr->lev >= required_level);
 }
 
 /*!
@@ -1448,7 +1448,7 @@ static bool door_to_darkness(PlayerType *player_ptr, int distance)
  */
 bool switch_element_execution(PlayerType *player_ptr)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
 
     switch (player_ptr->element_realm) {
     case ElementRealmType::FIRE:

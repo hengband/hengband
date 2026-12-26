@@ -14,22 +14,22 @@
 /*!
  * @brief モンスター魔法をプレイヤーが使用する場合の換算レベル
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param 換算レベル
+ * @return プレイヤーレベルから換算したレベル
  */
-PLAYER_LEVEL get_pseudo_monstetr_level(PlayerType *player_ptr)
+int get_pseudo_monstetr_level(PlayerType *player_ptr)
 {
-    PLAYER_LEVEL monster_level = player_ptr->lev + 40;
+    int monster_level = player_ptr->lev + 40;
     return (monster_level * monster_level - 1550) / 130;
 }
 
 /*!
  * @brief 文字列に青魔導師の呪文の攻撃力を加える
  * @param SPELL_NUM 呪文番号
- * @param plev プレイヤーレベル
+ * @param plev 換算レベル
  * @param msg 表示する文字列
  * @return std::string 潜在的な損傷の説明
  */
-static std::string set_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev, concptr msg)
+static std::string set_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, int plev, concptr msg)
 {
     return fmt::format(" {} {}", msg, describe_monspell_bluemage_damage(player_ptr, ms_type, plev));
 }
@@ -42,7 +42,7 @@ static std::string set_bluemage_damage(PlayerType *player_ptr, MonsterAbilityTyp
  */
 std::string learnt_info(PlayerType *player_ptr, MonsterAbilityType power)
 {
-    PLAYER_LEVEL plev = get_pseudo_monstetr_level(player_ptr);
+    int plev = get_pseudo_monstetr_level(player_ptr);
 
     if (RF_ABILITY_DAMAGE_MASK.has(power)) {
         return set_bluemage_damage(player_ptr, power, plev, KWD_DAM);

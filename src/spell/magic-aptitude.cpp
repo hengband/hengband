@@ -58,7 +58,7 @@ tl::optional<magic_type> derive_magic_by_aptitude(const magic_type &base, const 
     const auto difficulty = std::clamp(base.sfail - steps.difficulty * aptitude, 0, 100);
 
     magic_type derived;
-    derived.set_learn_level(static_cast<PLAYER_LEVEL>(learn_level));
+    derived.set_learn_level(learn_level);
     derived.smana = mana_cost;
     derived.sfail = difficulty;
     derived.sexp = base.sexp;

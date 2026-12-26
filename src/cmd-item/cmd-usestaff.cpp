@@ -56,7 +56,7 @@ int staff_effect(PlayerType *player_ptr, int sval, bool *use_charge, bool powerf
 {
     int k;
     bool ident = false;
-    PLAYER_LEVEL lev = powerful ? player_ptr->lev * 2 : player_ptr->lev;
+    int power = powerful ? player_ptr->lev * 2 : player_ptr->lev;
     POSITION detect_rad = powerful ? DETECT_RAD_DEFAULT * 3 / 2 : DETECT_RAD_DEFAULT;
 
     BadStatusSetter bss(player_ptr);
@@ -223,14 +223,14 @@ int staff_effect(PlayerType *player_ptr, int sval, bool *use_charge, bool powerf
     }
 
     case SV_STAFF_SLEEP_MONSTERS: {
-        if (sleep_monsters(player_ptr, lev)) {
+        if (sleep_monsters(player_ptr, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_STAFF_SLOW_MONSTERS: {
-        if (slow_monsters(player_ptr, lev)) {
+        if (slow_monsters(player_ptr, power)) {
             ident = true;
         }
         break;
@@ -264,7 +264,7 @@ int staff_effect(PlayerType *player_ptr, int sval, bool *use_charge, bool powerf
     }
 
     case SV_STAFF_GENOCIDE: {
-        ident = symbol_genocide(player_ptr, (magic ? lev + 50 : 200), true);
+        ident = symbol_genocide(player_ptr, (magic ? power + 50 : 200), true);
         break;
     }
 

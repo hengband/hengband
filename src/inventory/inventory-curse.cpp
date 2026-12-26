@@ -426,7 +426,7 @@ static void curse_drain_mp(PlayerType *player_ptr)
     const auto *item_ptr = choose_cursed_obj_name(player_ptr, CurseTraitType::DRAIN_MANA);
     const auto item_name = describe_flavor(player_ptr, *item_ptr, (OD_OMIT_PREFIX | OD_NAME_ONLY));
     msg_print(_("{}はあなたの魔力を吸収した！", "Your {} drains mana from you!"), item_name);
-    player_ptr->csp -= std::min<short>(player_ptr->lev, 50);
+    player_ptr->csp -= std::min(player_ptr->lev, 50);
     if (player_ptr->csp < 0) {
         player_ptr->csp = 0;
         player_ptr->csp_frac = 0;
@@ -490,5 +490,5 @@ void execute_cursed_items_effect(PlayerType *player_ptr)
         msg_print(_("なにかがあなたの体力を吸収した！", "Something drains life from you!"));
     }
 
-    take_hit(player_ptr, DAMAGE_LOSELIFE, std::min<short>(player_ptr->lev, 50), _("審判の宝石", "the Jewel of Judgement"));
+    take_hit(player_ptr, DAMAGE_LOSELIFE, std::min(player_ptr->lev, 50), _("審判の宝石", "the Jewel of Judgement"));
 }

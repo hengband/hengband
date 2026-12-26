@@ -7,7 +7,7 @@
 
 struct blow_stance {
     concptr desc; /* A verbose stance description */
-    PLAYER_LEVEL min_level; /* Minimum level to use */
+    int min_level; /* Minimum level to use */
     concptr info;
 };
 

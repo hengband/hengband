@@ -101,7 +101,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         auto &world = AngbandWorld::get_instance();
         const auto restore_world = test::scoped_restore(world.wizard, show_lore_summary, depth_in_feet);
         const std::vector<std::pair<std::string_view, std::function<void(bool)>>> changes{
-            { "lev", [&player, old = player.lev](bool is_changed) { player.lev = is_changed ? static_cast<PLAYER_LEVEL>(old + 1) : old; } },
+            { "lev", [&player, old = player.lev](bool is_changed) { player.lev = is_changed ? old + 1 : old; } },
             { "max_plv", [&player, old = player.max_plv](bool is_changed) { player.max_plv = is_changed ? static_cast<int16_t>(old + 1) : old; } },
             { "wizard", [&world](bool is_changed) { world.wizard = is_changed; } },
             { "cheat_know", [](bool is_changed) { cheat_know = is_changed; } },

@@ -166,7 +166,7 @@ bool stasis_evil(PlayerType *player_ptr, const Direction &dir)
  * @param plev プレイヤーレベル(=効力)
  * @return 作用が実際にあった場合TRUEを返す
  */
-bool confuse_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL plev)
+bool confuse_monster(PlayerType *player_ptr, const Direction &dir, int plev)
 {
     BIT_FLAGS flg = PROJECT_STOP | PROJECT_KILL | PROJECT_REFLECTABLE;
     return project_hook(player_ptr, AttributeType::OLD_CONF, dir, plev, flg);
@@ -179,7 +179,7 @@ bool confuse_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL 
  * @param plev プレイヤーレベル(=効力)
  * @return 作用が実際にあった場合TRUEを返す
  */
-bool stun_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL plev)
+bool stun_monster(PlayerType *player_ptr, const Direction &dir, int plev)
 {
     BIT_FLAGS flg = PROJECT_STOP | PROJECT_KILL | PROJECT_REFLECTABLE;
     return project_hook(player_ptr, AttributeType::STUN, dir, plev, flg);
@@ -221,7 +221,7 @@ bool clone_monster(PlayerType *player_ptr, const Direction &dir)
  * @param plev プレイヤーレベル(=効力)
  * @return 作用が実際にあった場合TRUEを返す
  */
-bool fear_monster(PlayerType *player_ptr, const Direction &dir, PLAYER_LEVEL plev)
+bool fear_monster(PlayerType *player_ptr, const Direction &dir, int plev)
 {
     BIT_FLAGS flg = PROJECT_STOP | PROJECT_KILL | PROJECT_REFLECTABLE;
     return project_hook(player_ptr, AttributeType::TURN_ALL, dir, plev, flg);

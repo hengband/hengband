@@ -538,7 +538,7 @@ void teleport_away_followable(PlayerType *player_ptr, MONSTER_IDX m_idx)
  */
 bool exe_dimension_door(PlayerType *player_ptr, const Pos2D &pos)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
 
     player_ptr->energy_need += static_cast<short>((60 - plev) * ENERGY_NEED() / 100);
     auto is_successful = cave_player_teleportable_bold(player_ptr, pos.y, pos.x, TELEPORT_SPONTANEOUS);

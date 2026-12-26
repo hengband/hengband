@@ -37,7 +37,7 @@ constexpr auto MAX_SNIPE_POWERS = 16;
 
 /*! スナイパー技能情報の構造体 */
 struct snipe_power {
-    PLAYER_LEVEL min_lev;
+    int min_lev;
     MANA_POINT mana_cost;
     concptr name;
 };
@@ -196,7 +196,7 @@ void display_snipe_list(PlayerType *player_ptr)
     int i;
     TERM_LEN y = 1;
     TERM_LEN x = 1;
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     snipe_power spell;
 
     /* Display a list of spells */
@@ -244,7 +244,7 @@ static int get_snipe_power(PlayerType *player_ptr, COMMAND_CODE *sn, bool only_b
     int num = 0;
     TERM_LEN y = 1;
     TERM_LEN x = 20;
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     concptr p = _("射撃術", "power");
     snipe_power spell;
     bool flag, redraw;

@@ -141,7 +141,7 @@ static PERCENTAGE calc_mane_chance(PlayerType *player_ptr, const monster_power &
  */
 static std::string mane_info(PlayerType *player_ptr, MonsterAbilityType power, int dam)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
 
     if (RF_ABILITY_DAMAGE_MASK.has(power)) {
         return fmt::format(" {}{}", KWD_DAM, dam);
@@ -312,7 +312,7 @@ static int get_mane_power(PlayerType *player_ptr, int *sn, bool baigaesi)
  */
 static bool use_mane(PlayerType *player_ptr, MonsterAbilityType spell)
 {
-    PLAYER_LEVEL plev = player_ptr->lev;
+    int plev = player_ptr->lev;
     BIT_FLAGS mode = (PM_ALLOW_GROUP | PM_FORCE_PET);
     BIT_FLAGS u_mode = 0L;
 

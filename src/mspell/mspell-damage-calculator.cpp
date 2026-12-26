@@ -463,7 +463,7 @@ int monspell_race_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, Mon
  * @return 攻撃呪文のダメージを返す。攻撃呪文以外は-1を返す。
  * @details 魔力吸収は、モンスターの式にレベルの2倍を渡しても青魔法の量にならないので、別に計算する
  */
-int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev, int type)
+int monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, int plev, int type)
 {
     if (ms_type == MonsterAbilityType::DRAIN_MANA) {
         return monspell_damage_roll(plev, Dice(1, plev), 1, 1, type);
@@ -544,7 +544,7 @@ std::string describe_monspell_race_damage(PlayerType *player_ptr, MonsterAbility
  * @return std::string ダメージを表す文字列 (固定値か、ダイスを含む式)
  * @details 威力の値を持つ呪文 (攻撃呪文と魔力吸収) にだけ使う。それ以外の呪文では値がどれも -1 になる
  */
-std::string describe_monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, PLAYER_LEVEL plev)
+std::string describe_monspell_bluemage_damage(PlayerType *player_ptr, MonsterAbilityType ms_type, int plev)
 {
     return describe_damage_dice([&](int type) { return monspell_bluemage_damage(player_ptr, ms_type, plev, type); });
 }

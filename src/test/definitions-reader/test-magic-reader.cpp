@@ -90,7 +90,7 @@ void register_spells(SpellInfoList &spells)
     struct Base {
         short id;
         const char *tag;
-        PLAYER_LEVEL level;
+        int learn_level;
         MANA_POINT mana;
         PERCENTAGE difficulty;
         EXP exp;
@@ -99,7 +99,7 @@ void register_spells(SpellInfoList &spells)
         SpellInfo info;
         info.idx = base.id;
         info.tag = base.tag;
-        info.base.set_learn_level(base.level);
+        info.base.set_learn_level(base.learn_level);
         info.base.smana = base.mana;
         info.base.sfail = base.difficulty;
         info.base.sexp = base.exp;
@@ -143,10 +143,10 @@ tl::expected<void, ParseErrorType> read_with_steps(const nlohmann::json &data, c
 /*!
  * @brief 魔法の値が期待どおりかを確かめる
  */
-void check_spell(const magic_type &spell, PLAYER_LEVEL level, MANA_POINT mana, PERCENTAGE difficulty, EXP exp)
+void check_spell(const magic_type &spell, int learn_level, MANA_POINT mana, PERCENTAGE difficulty, EXP exp)
 {
     REQUIRE_UNARY(spell.is_learnable());
-    CHECK_EQ(spell.get_learn_level(), level);
+    CHECK_EQ(spell.get_learn_level(), learn_level);
     CHECK_EQ(spell.smana, mana);
     CHECK_EQ(spell.sfail, difficulty);
     CHECK_EQ(spell.sexp, exp);

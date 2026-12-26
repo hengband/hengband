@@ -46,7 +46,7 @@
 int rod_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool *use_charge, bool powerful)
 {
     int ident = false;
-    PLAYER_LEVEL lev = powerful ? player_ptr->lev * 2 : player_ptr->lev;
+    int power = powerful ? player_ptr->lev * 2 : player_ptr->lev;
     POSITION detect_rad = powerful ? DETECT_RAD_DEFAULT * 3 / 2 : DETECT_RAD_DEFAULT;
     POSITION rad = powerful ? 3 : 2;
 
@@ -184,77 +184,77 @@ int rod_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool *use
     }
 
     case SV_ROD_SLEEP_MONSTER: {
-        if (sleep_monster(player_ptr, dir, lev)) {
+        if (sleep_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_ROD_SLOW_MONSTER: {
-        if (slow_monster(player_ptr, dir, lev)) {
+        if (slow_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_ROD_HYPODYNAMIA: {
-        if (hypodynamic_bolt(player_ptr, dir, 70 + 3 * lev / 2)) {
+        if (hypodynamic_bolt(player_ptr, dir, 70 + 3 * power / 2)) {
             ident = true;
         }
         break;
     }
 
     case SV_ROD_POLYMORPH: {
-        if (poly_monster(player_ptr, dir, lev)) {
+        if (poly_monster(player_ptr, dir, power)) {
             ident = true;
         }
         break;
     }
 
     case SV_ROD_ACID_BOLT: {
-        fire_bolt_or_beam(player_ptr, 10, AttributeType::ACID, dir, Dice::roll(6 + lev / 7, 8));
+        fire_bolt_or_beam(player_ptr, 10, AttributeType::ACID, dir, Dice::roll(6 + power / 7, 8));
         ident = true;
         break;
     }
 
     case SV_ROD_ELEC_BOLT: {
-        fire_bolt_or_beam(player_ptr, 10, AttributeType::ELEC, dir, Dice::roll(4 + lev / 9, 8));
+        fire_bolt_or_beam(player_ptr, 10, AttributeType::ELEC, dir, Dice::roll(4 + power / 9, 8));
         ident = true;
         break;
     }
 
     case SV_ROD_FIRE_BOLT: {
-        fire_bolt_or_beam(player_ptr, 10, AttributeType::FIRE, dir, Dice::roll(7 + lev / 6, 8));
+        fire_bolt_or_beam(player_ptr, 10, AttributeType::FIRE, dir, Dice::roll(7 + power / 6, 8));
         ident = true;
         break;
     }
 
     case SV_ROD_COLD_BOLT: {
-        fire_bolt_or_beam(player_ptr, 10, AttributeType::COLD, dir, Dice::roll(5 + lev / 8, 8));
+        fire_bolt_or_beam(player_ptr, 10, AttributeType::COLD, dir, Dice::roll(5 + power / 8, 8));
         ident = true;
         break;
     }
 
     case SV_ROD_ACID_BALL: {
-        fire_ball(player_ptr, AttributeType::ACID, dir, 60 + lev, rad);
+        fire_ball(player_ptr, AttributeType::ACID, dir, 60 + power, rad);
         ident = true;
         break;
     }
 
     case SV_ROD_ELEC_BALL: {
-        fire_ball(player_ptr, AttributeType::ELEC, dir, 40 + lev, rad);
+        fire_ball(player_ptr, AttributeType::ELEC, dir, 40 + power, rad);
         ident = true;
         break;
     }
 
     case SV_ROD_FIRE_BALL: {
-        fire_ball(player_ptr, AttributeType::FIRE, dir, 70 + lev, rad);
+        fire_ball(player_ptr, AttributeType::FIRE, dir, 70 + power, rad);
         ident = true;
         break;
     }
 
     case SV_ROD_COLD_BALL: {
-        fire_ball(player_ptr, AttributeType::COLD, dir, 50 + lev, rad);
+        fire_ball(player_ptr, AttributeType::COLD, dir, 50 + power, rad);
         ident = true;
         break;
     }

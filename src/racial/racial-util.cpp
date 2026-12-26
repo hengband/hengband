@@ -7,7 +7,7 @@
 rc_type::rc_type(PlayerType *player_ptr)
 {
     this->ask = true;
-    this->lvl = player_ptr->lev;
+    this->player_level = player_ptr->lev;
     PlayerClass pc(player_ptr);
     this->is_warrior = pc.equals(PlayerClassType::WARRIOR) || pc.equals(PlayerClassType::BERSERKER);
 }

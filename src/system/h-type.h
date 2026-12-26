@@ -88,7 +88,6 @@ typedef int16_t ENERGY; /*!< ゲーム中の行動エネルギーの型定義 */
 
 typedef int16_t SLEEP_DEGREE; /*!< モンスターの睡眠度の型定義 */
 
-typedef int16_t PLAYER_LEVEL; /*!< ゲーム中のプレイヤーレベルの型を定義 */
 typedef int DIRECTION; /*!< ゲーム中の方角の型定義 */
 typedef int32_t EXP; /*!< ゲーム中の主経験値の型定義 */
 typedef int16_t SUB_EXP; /*!< ゲーム中の副経験値の型定義 */

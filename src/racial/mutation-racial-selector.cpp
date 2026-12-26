@@ -12,7 +12,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
     rpi_type rpi;
     if (player_ptr->muta.has(PlayerMutationType::SPIT_ACID)) {
         rpi = rpi_type(_("酸の唾", "Spit Acid"));
-        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl);
+        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level);
         rpi.text = _("酸のボールを放つ", "Fires a boll of acid.");
         rpi.min_level = 9;
         rpi.cost = 9;
@@ -23,10 +23,10 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::BR_FIRE)) {
         rpi = rpi_type(_("炎のブレス", "Fire Breath"));
-        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 2);
         rpi.text = _("火炎のブレスを放つ", "Fires a breath of fire.");
         rpi.min_level = 20;
-        rpi.cost = rc_ptr->lvl;
+        rpi.cost = rc_ptr->player_level;
         rpi.stat = A_CON;
         rpi.fail = 18;
         rc_ptr->add_power(rpi, enum2i(PlayerMutationType::BR_FIRE));
@@ -34,7 +34,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::HYPN_GAZE)) {
         rpi = rpi_type(_("催眠睨み", "Hypnotic Gaze"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level);
         rpi.text = _("モンスター1体をペットにする。抵抗されると無効。", "Attempts to charm a monster.");
         rpi.min_level = 12;
         rpi.cost = 12;
@@ -46,9 +46,9 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
     if (player_ptr->muta.has(PlayerMutationType::TELEKINES)) {
         rpi = rpi_type(_("念動力", "Telekinesis"));
 #ifdef JP
-        rpi.info = fmt::format("最大重量: {}.{}kg", lb_to_kg_integer(rc_ptr->lvl * 10), lb_to_kg_fraction(rc_ptr->lvl * 10));
+        rpi.info = fmt::format("最大重量: {}.{}kg", lb_to_kg_integer(rc_ptr->player_level * 10), lb_to_kg_fraction(rc_ptr->player_level * 10));
 #else
-        rpi.info = fmt::format("max wgt {}", rc_ptr->lvl * 10);
+        rpi.info = fmt::format("max wgt {}", rc_ptr->player_level * 10);
 #endif
         rpi.text = _("アイテムを自分の足元へ移動させる。", "Pulls a distant item close to you.");
         rpi.min_level = 9;
@@ -60,7 +60,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::VTELEPORT)) {
         rpi = rpi_type(_("テレポート", "Teleport"));
-        rpi.info = fmt::format("{}{}", KWD_SPHERE, 10 + rc_ptr->lvl * 4);
+        rpi.info = fmt::format("{}{}", KWD_SPHERE, 10 + rc_ptr->player_level * 4);
         rpi.text = _("遠距離のテレポートをする。", "Teleports you a long distance.");
         rpi.min_level = 7;
         rpi.cost = 7;
@@ -71,7 +71,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::MIND_BLST)) {
         rpi = rpi_type(_("精神攻撃", "Mind Blast"));
-        rpi.info = fmt::format("{}{}d{}", KWD_DAM, 3 + (rc_ptr->lvl - 1) / 5, 3);
+        rpi.info = fmt::format("{}{}d{}", KWD_DAM, 3 + (rc_ptr->player_level - 1) / 5, 3);
         rpi.text = _("モンスター1体に精神攻撃を行う。", "Deals a PSI damage to a monster.");
         rpi.min_level = 5;
         rpi.cost = 3;
@@ -82,7 +82,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::RADIATION)) {
         rpi = rpi_type(_("放射能", "Emit Radiation"));
-        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 2);
         rpi.text = _("自分を中心とする放射性廃棄物のボールを放つ。", "Burst nuke ball.");
         rpi.min_level = 15;
         rpi.cost = 15;
@@ -93,11 +93,11 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::VAMPIRISM)) {
         rpi = rpi_type(_("吸血", "Vampiric Drain"));
-        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 2);
         rpi.text = _("隣接したモンスター1体から生命力を吸い取る。吸い取った生命力によって満腹度があがる。",
             "Drains and transfers HP from a monster near by you. You will also gain nutritional sustenance from this.");
         rpi.min_level = 2;
-        rpi.cost = 1 + (rc_ptr->lvl / 3);
+        rpi.cost = 1 + (rc_ptr->player_level / 3);
         rpi.stat = A_CON;
         rpi.fail = 9;
         rc_ptr->add_power(rpi, enum2i(PlayerMutationType::VAMPIRISM));
@@ -146,7 +146,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::SWAP_POS)) {
         rpi = rpi_type(_("位置交換", "Swap Position"));
-        rpi.info = fmt::format("{}{}", KWD_SPHERE, 10 + rc_ptr->lvl * 3 / 2);
+        rpi.info = fmt::format("{}{}", KWD_SPHERE, 10 + rc_ptr->player_level * 3 / 2);
         rpi.text = _("対象のモンスター1体を位置を交換する。", "Swaps positions between you and a target monster.");
         rpi.min_level = 15;
         rpi.cost = 12;
@@ -250,7 +250,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::EAT_MAGIC)) {
         rpi = rpi_type(_("魔力食い", "Eat Magic"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level * 2);
         rpi.text = _("魔法道具から魔力を吸収してMPを回復する。", "Absorbs mana from a magic device to heal your SP.");
         rpi.min_level = 17;
         rpi.cost = 1;
@@ -292,7 +292,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::DAZZLE)) {
         rpi = rpi_type(_("眩惑", "Dazzle"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->lvl * 4);
+        rpi.info = fmt::format("{}{}", KWD_POWER, rc_ptr->player_level * 4);
         rpi.text = _("周辺のモンスターを混乱・朦朧・恐怖させようとする。抵抗されると無効。",
             "Tries to make all monsters in your sight confused, stunned, scared.");
         rpi.min_level = 7;
@@ -304,7 +304,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::LASER_EYE)) {
         rpi = rpi_type(_("レーザー・アイ", "Laser Eye"));
-        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 2);
         rpi.text = _("閃光のビームを放つ。", "Fires a beam of light.");
         rpi.min_level = 7;
         rpi.cost = 10;
@@ -326,7 +326,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::BANISH)) {
         rpi = rpi_type(_("邪悪消滅", "Banish Evil"));
-        rpi.info = fmt::format("{}{}", KWD_POWER, 50 + rc_ptr->lvl);
+        rpi.info = fmt::format("{}{}", KWD_POWER, 50 + rc_ptr->player_level);
         rpi.text = _("邪悪なモンスター1体を階から消滅させる。", "Erase a evil monster from current level.");
         rpi.min_level = 25;
         rpi.cost = 25;
@@ -337,7 +337,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::COLD_TOUCH)) {
         rpi = rpi_type(_("凍結の手", "Cold Touch"));
-        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->lvl * 2);
+        rpi.info = fmt::format("{}{}", KWD_DAM, rc_ptr->player_level * 2);
         rpi.text = _("冷気のビームを放つ。", "Fires a beam of cold.");
         rpi.min_level = 2;
         rpi.cost = 2;
@@ -350,7 +350,7 @@ void select_mutation_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi = rpi_type(_("アイテム投げ", "Throw Object"));
         rpi.text = _("強力な威力で物を投げる。", "Throws an object strongly.");
         rpi.min_level = 1;
-        rpi.cost = rc_ptr->lvl;
+        rpi.cost = rc_ptr->player_level;
         rpi.stat = A_STR;
         rpi.fail = 6;
         rc_ptr->add_power(rpi, enum2i(PlayerMutationType::LAUNCHER));

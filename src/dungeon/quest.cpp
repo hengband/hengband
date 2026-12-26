@@ -132,14 +132,14 @@ void determine_random_questor(PlayerType *player_ptr, QuestType &quest)
 
 /*!
  * @brief クエストの最終状態を記録する(成功or失敗、時間)
- * @param PlayerType プレイヤー情報への参照ポインタ
  * @param q_ptr クエスト情報への参照ポインタ
- * @param stat ステータス(成功or失敗)
+ * @param lev クリア時のプレイヤーレベル
+ * @param stat 成功または失敗
  */
-void record_quest_final_status(QuestType *q_ptr, short lev, QuestStatusType stat)
+void record_quest_final_status(QuestType *q_ptr, int lev, QuestStatusType stat)
 {
     q_ptr->status = stat;
-    q_ptr->complev = lev;
+    q_ptr->complev = static_cast<short>(lev);
     auto &world = AngbandWorld::get_instance();
     world.play_time.update();
     q_ptr->comptime = world.play_time.elapsed_sec();
@@ -257,7 +257,7 @@ void leave_quest_check(PlayerType *player_ptr)
     switch (quest.type) {
     case QuestKindType::TOWER:
         quests.get_quest(QuestId::TOWER1).status = QuestStatusType::FAILED;
-        quests.get_quest(QuestId::TOWER1).complev = player_ptr->lev;
+        quests.get_quest(QuestId::TOWER1).complev = static_cast<short>(player_ptr->lev);
         break;
     case QuestKindType::FIND_ARTIFACT:
         quest.reset_reward();
@@ -302,7 +302,7 @@ void leave_tower_check(PlayerType *player_ptr)
         return;
     }
     tower1.status = QuestStatusType::FAILED;
-    tower1.complev = player_ptr->lev;
+    tower1.complev = static_cast<short>(player_ptr->lev);
     auto &world = AngbandWorld::get_instance();
     world.play_time.update();
     tower1.comptime = world.play_time.elapsed_sec();

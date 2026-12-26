@@ -116,7 +116,7 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
     }
 
     if (player_ptr->max_plv < player_ptr->lev) {
-        player_ptr->max_plv = player_ptr->lev;
+        player_ptr->max_plv = static_cast<int16_t>(player_ptr->lev);
     }
 
     auto &dungeon_record = DungeonRecords::get_instance().get_record(floor.dungeon_id);
