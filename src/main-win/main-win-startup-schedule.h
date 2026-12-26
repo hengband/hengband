@@ -37,7 +37,7 @@ public:
      */
     static constexpr std::array<StartupPhase, 16> phases()
     {
-        return {
+        return { {
             StartupPhase::Locale,
             StartupPhase::Instance,
             StartupPhase::ProgramName,
@@ -54,7 +54,7 @@ public:
             StartupPhase::WaitForStart,
             StartupPhase::Play,
             StartupPhase::Quit,
-        };
+        } };
     }
 };
 
@@ -77,12 +77,12 @@ public:
      */
     static constexpr std::array<DisplayStartupStep, 5> steps()
     {
-        return {
+        return { {
             DisplayStartupStep::Library,
             DisplayStartupStep::Colors,
             DisplayStartupStep::Windows,
             DisplayStartupStep::Graphics,
             DisplayStartupStep::Background,
-        };
+        } };
     }
 };

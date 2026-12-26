@@ -15,49 +15,49 @@
 
 TEST_CASE("Headless launch ignores the program name")
 {
-    const std::array<std::wstring_view, 1> program_name = { L"C:\\Hengband.exe" };
+    constexpr auto program_name = std::to_array<std::wstring_view>({ L"C:\\Hengband.exe" });
     const HeadlessLaunchRequest program_only(program_name);
     CHECK_EQ(program_only.requested(), false);
 
-    const std::array<std::wstring_view, 1> named_headless = { L"--headless" };
+    constexpr auto named_headless = std::to_array<std::wstring_view>({ L"--headless" });
     const HeadlessLaunchRequest name_is_the_option(named_headless);
     CHECK_EQ(name_is_the_option.requested(), false);
 }
 
 TEST_CASE("Headless launch matches an exact option after the program name")
 {
-    const std::array<std::wstring_view, 2> arguments = { L"C:\\Hengband.exe", L"--headless" };
+    constexpr auto arguments = std::to_array<std::wstring_view>({ L"C:\\Hengband.exe", L"--headless" });
     const HeadlessLaunchRequest request(arguments);
     CHECK_EQ(request.requested(), true);
 }
 
 TEST_CASE("Headless launch rejects a different spelling")
 {
-    const std::array<std::wstring_view, 2> with_value = { L"C:\\Hengband.exe", L"--headless=1" };
+    constexpr auto with_value = std::to_array<std::wstring_view>({ L"C:\\Hengband.exe", L"--headless=1" });
     const HeadlessLaunchRequest valued(with_value);
     CHECK_EQ(valued.requested(), false);
 
-    const std::array<std::wstring_view, 2> term_count = { L"C:\\Hengband.exe", L"--headless-term-count=2" };
+    constexpr auto term_count = std::to_array<std::wstring_view>({ L"C:\\Hengband.exe", L"--headless-term-count=2" });
     const HeadlessLaunchRequest counted(term_count);
     CHECK_EQ(counted.requested(), false);
 
-    const std::array<std::wstring_view, 2> different_case = { L"C:\\Hengband.exe", L"--Headless" };
+    constexpr auto different_case = std::to_array<std::wstring_view>({ L"C:\\Hengband.exe", L"--Headless" });
     const HeadlessLaunchRequest capitalized(different_case);
     CHECK_EQ(capitalized.requested(), false);
 
-    const std::array<std::wstring_view, 2> extra_space = { L"C:\\Hengband.exe", L"--headless " };
+    constexpr auto extra_space = std::to_array<std::wstring_view>({ L"C:\\Hengband.exe", L"--headless " });
     const HeadlessLaunchRequest spaced(extra_space);
     CHECK_EQ(spaced.requested(), false);
 }
 
 TEST_CASE("Headless launch finds the option among other arguments")
 {
-    const std::array<std::wstring_view, 4> arguments = {
+    constexpr auto arguments = std::to_array<std::wstring_view>({
         L"C:\\Hengband.exe",
         L"--control-port=9000",
         L"--headless",
         L"C:\\save\\PLAYER",
-    };
+    });
     const HeadlessLaunchRequest request(arguments);
     CHECK_EQ(request.requested(), true);
 }

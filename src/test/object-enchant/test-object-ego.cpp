@@ -135,7 +135,7 @@ TEST_CASE("can_apply_ego checks slots, kind exclusions and undefined IDs")
         EgoType ego;
         bool allowed;
     };
-    const std::array cases{
+    constexpr auto cases = std::to_array({
         Compatibility{ ItemKindType::SWORD, SV_LONG_SWORD, EgoType::DF, true },
         Compatibility{ ItemKindType::SWORD, SV_LONG_SWORD, EgoType::EARTHQUAKES, false },
         Compatibility{ ItemKindType::SWORD, SV_POISON_NEEDLE, EgoType::DF, false },
@@ -189,7 +189,7 @@ TEST_CASE("can_apply_ego checks slots, kind exclusions and undefined IDs")
         Compatibility{ ItemKindType::BOW, 1, EgoType::ACCURACY, true },
         Compatibility{ ItemKindType::CLOAK, 1, EgoType::PROTECTION, true },
         Compatibility{ ItemKindType::SWORD, SV_LONG_SWORD, EgoType::TELEPATHY, false },
-    };
+    });
     const auto size_before = egos_info.size();
     for (const auto &entry : cases) {
         CAPTURE(static_cast<int>(entry.kind));

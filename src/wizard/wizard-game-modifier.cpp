@@ -36,13 +36,13 @@ void wiz_restore_monster_max_num(MonraceId monrace_id);
 /*!
  * @brief ゲーム設定コマンド一覧表
  */
-constexpr std::array wizard_game_modifier_menu_table = {
+constexpr auto wizard_game_modifier_menu_table = std::to_array({
     std::make_tuple('t', _("プレイ時間変更", "Modify played time")),
     std::make_tuple('q', _("現在のクエストを完了", "Complete current quest")),
     std::make_tuple('Q', _("クエストに突入", "Enter quest")),
     std::make_tuple('u', _("ユニーク/ナズグルの生存数を復元", "Restore living info of unique/nazgul")),
     std::make_tuple('g', _("モンスター闘技場出場者更新", "Update gambling monster")),
-};
+});
 
 /*!
  * @brief ゲーム設定コマンドの一覧を表示する

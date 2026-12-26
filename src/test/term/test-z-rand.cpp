@@ -471,7 +471,7 @@ TEST_CASE("rand_choice chooses an element of the range")
     SUBCASE("initializer_list")
     {
         // 1回では先頭の要素を返す実装も通る。候補のどれかが繰り返されることを確かめる。
-        constexpr std::array<int, 3> values{ 10, 20, 30 };
+        constexpr auto values = std::to_array({ 10, 20, 30 });
         for (auto i = 0; i < 100; ++i) {
             const auto value = rand_choice({ 10, 20, 30 });
             CAPTURE(value);

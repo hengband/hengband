@@ -22,7 +22,7 @@
 /*!
  * @brief プレイヤー設定コマンド一覧表
  */
-constexpr std::array wizard_player_modifier_menu_table = {
+constexpr auto wizard_player_modifier_menu_table = std::to_array({
     std::make_tuple('r', _("種族変更", "Change race")),
     std::make_tuple('c', _("職業変更", "Change class")),
     std::make_tuple('R', _("領域変更", "Change realms")),
@@ -31,7 +31,7 @@ constexpr std::array wizard_player_modifier_menu_table = {
     std::make_tuple('l', _("ライフレート変更", "Set new life rate")),
     std::make_tuple('m', _("突然変異", "Get mutation")),
     std::make_tuple('a', _("属性表示", "Print your alignment")),
-};
+});
 
 /*!
  * @brief プレイヤー設定コマンドの一覧を表示する
