@@ -13,7 +13,7 @@
 namespace {
 
 //! マクロの対象にする仮想キーコード
-constexpr std::array<uint8_t, 77> special_key_codes = { {
+constexpr auto special_key_codes = std::to_array({
     VK_CLEAR,
     VK_PAUSE,
     VK_CAPITAL,
@@ -91,10 +91,10 @@ constexpr std::array<uint8_t, 77> special_key_codes = { {
     VK_ZOOM,
     VK_NONAME,
     VK_PA1,
-} };
+});
 
 //! 修飾があってもマクロにしない仮想キーコード。メニュー文字を含む
-constexpr std::array<uint8_t, 17> ignored_key_codes = { {
+constexpr auto ignored_key_codes = std::to_array<uint8_t>({
     VK_ESCAPE,
     VK_TAB,
     VK_SPACE,
@@ -112,7 +112,7 @@ constexpr std::array<uint8_t, 17> ignored_key_codes = { {
     VK_RCONTROL,
     VK_LMENU,
     VK_RMENU,
-} };
+});
 
 }
 

@@ -939,7 +939,7 @@ static void wishing_puff_of_smoke(void)
  */
 WishResultType do_cmd_wishing(PlayerType *player_ptr, int prob, bool allow_art, bool allow_ego, bool confirm)
 {
-    const std::array<std::string, _(4, 6)> fixed_expressions = { {
+    constexpr auto fixed_expressions = std::to_array({
 #ifdef JP
         "燃えない",
         "錆びない",
@@ -953,7 +953,7 @@ WishResultType do_cmd_wishing(PlayerType *player_ptr, int prob, bool allow_art, 
         "corrodeproof",
         "fixed",
 #endif
-    } };
+    });
 
     auto wish_art = false;
     auto wish_randart = false;

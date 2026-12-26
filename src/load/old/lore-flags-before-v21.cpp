@@ -461,12 +461,12 @@ static void migrate_old_behavior_flags(MonraceRecord &record, const EnumClassFla
         return;
     }
 
-    constexpr std::array<OldFlagMapping<OldLoreFlag1, MonsterBehaviorType>, 4> flag1 = { {
+    constexpr auto flag1 = std::to_array({
         OldFlagMapping{ OldLoreFlag1::NEVER_BLOW, MonsterBehaviorType::NEVER_BLOW },
         OldFlagMapping{ OldLoreFlag1::NEVER_MOVE, MonsterBehaviorType::NEVER_MOVE },
         OldFlagMapping{ OldLoreFlag1::RAND_25, MonsterBehaviorType::RAND_MOVE_25 },
         OldFlagMapping{ OldLoreFlag1::RAND_50, MonsterBehaviorType::RAND_MOVE_50 },
-    } };
+    });
 
     constexpr auto flag2 = std::to_array({
         OldFlagMapping{ OldLoreFlag2::OPEN_DOOR, MonsterBehaviorType::OPEN_DOOR },

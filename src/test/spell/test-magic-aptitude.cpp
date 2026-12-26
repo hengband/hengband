@@ -49,14 +49,14 @@ TEST_CASE("derive_magic_by_aptitude keeps the base values at aptitude 0")
 TEST_CASE("derive_magic_by_aptitude moves the learn level most around level 25")
 {
     // 仕様の早見表 (段階 -3〜+3)
-    constexpr std::array<std::pair<int, std::array<int, 7>>, 6> player_level_table{ {
-        { 5, { { 9, 8, 6, 5, 4, 2, 1 } } },
-        { 10, { { 17, 15, 12, 10, 8, 5, 3 } } },
-        { 20, { { 31, 27, 24, 20, 16, 13, 9 } } },
-        { 30, { { 41, 37, 34, 30, 26, 23, 19 } } },
-        { 40, { { 47, 45, 42, 40, 38, 35, 33 } } },
-        { 45, { { 49, 48, 46, 45, 44, 42, 41 } } },
-    } };
+    constexpr auto player_level_table = std::to_array({
+        std::pair{ 5, std::to_array({ 9, 8, 6, 5, 4, 2, 1 }) },
+        std::pair{ 10, std::to_array({ 17, 15, 12, 10, 8, 5, 3 }) },
+        std::pair{ 20, std::to_array({ 31, 27, 24, 20, 16, 13, 9 }) },
+        std::pair{ 30, std::to_array({ 41, 37, 34, 30, 26, 23, 19 }) },
+        std::pair{ 40, std::to_array({ 47, 45, 42, 40, 38, 35, 33 }) },
+        std::pair{ 45, std::to_array({ 49, 48, 46, 45, 44, 42, 41 }) },
+    });
 
     for (const auto &[base_level, expected] : player_level_table) {
         for (auto aptitude = -3; aptitude <= 3; aptitude++) {

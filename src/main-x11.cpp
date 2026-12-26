@@ -3443,13 +3443,13 @@ bool has_temporary_geometry(Window win)
         return false;
     }
 
-    const std::array<Atom, 5> temporary_states{ {
+    const auto temporary_states = std::to_array({
         XInternAtom(DPY, "_NET_WM_STATE_MAXIMIZED_VERT", True),
         XInternAtom(DPY, "_NET_WM_STATE_MAXIMIZED_HORZ", True),
         XInternAtom(DPY, "_NET_WM_STATE_FULLSCREEN", True),
         XInternAtom(DPY, "_NET_WM_STATE_HIDDEN", True),
         XInternAtom(DPY, "_NET_WM_STATE_SHADED", True),
-    } };
+    });
     return std::ranges::any_of(*states, [&temporary_states](int64_t state) {
         return (static_cast<Atom>(state) != None) && std::ranges::contains(temporary_states, static_cast<Atom>(state));
     });
@@ -6389,7 +6389,7 @@ bool has_fonts_of_family(const FcChar8 *family)
  */
 bool is_generic_family(const FcChar8 *name)
 {
-    constexpr std::array<std::string_view, 8> generic_families{ { "monospace", "mono", "sans-serif", "sans", "serif", "system-ui", "cursive", "fantasy" } };
+    constexpr auto generic_families = std::to_array({ "monospace", "mono", "sans-serif", "sans", "serif", "system-ui", "cursive", "fantasy" });
     return std::ranges::any_of(generic_families, [name](std::string_view generic) {
         return FcStrCmpIgnoreCase(name, reinterpret_cast<const FcChar8 *>(generic.data())) == 0;
     });
