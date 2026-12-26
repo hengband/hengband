@@ -9,6 +9,7 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
+#include "system/player/player-level.h"
 #include "system/system-variables.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
@@ -362,4 +363,16 @@ bool MonraceService::can_generate(MonraceId monrace_id)
     auto allows_generation = monrace.kind_flags.has_not(MonsterKindType::UNIQUE) && monrace.population_flags.has_not(MonsterPopulationType::NAZGUL);
     allows_generation |= population.get_current_number() < population.get_max_number();
     return allows_generation;
+}
+
+/*!
+ * @brief 悪夢に出現してよいかを返す
+ * @param monrace_id 判定する種族ID
+ * @return エルドリッチホラーであり、階が今のレベルより高いならば true
+ */
+bool MonraceService::is_suitable_for_nightmare(MonraceId monrace_id)
+{
+    const auto &monrace = definition_of(monrace_id);
+    const auto player_level = PlayerLevel::get_instance().current();
+    return monrace.misc_flags.has(MonsterMiscType::ELDRITCH_HORROR) && (monrace.level > player_level);
 }

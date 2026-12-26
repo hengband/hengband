@@ -583,11 +583,6 @@ bool MonraceDefinition::can_entry_arena() const
     return can_entry;
 }
 
-bool MonraceDefinition::is_suitable_for_nightmare(int min_level) const
-{
-    return this->misc_flags.has(MonsterMiscType::ELDRITCH_HORROR) && (this->level > min_level);
-}
-
 bool MonraceDefinition::is_human() const
 {
     return this->symbol_char_is_any_of("pht");

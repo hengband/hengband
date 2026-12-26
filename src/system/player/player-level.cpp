@@ -151,11 +151,11 @@ ScopedLevels::ScopedLevels(int current_level, int max_level)
 {
     reject_non_positive_level(current_level);
     reject_non_positive_level(max_level);
-    auto &levels = PlayerLevel::get_instance();
-    this->saved_current = levels.current();
-    this->saved_max = levels.max_level();
-    levels.assign_current(current_level);
-    levels.assign_max_level(max_level);
+    auto &pl = PlayerLevel::get_instance();
+    this->saved_current = pl.current();
+    this->saved_max = pl.max_level();
+    pl.assign_current(current_level);
+    pl.assign_max_level(max_level);
 }
 
 /*!
@@ -163,7 +163,7 @@ ScopedLevels::ScopedLevels(int current_level, int max_level)
  */
 ScopedLevels::~ScopedLevels()
 {
-    auto &levels = PlayerLevel::get_instance();
-    levels.assign_current(this->saved_current);
-    levels.assign_max_level(this->saved_max);
+    auto &pl = PlayerLevel::get_instance();
+    pl.assign_current(this->saved_current);
+    pl.assign_max_level(this->saved_max);
 }

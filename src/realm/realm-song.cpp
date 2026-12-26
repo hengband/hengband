@@ -1,3 +1,8 @@
+/*!
+ * @file realm-song.cpp
+ * @brief 歌の処理
+ */
+
 #include "cmd-action/cmd-spell.h"
 #include "core/window-redrawer.h"
 #include "effect/effect-characteristics.h"
@@ -25,6 +30,7 @@
 #include "status/experience.h"
 #include "system/deferred-update-requests.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "target/target-getter.h"
 #include "timed-effect/timed-effects.h"
 #include "util/dice.h"
@@ -75,29 +81,31 @@ static bool is_detection_song_stage_start(int32_t count)
 /*!
  * @brief 感知の歌の段階を進められるかを返す
  * @param count 歌い続けた回数 (感知の歌の段階)
- * @param plev プレイヤーのレベル
- * @return 段階を進められるならtrue
+ * @return 段階を進められるなら true
  * @details
  * トラップ・ドア・階段、モンスター、財宝・アイテムの感知のメッセージは、それぞれの感知が始まった回だけ出す。
  * 次の感知へ進むにはレベルが要るが、感知が始まった回は、レベルが足りなくても段階を 1 つ進めて、
  * 次の回からはメッセージを出さないようにする。
  */
-static bool can_advance_detection_song(int32_t count, int plev)
+static bool can_advance_detection_song(int32_t count)
 {
     if (is_detection_song_stage_start(count)) {
         return true;
     }
+
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     if (count < DETECTION_SONG_STAGE_MONSTERS) {
-        return plev > 14;
+        return player_level > 14;
     }
     if (count < DETECTION_SONG_STAGE_OBJECTS) {
-        return plev > 19;
+        return player_level > 19;
     }
     if (count < DETECTION_SONG_STAGE_MAP) {
-        return plev > 24;
+        return player_level > 24;
     }
     if (count < DETECTION_SONG_STAGE_WIZ_LITE) {
-        return plev > 39;
+        return player_level > 39;
     }
 
     return false;
@@ -141,7 +149,8 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
     bool cont = mode == SpellProcessType::CONTNUATION;
     bool stop = mode == SpellProcessType::STOP;
 
-    int plev = player_ptr->lev;
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
 
     switch (spell) {
     case 0:
@@ -156,14 +165,14 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            POWER power = plev;
+            POWER power = player_level;
 
             if (info) {
                 return info_power(power);
             }
 
             if (cont) {
-                slow_monsters(player_ptr, plev);
+                slow_monsters(player_ptr, player_level);
             }
         }
         break;
@@ -195,7 +204,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice dice(4 + (plev - 1) / 5, 4);
+            const Dice dice(4 + (player_level - 1) / 5, 4);
 
             if (info) {
                 return info_damage(dice);
@@ -224,7 +233,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice dice(plev / 10, 2);
+            const Dice dice(player_level / 10, 2);
 
             if (info) {
                 return info_power_dice(dice);
@@ -269,8 +278,8 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice dice(2, plev / 2);
-            POSITION rad = plev / 10 + 1;
+            const Dice dice(2, player_level / 2);
+            POSITION rad = player_level / 10 + 1;
 
             if (info) {
                 return info_damage(dice);
@@ -295,7 +304,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            POWER power = plev;
+            POWER power = player_level;
 
             if (info) {
                 return info_power(power);
@@ -377,7 +386,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
                 detect_doors(player_ptr, rad, notice_from(DETECTION_SONG_STAGE_TERRAIN));
                 detect_stairs(player_ptr, rad, notice_from(DETECTION_SONG_STAGE_TERRAIN));
 
-                if (can_advance_detection_song(count, plev)) {
+                if (can_advance_detection_song(count)) {
                     set_singing_count(player_ptr, count + 1);
                 }
             }
@@ -397,7 +406,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice dice(1, plev * 3 / 2);
+            const Dice dice(1, player_level * 3 / 2);
 
             if (info) {
                 return info_damage(dice);
@@ -471,7 +480,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            POWER power = plev * 2;
+            POWER power = player_level * 2;
 
             if (info) {
                 return info_power(power);
@@ -496,7 +505,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice dice(10 + plev / 5, 7);
+            const Dice dice(10 + player_level / 5, 7);
 
             if (info) {
                 return info_damage(dice);
@@ -533,7 +542,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice dice(10 + plev / 15, 6);
+            const Dice dice(10 + player_level / 15, 6);
 
             if (info) {
                 return info_power_dice(dice);
@@ -642,8 +651,8 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         break;
 
     case 19: {
-        POSITION rad = plev / 15 + 1;
-        POWER power = plev * 3 + 1;
+        POSITION rad = player_level / 15 + 1;
+        POWER power = player_level * 3 + 1;
 
         if (info) {
             return info_radius(rad);
@@ -672,8 +681,8 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            const Dice m_dice(1, plev * 3);
-            const Dice e_dice(1, plev * 3);
+            const Dice m_dice(1, player_level * 3);
+            const Dice e_dice(1, player_level * 3);
 
             if (info) {
                 return fmt::format("{}{}+{}", KWD_DAM, m_dice.to_string(), e_dice.to_string());
@@ -698,22 +707,22 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            POWER power = plev;
+            POWER power = player_level;
 
             if (info) {
                 return info_power(power);
             }
 
             if (cont) {
-                slow_monsters(player_ptr, plev);
-                sleep_monsters(player_ptr, plev);
+                slow_monsters(player_ptr, player_level);
+                sleep_monsters(player_ptr, player_level);
             }
         }
 
         break;
 
     case 22: {
-        const Dice dice(15 + (plev - 1) / 2, 10);
+        const Dice dice(15 + (player_level - 1) / 2, 10);
 
         if (info) {
             return info_damage(dice);
@@ -790,7 +799,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
         }
 
         {
-            POWER power = plev * 4;
+            POWER power = player_level * 4;
 
             if (info) {
                 return info_power(power);
@@ -846,7 +855,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
             }
         }
 
-        const Dice dice(1, plev * 3);
+        const Dice dice(1, player_level * 3);
         if (info) {
             return info_damage(dice);
         }
@@ -897,7 +906,7 @@ tl::optional<std::string> do_music_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 30: {
-        const Dice dice(50 + plev, 10);
+        const Dice dice(50 + player_level, 10);
         POSITION rad = 0;
 
         if (info) {

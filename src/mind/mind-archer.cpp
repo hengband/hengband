@@ -1,3 +1,8 @@
+/*!
+ * @file mind-archer.cpp
+ * @brief アーチャーの弾の製造
+ */
+
 #include "mind/mind-archer.h"
 #include "action/action-limited.h"
 #include "autopick/autopick.h"
@@ -19,6 +24,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "system/terrain/terrain-definition.h"
 #include "target/target-getter.h"
 #include "util/bit-flags-calculator.h"
@@ -33,8 +39,15 @@ enum ammo_creation_type {
     AMMO_BOLT = 3,
 };
 
-static bool select_ammo_creation_type(ammo_creation_type &type, int plev)
+/*!
+ * @brief 作る弾の種類を選ぶ
+ * @param type 選んだ種類
+ * @return 種類を選んだら true、キャンセルしたら false
+ */
+static bool select_ammo_creation_type(ammo_creation_type &type)
 {
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     const auto code = repeat_pull();
     if (code) {
         type = i2enum<ammo_creation_type>(*code);
@@ -50,9 +63,9 @@ static bool select_ammo_creation_type(ammo_creation_type &type, int plev)
     }
 
     std::string prompt;
-    if (plev >= 20) {
+    if (player_level >= 20) {
         prompt = _("[S]弾, [A]矢, [B]クロスボウの矢 :", "Create [S]hots, Create [A]rrow or Create [B]olt ?");
-    } else if (plev >= 10) {
+    } else if (player_level >= 10) {
         prompt = _("[S]弾, [A]矢:", "Create [S]hots or Create [A]rrow ?");
     } else {
         prompt = _("[S]弾:", "Create [S]hots ?");
@@ -69,12 +82,12 @@ static bool select_ammo_creation_type(ammo_creation_type &type, int plev)
             break;
         }
 
-        if ((ch == 'A' || ch == 'a') && (plev >= 10)) {
+        if ((ch == 'A' || ch == 'a') && (player_level >= 10)) {
             type = AMMO_ARROW;
             break;
         }
 
-        if ((ch == 'B' || ch == 'b') && (plev >= 20)) {
+        if ((ch == 'B' || ch == 'b') && (player_level >= 20)) {
             type = AMMO_BOLT;
             break;
         }
@@ -97,7 +110,7 @@ bool create_ammo(PlayerType *player_ptr)
 
     ammo_creation_type ext = AMMO_NONE;
 
-    if (!select_ammo_creation_type(ext, player_ptr->lev)) {
+    if (!select_ammo_creation_type(ext)) {
         return false;
     }
 

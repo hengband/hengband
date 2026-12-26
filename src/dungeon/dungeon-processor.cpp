@@ -38,6 +38,7 @@
 #include "system/floor/wilderness-grid.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-service.h"
+#include "system/player/player-level.h"
 #include "target/target-checker.h"
 #include "term/screen-processor.h"
 #include "util/bit-flags-calculator.h"
@@ -115,9 +116,9 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
         monrace_questor.misc_flags.set(MonsterMiscType::QUESTOR);
     }
 
-    if (player_ptr->max_plv < player_ptr->lev) {
-        player_ptr->max_plv = static_cast<int16_t>(player_ptr->lev);
-    }
+    auto &pl = PlayerLevel::get_instance();
+    pl.raise_max_level_to_current();
+    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
 
     auto &dungeon_record = DungeonRecords::get_instance().get_record(floor.dungeon_id);
     if (floor.is_underground() && !floor.is_in_quest()) {

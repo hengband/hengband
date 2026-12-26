@@ -28,4 +28,5 @@ public:
     static bool is_dead_unique(MonraceId monrace_id);
     static bool should_display(MonraceId monrace_id, bool is_alive);
     static bool can_generate(MonraceId monrace_id);
+    static bool is_suitable_for_nightmare(MonraceId monrace_id);
 };

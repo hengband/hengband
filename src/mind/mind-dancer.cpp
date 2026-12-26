@@ -44,6 +44,7 @@
 #include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "system/terrain/terrain-definition.h"
 #include "target/grid-selector.h"
 #include "target/projection-path-calculator.h"
@@ -1026,16 +1027,17 @@ constexpr std::array<DanceMenuEntry, 6> DANCE_MENU = { {
 
 /*!
  * @brief 舞の選択の一覧を表示する
- * @param level プレイヤーのレベル
  * @param prompt 一覧の上に出す問い
  */
-void display_dance_menu(int level, std::string_view prompt)
+void display_dance_menu(std::string_view prompt)
 {
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     prt("", 1, 0);
     prt(prompt, 1, 14);
     prt(_(" a) 舞をやめる", " a) Stop dancing"), 2, 20);
     for (const auto &[i, entry] : std::views::zip(std::views::iota(0), DANCE_MENU)) {
-        if (level >= entry.min_level) {
+        if (player_level >= entry.min_level) {
             // 英語版の舞の名前は長いので、名前の欄を広げる
             constexpr auto name_width = _(14, 22);
             prt(fmt::format(" {:c}) {:<{}}  {}", I2A(i + 1), PlayerDancer::get_dance_name(entry.dance), name_width, entry.info), 3 + i, 20);
@@ -1045,12 +1047,11 @@ void display_dance_menu(int level, std::string_view prompt)
 
 /*!
  * @brief 舞の選択の一覧の下に、舞の詳しい説明を出す
- * @param level プレイヤーのレベル
  * @param index 一覧の位置 (0 は「舞をやめる」)
  */
-void show_dance_detail(int level, int index)
+void show_dance_detail(int index)
 {
-    if ((index < 1) || (index > static_cast<int>(DANCE_MENU.size())) || (level < DANCE_MENU[index - 1].min_level)) {
+    if ((index < 1) || (index > static_cast<int>(DANCE_MENU.size())) || (PlayerLevel::get_instance().current() < DANCE_MENU[index - 1].min_level)) {
         return;
     }
 
@@ -1070,7 +1071,7 @@ tl::optional<DancerDanceType> select_dance(PlayerType *player_ptr)
 {
     constexpr auto prompt = _("どの舞を舞いますか？ (大文字で説明。切り替えや中止で拍が半分)", "Which dance? (A-Z: describe; switching or stopping halves beat) ");
     screen_save();
-    display_dance_menu(player_ptr->lev, prompt);
+    display_dance_menu(prompt);
     while (true) {
         const auto choice = input_key_with_context(InputKind::COMMAND_CHAR, prompt);
         if (choice == ESCAPE) {
@@ -1086,7 +1087,7 @@ tl::optional<DancerDanceType> select_dance(PlayerType *player_ptr)
 
         const int index = A2I(static_cast<char>(std::tolower(key)));
         if (std::isupper(key)) {
-            show_dance_detail(player_ptr->lev, index);
+            show_dance_detail(index);
             continue;
         }
 

@@ -1,3 +1,8 @@
+/*!
+ * @file monster-util.cpp
+ * @brief モンスター生成テーブルの準備、出現条件の判定、モンスターの移動
+ */
+
 #include "monster/monster-util.h"
 #include "game-option/cheat-options.h"
 #include "grid/grid.h"
@@ -22,6 +27,7 @@
 #include "system/monrace/monrace-allocation.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/monrace/monrace-service.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "system/services/dungeon-monrace-service.h"
@@ -201,7 +207,7 @@ static bool do_hook(PlayerType *player_ptr, MonraceHook hook, MonraceId monrace_
     case MonraceHook::ARENA:
         return monrace.can_entry_arena();
     case MonraceHook::NIGHTMARE:
-        return monrace.is_suitable_for_nightmare(player_ptr->lev);
+        return MonraceService::is_suitable_for_nightmare(monrace_id);
     case MonraceHook::HUMAN:
         return monrace.is_eatable_human();
     case MonraceHook::GLASS:
