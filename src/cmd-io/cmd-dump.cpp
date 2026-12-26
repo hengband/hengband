@@ -83,7 +83,7 @@ void do_cmd_colors(PlayerType *player_ptr)
             }
 
             (void)process_pref_file(player_ptr, *ask_result, true);
-            term_xtra(TERM_XTRA_REACT, 0);
+            term_request(TerminalRequest::REACT, 0);
             term_redraw();
             break;
         }
@@ -181,7 +181,7 @@ void do_cmd_colors(PlayerType *player_ptr)
                     break;
                 }
 
-                term_xtra(TERM_XTRA_REACT, 0);
+                term_request(TerminalRequest::REACT, 0);
                 term_redraw();
             }
 

@@ -59,9 +59,19 @@ size_t input_pos = 0;
 int more_count = 0;
 bool passed = true;
 
-errr event_hook(int action, int)
+int event_hook(TerminalRequest tr, int value);
+
+class ProbeOperations : public TerminalFrontendNoOperation {
+public:
+    int request(TerminalRequest tr, int value) override
+    {
+        return event_hook(tr, value);
+    }
+};
+
+int event_hook(TerminalRequest tr, int value)
 {
-    if (action == TERM_XTRA_EVENT) {
+    if (tr == TerminalRequest::EVENT) {
         if (is_waiting_for_more()) {
             ++more_count;
             term_key_push(' ');
@@ -163,7 +173,8 @@ int main(int argc, char **argv)
 
     term_type term;
     term_init(&term, 80, 24, 64);
-    term.xtra_hook = event_hook;
+    static const auto operations = std::make_shared<ProbeOperations>();
+    term.frontend = operations;
     term.never_bored = true;
     term.never_fresh = true;
     angband_terms[0] = &term;

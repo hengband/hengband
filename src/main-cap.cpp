@@ -53,9 +53,13 @@
  * Chris R. Martin (crm7479@tam2000.tamu.edu), and others, 1997
  */
 
+#include "main-cap.h"
 #include "io/exit-panic.h"
+#include "main-unix/cap/cap-terminal-operations.h"
 #include "system/angband.h"
+#include "system/player-type-definition.h"
 #include "term/gameterm.h"
+#include "term/z-term.h"
 #include <fmt/format.h>
 
 #ifdef USE_CAP
@@ -118,6 +122,8 @@
 
 #ifdef USE_TERMCAP
 
+#include <termcap.h>
+
 /*
  * Termcap string information
  */
@@ -162,13 +168,6 @@ static int cury; /* Cursor location (Y) */
 static int curv; /* Cursor visibility */
 
 /*
- * Extern functions
- */
-extern char *getenv();
-extern char *tgoto();
-extern char *tgetstr();
-
-/*
  * Write some chars to the terminal
  */
 static void ewrite(char *str)
@@ -204,9 +203,10 @@ static void ewrite(char *str)
 static char write_buffer[128];
 static char *write_buffer_ptr;
 
-static void output_one(char c)
+static int output_one(int ch)
 {
-    *write_buffer_ptr++ = c;
+    *write_buffer_ptr++ = static_cast<char>(ch);
+    return ch;
 }
 
 static void tp(char *s)
@@ -278,7 +278,7 @@ static void curs_set(int vis)
 /*
  * Restrict scrolling to within these rows
  */
-static void do_cs(int y1, int y2)
+[[maybe_unused]] static void do_cs(int y1, int y2)
 {
 
 #ifdef USE_TERMCAP
@@ -345,7 +345,7 @@ static void do_move(int x1, int y1, int x2, int y2)
 /*
  * Help initialize this file (see below)
  */
-errr init_cap_aux(void)
+bool init_cap_aux()
 {
 
 #ifdef USE_TERMCAP
@@ -353,12 +353,12 @@ errr init_cap_aux(void)
     /* Get the terminal name (if possible) */
     desc = getenv("TERM");
     if (!desc) {
-        return 1;
+        return false;
     }
 
     /* Get the terminal info */
     if (tgetent(blob, desc) != 1) {
-        return 2;
+        return false;
     }
 
     /* Get the (initial) columns and rows, or default */
@@ -372,7 +372,7 @@ errr init_cap_aux(void)
     /* Find out how to move the cursor to a given location */
     cm = tgetstr("cm", &next);
     if (!cm) {
-        return 10;
+        return false;
     }
 
     /* Find out how to move the cursor to a given position */
@@ -388,13 +388,14 @@ errr init_cap_aux(void)
     /* Find out how to do a "carriage return" */
     cr = tgetstr("cr", &next);
     if (!cr) {
-        cr = "\r";
+        static char carriage_return[] = "\r";
+        cr = carriage_return;
     }
 
     /* Find out how to clear the screen */
     cl = tgetstr("cl", &next);
     if (!cl) {
-        return 11;
+        return false;
     }
 
     /* Find out how to clear to the end of display */
@@ -445,8 +446,7 @@ errr init_cap_aux(void)
 
 #endif
 
-    /* Success */
-    return 0;
+    return true;
 }
 
 /*
@@ -491,7 +491,7 @@ static int active = false;
 /*
  * The main screen (no sub-screens)
  */
-static term term_screen_body;
+static term_type term_screen_body;
 
 /*
  * Place the "keymap" into its "normal" state
@@ -699,7 +699,7 @@ static void keymap_game_prepare(void)
 /*
  * Suspend/Resume
  */
-static errr game_term_xtra_cap_alive(int v)
+static errr game_term_request_cap_alive(int v)
 {
     /* Suspend */
     if (!v) {
@@ -746,7 +746,7 @@ static errr game_term_xtra_cap_alive(int v)
 /*
  * Process an event
  */
-static errr game_term_xtra_cap_event(int v)
+static errr game_term_request_cap_event(int v)
 {
     int i, arg;
     char buf[2];
@@ -789,7 +789,7 @@ static errr game_term_xtra_cap_event(int v)
     }
 
     /* Enqueue the keypress */
-    game_term_keypress(buf[0]);
+    term_key_push(buf[0]);
 
     /* Success */
     return 0;
@@ -798,7 +798,7 @@ static errr game_term_xtra_cap_event(int v)
 /*
  * Actually move the hardware cursor
  */
-static errr game_term_curs_cap(int x, int y)
+errr game_term_curs_cap(int x, int y)
 {
     /* Literally move the cursor */
     do_move(curx, cury, x, y);
@@ -818,7 +818,7 @@ static errr game_term_curs_cap(int x, int y)
  * bottom line all the way to the bottom right edge, since we
  * have set the "avoid the bottom right corner" flag.
  */
-static errr game_term_wipe_cap(int x, int y, int n)
+errr game_term_wipe_cap(int x, int y, int n)
 {
     int dx;
 
@@ -845,17 +845,15 @@ static errr game_term_wipe_cap(int x, int y, int n)
 /*
  * Place some text on the screen using an attribute
  */
-static errr game_term_text_cap(int x, int y, int n, byte a, concptr s)
+errr game_term_text_cap(int x, int y, [[maybe_unused]] int n, [[maybe_unused]] byte a, std::string_view text)
 {
-    int i;
-
     /* Move the cursor */
     game_term_curs_cap(x, y);
 
-    /* Dump the text, advance the cursor */
-    for (i = 0; s[i]; i++) {
+    /* Dump the text, advance the cursor. 途中の NUL も含めて、ビューの範囲だけ書く */
+    for (const auto ch : text) {
         /* Dump the char */
-        putc(s[i], stdout);
+        putc(ch, stdout);
 
         /* Advance cursor 'X', and wrap */
         if (++curx >= cols) {
@@ -876,46 +874,63 @@ static errr game_term_text_cap(int x, int y, int n, byte a, concptr s)
 /*
  * Handle a "special request"
  */
-static errr game_term_xtra_cap(int n, int v)
+errr game_term_request_cap(TerminalRequest tr, int value)
 {
-    /* Analyze the request */
-    switch (n) {
+    /* Analyze the tr */
+    switch (tr) {
     /* Clear the screen */
-    case TERM_XTRA_CLEAR:
+    case TerminalRequest::CLEAR:
         do_cl();
         do_move(0, 0, 0, 0);
         return 0;
 
     /* Make a noise */
-    case TERM_XTRA_NOISE:
-        (void)write(1, "\007", 1);
+    case TerminalRequest::NOISE:
+        if (write(1, "\007", 1) < 0) {
+            return 1;
+        }
         return 0;
 
     /* Change the cursor visibility */
-    case TERM_XTRA_SHAPE:
-        curv = v;
-        curs_set(v);
+    case TerminalRequest::SHAPE:
+        curv = value;
+        curs_set(value);
         return 0;
 
     /* Suspend/Resume */
-    case TERM_XTRA_ALIVE:
-        return game_term_xtra_cap_alive(v);
+    case TerminalRequest::ALIVE:
+        return game_term_request_cap_alive(value);
 
     /* Process events */
-    case TERM_XTRA_EVENT:
-        return game_term_xtra_cap_event(v);
+    case TerminalRequest::EVENT:
+        return game_term_request_cap_event(value);
 
     /* Flush events */
-    case TERM_XTRA_FLUSH:
-        while (!game_term_xtra_cap_event(false)) {
+    case TerminalRequest::FLUSH:
+        while (!game_term_request_cap_event(false)) {
             ;
         }
         return 0;
 
     /* Delay */
-    case TERM_XTRA_DELAY:
-        usleep(1000 * v);
+    case TerminalRequest::DELAY:
+        usleep(1000 * value);
         return 0;
+    // このフロントエンドでは扱わない。未対応は 1 を返す。
+    case TerminalRequest::FRESH:
+    case TerminalRequest::FROSH:
+    case TerminalRequest::SOUND:
+    case TerminalRequest::BORED:
+    case TerminalRequest::REACT:
+    case TerminalRequest::LEVEL:
+    case TerminalRequest::MUSIC_BASIC:
+    case TerminalRequest::MUSIC_DUNGEON:
+    case TerminalRequest::MUSIC_QUEST:
+    case TerminalRequest::MUSIC_TOWN:
+    case TerminalRequest::MUSIC_MONSTER:
+    case TerminalRequest::MUSIC_MUTE:
+    case TerminalRequest::SCENE:
+        return 1;
     }
 
     /* Not parsed */
@@ -925,7 +940,7 @@ static errr game_term_xtra_cap(int n, int v)
 /*
  * Init a "term" for this file
  */
-static void game_term_init_cap(term *t)
+void game_term_init_cap([[maybe_unused]] term_type *initialized)
 {
     if (active) {
         return;
@@ -951,7 +966,7 @@ static void game_term_init_cap(term *t)
 /*
  * Nuke a "term" for this file
  */
-static void game_term_nuke_cap(term *t)
+void game_term_nuke_cap([[maybe_unused]] term_type *t)
 {
     if (!active) {
         return;
@@ -973,15 +988,15 @@ static void game_term_nuke_cap(term *t)
 /*
  * Prepare this file for Angband usage
  */
-errr init_cap(void)
+bool init_cap()
 {
-    term *t = &term_screen_body;
+    term_type *t = &term_screen_body;
 
     /*** Initialize ***/
 
     /* Initialize the screen */
-    if (init_cap_aux()) {
-        return -1;
+    if (!init_cap_aux()) {
+        return false;
     }
 
     /* Hack -- Require large screen, or Quit with message */
@@ -1007,6 +1022,7 @@ errr init_cap(void)
 
     /* Initialize the term */
     term_init(t, TERM_DEFAULT_COLS, TERM_DEFAULT_ROWS, 256);
+    t->frontend = cap_terminal_operations();
 
     /* Avoid the bottom right corner */
     t->icky_corner = true;
@@ -1015,24 +1031,13 @@ errr init_cap(void)
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
 
-    /* Set some hooks */
-    t->init_hook = game_term_init_cap;
-    t->nuke_hook = game_term_nuke_cap;
-
-    /* Set some more hooks */
-    t->text_hook = game_term_text_cap;
-    t->wipe_hook = game_term_wipe_cap;
-    t->curs_hook = game_term_curs_cap;
-    t->xtra_hook = game_term_xtra_cap;
-
     /* Save the term */
     term_screen = t;
 
     /* Activate it */
-    game_term_activate(term_screen);
+    term_activate(term_screen);
 
-    /* Success */
-    return 0;
+    return true;
 }
 
 #endif /* USE_CAP */

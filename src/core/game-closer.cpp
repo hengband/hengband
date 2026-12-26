@@ -69,7 +69,7 @@ static bool check_death(PlayerType *player_ptr)
     do_cmd_save_game(player_ptr, false);
     constexpr auto prompt = _("リターンキーか ESC キーを押して下さい。", "Press Return (or Escape).");
     prt(prompt, 0, 40);
-    play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_EXIT);
+    play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_EXIT);
     if (input_key_with_context(InputKind::ANY_KEY, prompt) != ESCAPE) {
         predict_score(player_ptr);
     }

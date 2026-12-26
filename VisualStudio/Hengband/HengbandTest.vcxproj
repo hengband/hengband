@@ -220,6 +220,7 @@
     <ClCompile Include="..\..\src\test\term\test-gameterm.cpp" />
     <ClCompile Include="..\..\src\test\term\test-screen-processor.cpp" />
     <ClCompile Include="..\..\src\test\term\test-term-char.cpp" />
+    <ClCompile Include="..\..\src\test\term\test-terminal-request.cpp" />
     <ClCompile Include="..\..\src\test\term\test-z-rand.cpp" />
     <ClCompile Include="..\..\src\test\term\test-z-term.cpp" />
     <ClCompile Include="..\..\src\test\test-main.cpp" />

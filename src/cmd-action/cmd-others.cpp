@@ -130,7 +130,7 @@ static void accept_winner_message(PlayerType *player_ptr)
         return;
     }
 
-    play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_WINNER);
+    play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_WINNER);
     tl::optional<std::string> buf;
     while (true) {
         buf = input_string(_("*勝利*メッセージ: ", "*Winning* message: "), 1024);
@@ -180,7 +180,7 @@ void do_cmd_suicide(PlayerType *player_ptr)
         accept_winner_message(player_ptr);
         InnerGameData::get_instance().add_retired_class(player_ptr->pclass);
     } else {
-        play_music(TERM_XTRA_MUSIC_BASIC, MUSIC_BASIC_GAMEOVER);
+        play_music(TerminalRequest::MUSIC_BASIC, MUSIC_BASIC_GAMEOVER);
         const auto &floor = *player_ptr->current_floor_ptr;
         exe_write_diary(floor, DiaryKind::DESCRIPTION, 0, _("ダンジョンの探索に絶望して自殺した。", "gave up all hope to commit suicide."));
         exe_write_diary(floor, DiaryKind::GAMESTART, 1, _("-------- ゲームオーバー --------", "--------   Game  Over   --------"));

@@ -44,7 +44,7 @@ public:
  * @brief メッセージを少なくとも 1 つ処理する
  * @param wait 真のときは、メッセージが来るまで待つ
  * @return 待たない場合に保留が無ければ 1。処理したとき、または待ったあとは 0
- * @details main-gcu.cpp・main-x11.cpp・main-cap.cpp の TERM_XTRA_EVENT と同じ約束である。
+ * @details main-gcu.cpp・main-x11.cpp・main-cap.cpp の TerminalRequest::EVENT と同じ約束である。
  */
 int WindowMessagePump::take(const int wait)
 {
@@ -329,9 +329,9 @@ LRESULT SubWindowProcedure::dispatch(const HWND hwnd, const UINT message, const 
  * @brief メッセージを少なくとも 1 つ処理する
  * @param v 真のときは、メッセージが来るまで待つ
  * @return 待たない場合に保留が無ければ 1。処理したとき、または待ったあとは 0
- * @details main-gcu.cpp・main-x11.cpp・main-cap.cpp の TERM_XTRA_EVENT と同じ約束である。
+ * @details main-gcu.cpp・main-x11.cpp・main-cap.cpp の TerminalRequest::EVENT と同じ約束である。
  */
-int term_xtra_win_event(int v)
+int term_request_win_event(int v)
 {
     return WindowMessagePump::take(v);
 }
@@ -340,7 +340,7 @@ int term_xtra_win_event(int v)
  * @brief 保留中のメッセージをすべて処理する
  * @return 常に 0
  */
-int term_xtra_win_flush()
+int term_request_win_flush()
 {
     return WindowMessagePump::flush();
 }

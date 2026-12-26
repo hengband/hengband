@@ -7,6 +7,8 @@
 
 #include "system/h-basic.h"
 #include "term/term-char.h"
+#include "term/terminal-frontend-operations-base.h"
+#include "term/terminal-request.h"
 #include <cstdint>
 #include <memory>
 #include <stack>
@@ -68,8 +70,8 @@ struct term_type {
     bool higher_pict{}; //!< Flag "higher_pict" Use the "Term_pict()" routine for special text
     bool always_text{}; //!< Flag "always_text" Use the "Term_text()" routine for invisible text
     bool unused_flag{}; //!< Flag "unused_flag" Reserved for future use
-    bool never_bored{}; //!< Flag "never_bored" Never call the "TERM_XTRA_BORED" action
-    bool never_frosh{}; //!< Flag "never_frosh" Never call the "TERM_XTRA_FROSH" action
+    bool never_bored{}; //!< 暇なときに TerminalRequest::BORED を頼まない
+    bool never_frosh{}; //!< 行を書き出すときに TerminalRequest::FROSH を頼まない
     bool never_fresh{}; //!< Flag "never_fresh" Never redraw the Term
     bool never_events{}; //!< Flag "never_events" This "term" never produces input events by itself
     bool has_drawn_zoom_tiles{}; //!< 拡大タイルを描いたことがあるか (一度立てたら戻さない。無ければセルに書くときに拡大タイルの範囲を調べない)
@@ -104,27 +106,9 @@ struct term_type {
     std::unique_ptr<term_win> tmp; //!< Temporary screen image
     std::stack<std::unique_ptr<term_win>> mem_stack; //!< Memorized screen image stack
 
-    void (*init_hook)(term_type *t){}; //!< Hook for init - ing the term
-    void (*nuke_hook)(term_type *t){}; //!< Hook for nuke - ing the term
+    std::shared_ptr<TerminalFrontendOperationsBase> frontend; //!< 描画と入力。複数のターミナルで共有する。term_init() が既定の実装を入れる
 
-    errr (*user_hook)(int n){}; //!< ユーザ設定項目実装部 / Hook for user actions
-    errr (*xtra_hook)(int n, int v){}; //!< 拡張機能実装部 / Hook for extra actions
-    errr (*curs_hook)(TERM_LEN x, TERM_LEN y){}; //!< カーソル描画実装部 / Hook for placing the cursor
-    errr (*bigcurs_hook)(TERM_LEN x, TERM_LEN y){}; //!< 大型タイル時カーソル描画実装部 / Hook for placing the cursor on bigtile mode
-    errr (*wipe_hook)(TERM_LEN x, TERM_LEN y, int n){}; //!< 指定座標テキスト消去実装部 / Hook for drawing some blank spaces
-    /*!
-     * @brief テキスト描画実装部 / Hook for drawing a string of chars using an attr
-     * @details n は描画するマス数。s は n マスの文字を並べた文字列で、2マス幅の文字は1文字で2マスを占める。
-     */
-    errr (*text_hook)(TERM_LEN x, TERM_LEN y, int n, TERM_COLOR a, concptr s){};
-    void (*resize_hook)(){}; //!< 画面リサイズ実装部
-    /*!
-     * @brief タイル描画実装部 / Hook for drawing a sequence of special attr / char pairs
-     * @details マス数は foreground_attributes の要素数。background_attributes と二つの文字配列も同じ長さで、行全体でも書き戻す先でもない。
-     * 文字配列は終端の '\0' では切らない。2マス幅の文字の右のマスは '\0' である。
-     */
-    errr (*pict_hook)(TERM_LEN x, TERM_LEN y, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
-        const std::vector<uint8_t> &background_attributes, std::string_view background_characters){};
+    void install_resize(int index, bool resize_main_map);
 
     // std::unique_ptr をメンバに持つため、コピーはできない。
     // コピーコンストラクタ/コピー代入演算子が暗黙に削除されたという
@@ -168,50 +152,6 @@ private:
     tl::optional<TERM_LEN> orig_centered_hgt;
 };
 
-/**** Available Constants ****/
-
-/*
- * Definitions for the "actions" of "term_xtra()"
- *
- * These values may be used as the first parameter of "term_xtra()",
- * with the second parameter depending on the "action" itself.  Many
- * of the actions shown below are optional on at least one platform.
- *
- * The "TERM_XTRA_EVENT" action uses "v" to "wait" for an event.
- * When "v" is false, it must return zero if it processed a pending event,
- * and non-zero if no event was pending; callers repeat the call until it
- * returns non-zero in order to drain the queue.
- * The "TERM_XTRA_SHAPE" action uses "v" to "show" the cursor
- * The "TERM_XTRA_FROSH" action uses "v" for the index of the row
- * The "TERM_XTRA_SOUND" action uses "v" for the index of a sound
- * The "TERM_XTRA_ALIVE" action uses "v" to "activate" (or "close")
- * The "TERM_XTRA_LEVEL" action uses "v" to "resume" (or "suspend")
- * The "TERM_XTRA_DELAY" action uses "v" as a "millisecond" value
- *
- * The other actions do not need a "v" code, so "zero" is used.
- */
-constexpr auto TERM_XTRA_EVENT = 1; /* Process some pending events */
-constexpr auto TERM_XTRA_FLUSH = 2; /* Flush all pending events */
-constexpr auto TERM_XTRA_CLEAR = 3; /* Clear the entire window */
-constexpr auto TERM_XTRA_SHAPE = 4; /* Set cursor shape (optional) */
-constexpr auto TERM_XTRA_FROSH = 5; /* Flush one row (optional) */
-constexpr auto TERM_XTRA_FRESH = 6; /* Flush all rows (optional) */
-constexpr auto TERM_XTRA_NOISE = 7; /* Make a noise (optional) */
-constexpr auto TERM_XTRA_SOUND = 8; /* Make a sound (optional) */
-constexpr auto TERM_XTRA_BORED = 9; /* Handle stuff when bored (optional) */
-constexpr auto TERM_XTRA_REACT = 10; /* React to global changes (optional) */
-constexpr auto TERM_XTRA_ALIVE = 11; /* Change the "hard" level (optional) */
-constexpr auto TERM_XTRA_LEVEL = 12; /* Change the "soft" level (optional) */
-constexpr auto TERM_XTRA_DELAY = 13; /* Delay some milliseconds (optional) */
-constexpr auto TERM_XTRA_MUSIC_BASIC = 14; /* Play a music(basic) (optional) */
-constexpr auto TERM_XTRA_MUSIC_DUNGEON = 15; /* Play a music(dungeon) (optional) */
-constexpr auto TERM_XTRA_MUSIC_QUEST = 16; /* Play a music(quest) (optional) */
-constexpr auto TERM_XTRA_MUSIC_TOWN = 17; /* Play a music(floor) (optional) */
-constexpr auto TERM_XTRA_MUSIC_MONSTER = 18; /* Play a music(monster) (optional) */
-constexpr auto TERM_XTRA_MUSIC_MUTE = 19;
-constexpr auto TERM_XTRA_SCENE = 20; /* React to scene changes (optional) */
-
-/**** Available Variables ****/
 extern term_type *game_term;
 
 /*!
@@ -229,7 +169,7 @@ extern void (*term_inkey_wait_hook)();
 class DisplaySymbol;
 class DisplaySymbolPair;
 void term_user();
-void term_xtra(int n, int v);
+void term_request(TerminalRequest tr, int value);
 
 void term_queue_char(TERM_LEN x, TERM_LEN y, const DisplaySymbolPair &symbol_pair);
 bool term_queue_bigchar(TERM_LEN x, TERM_LEN y, const DisplaySymbolPair &symbol_pair);

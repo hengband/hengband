@@ -453,6 +453,8 @@ libhengband_a_SOURCES = \
 	lore/monster-lore.cpp lore/monster-lore.h \
 	\
 	main-x11.cpp main-gcu.cpp \
+	main-unix/gcu/gcu-terminal-operations.cpp main-unix/gcu/gcu-terminal-operations.h \
+	main-unix/x11/x11-terminal-operations.cpp main-unix/x11/x11-terminal-operations.h \
 	\
 	main/angband-initializer.cpp main/angband-initializer.h \
 	main/cfg-reader.cpp main/cfg-reader.h \
@@ -1107,6 +1109,8 @@ libhengband_a_SOURCES = \
 	term/screen-processor.cpp term/screen-processor.h \
 	term/term-char.h \
 	term/term-color-types.h \
+	term/terminal-frontend-operations-base.cpp term/terminal-frontend-operations-base.h \
+	term/terminal-request.h \
 	term/z-rand.cpp term/z-rand.h \
 	term/z-term.cpp term/z-term.h term/z-util.cpp term/z-util.h \
 	\
@@ -1241,6 +1245,7 @@ EXTRA_libhengband_a_SOURCES = \
 	main-win/main-win-term-layout.cpp main-win/main-win-term-layout.h \
 	main-win/main-win-term-window.cpp main-win/main-win-term-window.h \
 	main-win/main-win-term.cpp main-win/main-win-term.h \
+	main-win/main-win-terminal-operations.cpp main-win/main-win-terminal-operations.h \
 	main-win/main-win-utils.cpp main-win/main-win-utils.h \
 	main-win/main-win-window-creation.cpp main-win/main-win-window-creation.h \
 	main-win/main-win-window-frame.cpp main-win/main-win-window-frame.h \
@@ -1439,6 +1444,7 @@ hengband_test_SOURCES = \
 	test/term/test-gameterm.cpp \
 	test/term/test-screen-processor.cpp \
 	test/term/test-term-char.cpp \
+	test/term/test-terminal-request.cpp \
 	test/term/test-z-rand.cpp \
 	test/term/test-z-term.cpp \
 	test/timed-effect/test-player-cut.cpp \
@@ -1505,6 +1511,10 @@ TESTS = $(check_PROGRAMS)
 EXTRA_DIST = \
 	$(top_srcdir)/tools/tests/arena-status-probe.cpp \
 	$(top_srcdir)/tools/tests/main-window-wipe-probe.cpp \
+	main-cap.h \
+	main-gcu.h \
+	main-x11.h \
+	main-unix/cap/cap-terminal-operations.cpp main-unix/cap/cap-terminal-operations.h \
 	test/README.md
 
 DEFAULT_INCLUDES = \

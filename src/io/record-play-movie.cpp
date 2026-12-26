@@ -14,11 +14,13 @@
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
 #include "util/angband-files.h"
+#include "util/enum-converter.h"
 #include "view/display-messages.h"
 #include <algorithm>
 #include <cstdint>
 #include <fmt/format.h>
 #include <sstream>
+#include <string_view>
 #include <vector>
 
 #ifdef _WIN32
@@ -65,25 +67,12 @@ static struct {
 
 namespace {
 std::pair<int, int> playback_xy_offset = { 0, 0 };
+std::shared_ptr<TerminalFrontendOperationsBase> saved_operations;
 }
-
-/*
- * Original hooks
- */
-static errr (*old_xtra_hook)(int n, int v);
-static errr (*old_curs_hook)(int x, int y);
-static errr (*old_bigcurs_hook)(int x, int y);
-static errr (*old_wipe_hook)(int x, int y, int n);
-static errr (*old_text_hook)(int x, int y, int n, TERM_COLOR a, concptr s);
 
 static void disable_chuukei_server(void)
 {
-    term_type *t = angband_terms[0];
-    t->xtra_hook = old_xtra_hook;
-    t->curs_hook = old_curs_hook;
-    t->bigcurs_hook = old_bigcurs_hook;
-    t->wipe_hook = old_wipe_hook;
-    t->text_hook = old_text_hook;
+    angband_terms[0]->frontend = saved_operations;
 }
 
 /* ANSI Cによればstatic変数は0で初期化されるが一応初期化する */
@@ -176,14 +165,15 @@ static bool insert_ringbuf(std::string_view header, std::string_view payload = {
  * @param len バイト数
  * @details 通信上の文字コードは EUC-JP で、ASCII でないバイトは全角文字の一部なので、繰り返しとみなさない
  */
-static bool string_is_repeat(concptr str, int len)
+static bool string_is_repeat(std::string_view str, int len)
 {
-    if ((len < 2) || (static_cast<unsigned char>(str[0]) >= 0x80)) {
+    if ((len < 2) || (str.size() < static_cast<size_t>(len)) || (static_cast<unsigned char>(str.front()) >= 0x80)) {
         return false;
     }
 
-    for (auto i = 1; i < len; i++) {
-        if (str[i] != str[0]) {
+    const auto first = str.front();
+    for (auto i = 1; i < len; ++i) {
+        if (str[static_cast<size_t>(i)] != first) {
             return false;
         }
     }
@@ -193,172 +183,239 @@ static bool string_is_repeat(concptr str, int len)
 
 #ifdef JP
 /* マルチバイト文字を分割せずに str を分割する長さを len 以下で返す */
-static int find_split(concptr str, int len)
+static int find_split(std::string_view str, int len)
 {
     // 内部の文字コードは UTF-8 だが、str は常に通信上の文字コード (EUC-JP) としてエンコードされる
-    auto i = 0;
-    while (i < len) {
-        const auto char_length = static_cast<int>(legacy_lead_byte_length(str[i], CharacterEncoding::EUC_JP));
-        if (i + char_length > len) {
+    if (len <= 0) {
+        return 0;
+    }
+
+    const auto limit = std::min(static_cast<size_t>(len), str.size());
+    size_t index = 0;
+    while (index < limit) {
+        const auto char_length = legacy_lead_byte_length(str[index], CharacterEncoding::EUC_JP);
+        if (index + char_length > limit) {
             break;
         }
 
-        i += char_length;
+        index += char_length;
     }
 
-    return i;
+    return static_cast<int>(index);
 }
 #endif
 
 /*!
- * @brief レコードに書き込もうとしている座標情報から、x,yのオフセット値を更新するレコードを送信する
- * @param x 判定するX座標
- * @param y 判定するY座標
+ * @brief レコードに書き込もうとしている座標情報から、桁と行のオフセット値を更新するレコードを送信する
+ * @param column 判定する桁
+ * @param row 判定する行
  * @force_update trueなら算出されたオフセットが前回呼び出し時と同値でも書き込む
  */
-static void send_offset_update(const TERM_LEN x, const TERM_LEN y, bool force_update = false)
+static void send_offset_update(int column, int row, bool force_update = false)
 {
     static std::pair<int, int> last_xy_offset = { 0, 0 };
 
-    std::pair<int, int> recording_xy_offset = { x / SPLIT_SIZE, y / SPLIT_SIZE };
+    std::pair<int, int> recording_xy_offset = { column / SPLIT_SIZE, row / SPLIT_SIZE };
     if (recording_xy_offset != last_xy_offset || force_update) {
         insert_ringbuf(fmt::format("o{:c}{:c}", recording_xy_offset.first + 1, recording_xy_offset.second + 1));
         last_xy_offset = recording_xy_offset;
     }
 }
 
-static errr send_text_to_chuukei_server(TERM_LEN x, TERM_LEN y, int len, TERM_COLOR col, concptr str)
+static void send_text_to_chuukei_server(int column, int row, int cell_count, TERM_COLOR col, std::string_view str)
 {
-    // 通信上の文字コードは EUC-JP で、全角文字を 2 バイトとして扱う。送る文字列のバイト数はマス数 len と等しくなる
+    // 通信上の文字コードは EUC-JP で、全角文字を 2 バイトとして扱う。送る文字列のバイト数はマス数 cell_count と等しくなる
 #ifdef JP
-    // UTF-8 として正しくないバイトを含む文字列では、マスへの分け方と変換した後のバイト数がずれることがあるので、len バイトにそろえる
+    // 日本語の表示は最初の NUL までなので、記録もそこまでにする
+    // UTF-8 として正しくないバイトを含む文字列では、マスへの分け方と変換した後のバイト数がずれることがあるので、cell_count バイトにそろえる
     // 右端の桁の全角文字のように、末尾で途中から切れる全角文字は空白にする
-    auto buffer = utf8_to_euc_keeping_width(str);
-    buffer.resize(len, ' ');
-    std::fill(buffer.begin() + find_split(buffer.data(), len), buffer.end(), ' ');
-    const auto *payload = buffer.data();
+    const auto terminated = str.find('\0');
+    const auto source = (terminated == std::string_view::npos) ? str : str.substr(0, terminated);
+    auto buffer = utf8_to_euc_keeping_width(source);
+    buffer.resize(static_cast<size_t>(cell_count), ' ');
+    std::fill(buffer.begin() + find_split(buffer, cell_count), buffer.end(), ' ');
+    auto payload = std::string_view(buffer);
+    // 描画も記録と同じく、最初の NUL までにする
+    const auto display = source;
 #else
-    const auto *payload = str;
+    auto payload = str;
+    const auto display = str;
 #endif
 
-    if (len == 1) {
-        send_offset_update(x, y);
-        insert_ringbuf(fmt::format("s{:c}{:c}{:c}{:c}", (x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, col, *payload));
-        return (*old_text_hook)(x, y, len, col, str);
+    if (cell_count == 1) {
+        send_offset_update(column, row);
+        const auto head = payload.empty() ? '\0' : payload.front();
+        insert_ringbuf(fmt::format("s{:c}{:c}{:c}{:c}", (column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, col, head));
+        saved_operations->draw_text(column, row, cell_count, col, display);
+        return;
     }
 
-    if (string_is_repeat(payload, len)) {
-        auto rb_x = x;
-        auto rb_len = len;
+    if (string_is_repeat(payload, cell_count)) {
+        auto record_column = column;
+        auto rb_len = cell_count;
         while (rb_len > SPLIT_MAX) {
-            send_offset_update(rb_x, y);
-            insert_ringbuf(fmt::format("n{:c}{:c}{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, SPLIT_MAX, col, *payload));
-            rb_x += SPLIT_MAX;
+            send_offset_update(record_column, row);
+            insert_ringbuf(fmt::format("n{:c}{:c}{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, SPLIT_MAX, col, payload.front()));
+            record_column += SPLIT_MAX;
             rb_len -= SPLIT_MAX;
         }
 
         std::string formatted_text;
         if (rb_len > 1) {
-            formatted_text = fmt::format("n{:c}{:c}{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, rb_len, col, *payload);
+            formatted_text = fmt::format("n{:c}{:c}{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, rb_len, col, payload.front());
         } else {
-            formatted_text = fmt::format("s{:c}{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, col, *payload);
+            formatted_text = fmt::format("s{:c}{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, col, payload.front());
         }
 
-        send_offset_update(rb_x, y);
+        send_offset_update(record_column, row);
         insert_ringbuf(formatted_text);
-        return (*old_text_hook)(x, y, len, col, str);
+        saved_operations->draw_text(column, row, cell_count, col, display);
+        return;
     }
 
-    auto rb_x = x;
-    auto rb_len = len;
+    auto record_column = column;
+    auto rb_len = cell_count;
     while (rb_len > SPLIT_MAX) {
-        auto split_len = _(find_split(payload, SPLIT_MAX), SPLIT_MAX);
-        send_offset_update(rb_x, y);
-        insert_ringbuf(fmt::format("t{:c}{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, split_len, col), std::string_view(payload, split_len));
-        rb_x += split_len;
+        const auto split_len = _(find_split(payload, SPLIT_MAX), SPLIT_MAX);
+        send_offset_update(record_column, row);
+        insert_ringbuf(fmt::format("t{:c}{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, split_len, col), payload.substr(0, static_cast<size_t>(split_len)));
+        record_column += split_len;
         rb_len -= split_len;
-        payload += split_len;
+        payload.remove_prefix(static_cast<size_t>(split_len));
     }
 
-    send_offset_update(rb_x, y);
-    insert_ringbuf(fmt::format("t{:c}{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, rb_len, col), std::string_view(payload, rb_len));
-    return (*old_text_hook)(x, y, len, col, str);
+    send_offset_update(record_column, row);
+    insert_ringbuf(fmt::format("t{:c}{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, rb_len, col), payload.substr(0, static_cast<size_t>(rb_len)));
+    saved_operations->draw_text(column, row, cell_count, col, display);
 }
 
-static errr send_wipe_to_chuukei_server(int x, int y, int len)
+static void send_wipe_to_chuukei_server(int column, int row, int len)
 {
-    auto rb_x = x;
+    auto record_column = column;
     auto rb_len = len;
     while (rb_len > SPLIT_MAX) {
-        send_offset_update(rb_x, y);
-        insert_ringbuf(fmt::format("w{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, SPLIT_MAX));
-        rb_x += SPLIT_MAX;
+        send_offset_update(record_column, row);
+        insert_ringbuf(fmt::format("w{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, SPLIT_MAX));
+        record_column += SPLIT_MAX;
         rb_len -= SPLIT_MAX;
     }
-    send_offset_update(rb_x, y);
-    insert_ringbuf(fmt::format("w{:c}{:c}{:c}", (rb_x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1, rb_len));
+    send_offset_update(record_column, row);
+    insert_ringbuf(fmt::format("w{:c}{:c}{:c}", (record_column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1, rb_len));
 
-    return (*old_wipe_hook)(x, y, len);
+    saved_operations->wipe(column, row, len);
 }
 
-static errr send_xtra_to_chuukei_server(int n, int v)
+static int send_request_to_chuukei_server(TerminalRequest tr, int value)
 {
-    if (n == TERM_XTRA_CLEAR || n == TERM_XTRA_FRESH || n == TERM_XTRA_SHAPE) {
-        insert_ringbuf(fmt::format("x{:c}", n + 1));
+    if (tr == TerminalRequest::CLEAR || tr == TerminalRequest::FRESH || tr == TerminalRequest::SHAPE) {
+        insert_ringbuf(fmt::format("x{:c}", enum2i(tr) + 1));
 
-        if (n == TERM_XTRA_FRESH) {
+        if (tr == TerminalRequest::FRESH) {
             insert_ringbuf("d", std::to_string(get_current_time() - epoch_time));
         }
     }
 
-    /* Verify the hook */
-    if (!old_xtra_hook) {
+    if (!saved_operations) {
         return -1;
     }
 
-    return (*old_xtra_hook)(n, v);
+    return saved_operations->request(tr, value);
 }
 
-static errr send_curs_to_chuukei_server(int x, int y)
+static void send_curs_to_chuukei_server(int column, int row)
 {
-    send_offset_update(x, y);
-    insert_ringbuf(fmt::format("c{:c}{:c}", (x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1));
+    send_offset_update(column, row);
+    insert_ringbuf(fmt::format("c{:c}{:c}", (column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1));
 
-    return (*old_curs_hook)(x, y);
+    saved_operations->draw_cursor(column, row);
 }
 
-static errr send_bigcurs_to_chuukei_server(int x, int y)
+static void send_bigcurs_to_chuukei_server(int column, int row)
 {
-    send_offset_update(x, y);
-    insert_ringbuf(fmt::format("C{:c}{:c}", (x % SPLIT_SIZE) + 1, (y % SPLIT_SIZE) + 1));
+    send_offset_update(column, row);
+    insert_ringbuf(fmt::format("C{:c}{:c}", (column % SPLIT_SIZE) + 1, (row % SPLIT_SIZE) + 1));
 
-    return (*old_bigcurs_hook)(x, y);
+    saved_operations->draw_big_cursor(column, row);
 }
 
-/*
- * Prepare z-term hooks to call send_*_to_chuukei_server()'s
+namespace {
+
+/*!
+ * @brief 主ターミナルの描画と依頼を記録してから内側へ渡す
  */
+class ChuukeiOperations : public TerminalFrontendOperationsBase {
+public:
+    int request(TerminalRequest tr, int value) override
+    {
+        return send_request_to_chuukei_server(tr, value);
+    }
+
+    void draw_cursor(int column, int row) override
+    {
+        send_curs_to_chuukei_server(column, row);
+    }
+
+    void draw_big_cursor(int column, int row) override
+    {
+        send_bigcurs_to_chuukei_server(column, row);
+    }
+
+    void wipe(int column, int row, int cell_count) override
+    {
+        send_wipe_to_chuukei_server(column, row, cell_count);
+    }
+
+    void draw_text(int column, int row, int cell_count, TERM_COLOR color, std::string_view text) override
+    {
+        send_text_to_chuukei_server(column, row, cell_count, color, text);
+    }
+
+    void initialize(term_type &term) override
+    {
+        saved_operations->initialize(term);
+    }
+
+    void shutdown(term_type &term) override
+    {
+        saved_operations->shutdown(term);
+    }
+
+    void perform_user_action(int code) override
+    {
+        saved_operations->perform_user_action(code);
+    }
+
+    void resize() override
+    {
+        saved_operations->resize();
+    }
+
+    void draw_tile(int column, int row, const std::vector<uint8_t> &foreground_attributes, std::string_view foreground_characters,
+        const std::vector<uint8_t> &background_attributes, std::string_view background_characters) override
+    {
+        saved_operations->draw_tile(column, row, foreground_attributes, foreground_characters, background_attributes, background_characters);
+    }
+
+    std::shared_ptr<TerminalFrontendOperationsBase> next_operations() const override
+    {
+        return saved_operations;
+    }
+};
+
+const auto chuukei_operations = std::make_shared<ChuukeiOperations>();
+
+}
+
 void prepare_chuukei_hooks(void)
 {
     term_type *t0 = angband_terms[0];
-
-    /* Save original z-term hooks */
-    old_xtra_hook = t0->xtra_hook;
-    old_curs_hook = t0->curs_hook;
-    old_bigcurs_hook = t0->bigcurs_hook;
-    old_wipe_hook = t0->wipe_hook;
-    old_text_hook = t0->text_hook;
-
-    /* Prepare z-term hooks */
-    t0->xtra_hook = send_xtra_to_chuukei_server;
-    t0->curs_hook = send_curs_to_chuukei_server;
-    t0->bigcurs_hook = send_bigcurs_to_chuukei_server;
-    t0->wipe_hook = send_wipe_to_chuukei_server;
-    t0->text_hook = send_text_to_chuukei_server;
+    saved_operations = t0->frontend;
+    t0->frontend = chuukei_operations;
 }
 
-/*
- * Prepare z-term hooks to call send_*_to_chuukei_server()'s
+/*!
+ * @brief ムービーの録画を始める。すでに録画中なら終える
+ * @param player_ptr 操作しているプレイヤー
  */
 void prepare_movie_hooks(PlayerType *player_ptr)
 {
@@ -528,19 +585,19 @@ static bool get_nextbuf(char *buf)
 }
 
 /* プレイホストのマップが大きいときクライアントのマップもリサイズする */
-static void update_term_size(int x, int y, int len)
+static void update_term_size(int column, int row, int len)
 {
     const auto &[ox, oy] = term_get_size();
     auto nx = ox;
     auto ny = oy;
 
     /* 横方向のチェック */
-    if (x + len > ox) {
-        nx = x + len;
+    if (column + len > ox) {
+        nx = column + len;
     }
     /* 縦方向のチェック */
-    if (y + 1 > oy) {
-        ny = y + 1;
+    if (row + 1 > oy) {
+        ny = row + 1;
     }
 
     if (nx != ox || ny != oy) {
@@ -550,24 +607,24 @@ static void update_term_size(int x, int y, int len)
 
 /*!
  * @brief 受け取った文字列を画面のマスに書き込む (描画はしない)
- * @param x 書き込み始めるマスの桁
- * @param y 書き込むマスの行
+ * @param column 書き込み始めるマスの桁
+ * @param row 書き込むマスの行
  * @param len 書き込むマス数
  * @param col 文字の色
  * @param mesg 内部の文字コードの文字列 ('t' は通信上の文字コードから変換したもの、'n'・'s' は ASCII の文字)
  */
-static void store_text_to_screen(int x, int y, int len, uint8_t col, std::string_view mesg)
+static void store_text_to_screen(int column, int row, int len, uint8_t col, std::string_view mesg)
 {
-    auto &scr_aa = game_term->scr->a[y];
-    auto &scr_cc = game_term->scr->c[y];
-    const auto end = std::min<int>(x + len, std::ssize(scr_cc));
+    auto &scr_aa = game_term->scr->a[row];
+    auto &scr_cc = game_term->scr->c[row];
+    const auto end = std::min<int>(column + len, std::ssize(scr_cc));
 
     // 全角文字の右のマスから書き始めるなら、左のマスを空白にする
-    if ((x > 0) && (x < end) && scr_cc[x].is_wide_trail()) {
-        scr_cc[x - 1] = TermChar::from_byte(' ');
+    if ((column > 0) && (column < end) && scr_cc[column].is_wide_trail()) {
+        scr_cc[column - 1] = TermChar::from_byte(' ');
     }
 
-    auto i = x;
+    auto i = column;
     while ((i < end) && !mesg.empty()) {
         const auto ch = mb_first_char(mesg);
         mesg.remove_prefix(ch.length());
@@ -585,11 +642,11 @@ static void store_text_to_screen(int x, int y, int len, uint8_t col, std::string
     }
 
     // 全角文字の左のマスで書き終えるなら、残った右のマスを空白にする
-    if ((i > x) && (i < std::ssize(scr_cc)) && scr_cc[i].is_wide_trail()) {
+    if ((i > column) && (i < std::ssize(scr_cc)) && scr_cc[i].is_wide_trail()) {
         scr_cc[i] = TermChar::from_byte(' ');
     }
 
-    for (auto col_x = x; col_x < end; col_x++) {
+    for (auto col_x = column; col_x < end; col_x++) {
         scr_aa[col_x] = col;
     }
 }
@@ -610,8 +667,10 @@ static bool flush_ringbuf_client()
     char buf[1024]{};
     while (get_nextbuf(buf)) {
         auto id = buf[0];
-        auto x = static_cast<uint8_t>(buf[1]) - 1;
-        auto y = static_cast<uint8_t>(buf[2]) - 1;
+        const auto raw_column = static_cast<uint8_t>(buf[1]) - 1;
+        const auto raw_row = static_cast<uint8_t>(buf[2]) - 1;
+        auto column = raw_column;
+        auto row = raw_row;
         switch (id) {
         case 't':
         case 'n':
@@ -619,8 +678,8 @@ static bool flush_ringbuf_client()
         case 'w':
         case 'c':
         case 'C':
-            x += playback_xy_offset.first * SPLIT_SIZE;
-            y += playback_xy_offset.second * SPLIT_SIZE;
+            column += playback_xy_offset.first * SPLIT_SIZE;
+            row += playback_xy_offset.second * SPLIT_SIZE;
         }
         int len = static_cast<uint8_t>(buf[3]);
         uint8_t col = buf[4];
@@ -650,9 +709,9 @@ static bool flush_ringbuf_client()
 #else
             const std::string_view text(mesg, len);
 #endif
-            update_term_size(x, y, len);
-            (void)((*angband_terms[0]->text_hook)(x, y, len, (byte)col, text.data()));
-            store_text_to_screen(x, y, len, col, text);
+            update_term_size(column, row, len);
+            (void)(angband_terms[0]->frontend->draw_text(column, row, len, (byte)col, text));
+            store_text_to_screen(column, row, len, col, text);
 
             break;
         }
@@ -666,37 +725,39 @@ static bool flush_ringbuf_client()
                 mesg[i] = mesg[0];
             }
 
-            update_term_size(x, y, len);
-            (void)((*angband_terms[0]->text_hook)(x, y, len, (byte)col, mesg));
-            store_text_to_screen(x, y, len, col, { mesg, static_cast<size_t>(len) });
+            update_term_size(column, row, len);
+            (void)(angband_terms[0]->frontend->draw_text(column, row, len, (byte)col, std::string_view(mesg, static_cast<size_t>(len))));
+            store_text_to_screen(column, row, len, col, { mesg, static_cast<size_t>(len) });
 
             break;
         case 'o':
-            playback_xy_offset = { x, y };
+            playback_xy_offset = { column, row };
             break;
         case 's': /* 一文字 */
-            update_term_size(x, y, 1);
-            (void)((*angband_terms[0]->text_hook)(x, y, 1, (byte)col, mesg));
-            store_text_to_screen(x, y, 1, col, { mesg, 1 });
+            update_term_size(column, row, 1);
+            (void)(angband_terms[0]->frontend->draw_text(column, row, 1, (byte)col, std::string_view(mesg, 1)));
+            store_text_to_screen(column, row, 1, col, { mesg, 1 });
             break;
         case 'w':
-            update_term_size(x, y, len);
-            (void)((*angband_terms[0]->wipe_hook)(x, y, len));
+            update_term_size(column, row, len);
+            (void)(angband_terms[0]->frontend->wipe(column, row, len));
             break;
-        case 'x':
-            if (x == TERM_XTRA_CLEAR) {
+        case 'x': {
+            const auto request_number = raw_column;
+            if (i2enum<TerminalRequest>(request_number) == TerminalRequest::CLEAR) {
                 term_clear();
             }
 
-            (void)((*angband_terms[0]->xtra_hook)(x, 0));
+            (void)(angband_terms[0]->frontend->request(i2enum<TerminalRequest>(request_number), 0));
             break;
+        }
         case 'c':
-            update_term_size(x, y, 1);
-            (void)((*angband_terms[0]->curs_hook)(x, y));
+            update_term_size(column, row, 1);
+            (void)(angband_terms[0]->frontend->draw_cursor(column, row));
             break;
         case 'C':
-            update_term_size(x, y, 1);
-            (void)((*angband_terms[0]->bigcurs_hook)(x, y));
+            update_term_size(column, row, 1);
+            (void)(angband_terms[0]->frontend->draw_big_cursor(column, row));
             break;
         }
     }
@@ -718,12 +779,12 @@ void browse_movie(void)
 {
     term_clear();
     term_fresh();
-    term_xtra(TERM_XTRA_REACT, 0);
+    term_request(TerminalRequest::REACT, 0);
 
     while (read_movie_file()) {
         while (fresh_queue.next != fresh_queue.tail) {
             if (!flush_ringbuf_client()) {
-                term_xtra(TERM_XTRA_FLUSH, 0);
+                term_request(TerminalRequest::FLUSH, 0);
 
                 /* ソケットにデータが来ているかどうか調べる */
 #ifdef _WIN32

@@ -10,6 +10,8 @@
 #include "system/angband-system.h"
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
+#include "term/terminal-request.h"
+#include "util/enum-converter.h"
 #include "world/world.h"
 
 using scene_feel_func = bool (*)(PlayerType *player_ptr, scene_type *value);
@@ -17,25 +19,25 @@ using scene_feel_func = bool (*)(PlayerType *player_ptr, scene_type *value);
 static bool scene_basic(PlayerType *player_ptr, scene_type *value)
 {
     if (player_ptr->ambush_flag) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_AMBUSH;
         return true;
     }
 
     if (AngbandWorld::get_instance().is_wild_mode()) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_WILD;
         return true;
     }
 
     if (player_ptr->current_floor_ptr->inside_arena) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_ARENA;
         return true;
     }
 
     if (AngbandSystem::get_instance().is_phase_out()) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_BATTLE;
         return true;
     }
@@ -49,7 +51,7 @@ static bool scene_quest(PlayerType *player_ptr, scene_type *value)
     const auto quest_id = floor.get_quest_id();
     const bool enable = (inside_quest(quest_id));
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_QUEST;
+        value->type = enum2i(TerminalRequest::MUSIC_QUEST);
         value->val = enum2i(quest_id);
     }
 
@@ -62,7 +64,7 @@ static bool scene_quest_basic(PlayerType *player_ptr, scene_type *value)
     const auto quest_id = floor.get_quest_id();
     const bool enable = (inside_quest(quest_id));
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_QUEST;
     }
 
@@ -74,7 +76,7 @@ static bool scene_town(PlayerType *player_ptr, scene_type *value)
     const auto &world = AngbandWorld::get_instance();
     const auto enable = !player_ptr->current_floor_ptr->is_underground() && world.is_in_any_town();
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_TOWN;
+        value->type = enum2i(TerminalRequest::MUSIC_TOWN);
         value->val = world.get_town_index();
     }
     return enable;
@@ -84,7 +86,7 @@ static bool scene_town_basic(PlayerType *player_ptr, scene_type *value)
 {
     const auto enable = !player_ptr->current_floor_ptr->is_underground() && AngbandWorld::get_instance().is_in_any_town();
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_TOWN;
     }
     return enable;
@@ -94,7 +96,7 @@ static bool scene_field(PlayerType *player_ptr, scene_type *value)
 {
     const auto enable = !player_ptr->current_floor_ptr->is_underground();
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
 
         if (player_ptr->lev >= 45) {
             value->val = MUSIC_BASIC_FIELD3;
@@ -116,7 +118,7 @@ static bool scene_dungeon_feeling(PlayerType *player_ptr, scene_type *value)
         return enable;
     }
 
-    value->type = TERM_XTRA_MUSIC_BASIC;
+    value->type = enum2i(TerminalRequest::MUSIC_BASIC);
     if (feeling == 2) {
         value->val = MUSIC_BASIC_DUN_FEEL2;
     } else {
@@ -131,7 +133,7 @@ static bool scene_dungeon(PlayerType *player_ptr, scene_type *value)
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto enable = floor.is_underground();
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_DUNGEON;
+        value->type = enum2i(TerminalRequest::MUSIC_DUNGEON);
         value->val = enum2i(floor.dungeon_id);
     }
     return enable;
@@ -141,7 +143,7 @@ static bool scene_dungeon_basic(PlayerType *player_ptr, scene_type *value)
 {
     const auto enable = player_ptr->current_floor_ptr->is_underground();
     if (enable) {
-        value->type = TERM_XTRA_MUSIC_BASIC;
+        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
 
         const auto dun_level = player_ptr->current_floor_ptr->dun_level;
         if (dun_level >= 80) {
@@ -158,7 +160,7 @@ static bool scene_dungeon_basic(PlayerType *player_ptr, scene_type *value)
 static bool scene_mute(PlayerType *player_ptr, scene_type *value)
 {
     (void)player_ptr;
-    value->type = TERM_XTRA_MUSIC_MUTE;
+    value->type = enum2i(TerminalRequest::MUSIC_MUTE);
     value->val = 0;
     return true;
 }

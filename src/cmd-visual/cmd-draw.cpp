@@ -39,12 +39,12 @@
  *
  * This command is also used to "instantiate" the results of the user
  * selecting various things, such as graphics mode, so it must call
- * the "TERM_XTRA_REACT" hook before redrawing the windows.
+ * TerminalRequest::REACT before redrawing the windows.
  * </pre>
  */
 void do_cmd_redraw(PlayerType *player_ptr)
 {
-    term_xtra(TERM_XTRA_REACT, 0);
+    term_request(TerminalRequest::REACT, 0);
 
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.request_whole_status_recalculation();
@@ -68,12 +68,12 @@ void do_cmd_redraw(PlayerType *player_ptr)
     }
 
     term_type *old = game_term;
-    for (auto i = 0U; i < angband_terms.size(); ++i) {
-        if (!angband_terms[i]) {
+    for (auto *term : angband_terms) {
+        if (term == nullptr) {
             continue;
         }
 
-        term_activate(angband_terms[i]);
+        term_activate(term);
         term_redraw();
         term_fresh();
         term_activate(old);

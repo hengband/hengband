@@ -56,7 +56,10 @@
 #include "io/uid-checker.h"
 #include "locale/character-encoding.h"
 #include "locale/multibyte-char.h"
+#include "main-cap.h"
+#include "main-gcu.h"
 #include "main-unix/unix-user-ids.h"
+#include "main-x11.h"
 #include "main/angband-initializer.h"
 #include "player/process-name.h"
 #include "system/angband-version.h"
@@ -73,8 +76,10 @@
 #include <cstring>
 #include <filesystem>
 #include <fmt/format.h>
+#include <ranges>
 #include <string>
 #include <string_view>
+#include <vector>
 
 /*
  * Available graphic modes
@@ -104,14 +109,11 @@ static void quit_hook(std::string_view s)
     shutdown_bot_control_server();
 
     /* Scan windows */
-    for (auto it = angband_terms.rbegin(); it != angband_terms.rend(); ++it) {
-        auto term = *it;
-        /* Unused */
+    for (auto *term : angband_terms | std::views::reverse) {
         if (term == nullptr) {
             continue;
         }
 
-        /* Nuke it */
         term_nuke(term);
     }
 }
@@ -536,10 +538,16 @@ int main(int argc, char *argv[])
         done = true;
     }
 
+#if defined(USE_X11) || defined(USE_GCU)
+    std::vector<std::string> frontend_arguments;
+    for (auto i = 1; (i < argc) && (argv[i] != nullptr); i++) {
+        frontend_arguments.emplace_back(argv[i]);
+    }
+#endif
+
 #ifdef USE_X11
     if (!done && (mstr.empty() || (mstr == "x11"))) {
-        extern errr init_x11(int, char **);
-        if (0 == init_x11(argc, argv)) {
+        if (init_x11(frontend_arguments)) {
             ANGBAND_SYS = "x11";
             done = true;
         }
@@ -548,8 +556,7 @@ int main(int argc, char *argv[])
 
 #ifdef USE_GCU
     if (!done && (mstr.empty() || (mstr == "gcu"))) {
-        extern errr init_gcu(int, char **);
-        if (0 == init_gcu(argc, argv)) {
+        if (init_gcu(frontend_arguments)) {
             ANGBAND_SYS = "gcu";
             done = true;
         }
@@ -558,8 +565,7 @@ int main(int argc, char *argv[])
 
 #ifdef USE_CAP
     if (!done && (mstr.empty() || (mstr == "cap"))) {
-        extern errr init_cap(int, char **);
-        if (0 == init_cap(argc, argv)) {
+        if (init_cap()) {
             ANGBAND_SYS = "cap";
             done = true;
         }

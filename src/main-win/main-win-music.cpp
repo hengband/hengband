@@ -7,6 +7,7 @@
 
 #include "main-win/main-win-utils.h"
 #include "term/z-term.h"
+#include "util/enum-converter.h"
 #include <digitalv.h>
 
 // 波形は使わない。MCI はヘッダの mciapi.h から使うので、mmsystem.h の宣言と重ならないように消す。
@@ -131,19 +132,19 @@ void AngbandMusic::stop()
 
 /*!
  * @brief BGM を再生する
- * @param type BGM の種類。TERM_XTRA_MUSIC_MUTE なら止める
+ * @param type BGM の種類。MUSIC_MUTE の番号なら止める
  * @param val 種類ごとの番号
  * @return 再生を始めるか、同じ曲を鳴らし続けるか、停止できたなら true
  * @details ファイルを開く通知が来てから、on_mci_notify() が再生を始める。
  */
 bool AngbandMusic::play(int type, int val)
 {
-    if (type == TERM_XTRA_MUSIC_MUTE) {
+    if (type == enum2i(TerminalRequest::MUSIC_MUTE)) {
         this->stop();
         return true;
     }
 
-    const auto [result, path_music] = this->current_music.request(this->cfg, this->music_directory, type, val);
+    const auto [result, path_music] = this->current_music.request(this->cfg, this->music_directory, i2enum<TerminalRequest>(type), val);
     if (result != MusicRequestResult::START) {
         return result == MusicRequestResult::ALREADY_PLAYING;
     }

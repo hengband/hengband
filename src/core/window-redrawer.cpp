@@ -28,6 +28,7 @@
 #include "window/overview-map-cache.h"
 #include "world/world-turn-processor.h"
 #include "world/world.h"
+#include <ranges>
 
 /*!
  * @brief コンソールを再描画する /
@@ -319,12 +320,12 @@ static void request_overhead_redrawing_if_changed(PlayerType *player_ptr)
 static EnumClassFlagGroup<SubWindowRedrawingFlag> get_shown_sub_window_flags()
 {
     EnumClassFlagGroup<SubWindowRedrawingFlag> shown_flags{};
-    for (auto i = 0U; i < angband_terms.size(); ++i) {
-        if ((angband_terms[i] == nullptr) || angband_terms[i]->never_fresh) {
+    for (const auto &[index, term] : std::views::zip(std::views::iota(0), angband_terms)) {
+        if ((term == nullptr) || term->never_fresh) {
             continue;
         }
 
-        shown_flags.set(g_window_flags[i]);
+        shown_flags.set(g_window_flags[static_cast<size_t>(index)]);
     }
 
     return shown_flags;

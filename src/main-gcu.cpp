@@ -178,12 +178,14 @@
  * Chris R. Martin (crm7479@tam2000.tamu.edu), and others, 1997
  */
 
+#include "main-gcu.h"
 #include "bot/bot-control-server.h"
 #include "game-option/runtime-arguments.h"
 #include "game-option/special-options.h"
 #include "io/exit-panic.h"
 #include "io/files-util.h"
 #include "locale/character-encoding.h"
+#include "main-unix/gcu/gcu-terminal-operations.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "system/angband-version.h"
@@ -195,11 +197,15 @@
 #include "util/enum-converter.h"
 #include "util/enum-range.h"
 #include "view/display-map.h"
+#include <algorithm>
+#include <charconv>
 #include <filesystem>
 #include <fmt/format.h>
 #include <map>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <vector>
 
 #ifdef USE_GCU
 
@@ -559,7 +565,7 @@ static void keymap_game_prepare(void)
 /*
  * Suspend/Resume
  */
-static errr game_term_xtra_gcu_alive(int v)
+static errr game_term_request_gcu_alive(int v)
 {
     if (!v) {
         /* Go to normal keymap mode */
@@ -571,7 +577,7 @@ static errr game_term_xtra_gcu_alive(int v)
         curses::nl();
 
         /* Hack -- make sure the cursor is visible */
-        term_xtra(TERM_XTRA_SHAPE, 1);
+        term_request(TerminalRequest::SHAPE, 1);
 
         /* Flush the curses buffer */
         (void)curses::refresh();
@@ -622,7 +628,7 @@ static bool init_sound()
 /*
  * Init the "curses" system
  */
-static void game_term_init_gcu(term_type *t)
+void game_term_init_gcu(term_type *t)
 {
     term_data *td = (term_data *)(t->data);
 
@@ -647,7 +653,7 @@ static void game_term_init_gcu(term_type *t)
 /*
  * Nuke the "curses" system
  */
-static void game_term_nuke_gcu(term_type *t)
+void game_term_nuke_gcu(term_type *t)
 {
     term_data *td = (term_data *)(t->data);
 
@@ -660,7 +666,7 @@ static void game_term_nuke_gcu(term_type *t)
     }
 
     /* Hack -- make sure the cursor is visible */
-    term_xtra(TERM_XTRA_SHAPE, 1);
+    term_request(TerminalRequest::SHAPE, 1);
 
 #ifdef A_COLOR
     /* Reset colors to defaults */
@@ -699,7 +705,7 @@ static void term_string_push(char *buf)
 /*
  * Process events, with optional wait
  */
-static errr game_term_xtra_gcu_event(int v)
+static errr game_term_request_gcu_event(int v)
 {
     int i, k;
 
@@ -784,7 +790,7 @@ static errr game_term_xtra_gcu_event(int v)
 /*
  * Process events (with optional wait)
  */
-static errr game_term_xtra_gcu_event(int v)
+static errr game_term_request_gcu_event(int v)
 {
     int i, k;
 
@@ -875,7 +881,7 @@ static errr game_term_xtra_gcu_event(int v)
 /*
  * Hack -- make a sound
  */
-static errr game_term_xtra_gcu_sound(int v)
+static errr game_term_request_gcu_sound(int v)
 {
     /* Sound disabled */
     if (!use_sound) {
@@ -918,7 +924,7 @@ static int create_color(int i, int scale)
 /*
  * React to changes
  */
-static errr game_term_xtra_gcu_react(void)
+static errr game_term_request_gcu_react(void)
 {
 
 #ifdef A_COLOR
@@ -960,60 +966,72 @@ static errr game_term_xtra_gcu_react(void)
 /*
  * Handle a "special request"
  */
-static errr game_term_xtra_gcu(int n, int v)
+errr game_term_request_gcu(TerminalRequest tr, int value)
 {
     term_data *td = (term_data *)(game_term->data);
 
-    /* Analyze the request */
-    switch (n) {
+    /* Analyze the tr */
+    switch (tr) {
     /* Clear screen */
-    case TERM_XTRA_CLEAR:
+    case TerminalRequest::CLEAR:
         touchwin(td->win);
         (void)curses::werase(td->win);
         return 0;
 
     /* Make a noise */
-    case TERM_XTRA_NOISE:
+    case TerminalRequest::NOISE:
         return write(1, "\007", 1) != 1;
 
     /* Make a special sound */
-    case TERM_XTRA_SOUND:
-        return game_term_xtra_gcu_sound(v);
+    case TerminalRequest::SOUND:
+        return game_term_request_gcu_sound(value);
 
     /* Flush the Curses buffer */
-    case TERM_XTRA_FRESH:
+    case TerminalRequest::FRESH:
         (void)curses::wrefresh(td->win);
         return 0;
 
     /* Change the cursor visibility */
-    case TERM_XTRA_SHAPE:
-        curses::curs_set(v);
+    case TerminalRequest::SHAPE:
+        curses::curs_set(value);
         return 0;
 
     /* Suspend/Resume curses */
-    case TERM_XTRA_ALIVE:
-        return game_term_xtra_gcu_alive(v);
+    case TerminalRequest::ALIVE:
+        return game_term_request_gcu_alive(value);
 
     /* Process events */
-    case TERM_XTRA_EVENT:
-        return game_term_xtra_gcu_event(v);
+    case TerminalRequest::EVENT:
+        return game_term_request_gcu_event(value);
 
     /* Flush events */
-    case TERM_XTRA_FLUSH:
-        while (!game_term_xtra_gcu_event(false)) {
+    case TerminalRequest::FLUSH:
+        while (!game_term_request_gcu_event(false)) {
             ;
         }
         return 0;
 
     /* Delay */
-    case TERM_XTRA_DELAY:
-        usleep(1000 * v);
+    case TerminalRequest::DELAY:
+        usleep(1000 * value);
         return 0;
 
     /* React to events */
-    case TERM_XTRA_REACT:
-        game_term_xtra_gcu_react();
+    case TerminalRequest::REACT:
+        game_term_request_gcu_react();
         return 0;
+    // このフロントエンドでは扱わない。未対応は 1 を返す。
+    case TerminalRequest::FROSH:
+    case TerminalRequest::BORED:
+    case TerminalRequest::LEVEL:
+    case TerminalRequest::MUSIC_BASIC:
+    case TerminalRequest::MUSIC_DUNGEON:
+    case TerminalRequest::MUSIC_QUEST:
+    case TerminalRequest::MUSIC_TOWN:
+    case TerminalRequest::MUSIC_MONSTER:
+    case TerminalRequest::MUSIC_MUTE:
+    case TerminalRequest::SCENE:
+        return 1;
     }
 
     /* Unknown */
@@ -1023,7 +1041,7 @@ static errr game_term_xtra_gcu(int n, int v)
 /*
  * Actually MOVE the hardware cursor
  */
-static errr game_term_curs_gcu(int x, int y)
+errr game_term_curs_gcu(int x, int y)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1038,7 +1056,7 @@ static errr game_term_curs_gcu(int x, int y)
  * Erase a grid of space
  * Hack -- try to be "semi-efficient".
  */
-static errr game_term_wipe_gcu(int x, int y, int n)
+errr game_term_wipe_gcu(int x, int y, int n)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1070,10 +1088,9 @@ static errr game_term_wipe_gcu(int x, int y, int n)
  * think hard about how map_info() in cave.c should handle the color
  * of something that we here draw in reverse. It's not so simple, alas.
  */
-static void game_term_acs_text_gcu(int x, int y, int n, byte a, concptr s)
+static void game_term_acs_text_gcu(int x, int y, int n, byte a, std::string_view text)
 {
     term_data *td = (term_data *)(game_term->data);
-    int i;
 
     /* position the cursor */
     curses::wmove(td->win, y, x);
@@ -1083,9 +1100,10 @@ static void game_term_acs_text_gcu(int x, int y, int n, byte a, concptr s)
     curses::wattrset(td->win, colortable[a & 0x0F]);
 #endif
 
-    for (i = 0; i < n; i++) {
+    const auto count = std::min(n, static_cast<int>(text.size()));
+    for (auto i = 0; i < count; i++) {
         /* add acs_map of a */
-        curses::waddch(td->win, acs_map[(int)s[i]]);
+        curses::waddch(td->win, acs_map[static_cast<unsigned char>(text[static_cast<size_t>(i)])]);
     }
     curses::wattrset(td->win, WA_NORMAL);
 }
@@ -1094,7 +1112,7 @@ static void game_term_acs_text_gcu(int x, int y, int n, byte a, concptr s)
 /*
  * Place some text on the screen using an attribute
  */
-static errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, concptr s)
+errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, std::string_view text)
 {
     term_data *td = (term_data *)(game_term->data);
 
@@ -1102,7 +1120,7 @@ static errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, con
     /* do we have colors + 16 ? */
     /* then call special routine for drawing special characters */
     if (a & 0x10) {
-        game_term_acs_text_gcu(x, y, n, a, s);
+        game_term_acs_text_gcu(x, y, n, a, text);
         return 0;
     }
 #endif
@@ -1119,19 +1137,19 @@ static errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, con
 
 #ifdef JP
     // n はマス数なので、変換する長さは文字列から求める
-    const auto utf8 = sys_to_utf8(s);
+    const auto utf8 = sys_to_utf8(text);
     if (!utf8) {
         return -1;
     }
 
-    const auto *text = utf8->data();
-    const auto text_len = static_cast<int>(utf8->length());
+    const auto *utf8_bytes = utf8->data();
+    const auto utf8_length = static_cast<int>(utf8->length());
 
 #ifdef MACOS_TERMINAL_UTF8
     char corrected_text[2048];
     int j = 0;
 
-    for (int i = 0; i < text_len;) {
+    for (int i = 0; i < utf8_length;) {
         // Safety break before writing
         if (j >= (int)sizeof(corrected_text) - 4) {
             break;
@@ -1140,33 +1158,36 @@ static errr game_term_text_gcu(int x, int y, [[maybe_unused]] int n, byte a, con
         // Standard C-style UTF-8 3-byte sequence check for macOS terminal display correction
         // Target characters: ★ (0xE2 0x98 0x85), ☆ (0xE2 0x98 0x86), … (0xE2 0x80 0xA6)
         bool is_target = false;
-        if (i + 2 < text_len && (unsigned char)text[i] == 0xe2) {
-            unsigned char c2 = (unsigned char)text[i + 1];
-            unsigned char c3 = (unsigned char)text[i + 2];
+        if (i + 2 < utf8_length && (unsigned char)utf8_bytes[i] == 0xe2) {
+            unsigned char c2 = (unsigned char)utf8_bytes[i + 1];
+            unsigned char c3 = (unsigned char)utf8_bytes[i + 2];
             if ((c2 == 0x98 && (c3 == 0x85 || c3 == 0x86)) || (c2 == 0x80 && c3 == 0xa6)) {
                 is_target = true;
             }
         }
 
         if (is_target) {
-            corrected_text[j++] = text[i++];
-            corrected_text[j++] = text[i++];
-            corrected_text[j++] = text[i++];
+            corrected_text[j++] = utf8_bytes[i++];
+            corrected_text[j++] = utf8_bytes[i++];
+            corrected_text[j++] = utf8_bytes[i++];
             corrected_text[j++] = ' ';
         } else {
-            corrected_text[j++] = text[i++];
+            corrected_text[j++] = utf8_bytes[i++];
         }
     }
     /* Add the text */
     curses::waddnstr(td->win, corrected_text, j);
 #else
     /* Add the text normally */
-    curses::waddnstr(td->win, text, text_len);
+    curses::waddnstr(td->win, utf8_bytes, utf8_length);
 #endif
 
 #else /* JP */
-    /* Add the text (Non-JP build) */
-    curses::waddnstr(td->win, s, n);
+    /* Add the text (Non-JP build). waddnstr は途中の NUL で止まるので、1 バイトずつ書く */
+    const auto count = std::min(n, static_cast<int>(text.size()));
+    for (auto i = 0; i < count; ++i) {
+        curses::waddch(td->win, static_cast<unsigned char>(text[static_cast<size_t>(i)]));
+    }
 #endif
 
     /* Success */
@@ -1198,6 +1219,7 @@ static errr term_data_init_gcu(term_data *td, int rows, int cols, int y, int x)
 
     /* Initialize the term */
     term_init(t, cols, rows, 256);
+    t->frontend = gcu_terminal_operations();
 
     /* Avoid the bottom right corner */
     t->icky_corner = true;
@@ -1205,16 +1227,6 @@ static errr term_data_init_gcu(term_data *td, int rows, int cols, int y, int x)
     /* Erase with "white space" */
     t->attr_blank = TERM_WHITE;
     t->char_blank = ' ';
-
-    /* Set some hooks */
-    t->init_hook = game_term_init_gcu;
-    t->nuke_hook = game_term_nuke_gcu;
-
-    /* Set some more hooks */
-    t->text_hook = game_term_text_gcu;
-    t->wipe_hook = game_term_wipe_gcu;
-    t->curs_hook = game_term_curs_gcu;
-    t->xtra_hook = game_term_xtra_gcu;
 
     /* Save the data */
     t->data = td;
@@ -1291,27 +1303,23 @@ static void hook_quit(std::string_view str)
  *
  * Someone should really check the semantics of "initscr()"
  */
-errr init_gcu(int argc, char *argv[])
+bool init_gcu(const std::vector<std::string> &arguments)
 {
-    int num_term = 4, next_win = 0;
-
-    /* Unused */
-    (void)argc;
-    (void)argv;
+    auto num_term = 4, next_win = 0;
 
     setlocale(LC_ALL, "");
 
     ANGBAND_DIR_XTRA_SOUND = path_build(ANGBAND_DIR_XTRA, "sound");
     keymap_norm_prepare();
     auto nobigscreen = false;
-    for (auto i = 1; i < argc; i++) {
-        if (prefix(argv[i], "-o")) {
+    for (const auto &argument : arguments) {
+        if (prefix(argument, "-o")) {
             nobigscreen = true;
         }
     }
 
     if (curses::initscr() == (curses::WINDOW *)ERR) {
-        return -1;
+        return false;
     }
 
     quit_aux = hook_quit;
@@ -1341,7 +1349,7 @@ errr init_gcu(int argc, char *argv[])
             }
 
             colortable[i] = COLOR_PAIR(i);
-            game_term_xtra_gcu_react();
+            game_term_request_gcu_react();
         }
     }
     /* Attempt to use colors */
@@ -1508,29 +1516,43 @@ errr init_gcu(int argc, char *argv[])
     */
     {
         rect_t remaining = rect(0, 0, curses::COLS, curses::LINES);
-        int spacer_cx = 1;
-        int spacer_cy = 1;
-        int next_term = 1;
-        int term_ct = 1;
+        auto spacer_cx = 1;
+        auto spacer_cy = 1;
+        auto next_term = 1;
+        auto term_ct = 1;
 
-        for (auto i = 1; i < argc; i++) {
-            if (streq(argv[i], "-spacer")) {
+        for (size_t i = 0; i < arguments.size(); i++) {
+            if (arguments[i] == "-spacer") {
                 i++;
-                if (i >= argc) {
+                if (i >= arguments.size()) {
                     quit("Missing size specifier for -spacer");
                 }
-                sscanf(argv[i], "%dx%d", &spacer_cx, &spacer_cy);
-            } else if (streq(argv[i], "-right") || streq(argv[i], "-left")) {
+                const auto &size_text = arguments[i];
+                const auto mark = size_text.find('x');
+                const auto width_text = size_text.substr(0, mark);
+                const auto height_text = mark == std::string::npos ? std::string_view{} : std::string_view(size_text).substr(mark + 1);
+                auto width = 0;
+                auto height = 0;
+                const auto width_parsed = std::from_chars(width_text.data(), width_text.data() + width_text.size(), width);
+                const auto height_parsed = std::from_chars(height_text.data(), height_text.data() + height_text.size(), height);
+                const auto width_ok = (width_parsed.ec == std::errc{}) && (width_parsed.ptr == width_text.data() + width_text.size());
+                const auto height_ok = (height_parsed.ec == std::errc{}) && (height_parsed.ptr == height_text.data() + height_text.size());
+                if ((mark == std::string::npos) || !width_ok || !height_ok) {
+                    quit("Expected something like -spacer 1x1");
+                }
+                spacer_cx = width;
+                spacer_cy = height;
+            } else if ((arguments[i] == "-right") || (arguments[i] == "-left")) {
                 const char *arg, *tmp;
-                bool left = streq(argv[i], "-left");
+                auto left = arguments[i] == "-left";
                 int cx, cys[MAX_TERM_DATA] = { 0 }, ct, j, x, y;
 
                 i++;
-                if (i >= argc) {
+                if (i >= arguments.size()) {
                     quit(fmt::format("Missing size specifier for -{}", left ? "left" : "right"));
                 }
 
-                arg = argv[i];
+                arg = arguments[i].data();
                 tmp = strchr(arg, 'x');
                 if (!tmp) {
                     quit(fmt::format("Expected something like -{0} 60x27,* for two {0} hand terminals of 60 columns, the first 27 lines and the second whatever is left.", left ? "left" : "right"));
@@ -1553,7 +1575,7 @@ errr init_gcu(int argc, char *argv[])
                 tmp++;
                 ct = _parse_size_list(tmp, cys, MAX_TERM_DATA);
                 for (j = 0; j < ct; j++) {
-                    int cy = cys[j];
+                    auto cy = cys[j];
                     if (y + cy > remaining.y + remaining.cy) {
                         cy = remaining.y + remaining.cy - y;
                     }
@@ -1567,17 +1589,17 @@ errr init_gcu(int argc, char *argv[])
                     y += cy + spacer_cy;
                     term_ct++;
                 }
-            } else if (streq(argv[i], "-top") || streq(argv[i], "-bottom")) {
+            } else if ((arguments[i] == "-top") || (arguments[i] == "-bottom")) {
                 const char *arg, *tmp;
-                bool top = streq(argv[i], "-top");
+                auto top = arguments[i] == "-top";
                 int cy, cxs[MAX_TERM_DATA] = { 0 }, ct, j, x, y;
 
                 i++;
-                if (i >= argc) {
+                if (i >= arguments.size()) {
                     quit(fmt::format("Missing size specifier for -{}", top ? "top" : "bottom"));
                 }
 
-                arg = argv[i];
+                arg = arguments[i].data();
                 tmp = strchr(arg, 'x');
                 if (!tmp) {
                     quit(fmt::format("Expected something like -{0} *x7 for a single {0} terminal of 7 lines using as many columns as are available.", top ? "top" : "bottom"));
@@ -1602,7 +1624,7 @@ errr init_gcu(int argc, char *argv[])
 
                 tmp++;
                 for (j = 0; j < ct; j++) {
-                    int cx = cxs[j];
+                    auto cx = cxs[j];
                     if (x + cx > remaining.x + remaining.cx) {
                         cx = remaining.x + remaining.cx - x;
                     }
@@ -1640,8 +1662,7 @@ errr init_gcu(int argc, char *argv[])
     /* Store */
     term_screen = &data[0].t;
 
-    /* Success */
-    return 0;
+    return true;
 }
 
 #endif /* USE_GCU */

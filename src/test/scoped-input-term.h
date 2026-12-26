@@ -92,7 +92,8 @@ public:
         REQUIRE_UNARY_FALSE(get_input_context());
         p_ptr = this->player_.get();
         term_init(&this->term, 80, 24, 64);
-        this->term.xtra_hook = event_hook;
+        static const auto event_operations = std::make_shared<EventOperations>();
+        this->term.frontend = event_operations;
         this->term.never_bored = true;
         this->term.never_fresh = true;
         angband_terms.fill(nullptr);
@@ -230,15 +231,23 @@ private:
 
     /*!
      * @brief 端末が入力を待つたびに呼ばれ、公開されている文脈を確かめてキーを 1 つ渡す
-     * @details 待たずにイベントを取り出すだけの呼び出し (v が 0) では、取り出すイベントが無いことを示す 1 を返す。
+     * @details 待たずにイベントを取り出すだけの呼び出し (value が 0) では、取り出すイベントが無いことを示す 1 を返す。
      */
-    static errr event_hook(int action, int v)
+    class EventOperations : public TerminalFrontendNoOperation {
+    public:
+        int request(TerminalRequest tr, int value) override
+        {
+            return event_hook(tr, value);
+        }
+    };
+
+    static int event_hook(TerminalRequest tr, int value)
     {
-        if (action != TERM_XTRA_EVENT) {
+        if (tr != TerminalRequest::EVENT) {
             return 0;
         }
 
-        if (v == 0) {
+        if (value == 0) {
             return 1;
         }
 

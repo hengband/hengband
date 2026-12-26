@@ -98,7 +98,7 @@ bool genocide_aux(PlayerType *player_ptr, MONSTER_IDX m_idx, int power, bool pla
     dur.set_flag(MainWindowRedrawingFlag::HP);
     handle_stuff(player_ptr);
     term_fresh();
-    term_xtra(TERM_XTRA_DELAY, delay_factor);
+    term_request(TerminalRequest::DELAY, delay_factor);
     return !resist;
 }
 

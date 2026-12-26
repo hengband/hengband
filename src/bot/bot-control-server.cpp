@@ -38,6 +38,7 @@
 #include <iterator>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -441,16 +442,15 @@ tl::expected<int, std::string> find_term_index(const nlohmann::json &request)
 nlohmann::json make_info_response()
 {
     auto terms = nlohmann::json::array();
-    for (auto i = 0; std::cmp_less(i, angband_terms.size()); i++) {
-        if (!is_valid_term_index(i)) {
+    for (const auto &[index, term] : std::views::zip(std::views::iota(0), angband_terms)) {
+        if (!is_valid_term_index(index)) {
             continue;
         }
 
-        const auto *t = angband_terms[i];
         terms.push_back({
-            { "index", i },
-            { "width", static_cast<int>(t->wid) },
-            { "height", static_cast<int>(t->hgt) },
+            { "index", index },
+            { "width", static_cast<int>(term->wid) },
+            { "height", static_cast<int>(term->hgt) },
         });
     }
 

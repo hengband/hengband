@@ -98,7 +98,7 @@ bool set_monster_timewalk(PlayerType *player_ptr, MONSTER_IDX m_idx, int num, bo
         monster.reset_target();
         handle_stuff_with_inventory_arrangement(player_ptr);
         if (vs_player) {
-            term_xtra(TERM_XTRA_DELAY, 500);
+            term_request(TerminalRequest::DELAY, 500);
         }
     }
 
