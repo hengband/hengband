@@ -31,6 +31,7 @@
 #include "view/display-messages.h"
 #include <fmt/format.h>
 #include <string>
+#include <tl/optional.hpp>
 
 enum ammo_creation_type {
     AMMO_NONE = 0,
@@ -41,13 +42,13 @@ enum ammo_creation_type {
 
 /*!
  * @brief 作る弾の種類を選ぶ
- * @param type 選んだ種類
- * @return 種類を選んだら true、キャンセルしたら false
+ * @return 選んだ種類。キャンセルしたら値は無い
  */
-static bool select_ammo_creation_type(ammo_creation_type &type)
+static tl::optional<ammo_creation_type> select_ammo_creation_type()
 {
     auto &pl = PlayerLevel::get_instance();
     const auto player_level = pl.current();
+    auto type = AMMO_NONE;
     const auto code = repeat_pull();
     if (code) {
         type = i2enum<ammo_creation_type>(*code);
@@ -55,7 +56,7 @@ static bool select_ammo_creation_type(ammo_creation_type &type)
         case AMMO_SHOT:
         case AMMO_ARROW:
         case AMMO_BOLT:
-            return true;
+            return type;
         case AMMO_NONE:
         default:
             break;
@@ -74,7 +75,7 @@ static bool select_ammo_creation_type(ammo_creation_type &type)
     while (type == AMMO_NONE) {
         const auto ch = input_command(prompt);
         if (!ch) {
-            return false;
+            return tl::nullopt;
         }
 
         if (ch == 'S' || ch == 's') {
@@ -94,7 +95,7 @@ static bool select_ammo_creation_type(ammo_creation_type &type)
     }
 
     repeat_push(static_cast<COMMAND_CODE>(type));
-    return true;
+    return type;
 }
 
 /*!
@@ -108,13 +109,12 @@ bool create_ammo(PlayerType *player_ptr)
         return false;
     }
 
-    ammo_creation_type ext = AMMO_NONE;
-
-    if (!select_ammo_creation_type(ext)) {
+    const auto kind = select_ammo_creation_type();
+    if (!kind) {
         return false;
     }
 
-    switch (ext) {
+    switch (*kind) {
     case AMMO_SHOT: {
         const auto dir = get_rep_dir(player_ptr);
         if (!dir) {
