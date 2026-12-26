@@ -34,10 +34,10 @@ enum class XlfdField : uint8_t {
 };
 
 //! 大きさで変わる欄。ほかの大きさのフォントを探すときと、大きさを変えるときに置き換える
-constexpr std::array<XlfdField, 4> SIZE_DEPENDENT_FIELDS{ XlfdField::POINT_SIZE, XlfdField::RESOLUTION_X, XlfdField::RESOLUTION_Y, XlfdField::AVERAGE_WIDTH };
+constexpr std::array<XlfdField, 4> SIZE_DEPENDENT_FIELDS{ { XlfdField::POINT_SIZE, XlfdField::RESOLUTION_X, XlfdField::RESOLUTION_Y, XlfdField::AVERAGE_WIDTH } };
 
 //! 文字集合を表す欄
-constexpr std::array<XlfdField, 2> CHARSET_FIELDS{ XlfdField::REGISTRY, XlfdField::ENCODING };
+constexpr std::array<XlfdField, 2> CHARSET_FIELDS{ { XlfdField::REGISTRY, XlfdField::ENCODING } };
 
 /*!
  * @brief XLFD を欄に分ける

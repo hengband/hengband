@@ -16,7 +16,7 @@
 TEST_CASE("Startup schedule runs from locale through quit")
 {
     const auto phases = StartupSchedule::phases();
-    const std::array expected = {
+    constexpr auto expected = std::to_array({
         StartupPhase::Locale,
         StartupPhase::Instance,
         StartupPhase::ProgramName,
@@ -33,7 +33,7 @@ TEST_CASE("Startup schedule runs from locale through quit")
         StartupPhase::WaitForStart,
         StartupPhase::Play,
         StartupPhase::Quit,
-    };
+    });
     CHECK_EQ(phases.size(), expected.size());
     if (phases.size() != expected.size()) {
         return;
@@ -48,13 +48,13 @@ TEST_CASE("Startup schedule runs from locale through quit")
 TEST_CASE("Startup display prepares the library, colors, windows, graphics, and background in order")
 {
     const auto steps = DisplayStartupOrder::steps();
-    const std::array expected = {
+    constexpr auto expected = std::to_array({
         DisplayStartupStep::Library,
         DisplayStartupStep::Colors,
         DisplayStartupStep::Windows,
         DisplayStartupStep::Graphics,
         DisplayStartupStep::Background,
-    };
+    });
     CHECK_EQ(steps.size(), expected.size());
     if (steps.size() != expected.size()) {
         return;

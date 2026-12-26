@@ -47,7 +47,7 @@ struct BaseSpec {
 };
 
 // 先頭の各部位と追加の特殊な品を、キャッシュを参照する前にすべて登録する。
-const std::array BASE_SPECS{
+constexpr auto BASE_SPECS = std::to_array({
     BaseSpec{ 42, ItemKindType::SWORD, SV_LONG_SWORD },
     BaseSpec{ 43, ItemKindType::HAFTED, SV_WAR_HAMMER },
     BaseSpec{ 44, ItemKindType::POLEARM, SV_SPEAR },
@@ -70,7 +70,7 @@ const std::array BASE_SPECS{
     BaseSpec{ 414, ItemKindType::SHIELD, SV_DRAGON_SHIELD },
     BaseSpec{ 54, ItemKindType::POTION, 1 },
     BaseSpec{ 55, ItemKindType::RING, 1 },
-};
+});
 
 // BASE_SPECS の先頭から、エゴを付けられる種類（フェアノールのランプまで）の数。残りはエゴの置き換え先とエゴを付けない品。
 constexpr size_t EGO_APPLICABLE_SPEC_COUNT = 17;
@@ -187,7 +187,7 @@ struct NaturalExpected {
 // エゴごとの補正（切れ味・地震・可視・ローブの高級エゴ）を通るシードを選んだ。
 // 期待値は enchanter だけでなく、apply_ego() と乱数の補助関数（m_bonus()・randnor()・ProbabilityTable）の
 // 乱数の消費回数にも依存する。
-const std::array NATURAL_EXPECTED{
+const auto NATURAL_EXPECTED = std::to_array({
     NaturalExpected{ 42, 12345U, 65, 42, 3, { { 11, 16, 20 } }, { { 9, 13, 18 } }, { { 1, 1, 1 } }, { { 0, 0, 0 } }, { { {}, {}, {} } }, { { 3712427335U, 3712427335U, 3712427335U } } },
     NaturalExpected{ 43, 12345U, 65, 43, 3, { { 11, 16, 20 } }, { { 9, 13, 18 } }, { { 1, 1, 1 } }, { { 0, 0, 0 } }, { { {}, {}, {} } }, { { 3712427335U, 3712427335U, 3712427335U } } },
     NaturalExpected{ 44, 12345U, 65, 44, 3, { { 11, 16, 20 } }, { { 9, 13, 18 } }, { { 1, 1, 1 } }, { { 0, 0, 0 } }, { { {}, {}, {} } }, { { 3712427335U, 3712427335U, 3712427335U } } },
@@ -229,7 +229,7 @@ const std::array NATURAL_EXPECTED{
     NaturalExpected{ 101, 12352U, 9, 101, 3, { { 3, 3, 3 } }, { { 1, 1, 1 } }, { { 8, 12, 16 } }, { { 0, 0, 0 } }, { { {}, {}, {} } }, { { 3483976439U, 3483976439U, 3483976439U } } },
     // 重鎧: ドルイドを引き直す
     NaturalExpected{ 49, 12346U, 8, 49, 3, { { 3, 3, 3 } }, { { 2, 2, 2 } }, { { 4, 6, 8 } }, { { 0, 0, 0 } }, { { {}, {}, {} } }, { { 3927726292U, 3927726292U, 3927726292U } } },
-};
+});
 
 }
 
@@ -270,7 +270,7 @@ TEST_CASE("execute_with_ego applies the specified ego with its special adjustmen
         short base_id;
         EgoType ego;
     };
-    const std::array cases{
+    constexpr auto cases = std::to_array({
         Specified{ 42, EgoType::DF },
         Specified{ 42, EgoType::SHARPNESS },
         Specified{ 43, EgoType::EARTHQUAKES },
@@ -293,7 +293,7 @@ TEST_CASE("execute_with_ego applies the specified ego with its special adjustmen
         Specified{ 52, EgoType::STEALTH },
         Specified{ 53, EgoType::LITE_LONG },
         Specified{ 582, EgoType::LITE_SHINE },
-    };
+    });
     auto saw_seeing_telepathy = false;
     auto saw_earthquakes_blows = false;
     for (const auto depth : std::array<DEPTH, 3>{ { 1, 40, 80 } }) {

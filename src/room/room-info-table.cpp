@@ -37,7 +37,7 @@ const std::map<RoomType, room_info_type> room_info_normal = {
 };
 
 /*! 部屋の生成処理順 / Build rooms in descending order of difficulty. */
-const std::array<RoomType, ROOM_TYPE_MAX> room_build_order = {
+constexpr std::array<RoomType, ROOM_TYPE_MAX> room_build_order = { {
     RoomType::GREATER_VAULT,
     RoomType::ARCADE,
     RoomType::RANDOM_VAULT,
@@ -55,4 +55,4 @@ const std::array<RoomType, ROOM_TYPE_MAX> room_build_order = {
     RoomType::CROSS,
     RoomType::FRACAVE,
     RoomType::NORMAL,
-};
+} };

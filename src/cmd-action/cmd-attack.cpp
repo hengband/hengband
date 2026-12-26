@@ -141,13 +141,13 @@ static void natural_attack(PlayerType *player_ptr, MONSTER_IDX m_idx, PlayerMuta
     touch_zap_player(monster, player_ptr);
 }
 
-constexpr std::array<PlayerMutationType, 5> MUTATION_ATTACK_METHODS = {
+constexpr std::array<PlayerMutationType, 5> MUTATION_ATTACK_METHODS = { {
     PlayerMutationType::HORNS,
     PlayerMutationType::BEAK,
     PlayerMutationType::SCOR_TAIL,
     PlayerMutationType::TRUNK,
     PlayerMutationType::TENTACLES,
-};
+} };
 
 /*!
  * @brief 両手がふさがっているなど、どの手段でも近接攻撃ができないかを返す

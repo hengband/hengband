@@ -51,17 +51,17 @@ TEST_CASE("UniqueMonsterCandidate keeps a dead unified unique when a separation 
 
 TEST_CASE("UniqueMonsterCandidate reports defeat only when every in-range unique is dead")
 {
-    constexpr std::array all_dead = { UniqueCandidateStatus::DEAD, UniqueCandidateStatus::OUT_OF_RANGE };
+    constexpr auto all_dead = std::to_array({ UniqueCandidateStatus::DEAD, UniqueCandidateStatus::OUT_OF_RANGE });
     CHECK_EQ(UniqueMonsterCandidate::failure(all_dead), UniqueRollFailure::ALL_DEFEATED);
     CHECK_EQ(UniqueMonsterCandidate::message(UniqueRollFailure::ALL_DEFEATED), _("フロア相当のユニークモンスターは全て撃破済みだ。", "All unique monsters for this floor have been defeated."));
 
-    constexpr std::array still_here = { UniqueCandidateStatus::DEAD, UniqueCandidateStatus::ALREADY_PRESENT };
+    constexpr auto still_here = std::to_array({ UniqueCandidateStatus::DEAD, UniqueCandidateStatus::ALREADY_PRESENT });
     CHECK_EQ(UniqueMonsterCandidate::failure(still_here), UniqueRollFailure::ALREADY_PRESENT);
 
-    constexpr std::array none = { UniqueCandidateStatus::OUT_OF_RANGE };
+    constexpr auto none = std::to_array({ UniqueCandidateStatus::OUT_OF_RANGE });
     CHECK_EQ(UniqueMonsterCandidate::failure(none), UniqueRollFailure::NONE_IN_RANGE);
 
-    constexpr std::array placeable = { UniqueCandidateStatus::PLACEABLE };
+    constexpr auto placeable = std::to_array({ UniqueCandidateStatus::PLACEABLE });
     CHECK_EQ(UniqueMonsterCandidate::failure(placeable), UniqueRollFailure::NOT_SELECTED);
     CHECK_EQ(UniqueMonsterCandidate::message(UniqueRollFailure::NOT_SELECTED), _("フロア相当のユニークモンスターを生成できなかった。", "Could not generate a unique monster for this floor."));
 }
