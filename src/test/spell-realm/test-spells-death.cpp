@@ -69,3 +69,59 @@ TEST_CASE("DeathSpellPower darkness storm uses the blue magic formula")
     CHECK_EQ(DeathSpellPower::get_darkness_storm_base(50), 450);
     CHECK_EQ(DeathSpellPower::get_darkness_storm_dice(), Dice(10, 10));
 }
+
+TEST_CASE("DeathSpellPower dark mist damage is ten plus half the level")
+{
+    CHECK_EQ(DeathSpellPower::get_dark_mist_damage(3), 11);
+    CHECK_EQ(DeathSpellPower::get_dark_mist_damage(10), 15);
+    CHECK_EQ(DeathSpellPower::get_dark_mist_damage(20), 20);
+    CHECK_EQ(DeathSpellPower::get_dark_mist_damage(50), 35);
+}
+
+TEST_CASE("DeathSpellPower bone count adds one every ten levels")
+{
+    CHECK_EQ(DeathSpellPower::get_bone_count(1), 3);
+    CHECK_EQ(DeathSpellPower::get_bone_count(9), 3);
+    CHECK_EQ(DeathSpellPower::get_bone_count(10), 4);
+    CHECK_EQ(DeathSpellPower::get_bone_count(30), 6);
+    CHECK_EQ(DeathSpellPower::get_bone_count(49), 7);
+    CHECK_EQ(DeathSpellPower::get_bone_count(50), 8);
+}
+
+TEST_CASE("DeathSpellPower dark grasp damage is five times the level")
+{
+    CHECK_EQ(DeathSpellPower::get_dark_grasp_damage(25), 125);
+    CHECK_EQ(DeathSpellPower::get_dark_grasp_damage(35), 175);
+    CHECK_EQ(DeathSpellPower::get_dark_grasp_damage(50), 250);
+}
+
+TEST_CASE("DeathSpellPower soul incineration uses the sunfall formula")
+{
+    CHECK_EQ(DeathSpellPower::get_soul_incineration_damage(40), 180);
+    CHECK_EQ(DeathSpellPower::get_soul_incineration_damage(45), 190);
+    CHECK_EQ(DeathSpellPower::get_soul_incineration_damage(50), 200);
+}
+
+TEST_CASE("DeathSpellPower death breath damage equals the current HP and is never negative")
+{
+    CHECK_EQ(DeathSpellPower::get_death_breath_damage(858), 858);
+    CHECK_EQ(DeathSpellPower::get_death_breath_damage(1), 1);
+    CHECK_EQ(DeathSpellPower::get_death_breath_damage(0), 0);
+    CHECK_EQ(DeathSpellPower::get_death_breath_damage(-30), 0);
+}
+
+TEST_CASE("DeathSpellExtraEffect adds effects at fixed levels")
+{
+    CHECK_UNARY_FALSE(DeathSpellExtraEffect::has_see_invisible(19));
+    CHECK_UNARY(DeathSpellExtraEffect::has_see_invisible(20));
+
+    CHECK_UNARY_FALSE(DeathSpellExtraEffect::has_horror_resistance(24));
+    CHECK_UNARY(DeathSpellExtraEffect::has_horror_resistance(25));
+
+    CHECK_UNARY_FALSE(DeathSpellExtraEffect::has_poison_resistance(24));
+    CHECK_UNARY(DeathSpellExtraEffect::has_poison_resistance(25));
+
+    CHECK_UNARY_FALSE(DeathSpellExtraEffect::has_nether_resistance(29));
+    CHECK_UNARY(DeathSpellExtraEffect::has_nether_resistance(30));
+    CHECK_UNARY(DeathSpellExtraEffect::has_nether_resistance(50));
+}

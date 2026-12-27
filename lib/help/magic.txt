@@ -149,7 +149,7 @@ See raceclas.txt#TheClasses [a] for more details.
      There is no fouler nor more evil category of spells than the
      necromantic spells of Death Magic.  These spells are relatively
      hard to learn, but at higher levels the spells give the caster
-     power over living and the (un)dead.  Poison, vampirism, death
+     power over living and the (un)dead.  Darkness, vampirism, death
      spells, and even hellfire can be directed by the caster, but the
      most powerful spells need his/her own blood as the focus, often
      hurting the caster in the process of casting.  Should a Death

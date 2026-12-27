@@ -1346,6 +1346,7 @@ hengband_test_SOURCES = \
 	test/object/test-object-value.cpp \
 	test/object/test-object-value-calc.cpp \
 	test/racial/test-racial-android.cpp \
+	test/racial/test-racial-vampire.cpp \
 	test/system/item/test-item-entity.cpp \
 	test/inventory/test-floor-item-getter.cpp \
 	test/io-dump/test-dump-util.cpp \

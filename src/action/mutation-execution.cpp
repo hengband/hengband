@@ -125,7 +125,7 @@ bool exe_mutation_power(PlayerType *player_ptr, PlayerMutationType power)
         fire_ball(player_ptr, AttributeType::NUKE, Direction::self(), (player_level * 2), 3 + (player_level / 20));
         return true;
     case PlayerMutationType::VAMPIRISM:
-        vampirism(player_ptr);
+        (void)VampiricDrain::bite(player_ptr, false);
         return true;
     case PlayerMutationType::SMELL_MET:
         stop_mouth(player_ptr);

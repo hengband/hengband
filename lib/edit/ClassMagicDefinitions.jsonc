@@ -135,9 +135,9 @@
           "unlearnable": [
             "Animate_dead",
             "Genocide",
-            "Nether_Wave",
-            "Restore_Life",
             "Mass_Genocide",
+            "Darkness_Storm",
+            "Breath_of_Death",
             "Hellfire",
           ],
         },
@@ -185,9 +185,9 @@
           "aptitude": -3,
           "unlearnable": [
             "Genocide",
-            "Darkness_Storm",
-            "Restore_Life",
             "Mass_Genocide",
+            "Darkness_Storm",
+            "Breath_of_Death",
             "Hellfire",
             "Wraithform",
           ],

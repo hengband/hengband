@@ -297,7 +297,7 @@ bool switch_mimic_racial_execution(PlayerType *player_ptr)
         return demonic_breath(player_ptr);
     }
     case MimicKindType::VAMPIRE:
-        vampirism(player_ptr);
+        (void)VampiricDrain::bite(player_ptr, false);
         return true;
     default:
         return true;
@@ -464,7 +464,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         (void)restore_level(player_ptr);
         return true;
     case PlayerRaceType::VAMPIRE:
-        (void)vampirism(player_ptr);
+        (void)VampiricDrain::bite(player_ptr, false);
         return true;
     case PlayerRaceType::SPECTRE: {
         const auto dir = get_aim_dir(player_ptr);
