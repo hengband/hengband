@@ -318,9 +318,10 @@ by the racial/class power command ("U"/"O").
     weakness: the bright rays of sun are its bane, and it will need to
     flee the surface to the deep recesses of earth until the sun
     finally sets.  Darkness, on the other hand, only makes the Vampire
-    stronger.  As undead, the Vampire has a firm hold on its life
-    force, and resists nether attacks.  The Vampire also resists cold
-    and poison based attacks.  It is, however, susceptible to its
+    stronger.  The Vampire needs no light to see in the dark, and sees
+    invisible things.  As undead, the Vampire has a firm hold on its
+    life force, and resists nether attacks.  The Vampire also resists
+    cold and poison based attacks.  It is, however, susceptible to its
     perpetual hunger for fresh blood, which can only be satiated by
     sucking the blood from a nearby monster.
 

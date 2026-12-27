@@ -1,3 +1,8 @@
+/*!
+ * @file mimic-info-table.cpp
+ * @brief 変身している種族の表
+ */
+
 #include "player-info/mimic-info-table.h"
 #include "player-info/race-info.h"
 
@@ -101,7 +106,6 @@ const std::map<MimicKindType, player_race_info> mimic_info =
             { TR_RES_NETHER },
             { TR_SEE_INVIS },
             { TR_HOLD_EXP },
-            { TR_LITE_1, 1, PlayerClassType::NINJA, true },
             { TR_SPEED },
         },
         }
