@@ -63,6 +63,17 @@ bool PlayerLevel::is_drained() const
 }
 
 /*!
+ * @brief 青魔法でモンスター魔法を使うときの換算レベルを返す
+ * @return 今のレベルから換算したレベル
+ * @details 今のレベルに 40 を足した値を二乗し、1550 を引いて 130 で割る。
+ */
+int PlayerLevel::pseudo_monster_level() const
+{
+    const auto monster_level = this->current_level + 40;
+    return (monster_level * monster_level - 1550) / 130;
+}
+
+/*!
  * @brief 今のレベルと到達した最大レベルを 1 に戻す
  * @details レベルアップの処理は通さない。
  */

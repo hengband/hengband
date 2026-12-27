@@ -8,7 +8,6 @@
 #include "blue-magic/blue-magic-status.h"
 #include "blue-magic/blue-magic-summon.h"
 #include "blue-magic/blue-magic-util.h"
-#include "blue-magic/learnt-info.h"
 #include "hpmp/hp-mp-processor.h"
 #include "monster-race/race-ability-flags.h"
 #include "monster-race/race-flags-resistance.h"
@@ -318,7 +317,7 @@ static bool switch_cast_blue_magic(PlayerType *player_ptr, bmc_type *bmc_ptr)
 bool cast_learned_spell(PlayerType *player_ptr, MonsterAbilityType spell, const bool success)
 {
     bmc_type tmp_bm;
-    bmc_type *bmc_ptr = initialize_blue_magic_type(player_ptr, &tmp_bm, spell, success, get_pseudo_monstetr_level);
+    bmc_type *bmc_ptr = initialize_blue_magic_type(&tmp_bm, spell, success);
     if (!switch_cast_blue_magic(player_ptr, bmc_ptr)) {
         return false;
     }

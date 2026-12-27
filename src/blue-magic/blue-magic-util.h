@@ -20,7 +20,4 @@ struct bmc_type {
     BIT_FLAGS g_mode;
 };
 
-class PlayerType;
-typedef int (*get_pseudo_monstetr_level_pf)(PlayerType *player_ptr);
-bmc_type *initialize_blue_magic_type(
-    PlayerType *player_ptr, bmc_type *bmc_ptr, MonsterAbilityType spell, bool success, get_pseudo_monstetr_level_pf get_pseudo_monstetr_level);
+bmc_type *initialize_blue_magic_type(bmc_type *bmc_ptr, MonsterAbilityType spell, bool success);

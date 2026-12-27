@@ -8,19 +8,8 @@
 #include "monster-race/race-ability-flags.h"
 #include "monster-race/race-ability-mask.h"
 #include "mspell/mspell-damage-calculator.h"
-#include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include <fmt/format.h>
-
-/*!
- * @brief モンスター魔法をプレイヤーが使用する場合の換算レベル
- * @param player_ptr プレイヤーへの参照ポインタ
- * @return プレイヤーレベルから換算したレベル
- */
-int get_pseudo_monstetr_level(PlayerType *player_ptr)
-{
-    int monster_level = player_ptr->lev + 40;
-    return (monster_level * monster_level - 1550) / 130;
-}
 
 /*!
  * @brief 文字列に青魔導師の呪文の攻撃力を加える
@@ -42,7 +31,7 @@ static std::string set_bluemage_damage(PlayerType *player_ptr, MonsterAbilityTyp
  */
 std::string learnt_info(PlayerType *player_ptr, MonsterAbilityType power)
 {
-    int plev = get_pseudo_monstetr_level(player_ptr);
+    const auto plev = PlayerLevel::get_instance().pseudo_monster_level();
 
     if (RF_ABILITY_DAMAGE_MASK.has(power)) {
         return set_bluemage_damage(player_ptr, power, plev, KWD_DAM);
