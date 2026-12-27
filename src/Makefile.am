@@ -401,6 +401,7 @@ libhengband_a_SOURCES = \
 	load/angband-version-comparer.cpp load/angband-version-comparer.h \
 	load/artifact-record-loader.cpp load/artifact-record-loader.h \
 	load/birth-loader.cpp load/birth-loader.h \
+	load/death-spell-relocator.cpp load/death-spell-relocator.h \
 	load/dummy-loader.cpp load/dummy-loader.h \
 	load/dungeon-loader.cpp load/dungeon-loader.h \
 	load/extra-loader.cpp load/extra-loader.h \
@@ -1360,6 +1361,7 @@ hengband_test_SOURCES = \
 	test/io/test-tokenizer.cpp \
 	test/knowledge/test-knowledge-features.cpp \
 	test/load/test-angband-version-comparer.cpp \
+	test/load/test-death-spell-relocator.cpp \
 	test/load/test-floor-loader.cpp \
 	test/load/test-load-util.cpp \
 	test/locale/test-character-encoding.cpp \

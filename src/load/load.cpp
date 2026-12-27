@@ -12,6 +12,7 @@
 #include "io/uid-checker.h"
 #include "load/angband-version-comparer.h"
 #include "load/artifact-record-loader.h"
+#include "load/death-spell-relocator.h"
 #include "load/dummy-loader.h"
 #include "load/dungeon-loader.h"
 #include "load/extra-loader.h"
@@ -317,6 +318,10 @@ static tl::expected<errr, std::string> exe_reading_savefile(PlayerType *player_p
     auto load_inventory_result = load_inventory(player_ptr);
     if (load_inventory_result != 0) {
         return load_inventory_result;
+    }
+
+    if (loading_savefile_version_is_older_than(36)) {
+        DeathSpellRelocator::relocate_player(player_ptr);
     }
 
     load_store(player_ptr);

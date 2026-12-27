@@ -344,6 +344,7 @@
     <ClCompile Include="..\..\src\load\angband-version-comparer.cpp" />
     <ClCompile Include="..\..\src\load\artifact-record-loader.cpp" />
     <ClCompile Include="..\..\src\load\birth-loader.cpp" />
+    <ClCompile Include="..\..\src\load\death-spell-relocator.cpp" />
     <ClCompile Include="..\..\src\load\dummy-loader.cpp" />
     <ClCompile Include="..\..\src\load\dungeon-loader.cpp" />
     <ClCompile Include="..\..\src\load\extra-loader.cpp" />
@@ -1326,6 +1327,7 @@
     <ClInclude Include="..\..\src\load\angband-version-comparer.h" />
     <ClInclude Include="..\..\src\load\artifact-record-loader.h" />
     <ClInclude Include="..\..\src\load\birth-loader.h" />
+    <ClInclude Include="..\..\src\load\death-spell-relocator.h" />
     <ClInclude Include="..\..\src\load\dummy-loader.h" />
     <ClInclude Include="..\..\src\load\dungeon-loader.h" />
     <ClInclude Include="..\..\src\load\extra-loader.h" />

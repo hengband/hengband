@@ -125,6 +125,7 @@
     <ClCompile Include="..\..\src\test\io\test-tokenizer.cpp" />
     <ClCompile Include="..\..\src\test\knowledge\test-knowledge-features.cpp" />
     <ClCompile Include="..\..\src\test\load\test-angband-version-comparer.cpp" />
+    <ClCompile Include="..\..\src\test\load\test-death-spell-relocator.cpp" />
     <ClCompile Include="..\..\src\test\load\test-floor-loader.cpp" />
     <ClCompile Include="..\..\src\test\load\test-load-util.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-character-encoding.cpp" />
