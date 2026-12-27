@@ -1,4 +1,5 @@
 /*!
+ * @file monk-attack.cpp
  * @brief 素手で攻撃することに補正のある職業 (修行僧、狂戦士、練気術師)の打撃処理
  * @details 練気術師は騎乗していない時
  */
@@ -238,7 +239,7 @@ static void print_stun_effect(PlayerType *player_ptr, player_attack_type *pa_ptr
  * @brief 強力な素手攻撃ができる職業 (修行僧、狂戦士、練気術師)の素手攻撃処理メインルーチン
  * @param player_ptr プレイヤーの参照ポインタ
  * @param pa_ptr 直接攻撃構造体への参照ポインタ
- * @param grid グリッドへの参照
+ * @details 会心まで掛けた打撃のダメージを、武器の打撃と同じく吸血の吸収量にも入れる
  */
 void process_monk_attack(PlayerType *player_ptr, player_attack_type *pa_ptr)
 {
@@ -259,6 +260,7 @@ void process_monk_attack(PlayerType *player_ptr, player_attack_type *pa_ptr)
     int special_effect = process_monk_additional_effect(pa_ptr, &stun_effect);
     WEIGHT weight = calc_monk_attack_weight(player_ptr);
     pa_ptr->attack_damage = critical_norm(player_ptr, player_ptr->lev * weight, min_level, pa_ptr->attack_damage, player_ptr->to_h[0], HISSATSU_NONE);
+    pa_ptr->drain_result = pa_ptr->attack_damage;
     process_attack_vital_spot(player_ptr, pa_ptr, &stun_effect, &resist_stun, special_effect);
     print_stun_effect(player_ptr, pa_ptr, stun_effect, resist_stun);
 }
