@@ -53,13 +53,15 @@ enum aggravate_state {
 };
 
 enum class PlayerClassType : short;
+enum class PlayerRaceType : int;
+enum class MimicKindType;
 
 //! 暗視 (明かりの届かないマスも見える能力) を持つ理由の判定
 class SeeNocto {
 public:
     SeeNocto() = delete;
 
-    static BIT_FLAGS collect_causes(PlayerClassType pclass, bool has_timed_night_sight);
+    static BIT_FLAGS collect_causes(PlayerClassType pclass, PlayerRaceType prace, MimicKindType mimic_form, bool has_timed_night_sight);
 };
 
 class PlayerType;

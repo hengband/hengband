@@ -10,6 +10,7 @@
 #include "spell-realm/spells-crusade.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
+#include "util/bit-flags-calculator.h"
 
 /*!< @todo 並び順の都合で連番を付ける。まとめても良いならまとめてしまう予定 */
 void set_body_improvement_info_1(PlayerType *player_ptr, self_info_type *self_ptr)
@@ -199,7 +200,7 @@ void set_body_improvement_info_5(PlayerType *player_ptr, self_info_type *self_pt
         self_ptr->info_list.emplace_back(_("あなたはアンデッドのエネルギーを吸い取る。", "You drain energy from undead."));
     }
 
-    if (player_ptr->tim_night_sight > 0) {
+    if ((player_ptr->tim_night_sight > 0) || any_bits(player_ptr->see_nocto, FLAG_CAUSE_RACE)) {
         self_ptr->info_list.emplace_back(_("あなたは暗闇を見通すことができる。", "You can see in the dark."));
     }
 

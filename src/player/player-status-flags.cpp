@@ -804,12 +804,20 @@ BIT_FLAGS has_reflect(PlayerType *player_ptr)
 /*!
  * @brief 暗視 (明かりの届かないマスも見える能力) を持つ理由を集める
  * @param pclass 職業
+ * @param prace 種族
+ * @param mimic_form 変身している種族。変身していないときは NONE
  * @param has_timed_night_sight 時限の暗視が続いているか
- * @return 持つ理由のフラグ。忍者の職業と、時限の暗視
+ * @return 持つ理由のフラグ。忍者の職業、吸血鬼の種族、時限の暗視
+ * @details 種族の能力は変身している間は変身先のものに替わるので、吸血鬼の暗視も、吸血鬼に変身しているか、変身していない吸血鬼のときだけ持つ
  */
-BIT_FLAGS SeeNocto::collect_causes(PlayerClassType pclass, bool has_timed_night_sight)
+BIT_FLAGS SeeNocto::collect_causes(PlayerClassType pclass, PlayerRaceType prace, MimicKindType mimic_form, bool has_timed_night_sight)
 {
     BIT_FLAGS result = pclass == PlayerClassType::NINJA ? FLAG_CAUSE_CLASS : FLAG_CAUSE_NONE;
+    const auto is_vampire_race = (mimic_form == MimicKindType::NONE) && (prace == PlayerRaceType::VAMPIRE);
+    if (is_vampire_race || (mimic_form == MimicKindType::VAMPIRE)) {
+        result |= FLAG_CAUSE_RACE;
+    }
+
     if (has_timed_night_sight) {
         result |= FLAG_CAUSE_MAGIC_TIME_EFFECT;
     }
@@ -824,7 +832,7 @@ BIT_FLAGS SeeNocto::collect_causes(PlayerClassType pclass, bool has_timed_night_
  */
 BIT_FLAGS has_see_nocto(PlayerType *player_ptr)
 {
-    return SeeNocto::collect_causes(player_ptr->pclass, player_ptr->tim_night_sight != 0);
+    return SeeNocto::collect_causes(player_ptr->pclass, player_ptr->prace, player_ptr->mimic_form, player_ptr->tim_night_sight != 0);
 }
 
 BIT_FLAGS has_warning(PlayerType *player_ptr)
@@ -1730,7 +1738,7 @@ bool has_two_handed_weapons(PlayerType *player_ptr)
 BIT_FLAGS has_lite(PlayerType *player_ptr)
 {
     BIT_FLAGS result = 0L;
-    // ここで判定する発光のうち、忍者が得ないのはマンチキンの性格と吸血鬼 (種族・変身の表で除いている) の分だけ
+    // ここで判定する発光のうち、忍者が得ないのはマンチキンの性格の分だけ
     if ((player_ptr->ppersonality == PERSONALITY_MUNCHKIN) && !PlayerClass(player_ptr).equals(PlayerClassType::NINJA)) {
         result |= FLAG_CAUSE_PERSONALITY;
     }

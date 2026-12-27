@@ -2,8 +2,8 @@
  * @file test-player-status-flags.cpp
  * @brief プレイヤーの能力のフラグの判定のテスト
  *
- * player/player-status-flags.h の発光 (has_lite()) が、忍者ではマンチキンの性格と吸血鬼 (種族・変身) の分だけを除くことを確かめる。
- * 暗視を持つ理由 (SeeNocto::collect_causes()) が、忍者の職業と時限の暗視から決まることを確かめる。
+ * player/player-status-flags.h の発光 (has_lite()) が、忍者ではマンチキンの性格の分だけを除き、吸血鬼 (種族・変身) には付かないことを確かめる。
+ * 暗視を持つ理由 (SeeNocto::collect_causes()) が、忍者の職業、吸血鬼 (種族・変身)、時限の暗視から決まることを確かめる。
  */
 
 #include "inventory/inventory-slot-types.h"
@@ -22,7 +22,7 @@
 #include <doctest/doctest.h>
 #include <memory>
 
-TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
+TEST_CASE("has_lite excludes only the munchkin light for ninjas and gives no light to vampires")
 {
     test::ScopedVectorWrapper<BaseitemList> saved_items{ BaseitemList::get_instance() };
     BaseitemList::get_instance().resize(2);
@@ -46,10 +46,10 @@ TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
     {
         player_ptr->prace = PlayerRaceType::VAMPIRE;
         player_ptr->pclass = PlayerClassType::WARRIOR;
-        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_RACE);
+        CHECK_EQ(has_lite(player_ptr), 0);
         player_ptr->pclass = PlayerClassType::NINJA;
         CHECK_EQ(has_lite(player_ptr), 0);
-        // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
+        // 吸血鬼でも、ほかの理由の発光は付く
         player_ptr->ult_res = 1;
         CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
@@ -58,10 +58,10 @@ TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
     {
         player_ptr->mimic_form = MimicKindType::VAMPIRE;
         player_ptr->pclass = PlayerClassType::WARRIOR;
-        CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_RACE);
+        CHECK_EQ(has_lite(player_ptr), 0);
         player_ptr->pclass = PlayerClassType::NINJA;
         CHECK_EQ(has_lite(player_ptr), 0);
-        // 除くのはこの理由の発光だけで、ほかの理由の発光は残る
+        // 吸血鬼に変身していても、ほかの理由の発光は付く
         player_ptr->ult_res = 1;
         CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_MAGIC_TIME_EFFECT);
     }
@@ -92,8 +92,39 @@ TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
 
 TEST_CASE("SeeNocto::collect_causes follows the ninja class and the timed night sight")
 {
-    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::WARRIOR, false), FLAG_CAUSE_NONE);
-    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::WARRIOR, true), FLAG_CAUSE_MAGIC_TIME_EFFECT);
-    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, true), FLAG_CAUSE_CLASS | FLAG_CAUSE_MAGIC_TIME_EFFECT);
-    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, false), FLAG_CAUSE_CLASS);
+    constexpr auto human = PlayerRaceType::HUMAN;
+    constexpr auto no_form = MimicKindType::NONE;
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::WARRIOR, human, no_form, false), FLAG_CAUSE_NONE);
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::WARRIOR, human, no_form, true), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, human, no_form, true), FLAG_CAUSE_CLASS | FLAG_CAUSE_MAGIC_TIME_EFFECT);
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, human, no_form, false), FLAG_CAUSE_CLASS);
+}
+
+TEST_CASE("SeeNocto::collect_causes gives the night sight to the vampire race and the vampire form")
+{
+    constexpr auto warrior = PlayerClassType::WARRIOR;
+    SUBCASE("vampire race")
+    {
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::VAMPIRE, MimicKindType::NONE, false), FLAG_CAUSE_RACE);
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::VAMPIRE, MimicKindType::NONE, true), FLAG_CAUSE_RACE | FLAG_CAUSE_MAGIC_TIME_EFFECT);
+        CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, PlayerRaceType::VAMPIRE, MimicKindType::NONE, false), FLAG_CAUSE_CLASS | FLAG_CAUSE_RACE);
+    }
+
+    SUBCASE("vampire form")
+    {
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::HUMAN, MimicKindType::VAMPIRE, false), FLAG_CAUSE_RACE);
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::VAMPIRE, MimicKindType::VAMPIRE, false), FLAG_CAUSE_RACE);
+    }
+
+    SUBCASE("a vampire in another form uses the abilities of that form")
+    {
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::VAMPIRE, MimicKindType::DEMON, false), FLAG_CAUSE_NONE);
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::VAMPIRE, MimicKindType::DEMON, true), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+    }
+
+    SUBCASE("other races and forms")
+    {
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::SPECTRE, MimicKindType::NONE, false), FLAG_CAUSE_NONE);
+        CHECK_EQ(SeeNocto::collect_causes(warrior, PlayerRaceType::HUMAN, MimicKindType::DEMON_LORD, false), FLAG_CAUSE_NONE);
+    }
 }

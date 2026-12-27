@@ -488,8 +488,8 @@ const player_race_info race_info[MAX_RACES] =
 			{ TR_VUL_LITE },
 			{ TR_IM_DARK },
 			{ TR_RES_NETHER },
+			{ TR_SEE_INVIS },
 			{ TR_HOLD_EXP },
-			{ TR_LITE_1, 1, PlayerClassType::NINJA, true },
 		},
     },
 	{
