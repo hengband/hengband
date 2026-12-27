@@ -156,15 +156,15 @@ static void migrate_old_misc_flags(MonraceRecord &record, const EnumClassFlagGro
         return;
     }
 
-    constexpr std::array flag1 = {
+    constexpr auto flag1 = std::to_array({
         OldFlagMapping{ OldLoreFlag1::QUESTOR, MonsterMiscType::QUESTOR },
         OldFlagMapping{ OldLoreFlag1::FORCE_DEPTH, MonsterMiscType::FORCE_DEPTH },
         OldFlagMapping{ OldLoreFlag1::FORCE_MAXHP, MonsterMiscType::FORCE_MAXHP },
         OldFlagMapping{ OldLoreFlag1::FRIENDS, MonsterMiscType::HAS_FRIENDS },
         OldFlagMapping{ OldLoreFlag1::ESCORT, MonsterMiscType::ESCORT },
         OldFlagMapping{ OldLoreFlag1::ESCORTS, MonsterMiscType::MORE_ESCORT },
-    };
-    constexpr std::array flag2 = {
+    });
+    constexpr auto flag2 = std::to_array({
         OldFlagMapping{ OldLoreFlag2::REFLECTING, MonsterMiscType::REFLECTING },
         OldFlagMapping{ OldLoreFlag2::INVISIBLE, MonsterMiscType::INVISIBLE },
         OldFlagMapping{ OldLoreFlag2::COLD_BLOOD, MonsterMiscType::COLD_BLOOD },
@@ -174,7 +174,7 @@ static void migrate_old_misc_flags(MonraceRecord &record, const EnumClassFlagGro
         OldFlagMapping{ OldLoreFlag2::REGENERATE, MonsterMiscType::REGENERATE },
         OldFlagMapping{ OldLoreFlag2::POWERFUL, MonsterMiscType::POWERFUL },
         OldFlagMapping{ OldLoreFlag2::ELDRITCH_HORROR, MonsterMiscType::ELDRITCH_HORROR },
-    };
+    });
 
     if (flags1.none() && flags2.none()) {
         return;
@@ -251,7 +251,7 @@ static void migrate_old_resistance_flags(MonraceRecord &record, const EnumClassF
         return;
     }
 
-    constexpr std::array flag_list = {
+    constexpr auto flag_list = std::to_array({
         OldFlagMapping{ OldLoreResistanceFlag::IM_ACID, MonsterResistanceType::IMMUNE_ACID },
         OldFlagMapping{ OldLoreResistanceFlag::IM_ELEC, MonsterResistanceType::IMMUNE_ELEC },
         OldFlagMapping{ OldLoreResistanceFlag::IM_FIRE, MonsterResistanceType::IMMUNE_FIRE },
@@ -273,7 +273,7 @@ static void migrate_old_resistance_flags(MonraceRecord &record, const EnumClassF
         OldFlagMapping{ OldLoreResistanceFlag::RES_GRAV, MonsterResistanceType::RESIST_GRAVITY },
         OldFlagMapping{ OldLoreResistanceFlag::RES_ALL, MonsterResistanceType::RESIST_ALL },
         OldFlagMapping{ OldLoreResistanceFlag::RES_TELE, MonsterResistanceType::RESIST_TELEPORT },
-    };
+    });
 
     if (resistances.none()) {
         return;
@@ -300,7 +300,7 @@ static void migrate_old_drop_flags(MonraceRecord &record, const EnumClassFlagGro
         return;
     }
 
-    constexpr std::array flag_list = {
+    constexpr auto flag_list = std::to_array({
         OldFlagMapping{ OldLoreFlag1::ONLY_GOLD, MonsterDropType::ONLY_GOLD },
         OldFlagMapping{ OldLoreFlag1::ONLY_ITEM, MonsterDropType::ONLY_ITEM },
         OldFlagMapping{ OldLoreFlag1::DROP_GOOD, MonsterDropType::DROP_GOOD },
@@ -311,7 +311,7 @@ static void migrate_old_drop_flags(MonraceRecord &record, const EnumClassFlagGro
         OldFlagMapping{ OldLoreFlag1::DROP_2D2, MonsterDropType::DROP_2D2 },
         OldFlagMapping{ OldLoreFlag1::DROP_3D2, MonsterDropType::DROP_3D2 },
         OldFlagMapping{ OldLoreFlag1::DROP_4D2, MonsterDropType::DROP_4D2 },
-    };
+    });
 
     for (const auto &mapping : flag_list) {
         if (flags1.has(mapping.old_flag)) {
@@ -329,12 +329,12 @@ static void migrate_old_no_debuff_flags(MonraceRecord &record, const EnumClassFl
         return;
     }
 
-    constexpr std::array flag_list = {
+    constexpr auto flag_list = std::to_array({
         OldFlagMapping{ OldLoreFlag3::NO_FEAR, MonsterResistanceType::NO_FEAR },
         OldFlagMapping{ OldLoreFlag3::NO_STUN, MonsterResistanceType::NO_STUN },
         OldFlagMapping{ OldLoreFlag3::NO_CONF, MonsterResistanceType::NO_CONF },
         OldFlagMapping{ OldLoreFlag3::NO_SLEEP, MonsterResistanceType::NO_SLEEP },
-    };
+    });
 
     for (const auto &mapping : flag_list) {
         if (flags3.has(mapping.old_flag)) {
@@ -404,16 +404,16 @@ static void migrate_old_kind_flags(MonraceRecord &record, const EnumClassFlagGro
         return;
     }
 
-    constexpr std::array flag1 = {
+    constexpr auto flag1 = std::to_array({
         OldFlagMapping{ OldLoreFlag1::UNIQUE, MonsterKindType::UNIQUE },
-    };
+    });
 
-    constexpr std::array flag2 = {
+    constexpr auto flag2 = std::to_array({
         OldFlagMapping{ OldLoreFlag2::HUMAN, MonsterKindType::HUMAN },
         OldFlagMapping{ OldLoreFlag2::QUANTUM, MonsterKindType::QUANTUM },
-    };
+    });
 
-    constexpr std::array flag3 = {
+    constexpr auto flag3 = std::to_array({
         OldFlagMapping{ OldLoreFlag3::ORC, MonsterKindType::ORC },
         OldFlagMapping{ OldLoreFlag3::TROLL, MonsterKindType::TROLL },
         OldFlagMapping{ OldLoreFlag3::GIANT, MonsterKindType::GIANT },
@@ -426,7 +426,7 @@ static void migrate_old_kind_flags(MonraceRecord &record, const EnumClassFlagGro
         OldFlagMapping{ OldLoreFlag3::GOOD, MonsterKindType::GOOD },
         OldFlagMapping{ OldLoreFlag3::ANIMAL, MonsterKindType::ANIMAL },
         OldFlagMapping{ OldLoreFlag3::UNDEAD, MonsterKindType::UNDEAD },
-    };
+    });
 
     for (const auto &mapping : flag1) {
         if (flags1.has(mapping.old_flag)) {
@@ -461,14 +461,14 @@ static void migrate_old_behavior_flags(MonraceRecord &record, const EnumClassFla
         return;
     }
 
-    constexpr std::array<OldFlagMapping<OldLoreFlag1, MonsterBehaviorType>, 4> flag1 = {
+    constexpr auto flag1 = std::to_array({
         OldFlagMapping{ OldLoreFlag1::NEVER_BLOW, MonsterBehaviorType::NEVER_BLOW },
         OldFlagMapping{ OldLoreFlag1::NEVER_MOVE, MonsterBehaviorType::NEVER_MOVE },
         OldFlagMapping{ OldLoreFlag1::RAND_25, MonsterBehaviorType::RAND_MOVE_25 },
         OldFlagMapping{ OldLoreFlag1::RAND_50, MonsterBehaviorType::RAND_MOVE_50 },
-    };
+    });
 
-    constexpr std::array flag2 = {
+    constexpr auto flag2 = std::to_array({
         OldFlagMapping{ OldLoreFlag2::OPEN_DOOR, MonsterBehaviorType::OPEN_DOOR },
         OldFlagMapping{ OldLoreFlag2::BASH_DOOR, MonsterBehaviorType::BASH_DOOR },
         OldFlagMapping{ OldLoreFlag2::MOVE_BODY, MonsterBehaviorType::MOVE_BODY },
@@ -477,7 +477,7 @@ static void migrate_old_behavior_flags(MonraceRecord &record, const EnumClassFla
         OldFlagMapping{ OldLoreFlag2::KILL_ITEM, MonsterBehaviorType::KILL_ITEM },
         OldFlagMapping{ OldLoreFlag2::STUPID, MonsterBehaviorType::STUPID },
         OldFlagMapping{ OldLoreFlag2::SMART, MonsterBehaviorType::SMART },
-    };
+    });
 
     for (const auto &mapping : flag1) {
         if (flags1.has(mapping.old_flag)) {

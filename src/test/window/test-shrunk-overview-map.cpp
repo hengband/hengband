@@ -168,7 +168,7 @@ TEST_CASE("ShrunkOverviewMap rebuilds only the cells around changed grids")
         ShrunkOverviewMap uneven_map(floor_ptr->height, floor_ptr->width, uneven_hgt, uneven_wid);
         uneven_map.update(cache);
         REQUIRE_EQ(uneven_map.get_xrat(), 5);
-        const std::array<short, 3> feats{ floor_id, wall_id, rubble_id };
+        const auto feats = std::to_array({ floor_id, wall_id, rubble_id });
         for (auto i = 0; i < 200; i++) {
             const Pos2D pos((i * 5) % floor_ptr->height, (i * 7) % floor_ptr->width);
             change_grid(pos, feats[(i * 11) % feats.size()]);

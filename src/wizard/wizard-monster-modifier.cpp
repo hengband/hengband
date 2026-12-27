@@ -58,7 +58,7 @@ struct MonsterActionMenuLine {
 
 using MonsterDebugMenuLine = std::variant<TimedEffectMenuLine, MonsterActionMenuLine>;
 
-constexpr std::array monster_debug_menu = {
+constexpr auto monster_debug_menu = std::to_array({
     MonsterDebugMenuLine{ TimedEffectMenuLine{ 'a', MonsterTimedEffect::SLEEP, false } },
     MonsterDebugMenuLine{ TimedEffectMenuLine{ 'A', MonsterTimedEffect::SLEEP, true } },
     MonsterDebugMenuLine{ TimedEffectMenuLine{ 'b', MonsterTimedEffect::FAST, false } },
@@ -81,7 +81,7 @@ constexpr std::array monster_debug_menu = {
     MonsterDebugMenuLine{ MonsterActionMenuLine{ 'L', MonsterAction::SUMMON_FLOOR, _("フロア相当のモンスター召喚", "Summon monsters for this floor") } },
     MonsterDebugMenuLine{ MonsterActionMenuLine{ 'm', MonsterAction::GENERATE_UNIQUE, _("フロア相当のユニーク生成", "Generate unique monsters for this floor") } },
     MonsterDebugMenuLine{ MonsterActionMenuLine{ 'M', MonsterAction::SUMMON_UNIQUE, _("フロア相当のユニーク召喚", "Summon unique monsters for this floor") } },
-};
+});
 
 constexpr auto menu_line_count = static_cast<int>(monster_debug_menu.size());
 

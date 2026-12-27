@@ -72,11 +72,11 @@ public:
      */
     static constexpr std::array<TerminalCloseAction, 4> actions()
     {
-        return {
+        return { {
             TerminalCloseAction::RestoreFont,
             TerminalCloseAction::ClearFontRequest,
             TerminalCloseAction::DestroyWindow,
             TerminalCloseAction::ClearHandle,
-        };
+        } };
     }
 };

@@ -229,9 +229,8 @@ TEST_CASE("EgoReader restricts IDs to save format and slots to equipment or ammo
             CHECK_EQ(egos_info.at(i2enum<EgoType>(id)).slot, slot);
         }
     }
-    for (const auto &[key, value] : std::array{
-             std::pair{ "id", 0 }, std::pair{ "id", 256 }, std::pair{ "id", 32767 },
-             std::pair{ "slot", 22 }, std::pair{ "slot", 36 }, std::pair{ "slot", 0 }, std::pair{ "slot", 255 } }) {
+    for (const auto &[key, value] : std::to_array({ std::pair{ "id", 0 }, std::pair{ "id", 256 }, std::pair{ "id", 32767 },
+             std::pair{ "slot", 22 }, std::pair{ "slot", 36 }, std::pair{ "slot", 0 }, std::pair{ "slot", 255 } })) {
         EgoStateGuard guard;
         session = EgoReader::create_session();
         auto data = make_ego();
@@ -244,8 +243,8 @@ TEST_CASE("EgoReader restricts IDs to save format and slots to equipment or ammo
 
 TEST_CASE("EgoReader checks every scalar and signed bonus boundary")
 {
-    const std::array paths{ "/rating", "/level", "/cost", "/rarity", "/base_bonuses/to_hit", "/base_bonuses/to_damage", "/base_bonuses/to_ac",
-        "/maximum_bonuses/to_hit", "/maximum_bonuses/to_damage", "/maximum_bonuses/to_ac", "/maximum_bonuses/pval" };
+    constexpr auto paths = std::to_array({ "/rating", "/level", "/cost", "/rarity", "/base_bonuses/to_hit", "/base_bonuses/to_damage", "/base_bonuses/to_ac",
+        "/maximum_bonuses/to_hit", "/maximum_bonuses/to_damage", "/maximum_bonuses/to_ac", "/maximum_bonuses/pval" });
     for (const auto *path : paths) {
         const auto bonus = std::string_view(path).find("bonuses") != std::string_view::npos;
         const auto low = bonus ? -32768 : 0;

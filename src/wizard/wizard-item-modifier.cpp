@@ -60,7 +60,7 @@ namespace {
 /*!
  * @brief アイテム設定コマンド一覧表
  */
-constexpr std::array wizard_sub_menu_table = {
+constexpr auto wizard_sub_menu_table = std::to_array({
     std::make_tuple('a', _("アーティファクト出現フラグリセット", "Restore aware flag of fixed artifact")),
     std::make_tuple('A', _("アーティファクトを出現済みにする", "Make a fixed artifact awared")),
     std::make_tuple('B', _("フロア相当の呪物ドロップ", "Drop cursed item")),
@@ -76,7 +76,7 @@ constexpr std::array wizard_sub_menu_table = {
     std::make_tuple('l', _("指定アイテム番号まで一括鑑定", "Make items awared to target item id")),
     std::make_tuple('U', _("発動を変更する", "Modify item activation")),
     std::make_tuple('w', _("願い", "Wishing")),
-};
+});
 
 /*!
  * @brief ゲーム設定コマンドの一覧を表示する
@@ -939,7 +939,7 @@ static void wishing_puff_of_smoke(void)
  */
 WishResultType do_cmd_wishing(PlayerType *player_ptr, int prob, bool allow_art, bool allow_ego, bool confirm)
 {
-    const std::array<std::string, _(4, 6)> fixed_expressions = {
+    constexpr auto fixed_expressions = std::to_array({
 #ifdef JP
         "燃えない",
         "錆びない",
@@ -953,7 +953,7 @@ WishResultType do_cmd_wishing(PlayerType *player_ptr, int prob, bool allow_art, 
         "corrodeproof",
         "fixed",
 #endif
-    };
+    });
 
     auto wish_art = false;
     auto wish_randart = false;

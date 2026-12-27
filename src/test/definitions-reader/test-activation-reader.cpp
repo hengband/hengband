@@ -32,13 +32,13 @@
 namespace {
 using test::read_record;
 
-constexpr auto unused_activation_ranges = std::array{
+constexpr auto unused_activation_ranges = std::to_array({
     std::pair{ 43, 48 },
     std::pair{ 61, 64 },
     std::pair{ 78, 79 },
     std::pair{ 90, 90 },
     std::pair{ 146, 243 },
-};
+});
 
 /*!
  * @brief 各readerの発動検証に必要な最小限の正常なアイテム定義を作る

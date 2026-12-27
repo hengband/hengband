@@ -39,4 +39,24 @@ struct room_info_type {
 };
 
 extern const std::map<RoomType, room_info_type> room_info_normal;
-extern const std::array<RoomType, ROOM_TYPE_MAX> room_build_order;
+
+/*! 部屋の生成処理順 / Build rooms in descending order of difficulty. */
+inline constexpr auto room_build_order = std::to_array({
+    RoomType::GREATER_VAULT,
+    RoomType::ARCADE,
+    RoomType::RANDOM_VAULT,
+    RoomType::LESSER_VAULT,
+    RoomType::TRAP_PIT,
+    RoomType::PIT,
+    RoomType::NEST,
+    RoomType::TRAP,
+    RoomType::GLASS,
+    RoomType::INNER_FEAT,
+    RoomType::FIXED,
+    RoomType::OVAL,
+    RoomType::CRYPT,
+    RoomType::OVERLAP,
+    RoomType::CROSS,
+    RoomType::FRACAVE,
+    RoomType::NORMAL,
+});

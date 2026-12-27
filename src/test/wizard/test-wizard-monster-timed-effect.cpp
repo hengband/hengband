@@ -34,7 +34,7 @@ TEST_CASE("MonsterTimedEffectGrant stores the clamped duration without changing 
 
     SUBCASE("Each effect keeps the requested duration and hit points")
     {
-        constexpr std::array effects = {
+        constexpr auto effects = std::to_array({
             MonsterTimedEffect::SLEEP,
             MonsterTimedEffect::FAST,
             MonsterTimedEffect::SLOW,
@@ -42,7 +42,7 @@ TEST_CASE("MonsterTimedEffectGrant stores the clamped duration without changing 
             MonsterTimedEffect::CONFUSION,
             MonsterTimedEffect::FEAR,
             MonsterTimedEffect::INVULNERABILITY,
-        };
+        });
         for (const auto effect : effects) {
             CAPTURE(effect);
             CHECK_EQ(MonsterTimedEffectGrant::apply(floor, 1, effect, 50), 50);
