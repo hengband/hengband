@@ -14,7 +14,6 @@
 #include "system/system-variables.h"
 #include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"
-#include "util/dice.h"
 
 #include <doctest/doctest.h>
 
@@ -166,7 +165,7 @@ TEST_CASE("MonraceService::is_suitable_for_nightmare() requires an eldritch horr
 {
     test::MonraceListTestAccess monraces;
     auto &monrace = MonraceList::get_instance().emplace(service_monrace_id);
-    const ScopedLevels levels(10, 10);
+    const ScopedLevels scoped_levels(10, 10);
     CHECK_UNARY_FALSE(MonraceService::is_suitable_for_nightmare(service_monrace_id));
 
     monrace.misc_flags.set(MonsterMiscType::ELDRITCH_HORROR);
