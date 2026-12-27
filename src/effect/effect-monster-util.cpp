@@ -1,5 +1,6 @@
 /*!
- * @brief effect_monster_type構造体の初期化処理
+ * @file effect-monster-util.cpp
+ * @brief 魔法がモンスターに及ぼす効果の処理で使う EffectMonster クラスの実装
  */
 
 #include "effect/effect-monster-util.h"
@@ -40,7 +41,8 @@ EffectMonster::EffectMonster(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITI
 {
     auto &floor = *player_ptr->current_floor_ptr;
     this->g_ptr = &floor.grid_array[this->y][this->x];
-    this->m_ptr = &floor.m_list[this->g_ptr->m_idx];
+    this->m_idx = this->g_ptr->m_idx;
+    this->m_ptr = &floor.m_list[this->m_idx];
     this->m_caster_ptr = this->is_monster() ? &floor.m_list[this->src_idx] : nullptr;
     this->monrace = this->m_ptr->get_monrace_shared();
     this->seen = this->m_ptr->ml;

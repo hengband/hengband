@@ -1,3 +1,8 @@
+/*!
+ * @file effect-monster-util.h
+ * @brief 魔法がモンスターに及ぼす効果の処理で使う EffectMonster クラスの定義
+ */
+
 #pragma once
 
 #include "system/angband.h"
@@ -41,6 +46,7 @@ public:
     bool see_s_msg;
 
     Grid *g_ptr;
+    short m_idx; //!< 対象モンスターのフロア内の番号。変身すると変わる。対象が別の座標へ移ると g_ptr->m_idx とは食い違う
     MonsterEntity *m_ptr;
     MonsterEntity *m_caster_ptr;
     std::shared_ptr<MonraceDefinition> monrace;

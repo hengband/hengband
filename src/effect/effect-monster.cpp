@@ -521,7 +521,9 @@ static void effect_damage_makes_polymorph(PlayerType *player_ptr, EffectMonster 
         em_ptr->dam = 0;
     }
 
-    em_ptr->m_ptr = &player_ptr->current_floor_ptr->m_list[em_ptr->g_ptr->m_idx];
+    // 変身したモンスターは別の番号へ置き直されるので、番号と参照を取り直す
+    em_ptr->m_idx = em_ptr->g_ptr->m_idx;
+    em_ptr->m_ptr = &player_ptr->current_floor_ptr->m_list[em_ptr->m_idx];
     em_ptr->monrace = em_ptr->m_ptr->get_monrace_shared();
 }
 
@@ -727,11 +729,10 @@ bool affect_monster(
 {
     EffectMonster tmp_effect(player_ptr, src_idx, r, y, x, dam, attribute, flag, see_s_msg);
     auto *em_ptr = &tmp_effect;
-    auto target_m_idx = em_ptr->g_ptr->m_idx;
 
     make_description_of_affecred_monster(player_ptr, em_ptr);
 
-    if (is_monster(target_m_idx) && em_ptr->m_ptr->is_riding()) {
+    if (is_monster(em_ptr->m_idx) && em_ptr->m_ptr->is_riding()) {
         disturb(player_ptr, true, true);
     }
 
@@ -747,8 +748,9 @@ bool affect_monster(
     exe_affect_monster_by_damage(player_ptr, em_ptr);
 
     update_phase_out_stat(player_ptr, em_ptr);
+    // 対象は変身で番号が変わり、血の呪いのテレポートで座標が変わる。効果の後の番号で更新する
     if (em_ptr->m_ptr->is_valid()) {
-        update_monster(player_ptr, target_m_idx, false);
+        update_monster(player_ptr, em_ptr->m_idx, false);
     }
 
     lite_spot(player_ptr, em_ptr->get_position());
