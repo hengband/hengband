@@ -1395,6 +1395,7 @@ hengband_test_SOURCES = \
 	test/market/test-building-craft-fix.cpp \
 	test/mind/test-mind-priest.cpp \
 	test/monster-race/test-race-ability-mask.cpp \
+	test/monster/test-monster-damage.cpp \
 	test/monster/test-monster-status-setter.cpp \
 	test/monster/test-monster-status.cpp \
 	test/mspell/mspell-attack/test-mspell-ball.cpp \

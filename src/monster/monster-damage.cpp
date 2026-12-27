@@ -34,6 +34,7 @@
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
+#include <algorithm>
 #include <string>
 
 /*
@@ -74,20 +75,37 @@ MonsterDamageProcessor::MonsterDamageProcessor(PlayerType *player_ptr, MONSTER_I
 }
 
 /*!
- * @brief モンスターのHPをダメージに応じて減算する
- * @return モンスターが生きていればfalse、死んだらtrue
- * @details exp_mon をコピーしているのは、撃破時の経験値を算出する頃にはmonsterが無効モンスターになっているため.
+ * @brief ダメージを受けるモンスターが失うHPを求める
+ * @param hp ダメージを受ける前のHP
+ * @param dam ダメージ量
+ * @return 失うHP。倒れるモンスターは、残っていたHPの分だけを数える
+ * @details 倒すのに余ったダメージは数えない。ダメージが負のときは0を返す
  */
-bool MonsterDamageProcessor::mon_take_hit(std::string_view note)
+int MonsterHpLoss::calc(int hp, int dam)
+{
+    return std::clamp(dam, 0, std::max(hp, 0));
+}
+
+/*!
+ * @brief モンスターのHPをダメージに応じて減算し、失わせたHPも返す
+ * @param note モンスターが倒された際の特別なメッセージ述語
+ * @return モンスターが死んだかと、このダメージでモンスターが失ったHP
+ * @details
+ * exp_mon をコピーしているのは、撃破時の経験値を算出する頃にはmonsterが無効モンスターになっているため.
+ * 失ったHPは、HPを減らす直前に求める。経験値によるレベルアップの報酬は、対象を消したり、
+ * 倒した対象の番号へ別のモンスターを召喚したりするので、後からHPを見比べても求められない。
+ */
+MonsterHitResult MonsterDamageProcessor::mon_take_hit_with_result(std::string_view note)
 {
     auto &monster = this->player_ptr->current_floor_ptr->m_list[this->m_idx];
     const auto exp_mon = monster.clone();
     auto exp_dam = (monster.hp > this->dam) ? this->dam : monster.hp;
     this->get_exp_from_mon(exp_mon, exp_dam);
     if (this->genocide_chaos_patron()) {
-        return true;
+        return { true, 0 };
     }
 
+    const auto lost_hp = MonsterHpLoss::calc(monster.hp, this->dam);
     monster.hp -= this->dam;
     monster.dealt_damage += this->dam;
     if (monster.dealt_damage > monster.max_maxhp * 100) {
@@ -99,11 +117,21 @@ bool MonsterDamageProcessor::mon_take_hit(std::string_view note)
     }
 
     if (this->process_dead_exp_virtue(note, exp_mon)) {
-        return true;
+        return { true, lost_hp };
     }
 
     this->add_monster_fear();
-    return false;
+    return { false, lost_hp };
+}
+
+/*!
+ * @brief モンスターのHPをダメージに応じて減算する
+ * @param note モンスターが倒された際の特別なメッセージ述語
+ * @return モンスターが生きていればfalse、死んだらtrue
+ */
+bool MonsterDamageProcessor::mon_take_hit(std::string_view note)
+{
+    return this->mon_take_hit_with_result(note).is_dead;
 }
 
 bool MonsterDamageProcessor::genocide_chaos_patron()
