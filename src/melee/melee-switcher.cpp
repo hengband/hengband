@@ -8,12 +8,14 @@
 #include "core/disturbance.h"
 #include "melee/melee-util.h"
 #include "monster-attack/monster-attack-table.h"
+#include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "spell-kind/earthquake.h"
 #include "spell-kind/spells-polymorph.h"
 #include "spell-kind/spells-teleport.h"
 #include "system/dungeon/quest-definition.h"
 #include "system/floor/floor-info.h"
+#include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-record.h"
 #include "system/monster-entity.h"
@@ -154,6 +156,32 @@ void describe_melee_method(PlayerType *player_ptr, mam_type *mam_ptr)
 }
 
 /*!
+ * @brief カオスの打撃で攻撃対象を変身させる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param mam_ptr モンスター乱闘構造体への参照ポインタ
+ * @details 変身したモンスターは別の番号へ置き直されるので、対象の番号、参照、AC、名前を取り直す。
+ * 変身にも元の種族での置き直しにも失敗すると対象は消えるので、この打撃のダメージを与えない。
+ */
+static void polymorph_target_by_chaos(PlayerType *player_ptr, mam_type *mam_ptr)
+{
+    const auto pos = mam_ptr->t_ptr->get_position();
+    if (polymorph_monster(player_ptr, pos.y, pos.x)) {
+        msg_print(_("{}は変化した！", "{} changes!"), str_upcase_first(mam_ptr->t_name));
+    }
+
+    auto &floor = *player_ptr->current_floor_ptr;
+    mam_ptr->t_idx = floor.get_grid(pos).m_idx;
+    mam_ptr->t_ptr = &floor.m_list[mam_ptr->t_idx];
+    if (!mam_ptr->t_ptr->is_valid()) {
+        mam_ptr->pt = AttributeType::NONE;
+        return;
+    }
+
+    mam_ptr->ac = mam_ptr->t_ptr->get_monrace().ac;
+    angband_strcpy(mam_ptr->t_name, monster_desc(player_ptr, *mam_ptr->t_ptr, 0), sizeof(mam_ptr->t_name));
+}
+
+/*!
  * @brief モンスター同士の打撃の種別に応じて、ダメージと、ダメージに伴う属性や効果を決める
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param mam_ptr モンスター乱闘構造体への参照ポインタ
@@ -290,9 +318,7 @@ void decide_monster_attack_effect(PlayerType *player_ptr, mam_type *mam_ptr)
                     teleport_away(player_ptr, mam_ptr->t_idx, 50, TELEPORT_PASSIVE);
                 }
             } else {
-                if (polymorph_monster(player_ptr, mam_ptr->t_ptr->fy, mam_ptr->t_ptr->fx)) {
-                    msg_print(_("{}は変化した！", "{} changes!"), str_upcase_first(mam_ptr->t_name));
-                }
+                polymorph_target_by_chaos(player_ptr, mam_ptr);
             }
         }
     } break;
