@@ -1589,7 +1589,8 @@ enum class BotSnapshotMessages {
  */
 nlohmann::json make_snapshot_player_json(PlayerType *player_ptr)
 {
-    const auto player_level = PlayerLevel::get_instance().current();
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     const auto &player = *player_ptr;
     const auto known_flags = collect_player_known_flags(player_ptr);
     const auto [main_to_h, main_to_d] = calc_displayed_melee_bonus(player_ptr, 0);
@@ -1611,8 +1612,8 @@ nlohmann::json make_snapshot_player_json(PlayerType *player_ptr)
         // prints the maximum experience and the next-level threshold.
         { "max_exp", player.max_exp },
         { "exp_drained", player.exp < player.max_exp },
-        { "max_level", PlayerLevel::get_instance().max_level() },
-        { "level_drained", player_level < PlayerLevel::get_instance().max_level() },
+        { "max_level", pl.max_level() },
+        { "level_drained", player_level < pl.max_level() },
         { "exp_to_advance", calc_exp_to_advance(player_ptr) },
         { "title", to_json_utf8(get_player_title(player_ptr)) },
         { "race_title", to_json_utf8(get_displayed_race_title(player_ptr)) },

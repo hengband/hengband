@@ -474,14 +474,15 @@ void display_monster_alignment(lore_type *lore_ptr)
  */
 void display_monster_exp(lore_type *lore_ptr)
 {
-    const auto player_level = PlayerLevel::get_instance().current();
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
 #ifdef JP
     lore_ptr->output.write("を倒すことは");
 #endif
 
     // 定義域の上限(経験値9999999、レベル127)では3/2倍が符号付き32bit整数に収まらないため、64bitで計算する
     const auto base_exp = static_cast<int64_t>(lore_ptr->monrace->mexp) * lore_ptr->monrace->level * 3 / 2;
-    const auto player_factor = PlayerLevel::get_instance().max_level() + 2;
+    const auto player_factor = pl.max_level() + 2;
 
     // 割った結果は上限でも約6億で、intに収まる
     const auto exp_integer = static_cast<int>(base_exp / player_factor);

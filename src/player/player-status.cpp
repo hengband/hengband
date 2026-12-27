@@ -2811,7 +2811,7 @@ void check_experience(PlayerType *player_ptr)
 
         player_ptr->level_up_message = false;
         if (level_inc_stat) {
-            if (!(PlayerLevel::get_instance().max_level() % 10)) {
+            if (!(pl.max_level() % 10)) {
                 int choice;
                 screen_save();
                 while (true) {
@@ -2845,7 +2845,7 @@ void check_experience(PlayerType *player_ptr)
                 }
                 do_inc_stat(player_ptr, choice - 'a');
                 screen_load();
-            } else if (!(PlayerLevel::get_instance().max_level() % 2)) {
+            } else if (!(pl.max_level() % 2)) {
                 do_inc_stat(player_ptr, randint0(6));
             }
         }

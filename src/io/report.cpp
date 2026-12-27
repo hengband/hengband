@@ -188,14 +188,15 @@ bool report_score(PlayerType *player_ptr)
     std::string personality_desc = ap_ptr->title.string();
     personality_desc.append(_(ap_ptr->no ? "の" : "", " "));
 
+    auto &pl = PlayerLevel::get_instance();
     PlayerRealm pr(player_ptr);
     const auto &realm1_name = PlayerClass(player_ptr).equals(PlayerClassType::ELEMENTALIST) ? get_element_title(player_ptr->element_realm) : pr.realm1().get_name().string();
     score_ss << fmt::format("name: {}\n", player_ptr->name)
              << fmt::format("version: {}\n", AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL))
              << fmt::format("score: {}\n", calc_score(player_ptr))
-             << fmt::format("level: {}\n", PlayerLevel::get_instance().current())
+             << fmt::format("level: {}\n", pl.current())
              << fmt::format("depth: {}\n", player_ptr->current_floor_ptr->dun_level)
-             << fmt::format("maxlv: {}\n", PlayerLevel::get_instance().max_level())
+             << fmt::format("maxlv: {}\n", pl.max_level())
              << fmt::format("maxdp: {}\n", DungeonRecords::get_instance().get_record(DungeonId::ANGBAND).get_max_level())
              << fmt::format("au: {}\n", player_ptr->au);
     const auto &igd = InnerGameData::get_instance();
