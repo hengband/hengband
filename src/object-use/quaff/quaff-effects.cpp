@@ -1,4 +1,5 @@
-/*
+/*!
+ * @file quaff-effects.cpp
  * @brief 薬を飲んだ時の効果処理
  */
 
@@ -28,6 +29,7 @@
 #include "status/buff-setter.h"
 #include "status/element-resistance.h"
 #include "status/experience.h"
+#include "status/poison-resistance-checker.h"
 #include "status/shape-changer.h"
 #include "status/sight-setter.h"
 #include "sv-definition/sv-potion-types.h"
@@ -222,7 +224,7 @@ bool QuaffEffects::salt_water()
  */
 bool QuaffEffects::poison()
 {
-    if (has_resist_pois(this->player_ptr) || is_oppose_pois(this->player_ptr)) {
+    if (PoisonResistanceChecker::has_resistance(this->player_ptr)) {
         return false;
     }
 

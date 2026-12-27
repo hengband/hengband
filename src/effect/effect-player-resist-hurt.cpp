@@ -1,3 +1,8 @@
+/*!
+ * @file effect-player-resist-hurt.cpp
+ * @brief 属性ごとの攻撃をプレイヤーが受けたときの処理
+ */
+
 #include "effect/effect-player-resist-hurt.h"
 #include "artifact/fixed-art-types.h"
 #include "blue-magic/blue-magic-checker.h"
@@ -24,6 +29,7 @@
 #include "status/base-status.h"
 #include "status/element-resistance.h"
 #include "status/experience.h"
+#include "status/poison-resistance-checker.h"
 #include "status/shape-changer.h"
 #include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
@@ -44,29 +50,38 @@ void effect_player_elements(
     ep_ptr->get_damage = (*damage_func)(player_ptr, ep_ptr->dam, ep_ptr->killer, false);
 }
 
+/*!
+ * @brief 毒の攻撃を受けたときの処理
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param ep_ptr 攻撃の威力と、与えたダメージの記録先
+ */
 void effect_player_poison(PlayerType *player_ptr, EffectPlayerType *ep_ptr)
 {
-    bool double_resist = is_oppose_pois(player_ptr);
+    const auto has_resistance = PoisonResistanceChecker::has_resistance(player_ptr);
     if (player_ptr->effects()->blindness().is_active()) {
         msg_print(_("毒で攻撃された！", "You are hit by poison!"));
     }
 
     ep_ptr->dam = ep_ptr->dam * calc_pois_damage_rate(player_ptr) / 100;
 
-    if ((!(double_resist || has_resist_pois(player_ptr))) && one_in_(CHANCE_ABILITY_SCORE_DECREASE) && !check_multishadow(player_ptr)) {
+    if (!has_resistance && one_in_(CHANCE_ABILITY_SCORE_DECREASE) && !check_multishadow(player_ptr)) {
         do_dec_stat(player_ptr, A_CON);
     }
 
     ep_ptr->get_damage = take_hit(player_ptr, DAMAGE_ATTACK, ep_ptr->dam, ep_ptr->killer);
 
-    if (!(double_resist || has_resist_pois(player_ptr)) && !check_multishadow(player_ptr)) {
+    if (!has_resistance && !check_multishadow(player_ptr)) {
         (void)BadStatusSetter(player_ptr).mod_poison(randint0(ep_ptr->dam) + 10);
     }
 }
 
+/*!
+ * @brief 放射能の攻撃を受けたときの処理
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param ep_ptr 攻撃の威力と、与えたダメージの記録先
+ */
 void effect_player_nuke(PlayerType *player_ptr, EffectPlayerType *ep_ptr)
 {
-    bool double_resist = is_oppose_pois(player_ptr);
     if (player_ptr->effects()->blindness().is_active()) {
         msg_print(_("放射能で攻撃された！", "You are hit by radiation!"));
     }
@@ -74,7 +89,7 @@ void effect_player_nuke(PlayerType *player_ptr, EffectPlayerType *ep_ptr)
     ep_ptr->dam = ep_ptr->dam * calc_nuke_damage_rate(player_ptr) / 100;
 
     ep_ptr->get_damage = take_hit(player_ptr, DAMAGE_ATTACK, ep_ptr->dam, ep_ptr->killer);
-    if ((double_resist || has_resist_pois(player_ptr)) || check_multishadow(player_ptr)) {
+    if (PoisonResistanceChecker::has_resistance(player_ptr) || check_multishadow(player_ptr)) {
         return;
     }
 

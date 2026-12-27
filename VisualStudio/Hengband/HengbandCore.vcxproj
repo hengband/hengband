@@ -824,6 +824,7 @@
     <ClCompile Include="..\..\src\status\buff-setter.cpp" />
     <ClCompile Include="..\..\src\status\element-resistance.cpp" />
     <ClCompile Include="..\..\src\status\experience.cpp" />
+    <ClCompile Include="..\..\src\status\poison-resistance-checker.cpp" />
     <ClCompile Include="..\..\src\status\shape-changer.cpp" />
     <ClCompile Include="..\..\src\status\sight-setter.cpp" />
     <ClCompile Include="..\..\src\status\temporary-resistance.cpp" />
@@ -1882,6 +1883,7 @@
     <ClInclude Include="..\..\src\status\buff-setter.h" />
     <ClInclude Include="..\..\src\status\element-resistance.h" />
     <ClInclude Include="..\..\src\status\experience.h" />
+    <ClInclude Include="..\..\src\status\poison-resistance-checker.h" />
     <ClInclude Include="..\..\src\status\shape-changer.h" />
     <ClInclude Include="..\..\src\status\sight-setter.h" />
     <ClInclude Include="..\..\src\status\temporary-resistance.h" />

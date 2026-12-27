@@ -1,4 +1,5 @@
 /*!
+ * @file death-scythe.cpp
  * @brief 死の大鎌に特有の処理
  * @details 現時点ではダメージ反射のみ。行数に注意して関数を追加しても良い.
  */
@@ -16,6 +17,7 @@
 #include "player/player-damage.h"
 #include "player/player-status-flags.h"
 #include "status/element-resistance.h"
+#include "status/poison-resistance-checker.h"
 #include "system/deferred-update-requests.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
@@ -104,7 +106,7 @@ static void compensate_death_scythe_reflection_magnification(PlayerType *player_
         *magnification = 25;
     }
 
-    if (!(has_resist_pois(player_ptr) || is_oppose_pois(player_ptr)) && (*magnification < 25)) {
+    if (!PoisonResistanceChecker::has_resistance(player_ptr) && (*magnification < 25)) {
         *magnification = 25;
     }
 
