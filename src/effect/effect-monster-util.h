@@ -31,6 +31,7 @@ public:
     int do_fear = 0;
     int do_time = 0;
     bool heal_leper = false;
+    int lost_hp = 0; //!< この効果のダメージで対象モンスターが失ったHP
     GAME_TEXT m_name[MAX_NLEN]{};
     char m_poss[10]{};
     short photo = 0;

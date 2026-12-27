@@ -475,6 +475,9 @@
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp">
       <Filter>monster-race</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\monster\test-monster-damage.cpp">
+      <Filter>monster</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\monster\test-monster-status-setter.cpp">
       <Filter>monster</Filter>
     </ClCompile>

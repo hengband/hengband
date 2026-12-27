@@ -160,6 +160,7 @@
     <ClCompile Include="..\..\src\test\market\test-building-recharger.cpp" />
     <ClCompile Include="..\..\src\test\mind\test-mind-priest.cpp" />
     <ClCompile Include="..\..\src\test\monster-race\test-race-ability-mask.cpp" />
+    <ClCompile Include="..\..\src\test\monster\test-monster-damage.cpp" />
     <ClCompile Include="..\..\src\test\monster\test-monster-status-setter.cpp" />
     <ClCompile Include="..\..\src\test\monster\test-monster-status.cpp" />
     <ClCompile Include="..\..\src\test\mspell\mspell-attack\test-mspell-ball.cpp" />

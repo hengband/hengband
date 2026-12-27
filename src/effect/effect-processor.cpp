@@ -1,3 +1,8 @@
+/*!
+ * @file effect-processor.cpp
+ * @brief 魔法効果を地形・アイテム・モンスター・プレイヤーへ及ぼす project() の実装
+ */
+
 #include "effect/effect-processor.h"
 #include "core/stuff-handler.h"
 #include "effect/effect-characteristics.h"
@@ -59,6 +64,7 @@ Pos2D decide_source_position(PlayerType *player_ptr, MONSTER_IDX src_idx, const 
  * @param typ 効果属性 / Type of damage to apply to monsters (and objects)
  * @param flag 効果フラグ / Extra bit flags (see PROJECT_xxxx)
  * @param monspell 効果元のモンスター魔法ID
+ * @return 何らかの効果を及ぼしたか、プレイヤーに効果を及ぼしたか、モンスターが失ったHPの合計
  * @todo 似たような処理が山ほど並んでいる、何とかならないものか
  * @todo 引数にそのまま再代入していてカオスすぎる。直すのは簡単ではない
  */
@@ -373,9 +379,12 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
                 }
             }
 
-            if (affect_monster(player_ptr, src_idx, effective_dist, pos.y, pos.x, dam, typ, flag, see_s_msg, cap_mon_ptr, &fall_off_horse_effect)) {
+            const auto monster_result = affect_monster(player_ptr, src_idx, effective_dist, pos.y, pos.x, dam, typ, flag, see_s_msg, cap_mon_ptr, &fall_off_horse_effect);
+            if (monster_result.obvious) {
                 res.notice = true;
             }
+
+            res.monster_lost_hp += monster_result.lost_hp;
         }
         /* Player affected one monster (without "jumping") */
         if (!src_idx && (project_m_n == 1) && none_bits(flag, PROJECT_JUMP)) {
