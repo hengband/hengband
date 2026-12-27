@@ -1,6 +1,6 @@
 /*!
  * @file spells-death.cpp
- * @brief 暗黒領域の時限効果の実装
+ * @brief 暗黒領域の時限効果と呪文の威力の実装
  */
 
 #include "spell-realm/spells-death.h"
@@ -12,6 +12,9 @@
 namespace {
 //! 死神の手の特効が強まるレベル (破邪の悪魔祓いと同じ)
 constexpr auto REAPER_HAND_STRONG_LEVEL = 45;
+
+//! 死の言魂が、モンスターの失ったHPを回復へ換えるときの除数
+constexpr auto NETHER_WAVE_HEAL_DIVISOR = 666;
 
 /*!
  * @brief 継続時間を、時限効果のフィールドの型に収める
@@ -108,4 +111,65 @@ Dice DeathRealmEffect::get_dark_aura_dice(int level)
 short DeathRealmEffect::get_reaper_hand_multiplier(int level)
 {
     return level < REAPER_HAND_STRONG_LEVEL ? short{ 15 } : short{ 20 };
+}
+
+/*!
+ * @brief 暗黒の矢のダメージのダイスを求める
+ * @param level プレイヤーのレベル
+ * @return ダメージのダイス
+ */
+Dice DeathSpellPower::get_dark_bolt_dice(int level)
+{
+    return Dice(8 + (level - 5) / 4, 8);
+}
+
+/*!
+ * @brief 吸血の矢のダメージを求める
+ * @param level プレイヤーのレベル
+ * @return ダメージ
+ */
+int DeathSpellPower::get_vampiric_bolt_damage(int level)
+{
+    return level * 2;
+}
+
+/*!
+ * @brief 死の言魂のダメージのダイスを求める
+ * @param level プレイヤーのレベル
+ * @return ダメージのダイス
+ */
+Dice DeathSpellPower::get_nether_wave_dice(int level)
+{
+    return Dice(1, level * 6);
+}
+
+/*!
+ * @brief 死の言魂で回復するHPを求める
+ * @param lost_hp 視界内のモンスターが失ったHPの合計
+ * @param level プレイヤーのレベル
+ * @return 回復するHP
+ */
+int DeathSpellPower::calc_nether_wave_heal(int lost_hp, int level)
+{
+    return lost_hp * level / NETHER_WAVE_HEAL_DIVISOR;
+}
+
+/*!
+ * @brief 暗黒の嵐のダメージの固定値を求める
+ * @param level プレイヤーのレベル
+ * @return ダメージの固定値
+ * @details 青魔法の暗黒の嵐と同じ式で、モンスターのレベルの代わりにプレイヤーのレベルの2倍を使う
+ */
+int DeathSpellPower::get_darkness_storm_base(int level)
+{
+    return 50 + level * 8;
+}
+
+/*!
+ * @brief 暗黒の嵐のダメージのダイスを求める
+ * @return ダメージのダイス
+ */
+Dice DeathSpellPower::get_darkness_storm_dice()
+{
+    return Dice(10, 10);
 }

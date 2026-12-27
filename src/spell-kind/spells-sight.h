@@ -30,7 +30,6 @@ bool dispel_evil(PlayerType *player_ptr, int dam);
 bool dispel_good(PlayerType *player_ptr, int dam);
 bool dispel_undead(PlayerType *player_ptr, int dam);
 bool dispel_monsters(PlayerType *player_ptr, int dam);
-bool dispel_living(PlayerType *player_ptr, int dam);
 bool dispel_demons(PlayerType *player_ptr, int dam);
 bool crusade(PlayerType *player_ptr);
 bool confuse_monsters(PlayerType *player_ptr, int dam);

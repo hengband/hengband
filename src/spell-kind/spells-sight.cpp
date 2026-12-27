@@ -191,16 +191,6 @@ bool dispel_monsters(PlayerType *player_ptr, int dam)
 }
 
 /*!
- * @brief 視界内の生命のあるモンスターにダメージを与える処理 / Dispel 'living' monsters
- * @param player_ptr プレイヤーへの参照ポインタ
- * @return 効力があった場合TRUEを返す
- */
-bool dispel_living(PlayerType *player_ptr, int dam)
-{
-    return project_all_los(player_ptr, AttributeType::DISP_LIVING, dam);
-}
-
-/*!
  * @brief 視界内の悪魔系モンスターにダメージを与える処理 / Dispel 'living' monsters
  * @param player_ptr プレイヤーへの参照ポインタ
  * @return 効力があった場合TRUEを返す

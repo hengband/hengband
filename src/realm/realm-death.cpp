@@ -1,3 +1,8 @@
+/*!
+ * @file realm-death.cpp
+ * @brief 暗黒領域魔法の実装
+ */
+
 #include "realm/realm-death.h"
 #include "avatar/avatar.h"
 #include "cmd-action/cmd-spell.h"
@@ -17,6 +22,7 @@
 #include "spell-kind/spells-perception.h"
 #include "spell-kind/spells-sight.h"
 #include "spell-kind/spells-specific-bolt.h"
+#include "spell-realm/spells-death.h"
 #include "spell/spells-diceroll.h"
 #include "spell/spells-object.h"
 #include "spell/spells-status.h"
@@ -272,15 +278,14 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 13: {
-        const Dice dice(1, plev * 2);
-        int base = plev * 2;
+        const auto base = DeathSpellPower::get_vampiric_bolt_damage(plev);
 
         if (info) {
-            return info_damage(dice, base);
+            return info_damage(base);
         }
 
         if (cast) {
-            int dam = base + dice.roll();
+            int dam = base;
 
             const auto dir = get_aim_dir(player_ptr);
             if (!dir) {
@@ -361,7 +366,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 18: {
-        const Dice dice(4 + (plev - 5) / 4, 8);
+        const auto dice = DeathSpellPower::get_dark_bolt_dice(plev);
 
         if (info) {
             return info_damage(dice);
@@ -426,23 +431,28 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 22: {
-        const Dice dice(1, plev * 3);
+        const auto dice = DeathSpellPower::get_nether_wave_dice(plev);
 
         if (info) {
             return info_damage(dice);
         }
 
         if (cast) {
-            dispel_living(player_ptr, dice.roll());
+            const auto result = project_all_los_with_result(player_ptr, AttributeType::HYPODYNAMIA, dice.roll());
+            const auto heal = DeathSpellPower::calc_nether_wave_heal(result.lost_hp, plev);
+            if (heal > 0) {
+                hp_player(player_ptr, heal);
+            }
         }
     } break;
 
     case 23: {
-        int dam = 100 + plev * 2;
+        const auto base = DeathSpellPower::get_darkness_storm_base(plev);
+        const auto dice = DeathSpellPower::get_darkness_storm_dice();
         POSITION rad = 4;
 
         if (info) {
-            return info_damage(dam);
+            return info_damage(dice, base);
         }
 
         if (cast) {
@@ -451,7 +461,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
                 return tl::nullopt;
             }
 
-            fire_ball(player_ptr, AttributeType::DARK, dir, dam, rad);
+            fire_ball(player_ptr, AttributeType::DARK, dir, base + dice.roll(), rad);
         }
     } break;
 

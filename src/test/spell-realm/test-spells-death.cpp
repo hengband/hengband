@@ -1,6 +1,6 @@
 /*!
  * @file test-spells-death.cpp
- * @brief 暗黒領域の時限効果の値のテスト
+ * @brief 暗黒領域の時限効果と呪文の威力の値のテスト
  */
 
 #include "spell-realm/spells-death.h"
@@ -26,4 +26,46 @@ TEST_CASE("DeathRealmEffect::get_reaper_hand_multiplier rises at level 45")
     CHECK_EQ(DeathRealmEffect::get_reaper_hand_multiplier(44), 15);
     CHECK_EQ(DeathRealmEffect::get_reaper_hand_multiplier(45), 20);
     CHECK_EQ(DeathRealmEffect::get_reaper_hand_multiplier(50), 20);
+}
+
+TEST_CASE("DeathSpellPower dark bolt dice grows by one die every four levels")
+{
+    CHECK_EQ(DeathSpellPower::get_dark_bolt_dice(15), Dice(10, 8));
+    CHECK_EQ(DeathSpellPower::get_dark_bolt_dice(16), Dice(10, 8));
+    CHECK_EQ(DeathSpellPower::get_dark_bolt_dice(17), Dice(11, 8));
+    CHECK_EQ(DeathSpellPower::get_dark_bolt_dice(30), Dice(14, 8));
+    CHECK_EQ(DeathSpellPower::get_dark_bolt_dice(50), Dice(19, 8));
+}
+
+TEST_CASE("DeathSpellPower vampiric bolt damage is twice the level")
+{
+    CHECK_EQ(DeathSpellPower::get_vampiric_bolt_damage(21), 42);
+    CHECK_EQ(DeathSpellPower::get_vampiric_bolt_damage(32), 64);
+    CHECK_EQ(DeathSpellPower::get_vampiric_bolt_damage(50), 100);
+}
+
+TEST_CASE("DeathSpellPower nether wave dice has six sides per level")
+{
+    CHECK_EQ(DeathSpellPower::get_nether_wave_dice(36), Dice(1, 216));
+    CHECK_EQ(DeathSpellPower::get_nether_wave_dice(45), Dice(1, 270));
+    CHECK_EQ(DeathSpellPower::get_nether_wave_dice(50), Dice(1, 300));
+}
+
+TEST_CASE("DeathSpellPower nether wave heals lost HP times level over 666")
+{
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(0, 50), 0);
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(13, 50), 0);
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(14, 50), 1);
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(666, 36), 36);
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(666, 50), 50);
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(1505, 50), 112);
+    CHECK_EQ(DeathSpellPower::calc_nether_wave_heal(1505, 36), 81);
+}
+
+TEST_CASE("DeathSpellPower darkness storm uses the blue magic formula")
+{
+    CHECK_EQ(DeathSpellPower::get_darkness_storm_base(43), 394);
+    CHECK_EQ(DeathSpellPower::get_darkness_storm_base(45), 410);
+    CHECK_EQ(DeathSpellPower::get_darkness_storm_base(50), 450);
+    CHECK_EQ(DeathSpellPower::get_darkness_storm_dice(), Dice(10, 10));
 }
