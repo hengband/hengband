@@ -1,3 +1,8 @@
+/*!
+ * @file status-bars-table.h
+ * @brief 画面下部の状態表示の定義
+ */
+
 #pragma once
 
 #include "system/angband.h"
@@ -84,8 +89,11 @@ enum bar_definition_type {
     BAR_EMISSION = 71, /*!< 下部ステータス表示: 発光 */
     BAR_EXORCISM = 72, /*!< 下部ステータス表示: 浄化 */
     BAR_IMMDARK = 73, /*!< 下部ステータス表示: 暗黒免疫 */
+    BAR_RESHORROR = 74, /*!< 下部ステータス表示: エルドリッチホラーへの耐性 */
+    BAR_SHDARK = 75, /*!< 下部ステータス表示: 暗黒のオーラ */
+    BAR_REAPER = 76, /*!< 下部ステータス表示: 死神の手 */
 };
 
-constexpr auto MAX_STAT_BARS = 75;
+constexpr auto MAX_STAT_BARS = 78;
 
 extern stat_bar stat_bars[MAX_STAT_BARS];

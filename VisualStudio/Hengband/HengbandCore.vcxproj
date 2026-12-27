@@ -798,6 +798,7 @@
     <ClCompile Include="..\..\src\spell-realm\spells-chaos.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-craft.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-crusade.cpp" />
+    <ClCompile Include="..\..\src\spell-realm\spells-death.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-demon.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-hex.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-nature.cpp" />
@@ -1852,6 +1853,7 @@
     <ClInclude Include="..\..\src\spell-realm\spells-chaos.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-craft.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-crusade.h" />
+    <ClInclude Include="..\..\src\spell-realm\spells-death.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-demon.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-hex.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-nature.h" />

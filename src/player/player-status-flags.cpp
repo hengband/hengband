@@ -801,9 +801,30 @@ BIT_FLAGS has_reflect(PlayerType *player_ptr)
     return result;
 }
 
+/*!
+ * @brief 暗視 (明かりの届かないマスも見える能力) を持つ理由を集める
+ * @param pclass 職業
+ * @param has_timed_night_sight 時限の暗視が続いているか
+ * @return 持つ理由のフラグ。忍者の職業と、時限の暗視
+ */
+BIT_FLAGS SeeNocto::collect_causes(PlayerClassType pclass, bool has_timed_night_sight)
+{
+    BIT_FLAGS result = pclass == PlayerClassType::NINJA ? FLAG_CAUSE_CLASS : FLAG_CAUSE_NONE;
+    if (has_timed_night_sight) {
+        result |= FLAG_CAUSE_MAGIC_TIME_EFFECT;
+    }
+
+    return result;
+}
+
+/*!
+ * @brief 暗視 (明かりの届かないマスも見える能力) を持つ理由を返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 持つ理由のフラグ
+ */
 BIT_FLAGS has_see_nocto(PlayerType *player_ptr)
 {
-    return PlayerClass(player_ptr).equals(PlayerClassType::NINJA) ? FLAG_CAUSE_CLASS : FLAG_CAUSE_NONE;
+    return SeeNocto::collect_causes(player_ptr->pclass, player_ptr->tim_night_sight != 0);
 }
 
 BIT_FLAGS has_warning(PlayerType *player_ptr)

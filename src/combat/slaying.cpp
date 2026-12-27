@@ -1,3 +1,8 @@
+/*!
+ * @file slaying.cpp
+ * @brief スレイとブランドによる打撃・投擲・射撃のダメージ倍率の計算
+ */
+
 #include "combat/slaying.h"
 #include "artifact/fixed-art-types.h"
 #include "mind/mind-samurai.h"
@@ -7,6 +12,7 @@
 #include "player/attack-defense-types.h"
 #include "specific-object/torch.h"
 #include "spell-realm/spells-crusade.h"
+#include "spell-realm/spells-death.h"
 #include "spell-realm/spells-hex.h"
 #include "system/deferred-update-requests.h"
 #include "system/enums/monrace/monrace-id.h"
@@ -252,6 +258,11 @@ int calc_attack_damage_with_slay(PlayerType *player_ptr, ItemEntity *o_ptr, int 
     case ItemKindType::DIGGING:
     case ItemKindType::LITE: {
         mult = mult_slaying(player_ptr, mult, flags, monster, SlayingAttackType::MELEE);
+
+        // 生命のあるモンスターには種族フラグが無いので、種族スレイの表とは別に倍率を比べる
+        if ((player_ptr->tim_reaper_hand > 0) && monster.has_living_flag()) {
+            mult = std::max(mult, DeathRealmEffect::get_reaper_hand_multiplier(player_ptr->lev));
+        }
 
         mult = mult_brand(player_ptr, mult, flags, monster, SlayingAttackType::MELEE);
 

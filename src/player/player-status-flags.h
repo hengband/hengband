@@ -52,6 +52,16 @@ enum aggravate_state {
     AGGRAVATE_NORMAL = 0x00000002L,
 };
 
+enum class PlayerClassType : short;
+
+//! 暗視 (明かりの届かないマスも見える能力) を持つ理由の判定
+class SeeNocto {
+public:
+    SeeNocto() = delete;
+
+    static BIT_FLAGS collect_causes(PlayerClassType pclass, bool has_timed_night_sight);
+};
+
 class PlayerType;
 BIT_FLAGS convert_inventory_slot_type_to_flag_cause(inventory_slot_type inventory_slot);
 BIT_FLAGS check_equipment_flags(PlayerType *player_ptr, tr_type tr_flag);

@@ -1,3 +1,8 @@
+/*!
+ * @file mspell-dispel.cpp
+ * @brief モンスターが唱える魔力消去の処理
+ */
+
 #include "mspell/mspell-dispel.h"
 #include "blue-magic/blue-magic-checker.h"
 #include "core/speed-table.h"
@@ -16,6 +21,7 @@
 #include "realm/realm-song-numbers.h"
 #include "spell-realm/spells-craft.h"
 #include "spell-realm/spells-crusade.h"
+#include "spell-realm/spells-death.h"
 #include "spell-realm/spells-demon.h"
 #include "spell-realm/spells-hex.h"
 #include "spell-realm/spells-song.h"
@@ -84,6 +90,10 @@ static void dispel_player(PlayerType *player_ptr)
     (void)set_tim_emission(player_ptr, 0, true);
     (void)set_tim_exorcism(player_ptr, 0, true);
     (void)set_tim_imm_dark(player_ptr, 0, true);
+    (void)DeathRealmEffect::set_night_sight(player_ptr, 0, true);
+    (void)DeathRealmEffect::set_horror_resistance(player_ptr, 0, true);
+    (void)DeathRealmEffect::set_dark_aura(player_ptr, 0, true);
+    (void)DeathRealmEffect::set_reaper_hand(player_ptr, 0, true);
 
     if (player_ptr->special_attack & ATTACK_CONFUSE) {
         player_ptr->special_attack &= ~(ATTACK_CONFUSE);

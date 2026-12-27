@@ -2583,6 +2583,9 @@
     <ClCompile Include="..\..\src\spell-realm\spells-crusade.cpp">
       <Filter>spell-realm</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\spell-realm\spells-death.cpp">
+      <Filter>spell-realm</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\spell-realm\spells-demon.cpp">
       <Filter>spell-realm</Filter>
     </ClCompile>
@@ -5731,6 +5734,9 @@
       <Filter>spell-realm</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\spell-realm\spells-crusade.h">
+      <Filter>spell-realm</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\spell-realm\spells-death.h">
       <Filter>spell-realm</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\spell-realm\spells-demon.h">

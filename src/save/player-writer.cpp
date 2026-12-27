@@ -1,3 +1,8 @@
+/*!
+ * @file player-writer.cpp
+ * @brief セーブファイルへプレイヤーの情報を書き込む処理
+ */
+
 #include "save/player-writer.h"
 #include "floor/dungeon-feeling.h"
 #include "game-option/birth-options.h"
@@ -299,6 +304,10 @@ void wr_player(PlayerType *player_ptr)
     wr_s16b(player_ptr->tim_emission);
     wr_s16b(player_ptr->tim_exorcism);
     wr_s16b(player_ptr->tim_imm_dark);
+    wr_s16b(player_ptr->tim_night_sight);
+    wr_s16b(player_ptr->tim_res_horror);
+    wr_s16b(player_ptr->tim_sh_dark);
+    wr_s16b(player_ptr->tim_reaper_hand);
 
     wr_s16b(player_ptr->chaos_patron);
     wr_FlagGroup(player_ptr->muta, wr_byte);

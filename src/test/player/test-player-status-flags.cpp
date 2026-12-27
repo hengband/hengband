@@ -3,6 +3,7 @@
  * @brief プレイヤーの能力のフラグの判定のテスト
  *
  * player/player-status-flags.h の発光 (has_lite()) が、忍者ではマンチキンの性格と吸血鬼 (種族・変身) の分だけを除くことを確かめる。
+ * 暗視を持つ理由 (SeeNocto::collect_causes()) が、忍者の職業と時限の暗視から決まることを確かめる。
  */
 
 #include "inventory/inventory-slot-types.h"
@@ -87,4 +88,12 @@ TEST_CASE("has_lite excludes only the munchkin and vampire light for ninjas")
         helm.art_flags.set(TR_SH_FIRE);
         CHECK_EQ(has_lite(player_ptr), FLAG_CAUSE_INVEN_HEAD);
     }
+}
+
+TEST_CASE("SeeNocto::collect_causes follows the ninja class and the timed night sight")
+{
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::WARRIOR, false), FLAG_CAUSE_NONE);
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::WARRIOR, true), FLAG_CAUSE_MAGIC_TIME_EFFECT);
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, true), FLAG_CAUSE_CLASS | FLAG_CAUSE_MAGIC_TIME_EFFECT);
+    CHECK_EQ(SeeNocto::collect_causes(PlayerClassType::NINJA, false), FLAG_CAUSE_CLASS);
 }

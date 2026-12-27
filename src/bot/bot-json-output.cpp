@@ -138,7 +138,7 @@ const char *term_color_name(TERM_COLOR color)
  * @brief 画面下部の状態表示の各項目に付けるキー
  * @details 添字は bar_definition_type と一致させる。項目を足したら末尾に追加すること。
  */
-constexpr std::array<const char *, BAR_IMMDARK + 1> STATUS_BAR_KEYS{ {
+constexpr std::array<const char *, BAR_REAPER + 1> STATUS_BAR_KEYS{ {
     "tsuyoshi",
     "hallucination",
     "blindness",
@@ -213,6 +213,9 @@ constexpr std::array<const char *, BAR_IMMDARK + 1> STATUS_BAR_KEYS{ {
     "emission",
     "exorcism",
     "immune_dark",
+    "resist_horror",
+    "aura_dark",
+    "reaper_hand",
 } };
 static_assert(STATUS_BAR_KEYS.size() + 1 == MAX_STAT_BARS, "STATUS_BAR_KEYS must cover every status bar entry");
 static_assert(STATUS_BAR_KEYS.back() != nullptr, "STATUS_BAR_KEYS must name every status bar entry");

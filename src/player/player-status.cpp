@@ -266,6 +266,7 @@ static void update_bonuses(PlayerType *player_ptr)
     BIT_FLAGS old_esp_unique = player_ptr->esp_unique;
     BIT_FLAGS old_see_inv = player_ptr->see_inv;
     BIT_FLAGS old_lite_flags = player_ptr->lite;
+    const auto old_see_nocto = player_ptr->see_nocto;
     int16_t old_speed = player_ptr->pspeed;
 
     ARMOUR_CLASS old_dis_ac = player_ptr->dis_ac;
@@ -392,6 +393,12 @@ static void update_bonuses(PlayerType *player_ptr)
     // 光源を持たないときの明るさ (cur_lite) は発光で決まる
     if (player_ptr->lite != old_lite_flags) {
         dur.set_flag(StatusRecalculatingFlag::TORCH);
+    }
+
+    // 暗視の有無で見える範囲が変わるので、視界と明るさの印をいったん消して計算し直す
+    if (player_ptr->see_nocto != old_see_nocto) {
+        dur.request_monster_update_and_map_redrawing();
+        dur.request_sight_recalculation();
     }
 
     if (player_ptr->pspeed != old_speed) {
