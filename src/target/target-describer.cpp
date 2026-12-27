@@ -130,7 +130,7 @@ std::string evaluate_monster_exp(PlayerType *player_ptr, const MonsterEntity &mo
     uint32_t exp_mon_frac = 0;
     s64b_div(&exp_mon, &exp_mon_frac, 0, (PlayerLevel::get_instance().max_level() + 2));
 
-    int32_t exp_adv = calc_next_level_exp_x100(player_level, player_ptr->expfact, false);
+    int exp_adv = calc_next_level_exp_x100(player_level, player_ptr->expfact, false);
     uint32_t exp_adv_frac = 0;
     s64b_div(&exp_adv, &exp_adv_frac, 0, 100);
 

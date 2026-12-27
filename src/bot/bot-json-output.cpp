@@ -1566,7 +1566,7 @@ nlohmann::json calc_exp_to_advance(PlayerType *player_ptr)
         return nullptr;
     }
 
-    return calc_next_level_exp(player_level, player_ptr->expfact, PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID));
+    return calc_next_level_exp(player_ptr->expfact, PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID));
 }
 
 /*!

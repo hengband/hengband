@@ -106,7 +106,7 @@ int PlayerDancer::calc_ac_bonus() const
         return 0;
     }
 
-    return DancerBeat::calc_ac_bonus(this->data->beat, this->data->audience, PlayerLevel::get_instance().current());
+    return DancerBeat::calc_ac_bonus(this->data->beat, this->data->audience);
 }
 
 /*!
@@ -728,7 +728,7 @@ void PlayerDancer::perform_dance()
 void PlayerDancer::bewilder_audience()
 {
     const auto chance = this->data->beat * DancerBeat::BEWILDER_PERCENT_PER_BEAT;
-    const auto power = DancerBeat::calc_bewilder_power(this->data->beat, PlayerLevel::get_instance().current());
+    const auto power = DancerBeat::calc_bewilder_power(this->data->beat);
     this->project_audience(this->collect_audience(), AttributeType::OLD_CONF, power, chance);
 }
 

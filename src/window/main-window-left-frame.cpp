@@ -109,7 +109,7 @@ void print_exp(PlayerType *player_ptr)
         if (player_level >= PLAYER_MAX_MAX_LEVEL) {
             out_val = "********";
         } else {
-            out_val = fmt::format("{:8}", calc_next_level_exp(player_level, player_ptr->expfact, false) - player_ptr->exp);
+            out_val = fmt::format("{:8}", calc_next_level_exp(player_ptr->expfact, false) - player_ptr->exp);
         }
     }
 

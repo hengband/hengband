@@ -65,14 +65,13 @@ int32_t calc_next_level_exp_x100(int level, int expfact, bool is_android)
 
 /*!
  * @brief 次のレベルに上がるのに必要な経験値を返す
- * @param level 今のレベル (1 以上 PLAYER_MAX_MAX_LEVEL 未満)
  * @param expfact 経験値の補正 (%)
  * @param is_android アンドロイドか (強化値の表を使う)
- * @return 必要な経験値
+ * @return 今のレベルから次に上がるのに必要な経験値
  */
-int32_t calc_next_level_exp(int level, int expfact, bool is_android)
+int calc_next_level_exp(int expfact, bool is_android)
 {
-    return calc_next_level_exp_x100(level, expfact, is_android) / 100;
+    return calc_next_level_exp_x100(PlayerLevel::get_instance().current(), expfact, is_android) / 100;
 }
 
 /*!

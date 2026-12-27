@@ -2763,7 +2763,7 @@ void check_experience(PlayerType *player_ptr)
         dur.request_player_status_recalculation();
         dur.set_flag(StatusRecalculatingFlag::TORCH); // 一時的な発光の明るさもレベルで決まる
     };
-    while ((pl.current() > 1) && (player_ptr->exp < calc_next_level_exp(pl.current() - 1, player_ptr->expfact, android))) {
+    while ((pl.current() > 1) && (player_ptr->exp < calc_next_level_exp_x100(pl.current() - 1, player_ptr->expfact, android) / 100)) {
         pl.down();
         request_level_change_recalculation();
         static constexpr auto flags_mwrf = {
@@ -2778,7 +2778,7 @@ void check_experience(PlayerType *player_ptr)
     bool level_reward = false;
     bool level_mutation = false;
     bool level_inc_stat = false;
-    while ((pl.current() < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(pl.current(), player_ptr->expfact, android))) {
+    while ((pl.current() < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->expfact, android))) {
         const auto reached_new_max = pl.up();
         const auto player_level = pl.current();
         if (reached_new_max) {

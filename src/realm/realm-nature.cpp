@@ -142,7 +142,7 @@ tl::optional<std::string> do_nature_spell(PlayerType *player_ptr, SPELL_IDX spel
                 return tl::nullopt;
             }
 
-            charm_animal(player_ptr, dir, plev);
+            charm_animal(player_ptr, dir);
         }
     } break;
 

@@ -453,7 +453,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
                 return tl::nullopt;
             }
 
-            death_ray(player_ptr, dir, plev);
+            death_ray(player_ptr, dir);
         }
     } break;
 
