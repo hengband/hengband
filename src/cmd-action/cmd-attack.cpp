@@ -292,9 +292,11 @@ tl::optional<bool> try_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x
         }
     }
 
-    if (fear && monster.ml && !mdeath) {
+    // カオス武器で変身した相手は別の番号へ置き直されているので、座標から取り直す
+    const auto &monster_attacked = floor.m_list[grid.m_idx];
+    if (fear && monster_attacked.ml && !mdeath) {
         sound(SoundKind::FLEE);
-        msg_print(_("{}は恐怖して逃げ出した！", "{} flees in terror!"), str_upcase_first(m_name));
+        msg_print(_("{}は恐怖して逃げ出した！", "{} flees in terror!"), str_upcase_first(monster_desc(player_ptr, monster_attacked, 0)));
     }
 
     if (PlayerClass(player_ptr).samurai_stance_is(SamuraiStanceType::IAI) && ((mode != HISSATSU_IAI) || mdeath)) {

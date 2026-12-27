@@ -23,6 +23,7 @@
 #include "spell-realm/spells-hex.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
+#include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-record.h"
@@ -218,13 +219,16 @@ static void attack_teleport_away(PlayerType *player_ptr, player_attack_type *pa_
 }
 
 /*!
- * @brief カオス武器でのテレポート・アウェイを実行する
+ * @brief カオス武器で攻撃対象を変身させる
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param pa_ptr 直接攻撃構造体への参照ポインタ
  * @param y モンスターのY座標
  * @param x モンスターのX座標
+ * @param num 現在の攻撃回数 (対象が消えてしまったら追加攻撃できないのでその補正)
+ * @details 変身したモンスターは別の番号へ置き直されるので、対象の番号、参照、種族、名前を取り直す。
+ * 変身にも元の種族での置き直しにも失敗すると対象は消えるので、残りの打撃を打ち切る。
  */
-static void attack_polymorph(PlayerType *player_ptr, player_attack_type *pa_ptr, POSITION y, POSITION x)
+static void attack_polymorph(PlayerType *player_ptr, player_attack_type *pa_ptr, POSITION y, POSITION x, int *num)
 {
     const auto &monrace = *pa_ptr->monrace;
     if (monrace.kind_flags.has(MonsterKindType::UNIQUE) || monrace.misc_flags.has(MonsterMiscType::QUESTOR) || monrace.resistance_flags.has_any_of(RFR_EFF_RESIST_CHAOS_MASK)) {
@@ -239,7 +243,16 @@ static void attack_polymorph(PlayerType *player_ptr, player_attack_type *pa_ptr,
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
     }
 
+    pa_ptr->m_idx = pa_ptr->g_ptr->m_idx;
     pa_ptr->m_ptr = &player_ptr->current_floor_ptr->m_list[pa_ptr->m_idx];
+    if (!pa_ptr->m_ptr->is_valid()) {
+        *num = pa_ptr->num_blow + 1;
+        *(pa_ptr->mdeath) = true;
+        return;
+    }
+
+    pa_ptr->r_idx = pa_ptr->m_ptr->r_idx;
+    pa_ptr->monrace = pa_ptr->m_ptr->get_monrace_shared();
     angband_strcpy(pa_ptr->m_name, monster_desc(player_ptr, *pa_ptr->m_ptr, 0), sizeof(pa_ptr->m_name));
 }
 
@@ -304,7 +317,7 @@ void change_monster_stat(PlayerType *player_ptr, player_attack_type *pa_ptr, con
     }
 
     if (pa_ptr->chaos_effect == CE_POLYMORPH && (randint1(90) > pa_ptr->m_ptr->get_monrace().level)) {
-        attack_polymorph(player_ptr, pa_ptr, y, x);
+        attack_polymorph(player_ptr, pa_ptr, y, x, num);
     }
 
     const auto &item = *player_ptr->inventory[enum2i(INVEN_MAIN_HAND) + pa_ptr->hand];
