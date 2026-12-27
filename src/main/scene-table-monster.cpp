@@ -14,8 +14,23 @@
 #include "system/player/player-level.h"
 #include "term/terminal-request.h"
 #include "util/enum-converter.h"
+#include "util/enum-range.h"
 #include "world/world.h"
 #include <memory>
+
+namespace {
+/*!
+ * @brief モンスターBGMの選曲枠。列挙の順が優先順で、先頭ほど優先する
+ */
+enum class SceneMonsterMusic {
+    SHADOW_OR_ID,
+    UNIQUE,
+    UNKNOWN,
+    HIGH_LEVEL,
+    MAX,
+};
+
+constexpr auto SCENE_MONSTER_MUSIC_RANGE = EnumRange(SceneMonsterMusic::SHADOW_OR_ID, SceneMonsterMusic::MAX);
 
 struct scene_monster_info {
     MONSTER_IDX m_idx = 0;
@@ -25,6 +40,7 @@ struct scene_monster_info {
 };
 
 scene_monster_info scene_target_monster;
+}
 
 void clear_scene_target_monster()
 {
@@ -136,25 +152,23 @@ static void update_target_monster(const FloorType &floor, MONSTER_IDX m_idx)
     }
 }
 
-using scene_monster_func = bool (*)(const FloorType &floor, scene_type *value);
-
 /*!
  * @brief あやしい影か、見かけのモンスターIDで選曲する
  * @param floor 今いるフロア
  * @param value 選曲結果
  * @return 選曲したならば true
  */
-static bool scene_monster(const FloorType &floor, scene_type *value)
+static bool scene_monster(const FloorType &floor, scene_type &value)
 {
     const auto &monster = floor.m_list[scene_target_monster.m_idx];
 
     if (monster.mflag2.has(MonsterConstantFlagType::KAGE)) {
-        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
-        value->val = MUSIC_BASIC_SHADOWER;
+        value.type = enum2i(TerminalRequest::MUSIC_BASIC);
+        value.val = MUSIC_BASIC_SHADOWER;
         return true;
     } else {
-        value->type = enum2i(TerminalRequest::MUSIC_MONSTER);
-        value->val = enum2i(monster.ap_r_idx);
+        value.type = enum2i(TerminalRequest::MUSIC_MONSTER);
+        value.val = enum2i(monster.ap_r_idx);
         return true;
     }
 }
@@ -164,11 +178,11 @@ static bool scene_monster(const FloorType &floor, scene_type *value)
  * @param value 選曲結果
  * @return ユニークならば true
  */
-static bool scene_unique(const FloorType &, scene_type *value)
+static bool scene_unique(const FloorType &, scene_type &value)
 {
     if (scene_target_monster.apparent_monrace->kind_flags.has(MonsterKindType::UNIQUE)) {
-        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
-        value->val = MUSIC_BASIC_UNIQUE;
+        value.type = enum2i(TerminalRequest::MUSIC_BASIC);
+        value.val = MUSIC_BASIC_UNIQUE;
         return true;
     }
 
@@ -181,12 +195,12 @@ static bool scene_unique(const FloorType &, scene_type *value)
  * @param value 選曲結果
  * @return 未撃破ならば true
  */
-static bool scene_unknown(const FloorType &floor, scene_type *value)
+static bool scene_unknown(const FloorType &floor, scene_type &value)
 {
     const auto &monster = floor.m_list[scene_target_monster.m_idx];
     if (!monster.get_apparent_record().has_been_killed()) {
-        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
-        value->val = MUSIC_BASIC_UNKNOWN_MONSTER;
+        value.type = enum2i(TerminalRequest::MUSIC_BASIC);
+        value.val = MUSIC_BASIC_UNKNOWN_MONSTER;
         return true;
     }
 
@@ -199,35 +213,44 @@ static bool scene_unknown(const FloorType &floor, scene_type *value)
  * @param value 選曲結果
  * @return 条件を満たすならば true
  */
-static bool scene_high_level(const FloorType &floor, scene_type *value)
+static bool scene_high_level(const FloorType &floor, scene_type &value)
 {
     const auto &monster = floor.m_list[scene_target_monster.m_idx];
     if (monster.get_apparent_record().has_been_killed() && (scene_target_monster.apparent_monrace->level >= PlayerLevel::get_instance().current())) {
-        value->type = enum2i(TerminalRequest::MUSIC_BASIC);
-        value->val = MUSIC_BASIC_HIGHER_LEVEL_MONSTER;
+        value.type = enum2i(TerminalRequest::MUSIC_BASIC);
+        value.val = MUSIC_BASIC_HIGHER_LEVEL_MONSTER;
         return true;
     }
 
     return false;
 }
 
-/*! モンスターBGMのフォールバック設定。
- * 先頭から適用する（先にある方を優先する）。
+/*!
+ * @brief 指定した選曲枠の曲を決める
+ * @param floor 今いるフロア
+ * @param music 選曲枠
+ * @param value 選曲結果
+ * @return 選曲したならば true
  */
-std::vector<scene_monster_func> scene_monster_def_list = {
-    // scene_monster : あやしい影 or モンスターID
-    scene_monster,
-    // scene_unique : ユニークモンスター判定
-    scene_unique,
-    // scene_unkown : 未知のモンスター判定
-    scene_unknown,
-    // scene_high_level : 高レベルのモンスター判定
-    scene_high_level,
-};
+static bool select_scene_monster_music(const FloorType &floor, SceneMonsterMusic music, scene_type &value)
+{
+    switch (music) {
+    case SceneMonsterMusic::SHADOW_OR_ID:
+        return scene_monster(floor, value);
+    case SceneMonsterMusic::UNIQUE:
+        return scene_unique(floor, value);
+    case SceneMonsterMusic::UNKNOWN:
+        return scene_unknown(floor, value);
+    case SceneMonsterMusic::HIGH_LEVEL:
+        return scene_high_level(floor, value);
+    default:
+        return false;
+    }
+}
 
 int get_scene_monster_count()
 {
-    return scene_monster_def_list.size();
+    return static_cast<int>(SCENE_MONSTER_MUSIC_RANGE.size());
 }
 
 /*!
@@ -270,9 +293,9 @@ void refresh_scene_monster(const FloorType &floor, const std::vector<MONSTER_IDX
 
     if (scene_target_monster.apparent_monrace) {
         // BGM対象の条件で選曲リストを設定する
-        for (auto func : scene_monster_def_list) {
+        for (const auto music : SCENE_MONSTER_MUSIC_RANGE) {
             scene_type &item = list[from_index];
-            if (!func(floor, &item)) {
+            if (!select_scene_monster_music(floor, music, item)) {
                 // Note -- 特に定義を設けていないが、type = 0は無効な値とする。
                 item.type = 0;
                 item.val = 0;
