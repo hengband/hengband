@@ -1,3 +1,8 @@
+/*!
+ * @file racial-util.h
+ * @brief レイシャル能力の一覧を組み立てる型
+ */
+
 #pragma once
 
 #include <string>
@@ -51,7 +56,6 @@ struct rc_type {
     int page{}; //!< 表示中のページ
     int max_page{}; //!< ページ数
     int ask{}; //!< 選択後確認するかどうか
-    int player_level{}; //!< プレイヤーレベル
     bool is_warrior{}; //!< 戦士/狂戦士かどうか
     bool is_chosen{}; //!< 選択したかどうか
     char choice{}; //!< コマンドキー

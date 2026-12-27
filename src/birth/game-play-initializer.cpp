@@ -35,6 +35,7 @@
 #include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-records.h"
 #include "system/monrace/monrace-service.h"
+#include "system/player/player-level.h"
 #include "util/string-processor.h"
 #include "world/world.h"
 #include <algorithm>
@@ -49,6 +50,10 @@ void player_wipe_without_name(PlayerType *player_ptr)
 {
     const std::string backup_name = player_ptr->name;
     *player_ptr = {};
+    auto &pl = PlayerLevel::get_instance();
+    pl.reset();
+    player_ptr->lev = pl.current();
+    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
 
     // TODO: キャラ作成からゲーム開始までに  current_floor_ptr を参照しなければならない処理は今後整理して外す。
     player_ptr->current_floor_ptr = &FloorList::get_instance().get_floor(0);
@@ -113,8 +118,6 @@ void player_wipe_without_name(PlayerType *player_ptr)
     world.set_wild_mode(false);
     WildernessGrids::get_instance().initialize_position();
 
-    player_ptr->lev = 1;
-    player_ptr->max_plv = 1;
     ArenaEntryList::get_instance().reset_entry();
     world.set_arena(true);
     world.knows_daily_bounty = false;

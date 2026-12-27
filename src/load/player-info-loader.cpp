@@ -1,3 +1,8 @@
+/*!
+ * @file player-info-loader.cpp
+ * @brief セーブデータからプレイヤー情報を読み込む
+ */
+
 #include "load/player-info-loader.h"
 #include "load/angband-version-comparer.h"
 #include "load/birth-loader.h"
@@ -30,6 +35,7 @@
 #include "system/floor/floor-info.h"
 #include "system/inner-game-data.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "timed-effect/timed-effects.h"
 #include "util/string-processor.h"
 #include "world/world.h"
@@ -98,6 +104,12 @@ void rd_base_info(PlayerType *player_ptr)
     player_ptr->wt = rd_s16b();
 }
 
+/*!
+ * @brief 経験値、今のレベル、技能経験を読み込む
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @details 保存された今のレベルが 0 以下なら SaveDataNotSupportedException を投げる。
+ * この場合、プレイヤーのレベルは変更しない。
+ */
 void rd_experience(PlayerType *player_ptr)
 {
     player_ptr->max_exp = rd_s32b();
@@ -114,7 +126,10 @@ void rd_experience(PlayerType *player_ptr)
         player_ptr->exp_frac = rd_u32b();
     }
 
-    player_ptr->lev = rd_s16b();
+    const int level = rd_s16b();
+    auto &pl = PlayerLevel::get_instance();
+    pl.assign_current(level);
+    player_ptr->lev = pl.current();
     for (int i = 0; i < 64; i++) {
         player_ptr->spell_exp[i] = rd_s16b();
     }
@@ -516,7 +531,10 @@ static void rd_player_status(PlayerType *player_ptr)
     rd_dummy1();
     rd_hp(player_ptr);
     rd_mana(player_ptr);
-    player_ptr->max_plv = rd_s16b();
+    const int max_level = rd_s16b();
+    auto &pl = PlayerLevel::get_instance();
+    pl.assign_max_level(max_level);
+    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
     rd_dungeons(player_ptr);
     strip_bytes(8);
     player_ptr->sc = rd_s16b();

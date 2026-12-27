@@ -20,6 +20,7 @@
 #include "system/floor/wilderness-grid.h"
 #include "system/inner-game-data.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "world/world.h"
 #include <fmt/format.h>
 
@@ -73,9 +74,9 @@ void rd_dungeons(PlayerType *player_ptr)
         rd_hengband_dungeons();
     }
 
-    if (player_ptr->max_plv < player_ptr->lev) {
-        player_ptr->max_plv = static_cast<int16_t>(player_ptr->lev);
-    }
+    auto &pl = PlayerLevel::get_instance();
+    pl.raise_max_level_to_current();
+    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
 }
 
 /*!

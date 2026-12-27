@@ -3,13 +3,14 @@
  * @brief 種族定義と、プレイ中の記録・存在数を組み合わせる処理のテスト
  *
  * 落とし物の最大と上質な品を覚えること、打撃を見た回数で威力を知ること、
- * 残せる数の初期値、撃破の表示、生成可否を検証する。
+ * 残せる数の初期値、撃破の表示、生成可否、悪夢への出現を検証する。
  */
 
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-populations.h"
 #include "system/monrace/monrace-service.h"
+#include "system/player/player-level.h"
 #include "system/system-variables.h"
 #include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"
@@ -159,4 +160,19 @@ TEST_CASE("MonraceService::can_generate() reads the current and remaining counts
 
     population.set_current_number(5);
     CHECK_UNARY_FALSE(MonraceService::can_generate(service_monrace_id));
+}
+
+TEST_CASE("MonraceService::is_suitable_for_nightmare() requires an eldritch horror above the current level")
+{
+    test::MonraceListTestAccess monraces;
+    auto &monrace = MonraceList::get_instance().emplace(service_monrace_id);
+    const ScopedLevels levels(10, 10);
+    CHECK_UNARY_FALSE(MonraceService::is_suitable_for_nightmare(service_monrace_id));
+
+    monrace.misc_flags.set(MonsterMiscType::ELDRITCH_HORROR);
+    monrace.level = 10;
+    CHECK_UNARY_FALSE(MonraceService::is_suitable_for_nightmare(service_monrace_id));
+
+    monrace.level = 11;
+    CHECK_UNARY(MonraceService::is_suitable_for_nightmare(service_monrace_id));
 }

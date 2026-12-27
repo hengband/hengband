@@ -1,3 +1,8 @@
+/*!
+ * @file racial-util.cpp
+ * @brief レイシャル能力の一覧を組み立てる型の実装
+ */
+
 #include "racial/racial-util.h"
 #include "io/input-key-requester.h"
 #include "player-base/player-class.h"
@@ -7,7 +12,6 @@
 rc_type::rc_type(PlayerType *player_ptr)
 {
     this->ask = true;
-    this->player_level = player_ptr->lev;
     PlayerClass pc(player_ptr);
     this->is_warrior = pc.equals(PlayerClassType::WARRIOR) || pc.equals(PlayerClassType::BERSERKER);
 }

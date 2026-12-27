@@ -22,6 +22,7 @@
 #include "system/floor/floor-info.h"
 #include "system/inner-game-data.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
 #include "util/int-char-converter.h"
@@ -94,7 +95,9 @@ static void retire_as_winner(PlayerType *player_ptr)
     }
 
     player_ptr->exp = player_ptr->max_exp;
-    player_ptr->lev = player_ptr->max_plv;
+    auto &pl = PlayerLevel::get_instance();
+    pl.restore_current_to_max_level();
+    player_ptr->lev = pl.current();
     player_ptr->au += 10000000L;
     term_clear();
 

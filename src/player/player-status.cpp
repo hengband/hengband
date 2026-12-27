@@ -2738,13 +2738,15 @@ void check_experience(PlayerType *player_ptr)
 
     PlayerRace pr(player_ptr);
     bool android = pr.equals(PlayerRaceType::ANDROID);
-    int old_player_level = player_ptr->lev;
+    auto &pl = PlayerLevel::get_instance();
+    const auto old_player_level = pl.current();
     const auto request_level_change_recalculation = [&dur] {
         dur.request_player_status_recalculation();
         dur.set_flag(StatusRecalculatingFlag::TORCH); // 一時的な発光の明るさもレベルで決まる
     };
-    while ((player_ptr->lev > 1) && (player_ptr->exp < calc_next_level_exp(player_ptr->lev - 1, player_ptr->expfact, android))) {
-        player_ptr->lev--;
+    while ((pl.current() > 1) && (player_ptr->exp < calc_next_level_exp(pl.current() - 1, player_ptr->expfact, android))) {
+        pl.down();
+        player_ptr->lev = pl.current();
         request_level_change_recalculation();
         static constexpr auto flags_mwrf = {
             MainWindowRedrawingFlag::LEVEL,
@@ -2758,10 +2760,11 @@ void check_experience(PlayerType *player_ptr)
     bool level_reward = false;
     bool level_mutation = false;
     bool level_inc_stat = false;
-    while ((player_ptr->lev < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(player_ptr->lev, player_ptr->expfact, android))) {
-        player_ptr->lev++;
-        if (player_ptr->lev > player_ptr->max_plv) {
-            player_ptr->max_plv = static_cast<int16_t>(player_ptr->lev);
+    while ((pl.current() < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(pl.current(), player_ptr->expfact, android))) {
+        const auto reached_new_max = pl.up();
+        player_ptr->lev = pl.current();
+        if (reached_new_max) {
+            player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
 
             if (PlayerClass(player_ptr).equals(PlayerClassType::CHAOS_WARRIOR) || player_ptr->muta.has(PlayerMutationType::CHAOS_GIFT)) {
                 level_reward = true;
@@ -2855,7 +2858,7 @@ void check_experience(PlayerType *player_ptr)
         handle_stuff(player_ptr);
     }
 
-    if (old_player_level != player_ptr->lev) {
+    if (old_player_level != pl.current()) {
         autopick_load_pref(player_ptr, false);
     }
 }
