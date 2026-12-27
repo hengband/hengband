@@ -17,6 +17,7 @@
 #include "view/status-bars-table.h"
 #include "view/status-first-page.h"
 #include "window/main-window-stat-poster.h"
+#include <cstddef>
 #include <doctest/doctest.h>
 #include <memory>
 #include <nlohmann/json.hpp>
@@ -105,6 +106,49 @@ TEST_CASE("Status bar flags follow the timed effects the status bar draws")
     CHECK_UNARY(flags.test(BAR_RECALL));
     CHECK_UNARY(flags.test(BAR_RESTIME));
     CHECK_UNARY_FALSE(flags.test(BAR_ULTIMATE));
+}
+
+TEST_CASE("DeathRealmStatusBar::collect_flags sets one flag for each timed effect")
+{
+    CHECK_UNARY(DeathRealmStatusBar::collect_flags(false, false, false, false).none());
+
+    SUBCASE("night sight")
+    {
+        const auto flags = DeathRealmStatusBar::collect_flags(true, false, false, false);
+        CHECK_UNARY(flags.test(BAR_NIGHTSIGHT));
+        CHECK_EQ(flags.count(), size_t{ 1 });
+    }
+
+    SUBCASE("horror resistance")
+    {
+        const auto flags = DeathRealmStatusBar::collect_flags(false, true, false, false);
+        CHECK_UNARY(flags.test(BAR_RESHORROR));
+        CHECK_EQ(flags.count(), size_t{ 1 });
+    }
+
+    SUBCASE("dark aura")
+    {
+        const auto flags = DeathRealmStatusBar::collect_flags(false, false, true, false);
+        CHECK_UNARY(flags.test(BAR_SHDARK));
+        CHECK_EQ(flags.count(), size_t{ 1 });
+    }
+
+    SUBCASE("reaper hand")
+    {
+        const auto flags = DeathRealmStatusBar::collect_flags(false, false, false, true);
+        CHECK_UNARY(flags.test(BAR_REAPER));
+        CHECK_EQ(flags.count(), size_t{ 1 });
+    }
+
+    SUBCASE("all effects")
+    {
+        const auto flags = DeathRealmStatusBar::collect_flags(true, true, true, true);
+        CHECK_UNARY(flags.test(BAR_NIGHTSIGHT));
+        CHECK_UNARY(flags.test(BAR_RESHORROR));
+        CHECK_UNARY(flags.test(BAR_SHDARK));
+        CHECK_UNARY(flags.test(BAR_REAPER));
+        CHECK_EQ(flags.count(), size_t{ 4 });
+    }
 }
 
 TEST_CASE("Non-rod items show a single '(charging)' without the remaining turns")

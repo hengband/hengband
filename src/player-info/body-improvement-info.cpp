@@ -1,3 +1,8 @@
+/*!
+ * @file body-improvement-info.cpp
+ * @brief 自己分析に載せる、肉体と能力の強化の説明
+ */
+
 #include "player-info/body-improvement-info.h"
 #include "player-info/self-info-util.h"
 #include "player/player-status-flags.h"
@@ -171,7 +176,12 @@ void set_body_improvement_info_4(PlayerType *player_ptr, self_info_type *self_pt
     }
 }
 
-/*!< @todo 並び順の都合で連番を付ける。 */
+/*!
+ * @brief 破邪領域と暗黒領域の時限効果の説明を、自己分析に足す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param self_ptr 自己分析の情報
+ * @details 並び順の都合で連番を付けている
+ */
 void set_body_improvement_info_5(PlayerType *player_ptr, self_info_type *self_ptr)
 {
     if (player_ptr->tim_exorcism > 0) {
@@ -187,5 +197,22 @@ void set_body_improvement_info_5(PlayerType *player_ptr, self_info_type *self_pt
             self_ptr->info_list.emplace_back(_("あなたはアンデッドに対して神聖なる力を発揮する。", "You strikes at undead with holy wrath."));
         }
         self_ptr->info_list.emplace_back(_("あなたはアンデッドのエネルギーを吸い取る。", "You drain energy from undead."));
+    }
+
+    if (player_ptr->tim_night_sight > 0) {
+        self_ptr->info_list.emplace_back(_("あなたは暗闇を見通すことができる。", "You can see in the dark."));
+    }
+
+    if (player_ptr->tim_res_horror > 0) {
+        self_ptr->info_list.emplace_back(_("あなたは狂気を誘う姿に抵抗することがある。", "You sometimes resist sanity-blasting sights."));
+    }
+
+    if (player_ptr->tim_sh_dark > 0) {
+        self_ptr->info_list.emplace_back(_("あなたは暗黒のオーラに包まれている。", "You are surrounded with a dark aura."));
+    }
+
+    if (player_ptr->tim_reaper_hand > 0) {
+        self_ptr->info_list.emplace_back(_("あなたは生命のあるモンスターに対して強い力を発揮する。", "You strike at living monsters with extra force."));
+        self_ptr->info_list.emplace_back(_("あなたは生命のあるモンスターの生命力を吸い取る。", "You drain life from living monsters."));
     }
 }

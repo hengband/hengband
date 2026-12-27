@@ -1,5 +1,6 @@
 /*!
- * @brief エルドリッチホラー処理
+ * @file eldritch-horror.cpp
+ * @brief エルドリッチホラー処理の実装
  */
 
 #include "player/eldritch-horror.h"
@@ -11,6 +12,7 @@
 #include "monster/monster-util.h"
 #include "player-base/player-race.h"
 #include "player-info/mimic-info-table.h"
+#include "player-info/race-info.h"
 #include "player/player-status-flags.h"
 #include "status/bad-status-setter.h"
 #include "status/base-status.h"
@@ -31,6 +33,46 @@
 #else
 #include "locale/english.h"
 #endif
+
+/*!
+ * @brief エルドリッチホラーを、種族または時限の耐性で無効にする確率を求める
+ * @param life 種族 (変身中は変身先) の生命の形態
+ * @param has_timed_resistance 時限のエルドリッチホラーへの耐性があるか
+ * @param level プレイヤーのレベル
+ * @param is_nightmare 悪夢 (薬・罠・宿) によるものか。false ならモンスターを見たことによるもの
+ * @return 無効にする確率 (%)。100 以上なら必ず無効にし、0 なら耐性が無い
+ * @details 時限の耐性は、アンデッドの種族と同じ確率になる。デーモンとアンデッドの種族が元から持つ確率には重ならない
+ */
+int EldritchHorrorResistance::calc_percent(PlayerRaceLifeType life, bool has_timed_resistance, int level, bool is_nightmare)
+{
+    if (life == PlayerRaceLifeType::DEMON) {
+        return is_nightmare ? 20 + level : 100;
+    }
+
+    if ((life != PlayerRaceLifeType::UNDEAD) && !has_timed_resistance) {
+        return 0;
+    }
+
+    return (is_nightmare ? 10 : 25) + level;
+}
+
+/*!
+ * @brief エルドリッチホラーを、種族または時限の耐性で無効にするか判定する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param is_nightmare 悪夢 (薬・罠・宿) によるものか
+ * @return 無効にしたら true
+ * @details 耐性が無いときと、必ず無効にするときは、乱数を引かない
+ */
+static bool resists_eldritch_horror(PlayerType *player_ptr, bool is_nightmare)
+{
+    const auto has_timed_resistance = player_ptr->tim_res_horror > 0;
+    const auto percent = EldritchHorrorResistance::calc_percent(PlayerRace(player_ptr).life(), has_timed_resistance, player_ptr->lev, is_nightmare);
+    if (percent >= 100) {
+        return true;
+    }
+
+    return (percent > 0) && evaluate_percent(percent);
+}
 
 static bool process_mod_hallucination(PlayerType *player_ptr, std::string_view m_name, const MonraceDefinition &monrace)
 {
@@ -103,16 +145,8 @@ void sanity_blast(PlayerType *player_ptr, tl::optional<short> m_idx, bool necro)
 
         msg_print(monrace.build_eldritch_horror_message(m_name));
         monster.get_apparent_record().learn_other_trait(MonsterMiscType::ELDRITCH_HORROR);
-        switch (PlayerRace(player_ptr).life()) {
-        case PlayerRaceLifeType::DEMON:
+        if (resists_eldritch_horror(player_ptr, false)) {
             return;
-        case PlayerRaceLifeType::UNDEAD:
-            if (evaluate_percent(25 + player_ptr->lev)) {
-                return;
-            }
-            break;
-        default:
-            break;
         }
     } else if (!necro) {
         get_mon_num_prep_enum(player_ptr, MonraceHook::NIGHTMARE);
@@ -151,19 +185,8 @@ void sanity_blast(PlayerType *player_ptr, tl::optional<short> m_idx, bool necro)
 
         msg_print(monrace.build_eldritch_horror_message(desc));
         MonraceRecords::get_instance().get_record(monrace_id).learn_other_trait(MonsterMiscType::ELDRITCH_HORROR);
-        switch (PlayerRace(player_ptr).life()) {
-        case PlayerRaceLifeType::DEMON:
-            if (evaluate_percent(20 + player_ptr->lev)) {
-                return;
-            }
-            break;
-        case PlayerRaceLifeType::UNDEAD:
-            if (evaluate_percent(10 + player_ptr->lev)) {
-                return;
-            }
-            break;
-        default:
-            break;
+        if (resists_eldritch_horror(player_ptr, true)) {
+            return;
         }
     } else {
         msg_print(_("ネクロノミコンを読んで正気を失った！", "Your sanity is shaken by reading the Necronomicon!"));

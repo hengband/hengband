@@ -1,3 +1,8 @@
+/*!
+ * @file magic-effects-timeout-reducer.cpp
+ * @brief プレイヤーの時限効果を時間経過で減らす処理
+ */
+
 #include "core/magic-effects-timeout-reducer.h"
 #include "game-option/birth-options.h"
 #include "mind/mind-force-trainer.h"
@@ -7,6 +12,7 @@
 #include "racial/racial-kutar.h"
 #include "spell-realm/spells-craft.h"
 #include "spell-realm/spells-crusade.h"
+#include "spell-realm/spells-death.h"
 #include "spell-realm/spells-demon.h"
 #include "spell-realm/spells-song.h"
 #include "status/bad-status-setter.h"
@@ -227,6 +233,22 @@ void reduce_magic_effects_timeout(PlayerType *player_ptr)
 
     if (player_ptr->tim_imm_dark) {
         (void)set_tim_imm_dark(player_ptr, player_ptr->tim_imm_dark - 1, true);
+    }
+
+    if (player_ptr->tim_night_sight) {
+        (void)DeathRealmEffect::set_night_sight(player_ptr, player_ptr->tim_night_sight - 1, true);
+    }
+
+    if (player_ptr->tim_res_horror) {
+        (void)DeathRealmEffect::set_horror_resistance(player_ptr, player_ptr->tim_res_horror - 1, true);
+    }
+
+    if (player_ptr->tim_sh_dark) {
+        (void)DeathRealmEffect::set_dark_aura(player_ptr, player_ptr->tim_sh_dark - 1, true);
+    }
+
+    if (player_ptr->tim_reaper_hand) {
+        (void)DeathRealmEffect::set_reaper_hand(player_ptr, player_ptr->tim_reaper_hand - 1, true);
     }
 
     if (player_ptr->ult_res) {

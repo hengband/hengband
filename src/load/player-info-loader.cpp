@@ -419,6 +419,31 @@ static void rd_tsuyoshi(PlayerType *player_ptr)
     }
 }
 
+/*!
+ * @brief 暗黒領域の時限効果を読み込む
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @details セーブファイルのバージョンが 35 より古いときは、効果が無い状態にする
+ */
+static void set_death_timed_effects(PlayerType *player_ptr)
+{
+    if (loading_savefile_version_is_older_than(35)) {
+        player_ptr->tim_night_sight = 0;
+        player_ptr->tim_res_horror = 0;
+        player_ptr->tim_sh_dark = 0;
+        player_ptr->tim_reaper_hand = 0;
+        return;
+    }
+
+    player_ptr->tim_night_sight = rd_s16b();
+    player_ptr->tim_res_horror = rd_s16b();
+    player_ptr->tim_sh_dark = rd_s16b();
+    player_ptr->tim_reaper_hand = rd_s16b();
+}
+
+/*!
+ * @brief プレイヤーの時限効果の残りの継続時間を読み込む
+ * @param player_ptr プレイヤーへの参照ポインタ
+ */
 static void set_timed_effects(PlayerType *player_ptr)
 {
     const auto effects = player_ptr->effects();
@@ -480,6 +505,8 @@ static void set_timed_effects(PlayerType *player_ptr)
         player_ptr->tim_exorcism = rd_s16b();
         player_ptr->tim_imm_dark = rd_s16b();
     }
+
+    set_death_timed_effects(player_ptr);
 }
 
 static void set_mutations(PlayerType *player_ptr)

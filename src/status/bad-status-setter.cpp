@@ -42,7 +42,7 @@ BadStatusSetter::BadStatusSetter(PlayerType *player_ptr)
  * @details
  * 目が見えなくなる・見えるようになると見える範囲が変わり、急に見えるようになった地形は覚える必要もあるので、
  * 視界と明るさの印をいったん消して計算し直す (request_sight_recalculation())。
- * 今のところ player_can_see_bold() に影響するのは盲目だけである。
+ * player_can_see_bold() には暗視も影響する。暗視の有無が変わったときの計算し直しは、能力の再計算 (update_bonuses()) で求める。
  */
 bool BadStatusSetter::set_blindness(const TIME_EFFECT tmp_v)
 {

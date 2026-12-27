@@ -159,6 +159,12 @@ public:
     TIME_EFFECT tim_exorcism{}; /* Timed -- Exorcism */
     TIME_EFFECT tim_imm_dark{}; /* Timed -- Darkness immunity */
 
+    /* for death */
+    short tim_night_sight{}; //!< 時限の暗視
+    short tim_res_horror{}; //!< 時限のエルドリッチホラーへの耐性
+    short tim_sh_dark{}; //!< 時限の暗黒のオーラ
+    short tim_reaper_hand{}; //!< 時限の死神の手
+
     bool timewalk{};
 
     GAME_TURN resting{}; /* Current counter for resting, if any */

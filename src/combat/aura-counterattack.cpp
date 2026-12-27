@@ -1,4 +1,5 @@
 /*!
+ * @file aura-counterattack.cpp
  * @brief モンスターから直接攻撃を受けた時に、プレイヤーのオーラダメージで反撃する処理
  */
 
@@ -14,6 +15,7 @@
 #include "object-hook/hook-armor.h"
 #include "player/player-status-flags.h"
 #include "spell-kind/spells-teleport.h"
+#include "spell-realm/spells-death.h"
 #include "spell-realm/spells-hex.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -143,6 +145,26 @@ static void aura_holy_by_monster_attack(PlayerType *player_ptr, MonsterAttackPla
     }
 }
 
+/*!
+ * @brief 暗黒のオーラで、暗黒耐性を持たないモンスターに反撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monap_ptr モンスターからプレイヤーへの直接攻撃の情報
+ */
+static void aura_dark_by_monster_attack(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
+{
+    if (!player_ptr->tim_sh_dark || !monap_ptr->alive || player_ptr->is_dead) {
+        return;
+    }
+
+    if (is_immune_to_aura(player_ptr, monap_ptr, { MonsterResistanceType::RESIST_ALL, MonsterResistanceType::RESIST_DARK })) {
+        return;
+    }
+
+    const auto dam = DeathRealmEffect::get_dark_aura_dice(player_ptr->lev).roll();
+    const auto message = fmt::format(_("{}は暗黒のオーラで傷ついた！", "{} is injured by the dark aura!"), str_upcase_first(monap_ptr->m_name));
+    damage_by_aura(player_ptr, monap_ptr, dam, message, AttributeType::DARK, _("は倒れた。", " is destroyed."));
+}
+
 static void aura_shadow_by_monster_attack(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (!SpellHex(player_ptr).is_spelling_specific(HEX_SHADOW_CLOAK) || !monap_ptr->alive || player_ptr->is_dead) {
@@ -192,6 +214,11 @@ static void aura_shadow_by_monster_attack(PlayerType *player_ptr, MonsterAttackP
     }
 }
 
+/*!
+ * @brief モンスターの打撃が体に触れたときに、プレイヤーのオーラで反撃する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monap_ptr モンスターからプレイヤーへの直接攻撃の情報
+ */
 void process_aura_counterattack(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (!monap_ptr->touched) {
@@ -215,6 +242,7 @@ void process_aura_counterattack(PlayerType *player_ptr, MonsterAttackPlayer *mon
 
     aura_shards_by_monster_attack(player_ptr, monap_ptr);
     aura_holy_by_monster_attack(player_ptr, monap_ptr);
+    aura_dark_by_monster_attack(player_ptr, monap_ptr);
     if (player_ptr->tim_sh_touki) {
         aura_by_monster_attack(player_ptr, monap_ptr, { MonsterResistanceType::RESIST_ALL }, _("{}が鋭い闘気のオーラで傷ついた！", "{} is injured by the Force"),
             AttributeType::MANA, _("は倒れた。", " is destroyed."));

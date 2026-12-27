@@ -8,6 +8,14 @@
 
 using StatusBarFlags = std::bitset<MAX_STAT_BARS>;
 
+//! 暗黒領域の時限効果のうち、下部の状態表示に出す項目の判定
+class DeathRealmStatusBar {
+public:
+    DeathRealmStatusBar() = delete;
+
+    static StatusBarFlags collect_flags(bool has_night_sight, bool has_horror_resistance, bool has_dark_aura, bool has_reaper_hand);
+};
+
 class PlayerType;
 void print_stat(PlayerType *player_ptr, int stat);
 void print_cut(PlayerType *player_ptr);

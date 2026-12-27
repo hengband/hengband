@@ -1,3 +1,8 @@
+/*!
+ * @file status-bars-table.cpp
+ * @brief 画面下部の状態表示の表
+ */
+
 #include "view/status-bars-table.h"
 #include "term/term-color-types.h"
 
@@ -36,4 +41,6 @@ stat_bar stat_bars[MAX_STAT_BARS] = { { TERM_YELLOW, _("つ", "Ts"), _("つよ�
     { TERM_WHITE, _("光", "Li"), _("耐光", "RLit") }, { TERM_L_DARK, _("暗", "Da"), _("耐暗", "RDar") },
     { TERM_L_DARK, _("怖", "Fe"), _("耐恐怖", "RFea") }, { TERM_L_WHITE, _("輝", "Em"), _("発光", "Emission") },
     { TERM_WHITE, _("浄", "Ex"), _("浄化", "Exocsm") }, { TERM_L_DARK, _("暗", "ID"), _("暗免疫", "ImmDark") },
+    { TERM_VIOLET, _("狂", "RSa"), _("耐狂気", "RSanity") }, { TERM_L_DARK, _("オ", "SDa"), _("暗オーラ", "SDark") },
+    { TERM_RED, _("死", "Rp"), _("死神の手", "Reaper") },
     { 0, nullptr, nullptr } };

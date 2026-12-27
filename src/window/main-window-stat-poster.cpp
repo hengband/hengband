@@ -458,6 +458,24 @@ static void add_hex_status_flags(PlayerType *player_ptr, StatusBarFlags &bar_fla
 }
 
 /*!
+ * @brief 暗黒領域の時限効果のうち、下部の状態表示に出す項目を集める
+ * @param has_night_sight 時限の暗視が続いているか
+ * @param has_horror_resistance 時限のエルドリッチホラーへの耐性が続いているか
+ * @param has_dark_aura 時限の暗黒のオーラが続いているか
+ * @param has_reaper_hand 時限の死神の手が続いているか
+ * @return 表示する項目のフラグ群 (添字は bar_definition_type)
+ */
+StatusBarFlags DeathRealmStatusBar::collect_flags(bool has_night_sight, bool has_horror_resistance, bool has_dark_aura, bool has_reaper_hand)
+{
+    StatusBarFlags bar_flags;
+    bar_flags.set(BAR_NIGHTSIGHT, has_night_sight);
+    bar_flags.set(BAR_RESHORROR, has_horror_resistance);
+    bar_flags.set(BAR_SHDARK, has_dark_aura);
+    bar_flags.set(BAR_REAPER, has_reaper_hand);
+    return bar_flags;
+}
+
+/*!
  * @brief 下部の状態表示に出す項目を集める
  * @param player_ptr プレイヤーへの参照ポインタ
  * @return 表示する項目のフラグ群 (添字は bar_definition_type)
@@ -710,6 +728,11 @@ StatusBarFlags collect_status_bar_flags(PlayerType *player_ptr)
         bar_flags.set(BAR_IMMDARK);
     }
 
+    const auto has_night_sight = player_ptr->tim_night_sight != 0;
+    const auto has_horror_resistance = player_ptr->tim_res_horror != 0;
+    const auto has_dark_aura = player_ptr->tim_sh_dark != 0;
+    const auto has_reaper_hand = player_ptr->tim_reaper_hand != 0;
+    bar_flags |= DeathRealmStatusBar::collect_flags(has_night_sight, has_horror_resistance, has_dark_aura, has_reaper_hand);
     add_hex_status_flags(player_ptr, bar_flags);
     return bar_flags;
 }

@@ -1,4 +1,5 @@
 /*!
+ * @file blood-sucking-processor.cpp
  * @brief 吸血処理
  */
 
@@ -47,6 +48,20 @@ void decide_exorcism(PlayerType *player_ptr, player_attack_type *pa_ptr)
     }
 
     pa_ptr->can_drain |= pa_ptr->m_ptr->has_demon_flag() || pa_ptr->m_ptr->has_undead_flag();
+}
+
+/*!
+ * @brief 死神の手で、生命のあるモンスターから吸血できるか判定する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pa_ptr 直接攻撃構造体への参照ポインタ
+ */
+void decide_reaper_hand(PlayerType *player_ptr, player_attack_type *pa_ptr)
+{
+    if (player_ptr->tim_reaper_hand <= 0) {
+        return;
+    }
+
+    pa_ptr->can_drain |= pa_ptr->m_ptr->has_living_flag();
 }
 
 /*!

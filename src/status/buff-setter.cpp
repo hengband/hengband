@@ -1,3 +1,8 @@
+/*!
+ * @file buff-setter.cpp
+ * @brief プレイヤーの良い時限効果 (加速・祝福・士気高揚など) の設定
+ */
+
 #include "status/buff-setter.h"
 #include "avatar/avatar.h"
 #include "core/disturbance.h"
@@ -124,6 +129,10 @@ void reset_tim_flags(PlayerType *player_ptr)
     player_ptr->tim_emission = 0;
     player_ptr->tim_exorcism = 0;
     player_ptr->tim_imm_dark = 0;
+    player_ptr->tim_night_sight = 0;
+    player_ptr->tim_res_horror = 0;
+    player_ptr->tim_sh_dark = 0;
+    player_ptr->tim_reaper_hand = 0;
     player_ptr->action = ACTION_NONE;
 
     player_ptr->oppose_acid = 0; /* Timed -- oppose acid */
