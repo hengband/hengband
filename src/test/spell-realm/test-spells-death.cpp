@@ -6,6 +6,7 @@
 #include "spell-realm/spells-death.h"
 #include "util/dice.h"
 #include <doctest/doctest.h>
+#include <tl/optional.hpp>
 
 TEST_CASE("DeathRealmEffect::get_dark_aura_dice adds a die every ten levels")
 {
@@ -108,6 +109,22 @@ TEST_CASE("DeathSpellPower death breath damage equals the current HP and is neve
     CHECK_EQ(DeathSpellPower::get_death_breath_damage(1), 1);
     CHECK_EQ(DeathSpellPower::get_death_breath_damage(0), 0);
     CHECK_EQ(DeathSpellPower::get_death_breath_damage(-30), 0);
+}
+
+TEST_CASE("DeathSpellPower genocide power doubles at the mage aptitude or above")
+{
+    // 段階が負の職業と、段階の無い職業は、レベル + 50 のまま
+    CHECK_EQ(DeathSpellPower::get_genocide_power(50, -1), 100);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(50, -3), 100);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(50, tl::nullopt), 100);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(24, -2), 74);
+
+    // メイジの段階 (0) 以上の職業は 2 倍
+    CHECK_EQ(DeathSpellPower::get_genocide_power(50, 0), 200);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(50, 1), 200);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(50, 2), 200);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(24, 0), 148);
+    CHECK_EQ(DeathSpellPower::get_genocide_power(39, 2), 178);
 }
 
 TEST_CASE("DeathSpellExtraEffect adds effects at fixed levels")

@@ -41,6 +41,9 @@ constexpr auto POISON_RESISTANCE_LEVEL = 25;
 //! 不死者の衣に、地獄への耐性が加わるレベル
 constexpr auto NETHER_RESISTANCE_LEVEL = 30;
 
+//! 抹殺の系統の威力が 2 倍になる、得意さの段階の下限 (メイジの段階)
+constexpr auto GENOCIDE_SPECIALIST_APTITUDE = 0;
+
 //! 骨の召喚で現れるスケルトン。群れを作らない下級のものに限る
 constexpr std::array BONE_MONRACES{ MonraceId::SKELETON_KOBOLD, MonraceId::SKELETON_ORC, MonraceId::SKELETON_HUMAN };
 
@@ -253,6 +256,20 @@ int DeathSpellPower::get_soul_incineration_damage(int level)
 int DeathSpellPower::get_death_breath_damage(int current_hp)
 {
     return std::max(current_hp, 0);
+}
+
+/*!
+ * @brief モンスター消滅・抹殺・周辺抹殺の威力を求める
+ * @param level プレイヤーのレベル
+ * @param aptitude 職業の、暗黒領域の得意さの段階。段階の無い職業は値なし
+ * @return 威力。モンスターのレベルがこの値未満の乱数を上回ると抵抗される
+ * @details 段階がメイジ以上の職業は威力が 2 倍になる。モンスターのレベルが 2 倍にする前の威力以下なら、レベルで抵抗される確率は半分になる
+ */
+int DeathSpellPower::get_genocide_power(int level, tl::optional<int> aptitude)
+{
+    const auto power = level + 50;
+    const auto is_specialist = aptitude && (*aptitude >= GENOCIDE_SPECIALIST_APTITUDE);
+    return is_specialist ? power * 2 : power;
 }
 
 /*!

@@ -18,6 +18,7 @@
 #include "util/enum-converter.h"
 #include <doctest/doctest.h>
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
 TEST_CASE("PlayerRealm tells the position of each chosen realm")
@@ -98,6 +99,33 @@ TEST_CASE("PlayerRealm reads the spell table of the realm position")
     // 位置を渡さなければ第一領域用の表 (職業を指定しても同じ)
     CHECK_EQ(PlayerRealm::get_spell_info(RealmType::DEATH, 3).get_learn_level(), 10);
     CHECK_EQ(PlayerRealm::get_spell_info(RealmType::DEATH, 3, RealmPosition::SECOND, PlayerClassType::WARRIOR).get_learn_level(), 20);
+}
+
+TEST_CASE("PlayerRealm reads the realm aptitude of the realm position")
+{
+    constexpr auto none = -99;
+    const auto restore = test::scoped_restore(class_magics_info, mp_ptr);
+    class_magics_info.assign(1, {});
+    auto &magic = class_magics_info[0];
+    magic.aptitude[enum2i(RealmType::DEATH)] = 1;
+    magic.aptitude_second[enum2i(RealmType::DEATH)] = -2;
+    mp_ptr = &magic;
+
+    // 位置を渡さなければ第一領域としての段階 (職業を指定しても同じ表を引く)
+    CHECK_EQ(PlayerRealm::get_aptitude(RealmType::DEATH).value_or(none), 1);
+    CHECK_EQ(PlayerRealm::get_aptitude(RealmType::DEATH, RealmPosition::SECOND).value_or(none), -2);
+    CHECK_EQ(PlayerRealm::get_aptitude(RealmType::DEATH, RealmPosition::FIRST, PlayerClassType::WARRIOR).value_or(none), 1);
+    CHECK_EQ(PlayerRealm::get_aptitude(RealmType::DEATH, RealmPosition::SECOND, PlayerClassType::WARRIOR).value_or(none), -2);
+
+    // 職業が選べない魔法領域は段階を持たない
+    CHECK_UNARY_FALSE(PlayerRealm::get_aptitude(RealmType::LIFE));
+
+    // 技能領域は、表に値があっても段階を持たない
+    magic.aptitude[enum2i(RealmType::MUSIC)] = 3;
+    CHECK_UNARY_FALSE(PlayerRealm::get_aptitude(RealmType::MUSIC));
+
+    // 領域なしには段階を問えない
+    CHECK_THROWS_AS(PlayerRealm::get_aptitude(RealmType::NONE), std::invalid_argument);
 }
 
 TEST_CASE("PlayerRealm reads technic spells from the base values copied to the class table")

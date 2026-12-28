@@ -391,6 +391,9 @@ tl::expected<void, ParseErrorType> MagicReader::set_realm_data(player_magic &mag
 {
     RealmListedFlags realm_listed{};
     RealmListedFlags has_second{};
+    // 読み直したときに、定義から消えた領域の段階が残らないようにする
+    magics_info.aptitude.fill(tl::nullopt);
+    magics_info.aptitude_second.fill(tl::nullopt);
     const auto &realms_data = get_json_value(this->class_data, "realms");
     const auto result = info_read_object_array(realms_data, [this, &magics_info, &realm_listed, &has_second](const nlohmann::json &realm) -> tl::expected<void, ParseErrorType> {
         const auto &realm_name_obj = get_json_value(realm, "name");
@@ -429,6 +432,7 @@ tl::expected<void, ParseErrorType> MagicReader::set_realm_data(player_magic &mag
  * @param has_second aptitude_as_second が書かれていれば true にする
  * @return 成功時は空の値、失敗時はエラーコード
  * @details 第一領域用の表は aptitude、第二領域用の表は aptitude_as_second (省略時は aptitude) の段階で求める。
+ * 領域の段階そのものも、呪文の効果が参照できるよう保存する。
  * 魔法ごとの上書きは両方の表に効く。習得できる巻数より後ろの巻の魔法と unlearnable の魔法は習得できない。
  */
 tl::expected<void, ParseErrorType> MagicReader::set_realm_spells(const nlohmann::json &realm_data, player_magic &magics_info, RealmType realm, bool &has_second) const
@@ -465,6 +469,8 @@ tl::expected<void, ParseErrorType> MagicReader::set_realm_spells(const nlohmann:
         }
         has_second = true;
     }
+    magics_info.aptitude[enum2i(realm)] = aptitude;
+    magics_info.aptitude_second[enum2i(realm)] = aptitude_as_second;
 
     SpellListedFlags listed{};
     SpellListedFlags unlearnable{};

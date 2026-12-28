@@ -6,6 +6,7 @@
 #pragma once
 
 #include "util/dice.h"
+#include <tl/optional.hpp>
 
 class PlayerType;
 
@@ -38,6 +39,7 @@ public:
     static int get_dark_grasp_damage(int level);
     static int get_soul_incineration_damage(int level);
     static int get_death_breath_damage(int current_hp);
+    static int get_genocide_power(int level, tl::optional<int> aptitude);
 };
 
 //! 暗黒領域の補助の呪文に、レベルが上がると加わる効果

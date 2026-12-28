@@ -312,6 +312,59 @@ TEST_CASE("MagicReader derives the second-realm table from aptitude_as_second")
 }
 
 /*!
+ * @brief 領域の段階そのものを、第一領域用・第二領域用に保存する
+ */
+TEST_CASE("MagicReader stores the realm aptitude of both positions")
+{
+    constexpr auto none = -99;
+    const MagicReaderState state;
+    auto data = make_magic_data(SpellInfoList::get_instance());
+    data["realms"][0]["aptitude"] = 2;
+    data["realms"][0]["aptitude_as_second"] = -1;
+    REQUIRE_UNARY(read_with_steps(data).has_value());
+    const auto &magic = class_magics_info[MAGE];
+    CHECK_EQ(magic.realm_aptitude(RealmType::LIFE, RealmPosition::FIRST).value_or(none), 2);
+    CHECK_EQ(magic.realm_aptitude(RealmType::LIFE, RealmPosition::SECOND).value_or(none), -1);
+    CHECK_EQ(PlayerRealm::get_aptitude(RealmType::LIFE, RealmPosition::SECOND, PlayerClassType::MAGE).value_or(none), -1);
+
+    // 段階を省略した領域は 0
+    CHECK_EQ(magic.realm_aptitude(RealmType::DEATH, RealmPosition::FIRST).value_or(none), 0);
+    CHECK_EQ(magic.realm_aptitude(RealmType::DEATH, RealmPosition::SECOND).value_or(none), 0);
+
+    // 第二領域としての段階を省略すると、第一領域と同じ段階になる
+    data["realms"][0].erase("aptitude_as_second");
+    REQUIRE_UNARY(read_with_steps(data).has_value());
+    CHECK_EQ(magic.realm_aptitude(RealmType::LIFE, RealmPosition::SECOND).value_or(none), 2);
+
+    // 技能領域は段階を持たない
+    CHECK_UNARY_FALSE(magic.realm_aptitude(RealmType::MUSIC, RealmPosition::FIRST));
+    CHECK_UNARY_FALSE(magic.realm_aptitude(RealmType::MUSIC, RealmPosition::SECOND));
+}
+
+/*!
+ * @brief 職業が選べない領域は段階を持たない (読む前に残っていた段階も消える)
+ */
+TEST_CASE("MagicReader leaves realms that the class cannot choose without an aptitude")
+{
+    constexpr auto none = -99;
+    const MagicReaderState state;
+    const auto chaos_warrior_id = enum2i(PlayerClassType::CHAOS_WARRIOR);
+    class_magics_info[chaos_warrior_id].aptitude[LIFE] = 3;
+    class_magics_info[chaos_warrior_id].aptitude_second[LIFE] = 3;
+
+    auto data = make_magic_data(SpellInfoList::get_instance());
+    data["name"] = "CHAOS_WARRIOR";
+    data["realms"] = nlohmann::json::array({ { { "name", "CHAOS" }, { "aptitude", -1 } }, { { "name", "DEMON" } } });
+    REQUIRE_UNARY(read_with_steps(data).has_value());
+    const auto &magic = class_magics_info[chaos_warrior_id];
+    CHECK_EQ(magic.realm_aptitude(RealmType::CHAOS, RealmPosition::FIRST).value_or(none), -1);
+    CHECK_EQ(magic.realm_aptitude(RealmType::DAEMON, RealmPosition::FIRST).value_or(none), 0);
+    CHECK_UNARY_FALSE(magic.realm_aptitude(RealmType::LIFE, RealmPosition::FIRST));
+    CHECK_UNARY_FALSE(magic.realm_aptitude(RealmType::LIFE, RealmPosition::SECOND));
+    CHECK_UNARY_FALSE(magic.realm_aptitude(RealmType::DEATH, RealmPosition::FIRST));
+}
+
+/*!
  * @brief 魔法ごとの上書きは、第一領域用・第二領域用の両方の表に効く
  */
 TEST_CASE("MagicReader applies spell overrides to both tables")
