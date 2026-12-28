@@ -218,6 +218,7 @@
     <ClCompile Include="..\..\src\dungeon\quest-completion-checker.cpp" />
     <ClCompile Include="..\..\src\dungeon\quest-monster-placer.cpp" />
     <ClCompile Include="..\..\src\dungeon\quest.cpp" />
+    <ClCompile Include="..\..\src\effect\death-ray-resistance.cpp" />
     <ClCompile Include="..\..\src\effect\effect-feature.cpp" />
     <ClCompile Include="..\..\src\effect\effect-item.cpp" />
     <ClCompile Include="..\..\src\effect\effect-monster-charm.cpp" />
@@ -1195,6 +1196,7 @@
     <ClInclude Include="..\..\src\dungeon\quest-monster-placer.h" />
     <ClInclude Include="..\..\src\dungeon\quest.h" />
     <ClInclude Include="..\..\src\effect\attribute-types.h" />
+    <ClInclude Include="..\..\src\effect\death-ray-resistance.h" />
     <ClInclude Include="..\..\src\effect\effect-characteristics.h" />
     <ClInclude Include="..\..\src\effect\effect-feature.h" />
     <ClInclude Include="..\..\src\effect\effect-item.h" />

@@ -843,6 +843,9 @@
     <ClCompile Include="..\..\src\dungeon\quest.cpp">
       <Filter>dungeon</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\effect\death-ray-resistance.cpp">
+      <Filter>effect</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\effect\effect-feature.cpp">
       <Filter>effect</Filter>
     </ClCompile>
@@ -3760,6 +3763,9 @@
       <Filter>dungeon</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\effect\attribute-types.h">
+      <Filter>effect</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\effect\death-ray-resistance.h">
       <Filter>effect</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\effect\effect-characteristics.h">
