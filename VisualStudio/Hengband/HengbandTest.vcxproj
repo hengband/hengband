@@ -125,6 +125,7 @@
     <ClCompile Include="..\..\src\test\io\test-tokenizer.cpp" />
     <ClCompile Include="..\..\src\test\knowledge\test-knowledge-features.cpp" />
     <ClCompile Include="..\..\src\test\load\test-angband-version-comparer.cpp" />
+    <ClCompile Include="..\..\src\test\load\test-death-spell-relocator.cpp" />
     <ClCompile Include="..\..\src\test\load\test-floor-loader.cpp" />
     <ClCompile Include="..\..\src\test\load\test-load-util.cpp" />
     <ClCompile Include="..\..\src\test\locale\test-character-encoding.cpp" />
@@ -189,6 +190,7 @@
     <ClCompile Include="..\..\src\test\player\test-player-status-table.cpp" />
     <ClCompile Include="..\..\src\test\player\test-process-name.cpp" />
     <ClCompile Include="..\..\src\test\racial\test-racial-android.cpp" />
+    <ClCompile Include="..\..\src\test\racial\test-racial-vampire.cpp" />
     <ClCompile Include="..\..\src\test\save\test-item-writer.cpp" />
     <ClCompile Include="..\..\src\test\save\test-monster-entity-writer.cpp" />
     <ClCompile Include="..\..\src\test\save\test-player-class-specific-data-writer.cpp" />

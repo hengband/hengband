@@ -1,6 +1,6 @@
 /*!
  * @file spells-death.h
- * @brief 暗黒領域の時限効果と呪文の威力の定義
+ * @brief 暗黒領域の時限効果と呪文の威力、呪文の処理の定義
  */
 
 #pragma once
@@ -33,4 +33,32 @@ public:
     static int calc_nether_wave_heal(int lost_hp, int level);
     static int get_darkness_storm_base(int level);
     static Dice get_darkness_storm_dice();
+    static int get_dark_mist_damage(int level);
+    static int get_bone_count(int level);
+    static int get_dark_grasp_damage(int level);
+    static int get_soul_incineration_damage(int level);
+    static int get_death_breath_damage(int current_hp);
+};
+
+//! 暗黒領域の補助の呪文に、レベルが上がると加わる効果
+class DeathSpellExtraEffect {
+public:
+    DeathSpellExtraEffect() = delete;
+
+    static bool has_horror_resistance(int level);
+    static bool has_see_invisible(int level);
+    static bool has_poison_resistance(int level);
+    static bool has_nether_resistance(int level);
+};
+
+//! 暗黒領域の呪文のうち、複数の処理を組み合わせるもの
+class DeathSpellCaster {
+public:
+    DeathSpellCaster() = delete;
+
+    static void cast_undead_mind(PlayerType *player_ptr, int duration);
+    static void cast_undead_eyes(PlayerType *player_ptr, int duration);
+    static void cast_undead_shroud(PlayerType *player_ptr, int duration);
+    static void summon_bones(PlayerType *player_ptr);
+    static void detect_nonliving(PlayerType *player_ptr);
 };
