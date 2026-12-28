@@ -2577,6 +2577,9 @@
     <ClCompile Include="..\..\src\spell-kind\spells-world.cpp">
       <Filter>spell-kind</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\spell-realm\death-spell-backlash.cpp">
+      <Filter>spell-realm</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\spell-realm\spells-arcane.cpp">
       <Filter>spell-realm</Filter>
     </ClCompile>
@@ -5735,6 +5738,9 @@
     </ClInclude>
     <ClInclude Include="..\..\src\spell-kind\spells-world.h">
       <Filter>spell-kind</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\spell-realm\death-spell-backlash.h">
+      <Filter>spell-realm</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\spell-realm\spells-arcane.h">
       <Filter>spell-realm</Filter>

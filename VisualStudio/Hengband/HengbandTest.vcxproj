@@ -194,6 +194,7 @@
     <ClCompile Include="..\..\src\test\save\test-item-writer.cpp" />
     <ClCompile Include="..\..\src\test\save\test-monster-entity-writer.cpp" />
     <ClCompile Include="..\..\src\test\save\test-player-class-specific-data-writer.cpp" />
+    <ClCompile Include="..\..\src\test\spell-realm\test-death-spell-backlash.cpp" />
     <ClCompile Include="..\..\src\test\spell-realm\test-spells-death.cpp" />
     <ClCompile Include="..\..\src\test\spell-realm\test-spells-hex.cpp" />
     <ClCompile Include="..\..\src\test\spell\test-magic-aptitude.cpp" />
