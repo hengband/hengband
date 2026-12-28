@@ -233,6 +233,7 @@ libhengband_a_SOURCES = \
 	dungeon/quest-monster-placer.cpp dungeon/quest-monster-placer.h \
 	\
 	effect/attribute-types.h \
+	effect/death-ray-resistance.cpp effect/death-ray-resistance.h \
 	effect/effect-feature.cpp effect/effect-feature.h \
 	effect/effect-item.cpp effect/effect-item.h \
 	effect/spells-effect-util.cpp effect/spells-effect-util.h \
@@ -1335,6 +1336,7 @@ hengband_test_SOURCES = \
 	test/definitions-reader/test-town-map-reader.cpp \
 	test/definitions-reader/test-town-preferences-reader.cpp \
 	test/definitions-reader/test-vault-reader.cpp \
+	test/effect/test-death-ray-resistance.cpp \
 	test/flavor/test-flavor-util.cpp \
 	test/floor/test-fixed-map-generator.cpp \
 	test/floor/test-floor-changer.cpp \

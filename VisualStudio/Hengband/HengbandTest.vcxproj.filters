@@ -28,6 +28,9 @@
     <Filter Include="definitions-reader">
       <UniqueIdentifier>{4280637d-7c55-5a27-b948-6f3d706d1ade}</UniqueIdentifier>
     </Filter>
+    <Filter Include="effect">
+      <UniqueIdentifier>{dfe913ad-0265-53ae-9b60-1fb2227c6783}</UniqueIdentifier>
+    </Filter>
     <Filter Include="flavor">
       <UniqueIdentifier>{740c8771-89d8-44fe-bd2c-adcff9c2cfea}</UniqueIdentifier>
     </Filter>
@@ -318,6 +321,9 @@
     </ClCompile>
     <ClCompile Include="..\..\src\test\definitions-reader\test-wilderness-reader.cpp">
       <Filter>definitions-reader</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\effect\test-death-ray-resistance.cpp">
+      <Filter>effect</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\flavor\test-flavor-util.cpp">
       <Filter>flavor</Filter>

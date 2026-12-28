@@ -108,6 +108,7 @@
     <ClCompile Include="..\..\src\test\definitions-reader\test-town-preferences-reader.cpp" />
     <ClCompile Include="..\..\src\test\definitions-reader\test-vault-reader.cpp" />
     <ClCompile Include="..\..\src\test\definitions-reader\test-wilderness-reader.cpp" />
+    <ClCompile Include="..\..\src\test\effect\test-death-ray-resistance.cpp" />
     <ClCompile Include="..\..\src\test\flavor\test-flavor-util.cpp" />
     <ClCompile Include="..\..\src\test\floor\test-fixed-map-generator.cpp" />
     <ClCompile Include="..\..\src\test\floor\test-floor-changer.cpp" />
