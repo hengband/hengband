@@ -796,6 +796,7 @@
     <ClCompile Include="..\..\src\spell-kind\spells-specific-bolt.cpp" />
     <ClCompile Include="..\..\src\spell-kind\spells-teleport.cpp" />
     <ClCompile Include="..\..\src\spell-kind\spells-world.cpp" />
+    <ClCompile Include="..\..\src\spell-realm\death-spell-backlash.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-arcane.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-chaos.cpp" />
     <ClCompile Include="..\..\src\spell-realm\spells-craft.cpp" />
@@ -1853,6 +1854,7 @@
     <ClInclude Include="..\..\src\spell-kind\spells-specific-bolt.h" />
     <ClInclude Include="..\..\src\spell-kind\spells-teleport.h" />
     <ClInclude Include="..\..\src\spell-kind\spells-world.h" />
+    <ClInclude Include="..\..\src\spell-realm\death-spell-backlash.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-arcane.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-chaos.h" />
     <ClInclude Include="..\..\src\spell-realm\spells-craft.h" />

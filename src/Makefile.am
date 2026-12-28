@@ -959,6 +959,7 @@ libhengband_a_SOURCES = \
 	spell-kind/spells-teleport.cpp spell-kind/spells-teleport.h \
 	spell-kind/spells-world.cpp spell-kind/spells-world.h \
 	\
+	spell-realm/death-spell-backlash.cpp spell-realm/death-spell-backlash.h \
 	spell-realm/spells-arcane.cpp spell-realm/spells-arcane.h \
 	spell-realm/spells-chaos.cpp spell-realm/spells-chaos.h \
 	spell-realm/spells-craft.cpp spell-realm/spells-craft.h \
@@ -1421,6 +1422,7 @@ hengband_test_SOURCES = \
 	test/player-status/test-player-speed.cpp \
 	test/spell/test-magic-aptitude.cpp \
 	test/spell/test-spell-info.cpp \
+	test/spell-realm/test-death-spell-backlash.cpp \
 	test/spell-realm/test-spells-death.cpp \
 	test/spell-realm/test-spells-hex.cpp \
 	test/status/test-timed-effect-setter.cpp \

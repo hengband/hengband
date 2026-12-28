@@ -155,8 +155,11 @@ See raceclas.txt#TheClasses [a] for more details.
      hurting the caster in the process of casting.  Should a Death
      wizard find the legendary tome Necronomicon, he can expect to
      gain very great powers indeed, but at a cost: few that have
-     studied that accursed tome have retained their sanity.  The Fail
-     rate of Death spells goes up for casters aligned to good.
+     studied that accursed tome have retained their sanity.  Even the
+     lesser tomes may punish a failed casting with pain and fear, and
+     from the second tome onward with confusion as well; each later
+     tome does so more harshly.  The Fail rate of Death spells goes
+     up for casters aligned to good.
 
 
 ***** <Trump>
