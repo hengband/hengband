@@ -395,11 +395,11 @@ void store_maintenance(PlayerType *player_ptr, size_t town_num, Store &store, in
 
     store.insult_cur = 0;
     if (store_num == StoreSaleType::BLACK) {
-        for (INVENTORY_IDX j = store.stock_num - 1; j >= 0; j--) {
-            auto &item = *store.stock[j];
+        for (int store_item_idx = store.stock_num - 1; store_item_idx >= 0; store_item_idx--) {
+            auto &item = *store.stock[store_item_idx];
             if (black_market_crap(town_num, item)) {
-                store.increase_item(j, 0 - item.number);
-                store.optimize_item(j);
+                store.increase_item(store_item_idx, 0 - item.number);
+                store.optimize_item(store_item_idx);
             }
         }
     }

@@ -21,12 +21,12 @@ Store::Store(StoreSaleType sale_type)
 
 /*!
  * @brief 店舗のオブジェクト数を増やす
- * @param i_idx 増やしたいアイテムのインベントリID
- * @param num 増やしたい数
+ * @param store_item_idx 数を増やす店の商品番号
+ * @param item_num 増やしたい数
  */
-void Store::increase_item(short i_idx, int item_num)
+void Store::increase_item(int store_item_idx, int item_num)
 {
-    auto &item = *this->stock[i_idx];
+    auto &item = *this->stock[store_item_idx];
     auto cnt = item.number + item_num;
     if (cnt > 255) {
         cnt = 255;
@@ -40,26 +40,26 @@ void Store::increase_item(short i_idx, int item_num)
 
 /*!
  * @brief 個数が 0 になったアイテムを取り除く
- * @param i_idx 調べるアイテムのインデックス
+ * @param store_item_idx 空なら消す店の商品番号
  */
-void Store::optimize_item(short i_idx)
+void Store::optimize_item(int store_item_idx)
 {
-    const auto &item = *this->stock[i_idx];
+    const auto &item = *this->stock[store_item_idx];
     if (!item.is_valid() || (item.number != 0)) {
         return;
     }
 
-    this->remove_item(i_idx);
+    this->remove_item(store_item_idx);
 }
 
 /*!
  * @brief 店舗のアイテムを取り除き、後ろのアイテムを詰める
- * @param i_idx 取り除くアイテムのインデックス (0 以上 stock_num 未満)
+ * @param store_item_idx 取り除く店の商品番号 (0 以上 stock_num 未満)
  */
-void Store::remove_item(short i_idx)
+void Store::remove_item(int store_item_idx)
 {
     const auto begin = this->stock.begin();
-    std::rotate(begin + i_idx, begin + i_idx + 1, begin + this->stock_num);
+    std::rotate(begin + store_item_idx, begin + store_item_idx + 1, begin + this->stock_num);
     this->stock_num--;
     this->stock[this->stock_num]->wipe();
 }

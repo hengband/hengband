@@ -64,7 +64,7 @@ static bool exe_combine_store_items(Store &store, ItemEntity &item2, const int m
     }
 
     item2.absorb(item1, allow_stack_force);
-    store.remove_item(static_cast<short>(i));
+    store.remove_item(i);
     return true;
 }
 

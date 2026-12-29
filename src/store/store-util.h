@@ -42,9 +42,9 @@ public:
     short stock_size{}; //!< @todo vectorのサイズを取れば良くなったので後ほど削除する.
     std::vector<std::unique_ptr<ItemEntity>> stock{}; //!< Stock -- Actual stock items
 
-    void increase_item(short i_idx, int item_num);
-    void optimize_item(short i_idx);
-    void remove_item(short i_idx);
+    void increase_item(int store_item_idx, int item_num);
+    void optimize_item(int store_item_idx);
+    void remove_item(int store_item_idx);
     void delete_item();
     std::vector<short> collect_same_staff_pvals(const ItemEntity &item) const;
     tl::optional<int> carry(ItemEntity &item);
