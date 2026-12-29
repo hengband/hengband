@@ -1,4 +1,5 @@
 /*!
+ * @file window-redrawer.cpp
  * @brief ウィンドウの再描画処理
  */
 #include "core/window-redrawer.h"
@@ -55,14 +56,14 @@ void redraw_window()
 
 /*!
  * @brief 現在のマップ名を描画する / Print dungeon
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
-static void print_dungeon(PlayerType *player_ptr)
+static void print_dungeon(const FloorType &floor)
 {
     const auto &[wid, hgt] = term_get_size();
 
     c_put_str(TERM_WHITE, "             ", hgt + ROW_DUNGEON, COL_DUNGEON);
-    const auto dungeon_name = map_name(*player_ptr->current_floor_ptr);
+    const auto dungeon_name = map_name(floor);
     TERM_LEN col = COL_DUNGEON + 6 - str_display_width(dungeon_name) / 2;
     if (col < 0) {
         col = 0;
@@ -143,7 +144,7 @@ void redraw_stuff(PlayerType *player_ptr)
         dur.reset_flags(flags);
         print_frame_basic(player_ptr);
         WorldTurnProcessor(player_ptr).print_time();
-        print_dungeon(player_ptr);
+        print_dungeon(*player_ptr->current_floor_ptr);
     }
 
     if (dur.has(MainWindowRedrawingFlag::EQUIPPY)) {
