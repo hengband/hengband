@@ -142,9 +142,9 @@ static void shuffle_store(const StoreScreen &screen)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param screen 店舗の画面
  * @param previous_stock_num 購入前の在庫数
- * @param store_item_idx 購入した店の商品番号
+ * @param item_num 在庫の添字。商品リストの一番上は 0
  */
-static void switch_store_stock(PlayerType *player_ptr, StoreScreen &screen, int previous_stock_num, int store_item_idx)
+static void switch_store_stock(PlayerType *player_ptr, StoreScreen &screen, int previous_stock_num, int item_num)
 {
     auto &store = screen.get_store();
     if (store.stock_num == 0) {
@@ -162,7 +162,7 @@ static void switch_store_stock(PlayerType *player_ptr, StoreScreen &screen, int 
         return;
     }
 
-    display_entry(player_ptr, screen, store_item_idx);
+    display_entry(player_ptr, screen, item_num);
 }
 
 /*!
