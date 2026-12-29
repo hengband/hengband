@@ -29,6 +29,19 @@ const magic_type &player_magic::spell_info(RealmType realm, int spell_id, RealmP
 }
 
 /*!
+ * @brief 領域の位置に応じた、領域の得意さの段階を返す
+ * @param realm 魔法領域
+ * @param position その領域を第一領域・第二領域のどちらとして選んでいるか
+ * @return 得意さの段階。職業が選べない魔法領域と技能領域は値なし
+ * @details 魔法ごとの段階の上書きは含まない。領域そのものの段階である。
+ */
+tl::optional<int> player_magic::realm_aptitude(RealmType realm, RealmPosition position) const
+{
+    const auto &table = (position == RealmPosition::SECOND) ? this->aptitude_second : this->aptitude;
+    return table[enum2i(realm)];
+}
+
+/*!
  * @brief 第二領域として選んだときの値が第一領域のときと違う領域かどうか
  * @param realm 魔法領域
  * @return 32 件のどれかの値が違えば true

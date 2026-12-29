@@ -1,3 +1,8 @@
+/*!
+ * @file player-realm.cpp
+ * @brief プレイヤーの魔法領域を扱うクラスの実装
+ */
+
 #include "player/player-realm.h"
 #include "birth/birth-explanations-table.h"
 #include "locale/localized-string.h"
@@ -142,6 +147,27 @@ const magic_type &PlayerRealm::get_spell_info(RealmType realm, int spell_id, Rea
         return class_magics_info.at(enum2i(*pclass)).spell_info(realm, spell_id, table_position);
     }
     return mp_ptr->spell_info(realm, spell_id, table_position);
+}
+
+/*!
+ * @brief 職業の、領域の得意さの段階を取得する
+ * @param realm 領域
+ * @param position その領域を第一領域・第二領域のどちらとして選んでいるか
+ * @param pclass 職業。省略時はプレイヤーの職業 (mp_ptr)
+ * @return 得意さの段階 (正が得意、負が不得意)。職業が選べない魔法領域と技能領域は値なし
+ * @details 魔法ごとの段階の上書きは含まない。
+ */
+tl::optional<int> PlayerRealm::get_aptitude(RealmType realm, RealmPosition position, tl::optional<PlayerClassType> pclass)
+{
+    if (is_technic(realm)) {
+        return tl::nullopt;
+    }
+    if (!is_magic(realm)) {
+        THROW_EXCEPTION(std::invalid_argument, fmt::format("Invalid realm: {}", enum2i(realm)));
+    }
+
+    const auto &magic = pclass ? class_magics_info.at(enum2i(*pclass)) : *mp_ptr;
+    return magic.realm_aptitude(realm, position);
 }
 
 /*!

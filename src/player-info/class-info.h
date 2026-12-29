@@ -1,3 +1,8 @@
+/*!
+ * @file class-info.h
+ * @brief プレイヤーの職業に関する諸テーブルの定義
+ */
+
 #pragma once
 
 #include "locale/localized-string.h"
@@ -39,7 +44,12 @@ struct player_magic {
     /* 領域ごとの習得できる巻数 (1〜4。この巻より後ろの魔法書は使えない) */
     std::array<int, enum2i(RealmType::MAX)> max_book = make_default_max_book();
 
+    /* 領域ごとの得意さの段階 (正が得意、負が不得意)。職業が選べない魔法領域と技能領域は値なし */
+    std::array<tl::optional<int>, enum2i(RealmType::MAX)> aptitude{}; /* 第一領域として選んだときの段階 */
+    std::array<tl::optional<int>, enum2i(RealmType::MAX)> aptitude_second{}; /* 第二領域として選んだときの段階 */
+
     const magic_type &spell_info(RealmType realm, int spell_id, RealmPosition position) const;
+    tl::optional<int> realm_aptitude(RealmType realm, RealmPosition position) const;
     bool has_distinct_second(RealmType realm) const;
     void set_technic_base_values();
 

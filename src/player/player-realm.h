@@ -1,3 +1,8 @@
+/*!
+ * @file player-realm.h
+ * @brief プレイヤーの魔法領域を扱うクラスの定義
+ */
+
 #pragma once
 
 #include "realm/realm-types.h"
@@ -24,6 +29,7 @@ public:
     static std::string_view get_explanation(RealmType realm);
     static std::string_view get_subinfo(RealmType realm);
     static const magic_type &get_spell_info(RealmType realm, int spell_id, RealmPosition position = RealmPosition::FIRST, tl::optional<PlayerClassType> pclass = tl::nullopt);
+    static tl::optional<int> get_aptitude(RealmType realm, RealmPosition position = RealmPosition::FIRST, tl::optional<PlayerClassType> pclass = tl::nullopt);
     static int get_max_book(RealmType realm, tl::optional<PlayerClassType> pclass = tl::nullopt);
     static bool can_use_book(RealmType realm, int sval, tl::optional<PlayerClassType> pclass = tl::nullopt);
     static const std::string &get_spell_name(RealmType realm, int spell_id);

@@ -10,6 +10,7 @@
 #include "player-base/player-class.h"
 #include "player-info/race-info.h"
 #include "player/player-damage.h"
+#include "player/player-realm.h"
 #include "racial/racial-vampire.h"
 #include "spell-kind/spells-detection.h"
 #include "spell-kind/spells-genocide.h"
@@ -27,6 +28,21 @@
 #include "target/target-getter.h"
 #include "util/dice.h"
 #include <fmt/format.h>
+
+namespace {
+/*!
+ * @brief モンスター消滅・抹殺・周辺抹殺の威力を、プレイヤーの職業とレベルから求める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 威力
+ * @details 暗黒領域を第一領域・第二領域のどちらとして使うかで、職業の得意さの段階を引き分ける
+ */
+int calc_genocide_power(PlayerType *player_ptr)
+{
+    const auto position = PlayerRealm(player_ptr).position_of(RealmType::DEATH);
+    const auto aptitude = PlayerRealm::get_aptitude(RealmType::DEATH, position);
+    return DeathSpellPower::get_genocide_power(player_ptr->lev, aptitude);
+}
+}
 
 /*!
  * @brief 暗黒領域魔法の各処理を行う
@@ -250,7 +266,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 12: {
-        const auto power = plev + 50;
+        const auto power = calc_genocide_power(player_ptr);
 
         if (info) {
             return info_power(power);
@@ -401,7 +417,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 22: {
-        const auto power = plev + 50;
+        const auto power = calc_genocide_power(player_ptr);
 
         if (info) {
             return info_power(power);
@@ -460,7 +476,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     } break;
 
     case 27: {
-        const auto power = plev + 50;
+        const auto power = calc_genocide_power(player_ptr);
 
         if (info) {
             return info_power(power);
