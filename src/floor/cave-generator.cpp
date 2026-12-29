@@ -181,12 +181,12 @@ static bool make_one_floor(PlayerType *player_ptr, DungeonData *dd_ptr, const Du
 
     make_doors(player_ptr, dd_ptr, dt_ptr);
     const auto &terrains = TerrainList::get_instance();
-    if (!alloc_stairs(player_ptr, terrains.get_terrain_id(TerrainTag::DOWN_STAIR), rand_range(3, 4), 3)) {
+    if (!alloc_stairs(*player_ptr->current_floor_ptr, terrains.get_terrain_id(TerrainTag::DOWN_STAIR), rand_range(3, 4), 3)) {
         dd_ptr->why = _("下り階段生成に失敗", "Failed to generate down stairs.");
         return false;
     }
 
-    if (!alloc_stairs(player_ptr, terrains.get_terrain_id(TerrainTag::UP_STAIR), rand_range(1, 2), 3)) {
+    if (!alloc_stairs(*player_ptr->current_floor_ptr, terrains.get_terrain_id(TerrainTag::UP_STAIR), rand_range(1, 2), 3)) {
         dd_ptr->why = _("上り階段生成に失敗", "Failed to generate up stairs.");
         return false;
     }
@@ -200,12 +200,12 @@ static bool switch_making_floor(PlayerType *player_ptr, DungeonData *dd_ptr, con
         const auto &floor = *player_ptr->current_floor_ptr;
         build_maze_vault(player_ptr, { floor.height / 2 - 1, floor.width / 2 - 1 }, { floor.height - 4, floor.width - 4 }, false);
         const auto &terrains = TerrainList::get_instance();
-        if (!alloc_stairs(player_ptr, terrains.get_terrain_id(TerrainTag::DOWN_STAIR), rand_range(2, 3), 3)) {
+        if (!alloc_stairs(*player_ptr->current_floor_ptr, terrains.get_terrain_id(TerrainTag::DOWN_STAIR), rand_range(2, 3), 3)) {
             dd_ptr->why = _("迷宮ダンジョンの下り階段生成に失敗", "Failed to alloc up stairs in maze dungeon.");
             return false;
         }
 
-        if (!alloc_stairs(player_ptr, terrains.get_terrain_id(TerrainTag::UP_STAIR), 1, 3)) {
+        if (!alloc_stairs(*player_ptr->current_floor_ptr, terrains.get_terrain_id(TerrainTag::UP_STAIR), 1, 3)) {
             dd_ptr->why = _("迷宮ダンジョンの上り階段生成に失敗", "Failed to alloc down stairs in maze dungeon.");
             return false;
         }
@@ -283,9 +283,8 @@ static bool check_place_necessary_objects(PlayerType *player_ptr, DungeonData *d
     return true;
 }
 
-static void decide_dungeon_data_allocation(PlayerType *player_ptr, DungeonData *dd_ptr, const DungeonDefinition &dungeon)
+static void decide_dungeon_data_allocation(FloorType &floor, DungeonData *dd_ptr, const DungeonDefinition &dungeon)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     dd_ptr->alloc_object_num = floor.dun_level / 3;
     if (dd_ptr->alloc_object_num > 10) {
         dd_ptr->alloc_object_num = 10;
@@ -307,7 +306,7 @@ static void decide_dungeon_data_allocation(PlayerType *player_ptr, DungeonData *
     if (dd_ptr->alloc_monster_num > small_tester) {
         dd_ptr->alloc_monster_num = small_tester;
     } else {
-        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("モンスター数基本値を {} から {} に減らします", "Reduced monsters base from {} to {}"), small_tester, dd_ptr->alloc_monster_num);
+        msg_print_wizard(floor, CHEAT_DUNGEON, _("モンスター数基本値を {} から {} に減らします", "Reduced monsters base from {} to {}"), small_tester, dd_ptr->alloc_monster_num);
     }
 }
 
@@ -390,7 +389,7 @@ tl::optional<std::string> cave_gen(PlayerType *player_ptr)
         return dd.why;
     }
 
-    decide_dungeon_data_allocation(player_ptr, &dd, dungeon);
+    decide_dungeon_data_allocation(*player_ptr->current_floor_ptr, &dd, dungeon);
     if (!allocate_dungeon_data(player_ptr, &dd, dungeon)) {
         return dd.why;
     }

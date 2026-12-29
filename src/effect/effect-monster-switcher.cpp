@@ -408,7 +408,7 @@ ProcessResult switch_effects_monster(PlayerType *player_ptr, EffectMonster *em_p
     case AttributeType::OLD_SPEED:
         return effect_monster_old_speed(player_ptr, em_ptr);
     case AttributeType::OLD_SLOW:
-        return effect_monster_old_slow(player_ptr, em_ptr);
+        return effect_monster_old_slow(*player_ptr->current_floor_ptr, em_ptr);
     case AttributeType::OLD_SLEEP:
         return effect_monster_old_sleep(player_ptr, em_ptr);
     case AttributeType::STASIS_EVIL:

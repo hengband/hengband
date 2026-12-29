@@ -119,7 +119,7 @@ void player_wipe_without_name(PlayerType *player_ptr)
     world.set_arena(true);
     world.knows_daily_bounty = false;
     auto &melee_arena = MeleeArena::get_instance();
-    melee_arena.update_gladiators(player_ptr);
+    melee_arena.update_gladiators(*player_ptr->current_floor_ptr);
     player_ptr->muta.clear();
 
     for (int i = 0; i < 8; i++) {
@@ -137,18 +137,17 @@ void player_wipe_without_name(PlayerType *player_ptr)
 
 /*!
  * @brief ダンジョン内部のクエストを初期化する / Initialize random quests and final quests
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
-void init_dungeon_quests(PlayerType *player_ptr)
+void init_dungeon_quests(FloorType &floor)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
     auto &quests = QuestList::get_instance();
     floor.quest_number = QuestId::NONE;
     for (auto quest_id : RANDOM_QUEST_ID_RANGE) {
         assign_json_quest_metadata(quest_id);
         auto &quest = quests.get_quest(quest_id);
         quest.status = QuestStatusType::TAKEN;
-        determine_random_questor(*player_ptr->current_floor_ptr, quest);
+        determine_random_questor(floor, quest);
         auto &monrace = quest.get_bounty();
         monrace.misc_flags.set(MonsterMiscType::QUESTOR);
         quest.max_num = 1;

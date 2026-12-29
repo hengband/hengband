@@ -121,9 +121,9 @@ void set_zangband_race(PlayerType *player_ptr)
     player_ptr->old_realm = 0;
 }
 
-void set_zangband_bounty_uniques(PlayerType *player_ptr)
+void set_zangband_bounty_uniques(const FloorType &floor)
 {
-    determine_bounty_uniques(player_ptr);
+    determine_bounty_uniques(floor);
     for (auto &[monrace_id, is_achieved] : AngbandWorld::get_instance().bounties) {
         /* Is this bounty unique already dead? */
         if (MonraceService::is_dead_unique(monrace_id)) {
@@ -166,9 +166,9 @@ void rd_zangband_dungeon()
     DungeonRecords::get_instance().get_record(DungeonId::ANGBAND).mark_visited();
 }
 
-void set_zangband_game_turns(PlayerType *player_ptr)
+void set_zangband_game_turns(FloorType &floor)
 {
-    player_ptr->current_floor_ptr->generated_turn /= 2;
+    floor.generated_turn /= 2;
     auto &df = DungeonFeeling::get_instance();
     df.set_turns(df.get_turns() / 2);
     auto &world = AngbandWorld::get_instance();
@@ -204,7 +204,7 @@ void set_zangband_visited_towns()
     TownRecords::get_instance().initialize();
 }
 
-void set_zangband_quest(PlayerType *player_ptr, QuestType *const q_ptr, const QuestId loading_quest_index, const QuestId old_inside_quest)
+void set_zangband_quest(FloorType &floor, QuestType *const q_ptr, const QuestId loading_quest_index, const QuestId old_inside_quest)
 {
     if (q_ptr->flags & QUEST_FLAG_PRESET) {
         q_ptr->dungeon = DungeonId::WILDERNESS;
@@ -212,7 +212,7 @@ void set_zangband_quest(PlayerType *player_ptr, QuestType *const q_ptr, const Qu
     }
 
     assign_json_quest_metadata(loading_quest_index);
-    player_ptr->current_floor_ptr->quest_number = old_inside_quest;
+    floor.quest_number = old_inside_quest;
 }
 
 void set_zangband_class(PlayerType *player_ptr)

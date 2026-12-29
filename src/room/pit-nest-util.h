@@ -45,6 +45,7 @@ enum class PitNestHook {
 /*! pit/nest型情報の構造体定義 */
 enum class MonraceHook;
 enum class MonraceId : short;
+class FloorType;
 class PlayerType;
 struct nest_pit_type {
     std::string name; //<! 部屋名
@@ -53,7 +54,7 @@ struct nest_pit_type {
     int level; //<! 相当階
     int chance; //!< 生成確率
 
-    void prepare_filter(PlayerType *player_ptr) const;
+    void prepare_filter(const FloorType &floor) const;
 };
 
 enum class MonraceId : short;
@@ -99,9 +100,8 @@ public:
     const MonraceDefinition &get_monrace() const;
 };
 
-class FloorType;
 class MonsterEntity;
 tl::optional<NestKind> pick_nest_type(const FloorType &floor, const std::map<NestKind, nest_pit_type> &np_types);
 tl::optional<PitKind> pick_pit_type(const FloorType &floor, const std::map<PitKind, nest_pit_type> &np_types);
-tl::optional<MonraceId> select_pit_nest_monrace_id(PlayerType *player_ptr, MonsterEntity &align, int boost);
+tl::optional<MonraceId> select_pit_nest_monrace_id(const FloorType &floor, MonsterEntity &align, int boost);
 void place_pit_nest_rooms(PlayerType *player_ptr, const Pos2D &center);

@@ -67,7 +67,7 @@ static void decide_indirection_melee_spell(PlayerType *player_ptr, melee_spell_t
     ms_ptr->ability_flags &= RF_ABILITY_INDIRECT_MASK;
 }
 
-static bool check_melee_spell_projection(PlayerType *player_ptr, melee_spell_type *ms_ptr)
+static bool check_melee_spell_projection(const FloorType &floor, melee_spell_type *ms_ptr)
 {
     if (ms_ptr->target_idx != 0) {
         return true;
@@ -75,7 +75,6 @@ static bool check_melee_spell_projection(PlayerType *player_ptr, melee_spell_typ
 
     int start;
     auto plus = 1;
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (AngbandSystem::get_instance().is_phase_out()) {
         start = randint1(floor.m_max - 1) + floor.m_max;
         if (randint0(2)) {
@@ -331,7 +330,7 @@ static void check_non_stupid(PlayerType *player_ptr, melee_spell_type *ms_ptr)
     }
 }
 
-static void check_smart(PlayerType *player_ptr, melee_spell_type *ms_ptr)
+static void check_smart(const FloorType &floor, melee_spell_type *ms_ptr)
 {
     if (ms_ptr->monrace->behavior_flags.has_not(MonsterBehaviorType::SMART)) {
         return;
@@ -341,7 +340,6 @@ static void check_smart(PlayerType *player_ptr, melee_spell_type *ms_ptr)
         ms_ptr->ability_flags &= RF_ABILITY_INT_MASK;
     }
 
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (ms_ptr->ability_flags.has(MonsterAbilityType::TELE_LEVEL) && floor.can_teleport_level(!ms_ptr->t_ptr->is_riding() ? ms_ptr->target_idx != 0 : false)) {
         ms_ptr->ability_flags.reset(MonsterAbilityType::TELE_LEVEL);
     }
@@ -367,7 +365,7 @@ bool check_melee_spell_set(PlayerType *player_ptr, melee_spell_type *ms_ptr)
     ms_ptr->ability_flags = ms_ptr->monrace->ability_flags;
     decide_melee_spell_target(player_ptr, ms_ptr);
     decide_indirection_melee_spell(player_ptr, ms_ptr);
-    if (!check_melee_spell_projection(player_ptr, ms_ptr)) {
+    if (!check_melee_spell_projection(*player_ptr->current_floor_ptr, ms_ptr)) {
         return false;
     }
 
@@ -393,6 +391,6 @@ bool check_melee_spell_set(PlayerType *player_ptr, melee_spell_type *ms_ptr)
     check_riding(ms_ptr);
     check_pet(player_ptr, ms_ptr);
     check_non_stupid(player_ptr, ms_ptr);
-    check_smart(player_ptr, ms_ptr);
+    check_smart(*player_ptr->current_floor_ptr, ms_ptr);
     return set_melee_spell_set(player_ptr, ms_ptr);
 }

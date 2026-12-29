@@ -363,27 +363,23 @@ static std::string get_element_tip(PlayerType *player_ptr, int spell_idx)
 }
 
 /*!
- * @brief 元素魔法の説明文を取得
- * @param player_ptr プレイヤー情報への参照ポインタ
+ * @brief 元素魔法の属性番号を取得
  * @param spell_idx 呪文番号
- * @return 説明文
+ * @return 属性番号
  */
-static int get_elemental_elem(PlayerType *player_ptr, int spell_idx)
+static int get_elemental_elem(int spell_idx)
 {
-    (void)player_ptr;
     auto spell = i2enum<ElementSpells>(spell_idx);
     return element_powers.at(spell).elem;
 }
 
 /*!
  * @brief 元素魔法呪文の難易度データを取得
- * @param player_ptr プレイヤー情報への参照ポインタ
  * @param spell_idx 呪文番号
- * @return 説明文
+ * @return 難易度データ
  */
-static mind_type get_elemental_info(PlayerType *player_ptr, int spell_idx)
+static mind_type get_elemental_info(int spell_idx)
 {
-    (void)player_ptr;
     auto spell = i2enum<ElementSpells>(spell_idx);
     return element_powers.at(spell).info;
 }
@@ -678,13 +674,11 @@ static PERCENTAGE decide_element_chance(PlayerType *player_ptr, mind_type spell)
 
 /*!
  * @brief 元素魔法呪文の消費MPを計算
- * @param player_ptr プレイヤー情報への参照ポインタ
- * @param spell_idx 呪文番号
+ * @param spell 呪文データ
  * @return 消費MP
  */
-static MANA_POINT decide_element_mana_cost(PlayerType *player_ptr, mind_type spell)
+static MANA_POINT decide_element_mana_cost(mind_type spell)
 {
-    (void)player_ptr;
     return spell.mana_cost;
 }
 
@@ -708,7 +702,7 @@ static bool get_element_power(PlayerType *player_ptr, SPELL_IDX *sn, bool only_b
     *sn = -1;
     if (const auto code = repeat_pull(); code) {
         *sn = *code;
-        if (get_elemental_info(player_ptr, *sn).min_lev <= plev) {
+        if (get_elemental_info(*sn).min_lev <= plev) {
             return true;
         }
     }
@@ -718,7 +712,7 @@ static bool get_element_power(PlayerType *player_ptr, SPELL_IDX *sn, bool only_b
     redraw = false;
 
     for (i = 0; i < static_cast<SPELL_IDX>(ElementSpells::MAX); i++) {
-        if (get_elemental_info(player_ptr, i).min_lev <= plev) {
+        if (get_elemental_info(i).min_lev <= plev) {
             num++;
         }
     }
@@ -788,7 +782,7 @@ static bool get_element_power(PlayerType *player_ptr, SPELL_IDX *sn, bool only_b
 
                 display_element_spell_list(player_ptr, y, x);
                 for (i = 0; i < spell_max && use_menu; i++) {
-                    const auto spell = get_elemental_info(player_ptr, i);
+                    const auto spell = get_elemental_info(i);
                     if (spell.min_lev > plev) {
                         break;
                     }
@@ -900,9 +894,9 @@ void do_cmd_element(PlayerType *player_ptr)
         return;
     }
 
-    mind_type spell = get_elemental_info(player_ptr, i);
+    mind_type spell = get_elemental_info(i);
     PERCENTAGE chance = decide_element_chance(player_ptr, spell);
-    int mana_cost = decide_element_mana_cost(player_ptr, spell);
+    int mana_cost = decide_element_mana_cost(spell);
 
     if (!check_element_mp_sufficiency(player_ptr, mana_cost)) {
         return;
@@ -964,16 +958,16 @@ void display_element_spell_list(PlayerType *player_ptr, int y, int x)
     constexpr auto spell_max = enum2i(ElementSpells::MAX);
     int i;
     for (i = 0; i < spell_max; i++) {
-        const auto spell = get_elemental_info(player_ptr, i);
+        const auto spell = get_elemental_info(i);
         if (spell.min_lev > PlayerLevel::get_instance().current()) {
             break;
         }
 
-        const auto elem = get_elemental_elem(player_ptr, i);
+        const auto elem = get_elemental_elem(i);
         // 呪文の名前の型 (mind_type::name) はほかの職業の名前と共通なので、書式は実行時に解析する
         const auto name = fmt::format(fmt::runtime(spell.name), get_element_name(player_ptr->element_realm, elem));
 
-        const auto mana_cost = decide_element_mana_cost(player_ptr, spell);
+        const auto mana_cost = decide_element_mana_cost(spell);
         const auto chance = decide_element_chance(player_ptr, spell);
         const auto comment = get_element_effect_info(i);
 

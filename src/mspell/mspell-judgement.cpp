@@ -137,7 +137,7 @@ bool breath_direct(PlayerType *player_ptr, const Pos2D &pos_source, const Pos2D 
             }
         }
     } else {
-        const auto positions = breath_shape(player_ptr, grid_g, path_n, rad, pos_source, pos_breath, typ);
+        const auto positions = breath_shape(*player_ptr->current_floor_ptr, grid_g, path_n, rad, pos_source, pos_breath, typ);
         hit2 |= std::any_of(positions.begin(), positions.end(), [&pos_target](const auto &pair) { return pair.second == pos_target; });
         hityou |= std::any_of(positions.begin(), positions.end(), [&p_pos](const auto &pair) { return pair.second == p_pos; });
     }

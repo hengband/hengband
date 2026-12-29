@@ -43,14 +43,13 @@ static int next_to_walls(const FloorType &floor, const Pos2D &pos)
 
 /*!
  * @brief alloc_stairs()の補助として指定の位置に階段を生成できるかの判定を行う
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param pos 基準座標
  * @param walls 最低減隣接させたい外壁の数
  * @return 階段を生成して問題がないならばTRUEを返す。
  */
-static bool alloc_stairs_aux(PlayerType *player_ptr, const Pos2D &pos, int walls)
+static bool alloc_stairs_aux(const FloorType &floor, const Pos2D &pos, int walls)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &grid = floor.get_grid(pos);
     if (!grid.is_floor() || grid.has(TerrainCharacteristics::PATTERN) || !grid.o_idx_list.empty() || grid.has_monster() || next_to_walls(floor, pos) < walls) {
         return false;
@@ -61,17 +60,16 @@ static bool alloc_stairs_aux(PlayerType *player_ptr, const Pos2D &pos, int walls
 
 /*!
  * @brief 外壁に隣接させて階段を生成する / Places some staircases near walls
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param feat 配置したい地形ID
  * @param num 配置したい階段の数
  * @param walls 最低減隣接させたい外壁の数
  * @return 規定数通りに生成に成功したらTRUEを返す。
  */
-bool alloc_stairs(PlayerType *player_ptr, FEAT_IDX feat, int num, int walls)
+bool alloc_stairs(FloorType &floor, FEAT_IDX feat, int num, int walls)
 {
     int shaft_num = 0;
     const auto &terrain = TerrainList::get_instance().get_terrain(feat);
-    auto &floor = *player_ptr->current_floor_ptr;
     const auto &dungeon = floor.get_dungeon_definition();
     if (terrain.flags.has(TerrainCharacteristics::UP_STAIRS)) {
         if (ironman_downward || !floor.is_underground()) {
@@ -103,7 +101,7 @@ bool alloc_stairs(PlayerType *player_ptr, FEAT_IDX feat, int num, int walls)
 
     for (auto i = 0; i < num; i++) {
         while (true) {
-            const auto can_alloc_stair = [&](const Pos2D &pos) { return alloc_stairs_aux(player_ptr, pos, walls); };
+            const auto can_alloc_stair = [&](const Pos2D &pos) { return alloc_stairs_aux(floor, pos, walls); };
             const auto pos_candidates =
                 floor.get_area(FloorBoundary::OUTER_WALL_INCLUSIVE) |
                 std::views::filter(can_alloc_stair) |

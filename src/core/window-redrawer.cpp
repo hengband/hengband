@@ -203,7 +203,7 @@ void redraw_stuff(PlayerType *player_ptr)
 
     if (dur.has(MainWindowRedrawingFlag::DEPTH)) {
         dur.reset_flag(MainWindowRedrawingFlag::DEPTH);
-        print_depth(player_ptr);
+        print_depth(*player_ptr->current_floor_ptr);
     }
 
     if (dur.has(MainWindowRedrawingFlag::UHEALTH)) {

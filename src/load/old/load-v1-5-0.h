@@ -1,5 +1,7 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 
 // TODO: 更に分割する可能性が中程度あるのでヘッダに置いておく

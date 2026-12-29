@@ -208,13 +208,13 @@ void show_bounty(void)
  * @brief 今日の賞金首を確定する
  * @param PlayerType プレイヤーへの参照ポインタ
  */
-void determine_daily_bounty(PlayerType *player_ptr)
+void determine_daily_bounty(const FloorType &floor)
 {
     const auto max_dungeon_level = std::max(DungeonService::find_max_level(), 3);
-    get_mon_num_prep_bounty(*player_ptr->current_floor_ptr);
+    get_mon_num_prep_bounty(floor);
     auto &world = AngbandWorld::get_instance();
     while (true) {
-        world.today_mon = get_mon_num(*player_ptr->current_floor_ptr, std::min(max_dungeon_level / 2, 40), max_dungeon_level, PM_ARENA);
+        world.today_mon = get_mon_num(floor, std::min(max_dungeon_level / 2, 40), max_dungeon_level, PM_ARENA);
         const auto &monrace = world.get_today_bounty();
         if (cheat_hear) {
             msg_print(_("日替わり候補: {} ", "Today's candidate: {} "), monrace.name);
@@ -247,11 +247,11 @@ void determine_daily_bounty(PlayerType *player_ptr)
 
 /*!
  * @brief 賞金首となるユニークを確定する / Determine bounty uniques
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
-void determine_bounty_uniques(PlayerType *player_ptr)
+void determine_bounty_uniques(const FloorType &floor)
 {
-    get_mon_num_prep_bounty(*player_ptr->current_floor_ptr);
+    get_mon_num_prep_bounty(floor);
     const auto &monraces = MonraceList::get_instance();
     auto is_suitable_for_bounty = [&monraces](auto monrace_id) {
         const auto &monrace = monraces.get_monrace(monrace_id);
@@ -266,7 +266,7 @@ void determine_bounty_uniques(PlayerType *player_ptr)
     std::vector<MonraceId> bounty_monrace_ids;
     auto &world = AngbandWorld::get_instance();
     while (bounty_monrace_ids.size() < std::size(world.bounties)) {
-        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, MAX_DEPTH - 1, PM_ARENA);
+        const auto monrace_id = get_mon_num(floor, 0, MAX_DEPTH - 1, PM_ARENA);
         if (!is_suitable_for_bounty(monrace_id)) {
             continue;
         }

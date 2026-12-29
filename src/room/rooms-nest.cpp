@@ -35,12 +35,12 @@ const std::map<NestKind, nest_pit_type> nest_types = {
     { NestKind::UNDEAD, { _("アンデッド", "undead"), MonraceHook::UNDEAD, PitNestHook::NONE, 75, 5 } },
 };
 
-tl::optional<std::array<NestMonsterInfo, NUM_NEST_MON_TYPE>> pick_nest_monraces(PlayerType *player_ptr, MonsterEntity &align)
+tl::optional<std::array<NestMonsterInfo, NUM_NEST_MON_TYPE>> pick_nest_monraces(const FloorType &floor, MonsterEntity &align)
 {
     std::array<NestMonsterInfo, NUM_NEST_MON_TYPE> nest_mon_info_list{};
     const auto &monraces = MonraceList::get_instance();
     for (auto &nest_mon_info : nest_mon_info_list) {
-        const auto monrace_id = select_pit_nest_monrace_id(player_ptr, align, 11);
+        const auto monrace_id = select_pit_nest_monrace_id(floor, align, 11);
         if (!monrace_id) {
             return tl::nullopt;
         }
@@ -69,7 +69,7 @@ void place_monsters_in_nest(PlayerType *player_ptr, const Pos2D &center, std::ar
     }
 }
 
-void output_debug_nest(PlayerType *player_ptr, std::array<NestMonsterInfo, NUM_NEST_MON_TYPE> &nest_mon_info_list)
+void output_debug_nest(FloorType &floor, std::array<NestMonsterInfo, NUM_NEST_MON_TYPE> &nest_mon_info_list)
 {
     if (!cheat_room) {
         return;
@@ -99,7 +99,7 @@ void output_debug_nest(PlayerType *player_ptr, std::array<NestMonsterInfo, NUM_N
         }
 
         constexpr auto fmt_nest_num = _("Nest構成モンスターNo.{}: {}", "Nest monster No.{}: {}");
-        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt_nest_num, i, nest_mon_info.get_monrace().name);
+        msg_print_wizard(floor, CHEAT_DUNGEON, fmt_nest_num, i, nest_mon_info.get_monrace().name);
     }
 }
 }
@@ -155,12 +155,12 @@ bool build_type5(PlayerType *player_ptr, DungeonData *dd_ptr)
     }
 
     const auto &nest = nest_types.at(*nest_type);
-    nest.prepare_filter(player_ptr);
+    nest.prepare_filter(*player_ptr->current_floor_ptr);
     get_mon_num_prep_enum(floor, nest.monrace_hook);
     MonsterEntity align;
     align.sub_align = SUB_ALIGN_NEUTRAL;
 
-    auto nest_mon_info_list = pick_nest_monraces(player_ptr, align);
+    auto nest_mon_info_list = pick_nest_monraces(*player_ptr->current_floor_ptr, align);
     if (!nest_mon_info_list) {
         return false;
     }
@@ -176,6 +176,6 @@ bool build_type5(PlayerType *player_ptr, DungeonData *dd_ptr)
     const auto &nest_filter = PitNestFilter::get_instance();
     msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt_nest, nest.name, nest_filter.nest_subtype(*nest_type));
     place_monsters_in_nest(player_ptr, *center, *nest_mon_info_list);
-    output_debug_nest(player_ptr, *nest_mon_info_list);
+    output_debug_nest(*player_ptr->current_floor_ptr, *nest_mon_info_list);
     return true;
 }

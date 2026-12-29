@@ -157,7 +157,7 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
         if (load_game) {
             player_ptr->energy_need = 0;
             auto &melee_arena = MeleeArena::get_instance();
-            melee_arena.update_gladiators(player_ptr);
+            melee_arena.update_gladiators(*player_ptr->current_floor_ptr);
         } else {
             msg_print(_("試合開始！", "Ready..Fight!"));
             msg_erase();

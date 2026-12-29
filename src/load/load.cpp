@@ -138,7 +138,7 @@ static errr load_town_quest(PlayerType *player_ptr)
     }
 
     auto [max_quests_load, max_rquests_load] = load_quest_info();
-    analyze_quests(player_ptr, max_quests_load, max_rquests_load);
+    analyze_quests(*player_ptr->current_floor_ptr, max_quests_load, max_rquests_load);
     if (h_older_than(1, 7, 0, 6)) {
         auto &quests = QuestList::get_instance();
         quests.get_quest(i2enum<QuestId>(OLD_QUEST_WATER_CAVE)) = {};

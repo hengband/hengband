@@ -14,23 +14,23 @@
 #include "util/probability-table.h"
 #include <fmt/format.h>
 
-void nest_pit_type::prepare_filter(PlayerType *player_ptr) const
+void nest_pit_type::prepare_filter(const FloorType &floor) const
 {
     auto &filter = PitNestFilter::get_instance();
     switch (this->pn_hook) {
     case PitNestHook::NONE:
         break;
     case PitNestHook::CLONE: {
-        get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::VAULT);
-        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
+        get_mon_num_prep_enum(floor, MonraceHook::VAULT);
+        const auto monrace_id = get_mon_num(floor, 0, floor.dun_level + 10, PM_NONE);
         filter.set_monrace_id(monrace_id);
-        get_mon_num_prep_enum(*player_ptr->current_floor_ptr);
+        get_mon_num_prep_enum(floor);
         break;
     }
     case PitNestHook::SYMBOL: {
-        get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::VAULT);
-        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
-        get_mon_num_prep_enum(*player_ptr->current_floor_ptr);
+        get_mon_num_prep_enum(floor, MonraceHook::VAULT);
+        const auto monrace_id = get_mon_num(floor, 0, floor.dun_level + 10, PM_NONE);
+        get_mon_num_prep_enum(floor);
         const auto &monraces = MonraceList::get_instance();
         const auto symbol = monraces.get_monrace(monrace_id).symbol_definition.character;
         filter.set_monrace_symbol(symbol);
@@ -221,18 +221,17 @@ tl::optional<PitKind> pick_pit_type(const FloorType &floor, const std::map<PitKi
 
 /*!
  * @brief Pit/Nestに格納するモンスターを選択する
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param align アライメントが中立に設定されたモンスター実体 (その他の中身は空)
  * @param boost 選択基準となるフロアの増分
  * @return モンスター種族ID (見つからなかったらnullopt)
  * @details Nestにはそのフロアの通常レベルより11高いモンスターを中心に選ぶ
  */
-tl::optional<MonraceId> select_pit_nest_monrace_id(PlayerType *player_ptr, MonsterEntity &align, int boost)
+tl::optional<MonraceId> select_pit_nest_monrace_id(const FloorType &floor, MonsterEntity &align, int boost)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monraces = MonraceList::get_instance();
     for (auto attempts = 100; attempts > 0; attempts--) {
-        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.dun_level + boost, PM_NONE);
+        const auto monrace_id = get_mon_num(floor, 0, floor.dun_level + boost, PM_NONE);
         const auto &monrace = monraces.get_monrace(monrace_id);
         if (monster_has_hostile_to_other_monster(align, monrace)) {
             continue;

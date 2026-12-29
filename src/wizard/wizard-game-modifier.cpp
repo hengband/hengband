@@ -83,7 +83,7 @@ void wizard_game_modifier(PlayerType *player_ptr)
         break;
     case 'g': {
         auto &melee_arena = MeleeArena::get_instance();
-        melee_arena.update_gladiators(player_ptr);
+        melee_arena.update_gladiators(*player_ptr->current_floor_ptr);
         break;
     }
     case 'q':

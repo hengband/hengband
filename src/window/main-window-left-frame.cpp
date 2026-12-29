@@ -195,15 +195,14 @@ void print_gold(PlayerType *player_ptr)
 
 /*!
  * @brief 現在のフロアの深さを表示する / Prints depth in stat area
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
-void print_depth(PlayerType *player_ptr)
+void print_depth(const FloorType &floor)
 {
     TERM_COLOR attr = TERM_WHITE;
     const auto &[wid, hgt] = term_get_size();
     const auto col_depth = wid + COL_DEPTH;
     const auto row_depth = hgt + ROW_DEPTH;
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.is_underground()) {
         c_prt(attr, fmt::format("{:>7}", _("地上", "Surf.")), row_depth, col_depth);
         return;
@@ -273,16 +272,16 @@ void print_frame_basic(PlayerType *player_ptr)
     print_hp(player_ptr);
     print_sp(player_ptr);
     print_gold(player_ptr);
-    print_depth(player_ptr);
+    print_depth(*player_ptr->current_floor_ptr);
     print_health(player_ptr, true);
     print_health(player_ptr, false);
 }
 
 /*!
  * @brief wizardモード中の闘技場情報を表示する
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
-static void print_health_monster_in_arena_for_wizard(PlayerType *player_ptr)
+static void print_health_monster_in_arena_for_wizard(const FloorType &floor)
 {
     int row = ROW_INFO - 1;
     int col = COL_INFO + 2;
@@ -296,7 +295,7 @@ static void print_health_monster_in_arena_for_wizard(PlayerType *player_ptr)
 
         term_putstr(col - 2, row + row_offset, 12, TERM_WHITE, "      /     ");
 
-        auto &monster = player_ptr->current_floor_ptr->m_list[monster_list_index];
+        auto &monster = floor.m_list[monster_list_index];
         if (monster.is_valid()) {
             const auto &monrace = monster.get_monrace();
             const auto symbol_config = monrace_configs.get_symbol(monrace.idx);
@@ -374,7 +373,7 @@ void print_health(PlayerType *player_ptr, bool riding)
     } else {
         // ウィザードモードで闘技場観戦時の表示
         if (AngbandWorld::get_instance().wizard && AngbandSystem::get_instance().is_phase_out()) {
-            print_health_monster_in_arena_for_wizard(player_ptr);
+            print_health_monster_in_arena_for_wizard(*player_ptr->current_floor_ptr);
             return;
         }
 

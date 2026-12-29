@@ -1,13 +1,13 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 #include <fmt/format.h>
 #include <string_view>
 #include <utility>
 
-class FloorType;
 class MonsterEntity;
-class PlayerType;
 bool is_wizard_message_enabled(int cheat_type);
 void msg_print_wizard(FloorType &floor, int cheat_type, std::string_view msg);
 void msg_print_wizard_damage(FloorType &floor, const MonsterEntity &monster, int damage);

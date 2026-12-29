@@ -1,6 +1,7 @@
 #pragma once
 
 class FloorType;
+
 class PlayerType;
 void set_hp_old(PlayerType *player_ptr);
 void set_mana_old(PlayerType *player_ptr);

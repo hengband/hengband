@@ -1,5 +1,7 @@
 #pragma once
 
+class FloorType;
+
 #include <array>
 #include <cstdint>
 #include <string>
@@ -59,7 +61,7 @@ public:
     void set_gladiator(int n, const MeleeGladiator &gladiator);
     const std::array<MeleeGladiator, NUM_GLADIATORS> &get_gladiators() const; //!< @detail セーブデータへの書き込みにしか使わないこと.
     std::vector<std::string> build_gladiators_names() const; //!< @detail 要素数は常にNUM_GLADIATORSと同じ.
-    void update_gladiators(PlayerType *player_ptr);
+    void update_gladiators(const FloorType &floor);
 
 private:
     MeleeArena() = default;
@@ -69,8 +71,8 @@ private:
     int wager = 0;
     std::array<MeleeGladiator, NUM_GLADIATORS> gladiators{};
 
-    std::pair<int64_t, bool> set_gladiators(PlayerType *player_ptr, int mon_level);
-    MonraceId search_gladiator(PlayerType *player_ptr, int mon_level, int num_gladiator) const;
+    std::pair<int64_t, bool> set_gladiators(const FloorType &floor, int mon_level);
+    MonraceId search_gladiator(const FloorType &floor, int mon_level, int num_gladiator) const;
     int matches_gladiator(MonraceId monrace_id, int current_num) const;
     std::pair<int, int64_t> set_odds(int64_t current_total, bool is_applicable);
 };

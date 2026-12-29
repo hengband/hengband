@@ -97,7 +97,7 @@ bool check_eat_item(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 
 /*!
  * @brief プレイヤーが持っているアイテムをモンスターに移す
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @monap_ptr モンスターからモンスターへの直接攻撃構造体への参照ポインタ
  */
 static void move_item_to_monster(FloorType &floor, MonsterAttackPlayer *monap_ptr, const OBJECT_IDX o_idx)

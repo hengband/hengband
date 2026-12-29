@@ -1,7 +1,7 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 
-class FloorType;
-class PlayerType;
 void prevent_turn_overflow(FloorType &floor);

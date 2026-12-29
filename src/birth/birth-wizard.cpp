@@ -615,7 +615,7 @@ bool player_birth_wizard(PlayerType *player_ptr)
         return false;
     }
 
-    init_dungeon_quests(player_ptr);
+    init_dungeon_quests(*player_ptr->current_floor_ptr);
     save_prev_data(player_ptr, &previous_char);
     previous_char.quick_ok = true;
     return true;

@@ -179,14 +179,14 @@ static bool check_monster_hp(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
 
 /*!
  * @brief 死亡等で恐慌状態をキャンセルする
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param mam_pp_ptr 標的モンスター構造体への参照ポインタ
  */
-static void cancel_fear_by_pain(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
+static void cancel_fear_by_pain(FloorType &floor, mam_pp_type *mam_pp_ptr)
 {
     const auto &monster = *mam_pp_ptr->m_ptr;
     const auto dam = mam_pp_ptr->dam;
-    if (!monster.has_timed_effect(MonsterTimedEffect::FEAR) || (dam <= 0) || !player_ptr->current_floor_ptr->set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, monster.get_timed_effect(MonsterTimedEffect::FEAR) - randint1(dam / 4))) {
+    if (!monster.has_timed_effect(MonsterTimedEffect::FEAR) || (dam <= 0) || !floor.set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, monster.get_timed_effect(MonsterTimedEffect::FEAR) - randint1(dam / 4))) {
         return;
     }
 
@@ -195,10 +195,10 @@ static void cancel_fear_by_pain(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
 
 /*!
  * @biref HP残量などに応じてモンスターを恐慌状態にする
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param mam_pp_ptr 標的モンスター構造体への参照ポインタ
  */
-static void make_monster_fear(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
+static void make_monster_fear(FloorType &floor, mam_pp_type *mam_pp_ptr)
 {
     const auto &monrace = mam_pp_ptr->m_ptr->get_monrace();
     if (mam_pp_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::FEAR) || monrace.resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
@@ -212,7 +212,7 @@ static void make_monster_fear(PlayerType *player_ptr, mam_pp_type *mam_pp_ptr)
     }
 
     *(mam_pp_ptr->fear) = true;
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, (randint1(10) + (((mam_pp_ptr->dam >= mam_pp_ptr->m_ptr->hp) && (percentage > 7)) ? 20 : ((11 - percentage) * 5))));
+    (void)floor.set_monster_timed_effect(mam_pp_ptr->m_idx, MonsterTimedEffect::FEAR, (randint1(10) + (((mam_pp_ptr->dam >= mam_pp_ptr->m_ptr->hp) && (percentage > 7)) ? 20 : ((11 - percentage) * 5))));
 }
 
 /*!
@@ -270,8 +270,8 @@ void mon_take_hit_mon(PlayerType *player_ptr, MONSTER_IDX m_idx, int dam, bool *
         return;
     }
 
-    cancel_fear_by_pain(player_ptr, mam_pp_ptr);
-    make_monster_fear(player_ptr, mam_pp_ptr);
+    cancel_fear_by_pain(*player_ptr->current_floor_ptr, mam_pp_ptr);
+    make_monster_fear(*player_ptr->current_floor_ptr, mam_pp_ptr);
     if ((mam_pp_ptr->dam > 0) && !monster.is_pet() && !monster.is_friendly() && (mam_pp_ptr->src_idx != m_idx)) {
         const auto &monster_src = floor.m_list[src_idx];
         if (monster_src.is_pet() && !player_ptr->is_located_at({ monster.target_y, monster.target_x })) {

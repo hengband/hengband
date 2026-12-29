@@ -199,7 +199,7 @@ static tl::optional<std::string> search_death_cause(PlayerType *player_ptr)
 
 /*!
  * @brief クエストフロアで生きている場合、クエスト名をバッファに詰める
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param statmsg メッセージバッファ
  * @return クエスト内であればTRUE、いなければFALSE
  */
