@@ -184,13 +184,12 @@ void delete_all_items_from_floor(PlayerType *player_ptr, const Pos2D &pos)
 /*!
  * @brief 床上のアイテムの数を増やす /
  * Increase the "number" of an item on the floor
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param i_idx 増やしたいアイテムの所持スロット
  * @param num 増やしたいアイテムの数
  */
-void floor_item_increase(PlayerType *player_ptr, INVENTORY_IDX i_idx, ITEM_NUMBER num)
+void floor_item_increase(FloorType &floor, INVENTORY_IDX i_idx, ITEM_NUMBER num)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
 
     auto *o_ptr = floor.o_list[i_idx].get();
     num += o_ptr->number;

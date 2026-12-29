@@ -28,9 +28,8 @@ void set_exp_frac_old(PlayerType *player_ptr)
     player_ptr->exp_frac = rd_u16b();
 }
 
-void remove_water_cave(PlayerType *player_ptr)
+void remove_water_cave(FloorType &floor)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
     if (floor.quest_number != i2enum<QuestId>(OLD_QUEST_WATER_CAVE)) {
         return;
     }

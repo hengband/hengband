@@ -100,13 +100,13 @@ bool check_eat_item(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @monap_ptr モンスターからモンスターへの直接攻撃構造体への参照ポインタ
  */
-static void move_item_to_monster(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr, const OBJECT_IDX o_idx)
+static void move_item_to_monster(FloorType &floor, MonsterAttackPlayer *monap_ptr, const OBJECT_IDX o_idx)
 {
     if (o_idx == 0) {
         return;
     }
 
-    auto &item = *player_ptr->current_floor_ptr->o_list[o_idx];
+    auto &item = *floor.o_list[o_idx];
     item = monap_ptr->o_ptr->clone();
     item.number = 1;
     if (monap_ptr->o_ptr->is_wand_rod()) {
@@ -116,7 +116,7 @@ static void move_item_to_monster(PlayerType *player_ptr, MonsterAttackPlayer *mo
 
     item.marked.clear().set(OmType::TOUCHED);
     item.held_m_idx = monap_ptr->m_idx;
-    monap_ptr->m_ptr->hold_o_idx_list.add(*player_ptr->current_floor_ptr, o_idx);
+    monap_ptr->m_ptr->hold_o_idx_list.add(floor, o_idx);
 }
 
 /*!
@@ -146,7 +146,7 @@ void process_eat_item(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 #endif
         chg_virtue(player_ptr, Virtue::SACRIFICE, 1);
         const auto item_idx = player_ptr->current_floor_ptr->pop_empty_index_item();
-        move_item_to_monster(player_ptr, monap_ptr, item_idx);
+        move_item_to_monster(*player_ptr->current_floor_ptr, monap_ptr, item_idx);
         inven_item_increase(player_ptr, i_idx, -1);
         inven_item_optimize(player_ptr, i_idx);
         monap_ptr->obvious = true;

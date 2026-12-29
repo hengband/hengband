@@ -242,10 +242,9 @@ void target_sensing_monsters_prepare(PlayerType *player_ptr, std::vector<MONSTER
  *
  * @return ペットのモンスターIDのリスト
  */
-std::vector<MONSTER_IDX> target_pets_prepare(PlayerType *player_ptr)
+std::vector<MONSTER_IDX> target_pets_prepare(const FloorType &floor)
 {
     std::vector<MONSTER_IDX> pets;
-    const auto &floor = *player_ptr->current_floor_ptr;
 
     for (short i = 1; i < floor.m_max; ++i) {
         const auto &monster = floor.m_list[i];

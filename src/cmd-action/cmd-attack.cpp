@@ -117,7 +117,7 @@ static void natural_attack(PlayerType *player_ptr, MONSTER_IDX m_idx, PlayerMuta
     }
 
     k = mon_damage_mod(player_ptr, monster, k, false);
-    msg_print_wizard_damage(player_ptr, monster, k);
+    msg_print_wizard_damage(*player_ptr->current_floor_ptr, monster, k);
     if (k > 0) {
         anger_monster(player_ptr, monster);
     }

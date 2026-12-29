@@ -58,7 +58,7 @@ public:
 };
 void get_mon_num_prep_chameleon(PlayerType *player_ptr, const ChameleonTransformation &ct);
 void get_mon_num_prep_bounty(const FloorType &floor);
-void mark_monsters_present(PlayerType *player_ptr);
+void mark_monsters_present(FloorType &floor);
 bool is_player(MONSTER_IDX m_idx);
 bool is_monster(MONSTER_IDX m_idx);
 void move_monster_to(PlayerType *player_ptr, MonsterEntity &monster, const Pos2D &pos_to);

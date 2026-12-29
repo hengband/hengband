@@ -13,11 +13,11 @@
 
 /*!
  * @brief ターンのオーバーフローに対する対処
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @details ターン及びターンを記録する変数をターンの限界の1日前まで巻き戻す.
  * @return 修正をかけた後のゲームターン
  */
-void prevent_turn_overflow(PlayerType *player_ptr)
+void prevent_turn_overflow(FloorType &floor)
 {
     const auto &igd = InnerGameData::get_instance();
     const auto game_turn_limit = igd.get_game_turn_limit();
@@ -34,7 +34,6 @@ void prevent_turn_overflow(PlayerType *player_ptr)
     } else {
         world.game_turn = 1;
     }
-    auto &floor = *player_ptr->current_floor_ptr;
     if (floor.generated_turn > rollback_turns) {
         floor.generated_turn -= rollback_turns;
     } else {

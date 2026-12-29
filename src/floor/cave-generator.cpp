@@ -60,7 +60,7 @@ static void place_cave_contents(PlayerType *player_ptr, DungeonData *dd_ptr, con
         while (one_in_(density_moss)) {
             const auto tmp_y = randint1(floor.height - 2);
             const auto tmp_x = randint1(floor.width - 2);
-            place_trees(player_ptr, { tmp_y, tmp_x }); //!< @details 乱数引数の評価順を固定する.
+            place_trees(*player_ptr->current_floor_ptr, { tmp_y, tmp_x }); //!< @details 乱数引数の評価順を固定する.
         }
     }
 

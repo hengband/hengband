@@ -132,7 +132,7 @@ static bool start_player_turn(PlayerType *player_ptr)
 
     if (player_ptr->invoking_midnight_curse) {
         int count = 0;
-        mark_monsters_present(player_ptr);
+        mark_monsters_present(*player_ptr->current_floor_ptr);
         activate_ty_curse(player_ptr, false, &count);
         player_ptr->invoking_midnight_curse = false;
     }
@@ -341,7 +341,7 @@ void process_player(PlayerType *player_ptr)
             redraw_stuff(player_ptr);
             msg_flag = false;
             prt("", 0, 0);
-            mark_monsters_present(player_ptr);
+            mark_monsters_present(*player_ptr->current_floor_ptr);
             process_command(player_ptr);
         } else {
             // 自動セーブは、一定ターン毎なら時刻になったら、新しい階に入るときなら階を移る処理の途中で要求だけを記録し、
@@ -369,7 +369,7 @@ void process_player(PlayerType *player_ptr)
             output_bot_json_snapshot(player_ptr);
             InputKeyRequestor(player_ptr, false).request_command();
             can_save = false;
-            mark_monsters_present(player_ptr);
+            mark_monsters_present(*player_ptr->current_floor_ptr);
             process_command(player_ptr);
         }
 

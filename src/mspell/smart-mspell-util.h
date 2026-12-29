@@ -7,9 +7,10 @@
 
 // Monster Spell Remover.
 class MonraceDefinition;
+class FloorType;
 class PlayerType;
 struct msr_type {
-    msr_type(PlayerType *player_ptr, short m_idx, const EnumClassFlagGroup<MonsterAbilityType> &ability_flags);
+    msr_type(const FloorType &floor, short m_idx, const EnumClassFlagGroup<MonsterAbilityType> &ability_flags);
     std::shared_ptr<const MonraceDefinition> monrace;
     EnumClassFlagGroup<MonsterAbilityType> ability_flags;
     EnumClassFlagGroup<MonsterSmartLearnType> smart_flags{};

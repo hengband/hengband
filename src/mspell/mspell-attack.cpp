@@ -52,9 +52,8 @@ static void set_no_magic_mask(msa_type *msa_ptr)
     msa_ptr->ability_flags.reset(RF_ABILITY_NOMAGIC_MASK);
 }
 
-static void check_mspell_stupid(PlayerType *player_ptr, msa_type *msa_ptr)
+static void check_mspell_stupid(const FloorType &floor, msa_type *msa_ptr)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     auto is_in_no_magic_dungeon = floor.get_dungeon_definition().flags.has(DungeonFeatureType::NO_MAGIC);
     is_in_no_magic_dungeon &= floor.is_underground();
     is_in_no_magic_dungeon &= !floor.is_in_quest() || QuestType::is_fixed(floor.quest_number);
@@ -113,7 +112,7 @@ static bool check_mspell_non_stupid(PlayerType *player_ptr, msa_type *msa_ptr)
         msa_ptr->ability_flags.reset(RF_ABILITY_SUMMON_MASK);
     }
 
-    if (msa_ptr->ability_flags.has(MonsterAbilityType::RAISE_DEAD) && !raise_possible(player_ptr, *msa_ptr->m_ptr)) {
+    if (msa_ptr->ability_flags.has(MonsterAbilityType::RAISE_DEAD) && !raise_possible(*player_ptr->current_floor_ptr, *msa_ptr->m_ptr)) {
         msa_ptr->ability_flags.reset(MonsterAbilityType::RAISE_DEAD);
     }
 
@@ -340,7 +339,7 @@ bool make_attack_spell(PlayerType *player_ptr, MONSTER_IDX m_idx)
     msa_ptr->rlev = ((msa_ptr->monrace->level >= 1) ? msa_ptr->monrace->level : 1);
     set_no_magic_mask(msa_ptr);
     decide_lite_area(player_ptr, msa_ptr);
-    check_mspell_stupid(player_ptr, msa_ptr);
+    check_mspell_stupid(*player_ptr->current_floor_ptr, msa_ptr);
     check_mspell_smart(*player_ptr->current_floor_ptr, msa_ptr);
     if (!check_mspell_continuation(player_ptr, msa_ptr)) {
         return false;

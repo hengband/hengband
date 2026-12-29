@@ -80,7 +80,7 @@ tl::optional<std::string> do_trump_spell(PlayerType *player_ptr, SPELL_IDX spell
 
     case 3: {
         if (cast) {
-            if (!reset_recall(player_ptr)) {
+            if (!reset_recall(*player_ptr->current_floor_ptr)) {
                 return tl::nullopt;
             }
         }

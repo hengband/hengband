@@ -105,9 +105,8 @@ void wiz_lite(PlayerType *player_ptr, bool ninja)
 /*
  * Forget the dungeon map (ala "Thinking of Maud...").
  */
-void wiz_dark(PlayerType *player_ptr)
+void wiz_dark(FloorType &floor)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
     /* Forget every grid */
     for (const auto &pos : floor.get_area(FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
         auto &grid = floor.get_grid(pos);
@@ -123,7 +122,7 @@ void wiz_dark(PlayerType *player_ptr)
     });
 
     /* Forget all objects */
-    for (auto &item_ptr : player_ptr->current_floor_ptr->o_list) {
+    for (auto &item_ptr : floor.o_list) {
         if (!item_ptr->is_valid()) {
             continue;
         }

@@ -203,9 +203,8 @@ static tl::optional<std::string> search_death_cause(PlayerType *player_ptr)
  * @param statmsg メッセージバッファ
  * @return クエスト内であればTRUE、いなければFALSE
  */
-static tl::optional<std::string> decide_death_in_quest(PlayerType *player_ptr)
+static tl::optional<std::string> decide_death_in_quest(const FloorType &floor)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.is_in_quest() || !QuestType::is_fixed(floor.quest_number)) {
         return tl::nullopt;
     }
@@ -231,7 +230,7 @@ static std::string decide_current_floor(PlayerType *player_ptr)
         return fmt::format(_("…あなたは現在、 {} にいる。", "...Now, you are in {}."), map_name(*player_ptr->current_floor_ptr));
     }
 
-    if (auto decision = decide_death_in_quest(player_ptr); decision) {
+    if (auto decision = decide_death_in_quest(*player_ptr->current_floor_ptr); decision) {
         return *decision;
     }
 

@@ -293,6 +293,6 @@ bool lose_all_info(PlayerType *player_ptr)
     dur.set_flag(StatusRecalculatingFlag::BONUS);
     dur.request_inventory_arrangement();
     dur.request_item_lists_redrawing();
-    wiz_dark(player_ptr);
+    wiz_dark(*player_ptr->current_floor_ptr);
     return true;
 }

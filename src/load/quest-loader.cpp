@@ -67,7 +67,7 @@ static void load_quest_details(PlayerType *player_ptr, QuestId loading_quest_id)
 
     quests.set_monrace_id(loading_quest_id, i2enum<MonraceId>(rd_s16b()));
     if ((quests.is_quest_equals(loading_quest_id, QuestKindType::RANDOM)) && !quests.is_bounty_valid(loading_quest_id)) {
-        determine_random_questor(player_ptr, quests.get_quest(loading_quest_id));
+        determine_random_questor(*player_ptr->current_floor_ptr, quests.get_quest(loading_quest_id));
     }
 
     quests.reset_reward(loading_quest_id);

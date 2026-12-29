@@ -155,7 +155,7 @@ void ObjectThrowEntity::reflect_inventory_by_throw()
     }
 
     if (this->i_idx < 0) {
-        floor_item_increase(this->player_ptr, 0 - this->i_idx, -1);
+        floor_item_increase(*this->player_ptr->current_floor_ptr, 0 - this->i_idx, -1);
         floor_item_optimize(this->player_ptr, 0 - this->i_idx);
         return;
     }
@@ -439,7 +439,7 @@ void ObjectThrowEntity::attack_racial_power()
 
     this->display_attack_racial_power();
     this->calc_racial_power_damage();
-    msg_print_wizard_damage(this->player_ptr, monster, this->tdam);
+    msg_print_wizard_damage(*this->player_ptr->current_floor_ptr, monster, this->tdam);
 
     auto fear = false;
     AttributeFlags attribute_flags{};
