@@ -5,7 +5,6 @@
 #include <functional>
 #include <memory>
 
-enum class StoreSaleType;
 class ItemEntity;
 class PlayerType;
 
@@ -80,7 +79,6 @@ public:
     explicit FuncItemTester(TestMemberFunctionPtr test_func);
     explicit FuncItemTester(std::function<bool(const ItemEntity *)> test_func);
     explicit FuncItemTester(std::function<bool(PlayerType *, const ItemEntity *)> test_func, PlayerType *player_ptr);
-    explicit FuncItemTester(std::function<bool(PlayerType *, const ItemEntity *, StoreSaleType)> test_func, PlayerType *player_ptr, StoreSaleType store_num);
 
 private:
     virtual bool okay_impl(const ItemEntity *o_ptr) const;
