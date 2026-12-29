@@ -57,6 +57,7 @@ void start_wraith_form(PlayerType *player_ptr)
 
 /*!
  * @brief 幽体化が終わったときにモンスターの表示を更新する
+ * @todo プレイヤーを使っていない。on_end が PlayerType * を要求するので、型ごと外す
  */
 void end_wraith_form(PlayerType *)
 {

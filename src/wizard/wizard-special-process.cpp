@@ -469,7 +469,7 @@ static void wiz_jump_floor(PlayerType *player_ptr, DungeonId dun_idx, DEPTH dept
 
     floor.inside_arena = false;
     AngbandWorld::get_instance().set_wild_mode(false);
-    leave_quest_check(player_ptr);
+    leave_quest_check(floor);
     auto to = !floor.is_underground()
                   ? _("地上", "the surface")
                   : fmt::format(_("{}階({})", "level {} of {}"), floor.dun_level, floor.get_dungeon_definition().name);

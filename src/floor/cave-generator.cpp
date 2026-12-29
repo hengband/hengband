@@ -367,7 +367,7 @@ tl::optional<std::string> cave_gen(PlayerType *player_ptr)
 {
     auto &floor = *player_ptr->current_floor_ptr;
     floor.reset_lite_area();
-    get_mon_num_prep_enum(player_ptr, floor.get_monrace_hook());
+    get_mon_num_prep_enum(floor, floor.get_monrace_hook());
 
     DungeonData dd({ floor.height, floor.width });
     auto &dungeon = floor.get_dungeon_definition();

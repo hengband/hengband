@@ -82,7 +82,7 @@ void pattern_teleport(PlayerType *player_ptr)
     }
 
     floor.dun_level = command_arg;
-    leave_quest_check(player_ptr);
+    leave_quest_check(floor);
     if (record_stair) {
         exe_write_diary(floor, DiaryKind::PAT_TELE, 0);
     }
@@ -96,7 +96,7 @@ void pattern_teleport(PlayerType *player_ptr)
      */
     FloorChangeModesStore::get_instace()->set(FloorChangeMode::FIRST_FLOOR);
 
-    check_random_quest_auto_failure(player_ptr);
+    check_random_quest_auto_failure(floor);
 
     player_ptr->leaving = true;
 }

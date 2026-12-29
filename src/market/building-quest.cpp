@@ -16,11 +16,10 @@
 
 /*!
  * @brief クエスト情報を処理しつつ取得する。/ Process and get quest information
- * @param player_ptr プレイヤーへの参照ポインタ
  * @param quest_id クエストのID
  * @param do_init クエストの開始処理か(true)、結果処理か(FALSE)
  */
-static void get_questinfo(PlayerType *, QuestId quest_id, bool do_init)
+static void get_questinfo(QuestId quest_id, bool do_init)
 {
     // 受託時のみ静的メタデータを確立する (旧 INIT_ASSIGN 相当)。表示のみのときは行わない。
     if (do_init) {
@@ -32,13 +31,12 @@ static void get_questinfo(PlayerType *, QuestId quest_id, bool do_init)
 
 /*!
  * @brief クエスト情報を処理しつつ表示する。/ Process and display quest information
- * @param player_ptr プレイヤーへの参照ポインタ
  * @param quest_id クエストのID
  * @param do_init クエストの開始処理か(true)、結果処理か(FALSE)
  */
-static void print_questinfo(PlayerType *player_ptr, QuestId quest_id, bool do_init)
+static void print_questinfo(QuestId quest_id, bool do_init)
 {
-    get_questinfo(player_ptr, quest_id, do_init);
+    get_questinfo(quest_id, do_init);
 
     const auto &quests = QuestList::get_instance();
     const auto &quest = quests.get_quest(quest_id);
@@ -69,7 +67,7 @@ void castle_quest(PlayerType *player_ptr)
     auto &wilderness = WildernessGrids::get_instance();
     if (quest.status == QuestStatusType::COMPLETED) {
         quest.status = QuestStatusType::REWARDED;
-        print_questinfo(player_ptr, quest_id, false);
+        print_questinfo(quest_id, false);
         wilderness.set_reinitialization(true);
         return;
     }
@@ -78,7 +76,7 @@ void castle_quest(PlayerType *player_ptr)
         put_str(_("あなたは現在のクエストを終了させていません！", "You have not completed your current quest yet!"), 8, 0);
         put_str(_("CTRL-Qを使えばクエストの状態がチェックできます。", "Use CTRL-Q to check the status of your quest."), 9, 0);
 
-        get_questinfo(player_ptr, quest_id, false);
+        get_questinfo(quest_id, false);
         put_str(fmt::format(_("現在のクエスト「{}」", "Current quest is '{}'."), quest.name), 11, 0);
 
         if (quest.type != QuestKindType::KILL_LEVEL || quest.dungeon == DungeonId::WILDERNESS) {
@@ -98,7 +96,7 @@ void castle_quest(PlayerType *player_ptr)
     }
 
     if (quest.status == QuestStatusType::FAILED) {
-        print_questinfo(player_ptr, quest_id, false);
+        print_questinfo(quest_id, false);
         quest.status = QuestStatusType::FAILED_DONE;
         wilderness.set_reinitialization(true);
         return;
@@ -110,5 +108,5 @@ void castle_quest(PlayerType *player_ptr)
 
     quest.status = QuestStatusType::TAKEN;
     wilderness.set_reinitialization(true);
-    print_questinfo(player_ptr, quest_id, true);
+    print_questinfo(quest_id, true);
 }

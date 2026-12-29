@@ -14,7 +14,6 @@
 #include "system/floor/floor-info.h"
 #include "system/inner-game-data.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/player-type-definition.h"
 #include "util/angband-files.h"
 #include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
@@ -174,11 +173,12 @@ static void write_diary_pet(std::ostream &os, int num, std::string_view note)
 
 /*!
  * @brief 日記にクエストに関するメッセージを追加する
+ * @param floor 今いるフロア。クエスト番号を同じ値で書き戻す
  * @param dk 日記内容のID
- * @param num 日記内容のIDに応じた番号
+ * @param quest_id 日記に書くクエスト
  * @return エラーコード
  */
-int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id)
+int exe_write_diary_quest(FloorType &floor, DiaryKind dk, QuestId quest_id)
 {
     static auto disable_diary = false;
     const auto &[day, hour, min] = AngbandWorld::get_instance().extract_date_time(InnerGameData::get_instance().get_start_race());
@@ -186,7 +186,6 @@ int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id
         return -1;
     }
 
-    auto &floor = *player_ptr->current_floor_ptr;
     const auto old_quest = floor.quest_number;
     const auto &quests = QuestList::get_instance();
     const auto &quest = quests.get_quest(quest_id);

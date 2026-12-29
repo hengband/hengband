@@ -53,8 +53,7 @@ constexpr auto RECORD_NAMED_PET_LOSE_PARENT = 14;
 extern bool write_level;
 
 class FloorType;
-class PlayerType;
 enum class QuestId : short;
 std::filesystem::path get_diary_path();
-int exe_write_diary_quest(PlayerType *player_ptr, DiaryKind dk, QuestId quest_id);
+int exe_write_diary_quest(FloorType &floor, DiaryKind dk, QuestId quest_id);
 void exe_write_diary(const FloorType &floor, DiaryKind dk, int num, std::string_view note = "");

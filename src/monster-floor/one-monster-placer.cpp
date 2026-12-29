@@ -58,9 +58,9 @@ static MonraceId initial_monrace_appearance(PlayerType *player_ptr, MonraceId mo
         return monrace_id;
     }
 
-    get_mon_num_prep_enum(player_ptr, MonraceHook::TANUKI);
-    auto attempts = 1000;
     const auto &floor = *player_ptr->current_floor_ptr;
+    get_mon_num_prep_enum(floor, MonraceHook::TANUKI);
+    auto attempts = 1000;
     auto min = std::min(floor.base_level - 5, 50);
     while (--attempts) {
         auto appearance_monrace_id = get_mon_num(player_ptr, 0, floor.base_level + 10, PM_NONE);

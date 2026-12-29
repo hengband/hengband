@@ -69,9 +69,16 @@ void gain_attack_skill_exp(short &exp, const GainAmountList &gain_amount_list)
     DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::BONUS);
 }
 
-void gain_spell_skill_exp_aux(PlayerType *player_ptr, short &exp, const GainAmountList &gain_amount_list, int spell_level)
+/*!
+ * @brief 呪文の熟練度を、フロアの階層と今のレベルで増やす
+ * @param floor 今いるフロア
+ * @param exp 増やす熟練度
+ * @param gain_amount_list 熟練度の段階ごとの増分
+ * @param spell_level 呪文の習得階
+ */
+void gain_spell_skill_exp_aux(const FloorType &floor, short &exp, const GainAmountList &gain_amount_list, int spell_level)
 {
-    const auto dlev = player_ptr->current_floor_ptr->dun_level;
+    const auto dlev = floor.dun_level;
     const auto plev = PlayerLevel::get_instance().current();
 
     auto gain_amount = 0;
@@ -400,7 +407,7 @@ void PlayerSkill::gain_spell_skill_exp(RealmType realm, int spell_idx)
         return;
     }
 
-    gain_spell_skill_exp_aux(this->player_ptr, this->player_ptr->spell_exp[spell_idx + (is_first_realm ? 0 : 32)],
+    gain_spell_skill_exp_aux(*this->player_ptr->current_floor_ptr, this->player_ptr->spell_exp[spell_idx + (is_first_realm ? 0 : 32)],
         (is_first_realm ? gain_amount_list_first : gain_amount_list_second), spell.get_learn_level());
 }
 
@@ -418,7 +425,7 @@ void PlayerSkill::gain_continuous_spell_skill_exp(RealmType realm, int spell_idx
 
     const GainAmountList gain_amount_list{ 5, (one_in_(2) ? 1 : 0), (one_in_(5) ? 1 : 0), (one_in_(5) ? 1 : 0) };
 
-    gain_spell_skill_exp_aux(this->player_ptr, this->player_ptr->spell_exp[spell_idx], gain_amount_list, spell.get_learn_level());
+    gain_spell_skill_exp_aux(*this->player_ptr->current_floor_ptr, this->player_ptr->spell_exp[spell_idx], gain_amount_list, spell.get_learn_level());
 }
 
 PlayerSkillRank PlayerSkill::gain_spell_skill_exp_over_learning(int spell_idx)

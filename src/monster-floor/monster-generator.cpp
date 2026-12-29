@@ -292,7 +292,7 @@ tl::optional<MONSTER_IDX> place_random_monster(PlayerType *player_ptr, POSITION 
 {
     const Pos2D pos(y, x);
     const auto &floor = *player_ptr->current_floor_ptr;
-    get_mon_num_prep_enum(player_ptr, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
+    get_mon_num_prep_enum(floor, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
     const auto &monraces = MonraceList::get_instance();
     MonraceId monrace_id;
     do {
@@ -348,7 +348,7 @@ bool alloc_horde(PlayerType *player_ptr, POSITION y, POSITION x, summon_specific
 {
     Pos2D pos(y, x);
     const auto &floor = *player_ptr->current_floor_ptr;
-    get_mon_num_prep_enum(player_ptr, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
+    get_mon_num_prep_enum(floor, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
     const auto monrace_id = select_horde_leader_r_idx(player_ptr);
     if (!monrace_id) {
         return false;

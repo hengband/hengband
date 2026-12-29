@@ -112,7 +112,7 @@ void assign_json_quest_metadata(QuestId quest_id)
  */
 void determine_random_questor(PlayerType *player_ptr, QuestType &quest)
 {
-    get_mon_num_prep_enum(player_ptr, MonraceHook::QUEST);
+    get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::QUEST);
     const auto &monraces = MonraceList::get_instance();
     MonraceId r_idx;
     while (true) {
@@ -147,22 +147,22 @@ void record_quest_final_status(QuestType *q_ptr, int lev, QuestStatusType stat)
 
 /*!
  * @brief クエストを達成状態にする /
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param quest_id 達成状態にしたいクエストのID
  */
-void complete_quest(PlayerType *player_ptr, QuestId quest_id)
+void complete_quest(FloorType &floor, QuestId quest_id)
 {
     auto &quests = QuestList::get_instance();
     auto &quest = quests.get_quest(quest_id);
     switch (quest.type) {
     case QuestKindType::RANDOM:
         if (record_rand_quest) {
-            exe_write_diary_quest(player_ptr, DiaryKind::RAND_QUEST_C, quest_id);
+            exe_write_diary_quest(floor, DiaryKind::RAND_QUEST_C, quest_id);
         }
         break;
     default:
         if (record_fix_quest) {
-            exe_write_diary_quest(player_ptr, DiaryKind::FIX_QUEST_C, quest_id);
+            exe_write_diary_quest(floor, DiaryKind::FIX_QUEST_C, quest_id);
         }
         break;
     }
@@ -180,10 +180,10 @@ void complete_quest(PlayerType *player_ptr, QuestId quest_id)
 /*!
  * @brief 特定のアーティファクトを入手した際のクエスト達成処理 /
  * Check for "Quest" completion when a quest monster is killed or charmed.
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param o_ptr 入手したオブジェクトの構造体参照ポインタ
  */
-void check_find_art_quest_completion(PlayerType *player_ptr, ItemEntity *o_ptr)
+void check_find_art_quest_completion(FloorType &floor, ItemEntity *o_ptr)
 {
     const auto &quests = QuestList::get_instance();
     /* Check if completed a quest */
@@ -192,7 +192,7 @@ void check_find_art_quest_completion(PlayerType *player_ptr, ItemEntity *o_ptr)
         found_artifact &= (quest.status == QuestStatusType::TAKEN);
         found_artifact &= quest.get_reward().map_or([o_ptr](FixedArtifactId fa_id) { return o_ptr->is_specific_artifact(fa_id); }, false);
         if (found_artifact) {
-            complete_quest(player_ptr, quest_id);
+            complete_quest(floor, quest_id);
         }
     }
 }
@@ -235,12 +235,12 @@ void quest_discovery(QuestId quest_id)
 
 /*!
  * @brief クエスト階層から離脱する際の処理
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 離脱するフロア
  */
-void leave_quest_check(PlayerType *player_ptr)
+void leave_quest_check(FloorType &floor)
 {
     const auto player_level = PlayerLevel::get_instance().current();
-    leaving_quest = player_ptr->current_floor_ptr->quest_number;
+    leaving_quest = floor.quest_number;
     if (!inside_quest(leaving_quest)) {
         return;
     }
@@ -274,23 +274,24 @@ void leave_quest_check(PlayerType *player_ptr)
     /* Record finishing a quest */
     if (quest.type == QuestKindType::RANDOM) {
         if (record_rand_quest) {
-            exe_write_diary_quest(player_ptr, DiaryKind::RAND_QUEST_F, leaving_quest);
+            exe_write_diary_quest(floor, DiaryKind::RAND_QUEST_F, leaving_quest);
         }
         return;
     }
 
     if (record_fix_quest) {
-        exe_write_diary_quest(player_ptr, DiaryKind::FIX_QUEST_F, leaving_quest);
+        exe_write_diary_quest(floor, DiaryKind::FIX_QUEST_F, leaving_quest);
     }
 }
 
 /*!
  * @brief 「塔」クエストの各階層から離脱する際の処理
+ * @param floor 離脱するフロア
  */
-void leave_tower_check(PlayerType *player_ptr)
+void leave_tower_check(const FloorType &floor)
 {
     auto &quests = QuestList::get_instance();
-    leaving_quest = player_ptr->current_floor_ptr->quest_number;
+    leaving_quest = floor.quest_number;
 
     auto &tower1 = quests.get_quest(QuestId::TOWER1);
     auto is_leaving_from_tower = inside_quest(leaving_quest);
@@ -333,7 +334,7 @@ void do_cmd_quest(PlayerType *player_ptr)
     }
 
     PlayerEnergy(player_ptr).set_player_turn_energy(100);
-    const auto &floor = *player_ptr->current_floor_ptr;
+    auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.has_terrain_characteristics(player_ptr->get_position(), TerrainCharacteristics::QUEST_ENTER)) {
         msg_print(_("ここにはクエストの入口はない。", "You see no quest level here."));
         return;
@@ -351,7 +352,7 @@ void do_cmd_quest(PlayerType *player_ptr)
 
     player_ptr->oldpy = 0;
     player_ptr->oldpx = 0;
-    leave_quest_check(player_ptr);
+    leave_quest_check(floor);
 
     exe_enter_quest(player_ptr, i2enum<QuestId>(floor.get_grid(player_ptr->get_position()).special));
 }

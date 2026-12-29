@@ -265,7 +265,7 @@ void do_cmd_wield(PlayerType *player_ptr)
         slot = need_switch_wielding;
     }
 
-    check_find_art_quest_completion(player_ptr, item_chosen.get());
+    check_find_art_quest_completion(*player_ptr->current_floor_ptr, item_chosen.get());
     if (player_ptr->ppersonality == PERSONALITY_MUNCHKIN) {
         identify_item(player_ptr, item_chosen.get());
         autopick_alter_item(player_ptr, i_idx, false);

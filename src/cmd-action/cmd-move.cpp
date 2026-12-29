@@ -18,7 +18,6 @@
 #include "floor/wild.h"
 #include "game-option/birth-options.h"
 #include "game-option/input-options.h"
-#include "game-option/map-screen-options.h"
 #include "game-option/play-record-options.h"
 #include "game-option/special-options.h"
 #include "io/input-key-requester.h"
@@ -34,7 +33,6 @@
 #include "player/attack-defense-types.h"
 #include "player/player-move.h"
 #include "player/player-status.h"
-#include "player/special-defense-types.h"
 #include "spell-realm/spells-hex.h"
 #include "spell-realm/spells-song.h"
 #include "status/action-setter.h"
@@ -50,7 +48,6 @@
 #include "system/services/dungeon-service.h"
 #include "system/terrain/terrain-definition.h"
 #include "target/target-getter.h"
-#include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 #include "world/world.h"
@@ -58,13 +55,14 @@
 
 /*!
  * @brief フロア脱出時に出戻りが不可能だった場合に警告を加える処理
+ * @param floor 今いるフロア
  * @param down_stair TRUEならば階段を降りる処理、FALSEなら階段を昇る処理による内容
  * @return フロア移動を実際に行うならTRUE、キャンセルする場合はFALSE
  */
-static bool confirm_leave_level(PlayerType *player_ptr, bool down_stair)
+static bool confirm_leave_level(const FloorType &floor, bool down_stair)
 {
     const auto &quests = QuestList::get_instance();
-    const auto &quest = quests.get_quest(player_ptr->current_floor_ptr->quest_number);
+    const auto &quest = quests.get_quest(floor.quest_number);
 
     auto caution_in_tower = any_bits(quest.flags, QUEST_FLAG_TOWER);
     caution_in_tower &= quest.status != QuestStatusType::STAGE_COMPLETED || (down_stair && (quests.get_quest(QuestId::TOWER1).status != QuestStatusType::COMPLETED));
@@ -73,7 +71,7 @@ static bool confirm_leave_level(PlayerType *player_ptr, bool down_stair)
     caution_in_quest |= quest.flags & QUEST_FLAG_ONCE && quest.status != QuestStatusType::COMPLETED;
     caution_in_quest |= caution_in_tower;
 
-    if (confirm_quest && player_ptr->current_floor_ptr->is_in_quest() && caution_in_quest) {
+    if (confirm_quest && floor.is_in_quest() && caution_in_quest) {
         msg_print(_("この階を一度去ると二度と戻って来られません。", "You can't come back here once you leave this floor."));
         return input_check(_("本当にこの階を去りますか？", "Really leave this floor? "));
     }
@@ -98,7 +96,7 @@ void do_cmd_go_up(PlayerType *player_ptr)
     }
 
     if (terrain.flags.has(TerrainCharacteristics::QUEST)) {
-        if (!confirm_leave_level(player_ptr, false)) {
+        if (!confirm_leave_level(floor, false)) {
             return;
         }
 
@@ -110,7 +108,7 @@ void do_cmd_go_up(PlayerType *player_ptr)
 
         sound(SoundKind::STAIRWAY);
 
-        leave_quest_check(player_ptr);
+        leave_quest_check(floor);
         floor.quest_number = i2enum<QuestId>(grid.special);
         const auto quest_id = floor.quest_number;
         auto &quest = quests.get_quest(quest_id);
@@ -138,7 +136,7 @@ void do_cmd_go_up(PlayerType *player_ptr)
     if (!floor.is_underground()) {
         go_up = true;
     } else {
-        go_up = confirm_leave_level(player_ptr, false);
+        go_up = confirm_leave_level(floor, false);
     }
 
     if (!go_up) {
@@ -151,13 +149,13 @@ void do_cmd_go_up(PlayerType *player_ptr)
     auto &quest = quests.get_quest(quest_number);
 
     if (inside_quest(quest_number) && quest.type == QuestKindType::RANDOM) {
-        leave_quest_check(player_ptr);
+        leave_quest_check(floor);
         floor.quest_number = QuestId::NONE;
     }
 
     auto up_num = 0;
     if (inside_quest(quest_number) && quest.type != QuestKindType::RANDOM) {
-        leave_quest_check(player_ptr);
+        leave_quest_check(floor);
         floor.quest_number = i2enum<QuestId>(grid.special);
         floor.dun_level = 0;
         up_num = 0;
@@ -225,7 +223,7 @@ void do_cmd_go_down(PlayerType *player_ptr)
     }
 
     if (terrain.flags.has(TerrainCharacteristics::QUEST)) {
-        if (!confirm_leave_level(player_ptr, true)) {
+        if (!confirm_leave_level(floor, true)) {
             return;
         }
 
@@ -237,8 +235,8 @@ void do_cmd_go_down(PlayerType *player_ptr)
 
         sound(SoundKind::STAIRWAY);
 
-        leave_quest_check(player_ptr);
-        leave_tower_check(player_ptr);
+        leave_quest_check(floor);
+        leave_tower_check(floor);
         floor.quest_number = i2enum<QuestId>(grid.special);
 
         auto &quests = QuestList::get_instance();

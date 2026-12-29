@@ -52,9 +52,15 @@ void QuestCompletionChecker::complete()
     this->make_reward(pos);
 }
 
-static bool check_quest_completion(PlayerType *player_ptr, const QuestType &quest, const MonsterEntity &monster)
+/*!
+ * @brief 倒したモンスターで、そのクエストが達成対象になるかを返す
+ * @param floor 今いるフロア
+ * @param quest 判定するクエスト
+ * @param monster 倒したモンスター
+ * @return 達成対象ならば true
+ */
+static bool check_quest_completion(const FloorType &floor, const QuestType &quest, const MonsterEntity &monster)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (quest.status != QuestStatusType::TAKEN) {
         return false;
     }
@@ -94,7 +100,7 @@ void QuestCompletionChecker::set_quest_idx()
     if (inside_quest(this->quest_idx)) {
         return;
     }
-    auto q = std::find_if(quests.rbegin(), quests.rend(), [this](auto q) { return check_quest_completion(this->player_ptr, q.second, *this->m_ptr); });
+    auto q = std::find_if(quests.rbegin(), quests.rend(), [this, &floor](auto q) { return check_quest_completion(floor, q.second, *this->m_ptr); });
 
     if (q != quests.rend()) {
         this->quest_idx = q->first;
@@ -127,7 +133,7 @@ void QuestCompletionChecker::complete_kill_number()
 {
     this->q_ptr->cur_num++;
     if (this->q_ptr->cur_num >= this->q_ptr->num_mon) {
-        complete_quest(this->player_ptr, this->quest_idx);
+        complete_quest(*this->player_ptr->current_floor_ptr, this->quest_idx);
         this->q_ptr->cur_num = 0;
     }
 }
@@ -141,7 +147,7 @@ void QuestCompletionChecker::complete_kill_all()
     if (any_bits(this->q_ptr->flags, QUEST_FLAG_SILENT)) {
         this->q_ptr->status = QuestStatusType::FINISHED;
     } else {
-        complete_quest(this->player_ptr, this->quest_idx);
+        complete_quest(*this->player_ptr->current_floor_ptr, this->quest_idx);
     }
 }
 
@@ -156,7 +162,7 @@ std::tuple<bool, bool> QuestCompletionChecker::complete_random()
         return std::make_tuple(false, false);
     }
 
-    complete_quest(this->player_ptr, this->quest_idx);
+    complete_quest(*this->player_ptr->current_floor_ptr, this->quest_idx);
     auto create_stairs = false;
     if (none_bits(this->q_ptr->flags, QUEST_FLAG_PRESET)) {
         create_stairs = true;
@@ -192,7 +198,7 @@ void QuestCompletionChecker::complete_tower()
     is_tower_completed &= quests.get_quest(QuestId::TOWER2).status == QuestStatusType::STAGE_COMPLETED;
     is_tower_completed &= quests.get_quest(QuestId::TOWER3).status == QuestStatusType::STAGE_COMPLETED;
     if (is_tower_completed) {
-        complete_quest(this->player_ptr, QuestId::TOWER1);
+        complete_quest(*this->player_ptr->current_floor_ptr, QuestId::TOWER1);
     }
 }
 
