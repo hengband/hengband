@@ -482,7 +482,7 @@ bool cast_ninja_spell(PlayerType *player_ptr, MindNinjaType spell)
             auto attempts = 1000;
             Pos2D pos(0, 0);
             while (attempts--) {
-                pos = player_ptr->current_floor_ptr->scatter(player_ptr->get_position(), 4, PROJECT_NONE);
+                pos = player_ptr->current_floor_ptr->scatter(player_ptr->get_position(), 4, false);
                 if (!player_ptr->is_located_at(pos)) {
                     break;
                 }

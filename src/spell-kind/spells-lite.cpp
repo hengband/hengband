@@ -289,7 +289,7 @@ bool starlight(PlayerType *player_ptr, bool magic)
         Pos2D pos(0, 0);
         auto attempts = 1000;
         while (attempts--) {
-            pos = player_ptr->current_floor_ptr->scatter(p_pos, 4, PROJECT_LOS);
+            pos = player_ptr->current_floor_ptr->scatter(p_pos, 4, true);
             if (!player_ptr->current_floor_ptr->has_terrain_characteristics(pos, TerrainCharacteristics::PROJECTION)) {
                 continue;
             }

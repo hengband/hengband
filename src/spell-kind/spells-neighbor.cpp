@@ -126,7 +126,7 @@ void wall_breaker(PlayerType *player_ptr)
     if (randint1(80 + PlayerLevel::get_instance().current()) < 70) {
         Pos2D pos(0, 0);
         while (attempts--) {
-            pos = player_ptr->current_floor_ptr->scatter(p_pos, 4, PROJECT_NONE);
+            pos = player_ptr->current_floor_ptr->scatter(p_pos, 4, false);
             if (!player_ptr->current_floor_ptr->has_terrain_characteristics(pos, TerrainCharacteristics::PROJECTION)) {
                 continue;
             }
@@ -150,7 +150,7 @@ void wall_breaker(PlayerType *player_ptr)
     for (auto i = 0; i < num; i++) {
         Pos2D pos(0, 0);
         while (true) {
-            pos = player_ptr->current_floor_ptr->scatter(p_pos, 10, PROJECT_NONE);
+            pos = player_ptr->current_floor_ptr->scatter(p_pos, 10, false);
             if (!player_ptr->is_located_at(pos)) {
                 break;
             }

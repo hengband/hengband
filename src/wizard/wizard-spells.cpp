@@ -208,7 +208,7 @@ void wiz_summon_horde(PlayerType *player_ptr)
     auto pos = p_pos;
     auto attempts = 1000;
     while (--attempts) {
-        pos = floor.scatter(p_pos, 3, PROJECT_NONE);
+        pos = floor.scatter(p_pos, 3, false);
         if (floor.is_empty_at(pos) && (pos != p_pos)) {
             break;
         }

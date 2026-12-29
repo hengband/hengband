@@ -156,7 +156,7 @@ public:
     void update_smell(const Pos2D &p_pos);
     void forget_flow();
     void wipe_o_list();
-    Pos2D scatter(const Pos2D &pos, int d, uint32_t mode) const;
+    Pos2D scatter(const Pos2D &pos, int d, bool has_line_of_sight) const;
     std::string map_name() const;
 
     void decide_floor_size();

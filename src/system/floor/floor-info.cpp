@@ -5,7 +5,6 @@
 
 #include "system/floor/floor-info.h"
 #include "dungeon/quest.h"
-#include "effect/effect-characteristics.h"
 #include "floor/floor-object.h"
 #include "floor/geometry.h"
 #include "floor/line-of-sight.h"
@@ -1440,11 +1439,11 @@ void FloorType::wipe_o_list()
  * @brief 起点から距離 d 以内で、視線か射線の通るマスを返す
  * @param pos 起点
  * @param d 距離
- * @param mode PROJECT_LOS のとき視線、それ以外は射線
+ * @param has_line_of_sight 視線を要求する。false のときは射線
  * @return 選んだマス
  * @details 条件を満たすまで引き直す
  */
-Pos2D FloorType::scatter(const Pos2D &pos, int d, uint32_t mode) const
+Pos2D FloorType::scatter(const Pos2D &pos, int d, bool has_line_of_sight) const
 {
     while (true) {
         const auto ny = rand_spread(pos.y, d);
@@ -1456,7 +1455,7 @@ Pos2D FloorType::scatter(const Pos2D &pos, int d, uint32_t mode) const
         if ((d > 1) && (Grid::calc_distance(pos, pos_neighbor) > d)) {
             continue;
         }
-        if (mode & PROJECT_LOS) {
+        if (has_line_of_sight) {
             if (los(*this, pos, pos_neighbor)) {
                 return pos_neighbor;
             }

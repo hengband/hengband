@@ -364,7 +364,7 @@ bool activate_ball_lite(PlayerType *player_ptr, std::string_view name)
         auto attempts = 1000;
         Pos2D pos(0, 0);
         while (attempts--) {
-            pos = floor.scatter(p_pos, 4, PROJECT_NONE);
+            pos = floor.scatter(p_pos, 4, false);
             if (!floor.has_terrain_characteristics(pos, TerrainCharacteristics::PROJECTION)) {
                 continue;
             }

@@ -1,5 +1,4 @@
 #include "dungeon/quest-completion-checker.h"
-#include "effect/effect-characteristics.h"
 #include "floor/floor-object.h"
 #include "grid/grid.h"
 #include "object-enchant/item-apply-magic.h"
@@ -226,7 +225,7 @@ Pos2D QuestCompletionChecker::make_stairs(const bool create_stairs)
     auto &floor = *this->player_ptr->current_floor_ptr;
     const auto *grid_ptr = &floor.get_grid(m_pos);
     while (floor.has_terrain_characteristics(m_pos, TerrainCharacteristics::PERMANENT) || !grid_ptr->o_idx_list.empty() || grid_ptr->is_object()) {
-        m_pos = floor.scatter(m_pos, 1, PROJECT_NONE);
+        m_pos = floor.scatter(m_pos, 1, false);
         grid_ptr = &floor.get_grid(m_pos);
     }
 
