@@ -27,6 +27,7 @@ namespace {
  */
 int calc_racial_power_difficulty(PlayerType *player_ptr, const rpi_type &rpi)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int difficulty = rpi.fail;
     if (difficulty == 0) {
         return 0;
@@ -35,8 +36,8 @@ int calc_racial_power_difficulty(PlayerType *player_ptr, const rpi_type &rpi)
     const auto &player_stun = player_ptr->effects()->stun();
     if (player_stun.is_active()) {
         difficulty += player_stun.current();
-    } else if (player_ptr->lev > rpi.min_level) {
-        difficulty -= std::min((player_ptr->lev - rpi.min_level) / 3, 10);
+    } else if (player_level > rpi.min_level) {
+        difficulty -= std::min((player_level - rpi.min_level) / 3, 10);
     }
 
     return std::max(difficulty, 5);
@@ -70,7 +71,7 @@ bool exe_racial_power(PlayerType *player_ptr, const int32_t command)
  */
 PERCENTAGE racial_chance(PlayerType *player_ptr, rpi_type *rpi_ptr)
 {
-    if ((player_ptr->lev < rpi_ptr->min_level) || player_ptr->effects()->confusion().is_active()) {
+    if ((PlayerLevel::get_instance().current() < rpi_ptr->min_level) || player_ptr->effects()->confusion().is_active()) {
         return 0;
     }
 
@@ -113,7 +114,7 @@ racial_level_check_result check_racial_level(PlayerType *player_ptr, rpi_type *r
     }
 
     PlayerEnergy energy(player_ptr);
-    if (player_ptr->lev < min_level) {
+    if (PlayerLevel::get_instance().current() < min_level) {
         msg_print(_("この能力を使用するにはレベル {} に達していなければなりません。", "You need to attain level {} to use this power."), min_level);
         energy.reset_player_turn();
         return RACIAL_CANCEL;

@@ -35,12 +35,10 @@
 #include "player-info/samurai-data-type.h"
 #include "player-info/self-info.h"
 #include "player-status/player-energy.h"
-#include "player/attack-defense-types.h"
 #include "player/player-realm.h"
 #include "player/player-skill.h"
 #include "player/player-spell-status.h"
 #include "player/player-status.h"
-#include "player/special-defense-types.h"
 #include "spell-kind/spells-random.h"
 #include "spell-kind/spells-sight.h"
 #include "spell-realm/death-spell-backlash.h"
@@ -59,7 +57,6 @@
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
-#include "util/bit-flags-calculator.h"
 #include "util/dice.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
@@ -268,7 +265,7 @@ static bool spell_okay(PlayerType *player_ptr, int spell_id, bool learned, bool 
     const auto &spell = PlayerRealm::get_spell_info(use_realm, spell_id, pr.position_of(use_realm));
 
     /* Spell is illegal */
-    if (!spell.can_learn_at(player_ptr->lev)) {
+    if (!spell.can_learn_at(PlayerLevel::get_instance().current())) {
         return false;
     }
 
@@ -927,6 +924,7 @@ static std::pair<Virtue, int> get_over_exertion_virtue(RealmType realm)
  */
 bool do_cmd_cast(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int chance;
     auto increment = 0;
     MANA_POINT need_mana;
@@ -962,7 +960,7 @@ bool do_cmd_cast(PlayerType *player_ptr)
             auto flag = false;
             msg_print(_("これ以上新しい呪文を詠唱することはできない。", "Can not cast more spells."));
             flush();
-            if (player_ptr->lev >= 35) {
+            if (player_level >= 35) {
                 flag = SpellHex(player_ptr).stop_spells_with_selection();
             }
 
@@ -1193,82 +1191,83 @@ bool do_cmd_cast(PlayerType *player_ptr)
                 break;
             }
         }
+        const auto cast_level = PlayerLevel::get_instance().current();
         switch (use_realm) {
         case RealmType::LIFE:
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::TEMPERANCE, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::COMPASSION, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::VITALITY, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::DILIGENCE, 1);
             }
             break;
         case RealmType::DEATH:
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::UNLIFE, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::JUSTICE, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::FAITH, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::VITALITY, -1);
             }
             break;
         case RealmType::DAEMON:
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::JUSTICE, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::FAITH, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::HONOUR, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::TEMPERANCE, -1);
             }
             break;
         case RealmType::CRUSADE:
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::FAITH, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::JUSTICE, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::SACRIFICE, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::HONOUR, 1);
             }
             break;
         case RealmType::NATURE:
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::NATURE, 1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::HARMONY, 1);
             }
             break;
         case RealmType::HEX:
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::JUSTICE, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::FAITH, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::HONOUR, -1);
             }
-            if (randint1(100 + player_ptr->lev) < need_mana) {
+            if (randint1(100 + cast_level) < need_mana) {
                 chg_virtue(player_ptr, Virtue::COMPASSION, -1);
             }
             break;

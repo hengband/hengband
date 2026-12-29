@@ -106,7 +106,7 @@ int PlayerDancer::calc_ac_bonus() const
         return 0;
     }
 
-    return DancerBeat::calc_ac_bonus(this->data->beat, this->data->audience, this->player_ptr->lev);
+    return DancerBeat::calc_ac_bonus(this->data->beat, this->data->audience, PlayerLevel::get_instance().current());
 }
 
 /*!
@@ -728,7 +728,7 @@ void PlayerDancer::perform_dance()
 void PlayerDancer::bewilder_audience()
 {
     const auto chance = this->data->beat * DancerBeat::BEWILDER_PERCENT_PER_BEAT;
-    const auto power = DancerBeat::calc_bewilder_power(this->data->beat, this->player_ptr->lev);
+    const auto power = DancerBeat::calc_bewilder_power(this->data->beat, PlayerLevel::get_instance().current());
     this->project_audience(this->collect_audience(), AttributeType::OLD_CONF, power, chance);
 }
 
@@ -892,5 +892,5 @@ int PlayerDancer::count_stage_floor() const
  */
 bool PlayerDancer::has_heavy_armor() const
 {
-    return calc_armor_weight(this->player_ptr) > (100 + (this->player_ptr->lev * 4));
+    return calc_armor_weight(this->player_ptr) > (100 + (PlayerLevel::get_instance().current() * 4));
 }

@@ -114,8 +114,7 @@ void output_monster_spoiler(MonraceId r_idx, LoreOutputBase &output)
     auto dummy_unique = std::make_unique<PlayerType>();
     auto *const dummy_ptr = dummy_unique.get();
 
-    dummy_ptr->lev = 1;
-    dummy_ptr->max_plv = 1;
+    const ScopedLevels scoped_levels(1, 1);
     process_monster_lore(dummy_ptr, r_idx, MONSTER_LORE_DEBUG, output);
 }
 
@@ -473,27 +472,28 @@ void display_monster_alignment(lore_type *lore_ptr)
  * @param player_ptr プレイヤーの情報へのポインター
  * @param lore_ptr モンスターの思い出の情報へのポインター
  */
-void display_monster_exp(PlayerType *player_ptr, lore_type *lore_ptr)
+void display_monster_exp(lore_type *lore_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
 #ifdef JP
     lore_ptr->output.write("を倒すことは");
 #endif
 
     // 定義域の上限(経験値9999999、レベル127)では3/2倍が符号付き32bit整数に収まらないため、64bitで計算する
     const auto base_exp = static_cast<int64_t>(lore_ptr->monrace->mexp) * lore_ptr->monrace->level * 3 / 2;
-    const auto player_factor = player_ptr->max_plv + 2;
+    const auto player_factor = PlayerLevel::get_instance().max_level() + 2;
 
     // 割った結果は上限でも約6億で、intに収まる
     const auto exp_integer = static_cast<int>(base_exp / player_factor);
     const auto exp_decimal = static_cast<int>(((base_exp % player_factor * 1000 / player_factor) + 5) / 10);
 
 #ifdef JP
-    lore_ptr->output.write(fmt::format(" {} レベルのキャラクタにとって 約{}.{:02} ポイントの経験となる。", player_ptr->lev, exp_integer, exp_decimal));
+    lore_ptr->output.write(fmt::format(" {} レベルのキャラクタにとって 約{}.{:02} ポイントの経験となる。", player_level, exp_integer, exp_decimal));
 #else
     lore_ptr->output.write(fmt::format(" is worth about {}.{:02} point{}", exp_integer, exp_decimal, ((exp_integer == 1) && (exp_decimal == 0)) ? "" : "s"));
 
     concptr ordinal;
-    switch (player_ptr->lev % 10) {
+    switch (player_level % 10) {
     case 1:
         ordinal = "st";
         break;
@@ -509,7 +509,7 @@ void display_monster_exp(PlayerType *player_ptr, lore_type *lore_ptr)
     }
 
     concptr vowel;
-    switch (player_ptr->lev) {
+    switch (player_level) {
     case 8:
     case 11:
     case 18:
@@ -520,7 +520,7 @@ void display_monster_exp(PlayerType *player_ptr, lore_type *lore_ptr)
         break;
     }
 
-    lore_ptr->output.write(fmt::format(" for a{} {}{} level character.  ", vowel, player_ptr->lev, ordinal));
+    lore_ptr->output.write(fmt::format(" for a{} {}{} level character.  ", vowel, player_level, ordinal));
 #endif
 }
 
@@ -570,7 +570,7 @@ void display_monster_aura(lore_type *lore_ptr)
     }
 }
 
-void display_lore_this(PlayerType *player_ptr, lore_type *lore_ptr)
+void display_lore_this(lore_type *lore_ptr)
 {
     if (!lore_ptr->record->has_been_killed() && !lore_ptr->know_everything) {
         return;
@@ -588,7 +588,7 @@ void display_lore_this(PlayerType *player_ptr, lore_type *lore_ptr)
 
     display_monster_alignment(lore_ptr);
     display_monster_kind(lore_ptr);
-    display_monster_exp(player_ptr, lore_ptr);
+    display_monster_exp(lore_ptr);
 }
 
 static void display_monster_escort_contents(lore_type *lore_ptr)

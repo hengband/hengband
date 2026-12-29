@@ -86,6 +86,7 @@
  */
 static tl::optional<BaseitemKey> select_magic_eater(PlayerType *player_ptr, bool only_browse)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     bool flag, request_list;
     auto tval = ItemKindType::NONE;
     int menu_line = (use_menu ? 1 : 0);
@@ -253,8 +254,8 @@ static tl::optional<BaseitemKey> select_magic_eater(PlayerType *player_ptr, bool
                 chance = level * 4 / 5 + 20;
                 chance -= 3 * (adj_mag_stat[player_ptr->stat_index[mp_ptr->spell_stat]] - 1);
                 level /= 2;
-                if (player_ptr->lev > level) {
-                    chance -= 3 * (player_ptr->lev - level);
+                if (player_level > level) {
+                    chance -= 3 * (player_level - level);
                 }
                 chance = mod_spell_chance_1(player_ptr, chance);
                 chance = std::max<int>(chance, adj_mag_fail[player_ptr->stat_index[mp_ptr->spell_stat]]);
@@ -456,6 +457,7 @@ static tl::optional<BaseitemKey> select_magic_eater(PlayerType *player_ptr, bool
  */
 bool do_cmd_magic_eater(PlayerType *player_ptr, bool only_browse, bool powerful)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     bool use_charge = true;
 
     if (cmd_limit_confused(player_ptr)) {
@@ -475,8 +477,8 @@ bool do_cmd_magic_eater(PlayerType *player_ptr, bool only_browse, bool powerful)
     auto chance = level * 4 / 5 + 20;
     chance -= 3 * (adj_mag_stat[player_ptr->stat_index[mp_ptr->spell_stat]] - 1);
     level /= 2;
-    if (player_ptr->lev > level) {
-        chance -= 3 * (player_ptr->lev - level);
+    if (player_level > level) {
+        chance -= 3 * (player_level - level);
     }
     chance = mod_spell_chance_1(player_ptr, chance);
     chance = std::max<int>(chance, adj_mag_fail[player_ptr->stat_index[mp_ptr->spell_stat]]);

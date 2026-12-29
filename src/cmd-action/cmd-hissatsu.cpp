@@ -81,7 +81,7 @@ static int get_hissatsu_power(PlayerType *player_ptr, SPELL_IDX *sn)
     int j = 0;
     POSITION y = 1;
     POSITION x = 15;
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     char choice;
     concptr p = _("必殺剣", "special attack");
     int menu_line = (use_menu ? 1 : 0);
@@ -384,7 +384,7 @@ void do_cmd_gain_hissatsu(PlayerType *player_ptr)
             continue;
         }
 
-        if (!PlayerRealm::get_spell_info(RealmType::HISSATSU, i).can_learn_at(player_ptr->lev)) {
+        if (!PlayerRealm::get_spell_info(RealmType::HISSATSU, i).can_learn_at(PlayerLevel::get_instance().current())) {
             continue;
         }
 

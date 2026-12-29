@@ -44,7 +44,7 @@ void learn_spell(PlayerType *player_ptr, MonsterAbilityType monspell)
     }
 
     const auto &monster_power = monster_powers.at(monspell);
-    if (randint1(player_ptr->lev + 70) > monster_power.level + 40) {
+    if (randint1(PlayerLevel::get_instance().current() + 70) > monster_power.level + 40) {
         bluemage_data->learnt_blue_magics.set(monspell);
         msg_print(_("{}を学習した！", "You have learned {}!"), monster_power.name);
         gain_exp(player_ptr, monster_power.level * monster_power.smana);

@@ -16,7 +16,6 @@
 #include "mind/mind-weaponsmith.h"
 #include "object-enchant/object-ego.h"
 #include "object-enchant/tr-types.h"
-#include "object-enchant/trg-types.h"
 #include "object/tval-types.h"
 #include "perception/object-perception.h"
 #include "player-base/player-class.h"
@@ -26,7 +25,6 @@
 #include "smith/smith-types.h"
 #include "sv-definition/sv-lite-types.h"
 #include "sv-definition/sv-ring-types.h"
-#include "sv-definition/sv-weapon-types.h"
 #include "system/baseitem/baseitem-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
@@ -288,9 +286,10 @@ static std::string describe_ammo_detail(PlayerType *player_ptr, const ItemEntity
 
 static std::string describe_spike_detail(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto avgdam = player_ptr->mighty_throw ? (1 + 3) : 1;
-    avgdam += ((player_ptr->lev + 30) * (player_ptr->lev + 30) - 900) / 55;
-    const auto energy_fire = 100 - player_ptr->lev;
+    avgdam += ((player_level + 30) * (player_level + 30) - 900) / 55;
+    const auto energy_fire = 100 - player_level;
     const auto avgdam_per_turn = 100 * avgdam / energy_fire;
 
     return fmt::format(" ({}/{})", avgdam, avgdam_per_turn);

@@ -116,9 +116,7 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
         monrace_questor.misc_flags.set(MonsterMiscType::QUESTOR);
     }
 
-    auto &pl = PlayerLevel::get_instance();
-    pl.raise_max_level_to_current();
-    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
+    PlayerLevel::get_instance().raise_max_level_to_current();
 
     auto &dungeon_record = DungeonRecords::get_instance().get_record(floor.dungeon_id);
     if (floor.is_underground() && !floor.is_in_quest()) {

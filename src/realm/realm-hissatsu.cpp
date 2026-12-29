@@ -56,7 +56,7 @@ tl::optional<std::string> do_hissatsu_spell(PlayerType *player_ptr, SPELL_IDX sp
 {
     bool cast = mode == SpellProcessType::CAST;
 
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (spell_id) {
     case 0:

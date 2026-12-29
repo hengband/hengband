@@ -93,7 +93,7 @@ bool VampiricDrain::bite(PlayerType *player_ptr, bool heals_when_full)
 
     msg_print(_("あなたはニヤリとして牙をむいた...", "You grin and bare your fangs..."));
 
-    const auto damage = get_damage(player_ptr->lev);
+    const auto damage = get_damage(PlayerLevel::get_instance().current());
     if (!hypodynamic_bolt(player_ptr, dir, damage)) {
         msg_print(_("げぇ！ひどい味だ。", "Yechh. That tastes foul."));
         return true;

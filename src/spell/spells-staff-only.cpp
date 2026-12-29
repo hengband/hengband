@@ -9,7 +9,6 @@
 #include "status/bad-status-setter.h"
 #include "status/body-improvement.h"
 #include "system/player-type-definition.h"
-#include "timed-effect/timed-effects.h"
 #include "view/display-messages.h"
 
 /*!
@@ -21,7 +20,7 @@
 bool cleansing_nova(PlayerType *player_ptr, bool magic, bool powerful)
 {
     auto ident = dispel_evil(player_ptr, powerful ? 225 : 150);
-    const auto k = 3 * player_ptr->lev;
+    const auto k = 3 * PlayerLevel::get_instance().current();
     const short turns = randint1(25) + k;
     BodyImprovement improvement(player_ptr);
     if (magic) {

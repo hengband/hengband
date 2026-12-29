@@ -7,7 +7,6 @@
 #include "game-option/cheat-options.h"
 #include "game-option/text-display-options.h"
 #include "lore/magic-types-setter.h"
-#include "player-ability/player-ability-types.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/monrace/monrace-definition.h"
 #include "util/string-processor.h"
@@ -16,7 +15,6 @@
 #include "view/display-lore-magics.h"
 #include "view/display-lore-status.h"
 #include "view/display-lore.h"
-#include <algorithm>
 #include <fmt/format.h>
 
 static void set_flags1(lore_type *lore_ptr)
@@ -179,7 +177,7 @@ void process_monster_lore(PlayerType *player_ptr, MonraceId r_idx, monster_lore_
         lore_ptr->old = false;
     }
 
-    display_lore_this(player_ptr, lore_ptr);
+    display_lore_this(lore_ptr);
     if (lore_ptr->special_flags.has(MonsterSpecialType::DIMINISH_MAX_DAMAGE)) {
         lore_ptr->output.write(fmt::format(_("{}は", "{} "), str_upcase_first(Who::who(lore_ptr->msex))));
         lore_ptr->output.write(TERM_RED, _("致命的な威力の攻撃に対して大きな耐性を持っている。", "has the strong resistance for a critical damage.  "));

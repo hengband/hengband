@@ -14,10 +14,9 @@
 #include "system/monrace/monrace-definition.h"
 #include <array>
 
-class PlayerType;
 class MonsterLoreSnapshot {
 public:
-    MonsterLoreSnapshot(const PlayerType &player, const MonraceDefinition &monrace);
+    explicit MonsterLoreSnapshot(const MonraceDefinition &monrace);
 
     bool operator==(const MonsterLoreSnapshot &other) const = default;
 

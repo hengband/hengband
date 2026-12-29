@@ -9,11 +9,9 @@
 #include "core/score-file.h"
 #include "core/score-util.h"
 #include "core/turn-compensator.h"
-#include "game-option/birth-options.h"
 #include "game-option/game-play-options.h"
 #include "io/input-context.h"
 #include "io/report.h"
-#include "io/signal-handlers.h"
 #include "locale/japanese.h"
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
@@ -22,7 +20,6 @@
 #include "system/inner-game-data.h"
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
-#include "term/term-color-types.h"
 #include "util/enum-converter.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
@@ -161,7 +158,7 @@ void show_highclass(PlayerType *player_ptr)
     }
 
     constexpr auto fmt = _("あなた) {1}の{0} (レベル {2:2})", "You) {0} the {1} (Level {2:2})");
-    prt(fmt::format(fmt, player_ptr->name, race_info[enum2i(player_ptr->prace)].title, player_ptr->lev), count + 8, 0);
+    prt(fmt::format(fmt, player_ptr->name, race_info[enum2i(player_ptr->prace)].title, PlayerLevel::get_instance().current()), count + 8, 0);
 
     constexpr auto prompt = _("何かキーを押すとゲームに戻ります", "Hit any key to continue");
     prt(prompt, 0, 0);
@@ -182,6 +179,7 @@ void show_highclass(PlayerType *player_ptr)
  */
 static void race_score(PlayerType *player_ptr, const std::vector<HighScore> &scores, int race_num)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto m = 0;
     auto lastlev = 0;
 
@@ -199,9 +197,9 @@ static void race_score(PlayerType *player_ptr, const std::vector<HighScore> &sco
     }
 
     /* add player if qualified */
-    if ((enum2i(player_ptr->prace) == race_num) && (player_ptr->lev >= lastlev)) {
+    if ((enum2i(player_ptr->prace) == race_num) && (player_level >= lastlev)) {
         constexpr auto fmt = _("あなた) {1}の{0} (レベル {2:2})", "You) {0} the {1} (Level {2:3})");
-        prt(fmt::format(fmt, player_ptr->name, race_info[enum2i(player_ptr->prace)].title, player_ptr->lev), m + 8, 0);
+        prt(fmt::format(fmt, player_ptr->name, race_info[enum2i(player_ptr->prace)].title, player_level), m + 8, 0);
     }
 }
 

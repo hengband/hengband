@@ -363,7 +363,7 @@ void monster_death(PlayerType *player_ptr, MONSTER_IDX m_idx, bool drop_item, At
         world.play_time.update();
         auto &record = md.m_ptr->get_record();
         record.set_defeat_time(world.play_time.elapsed_sec());
-        record.set_defeat_level(player_ptr->lev);
+        record.set_defeat_level(PlayerLevel::get_instance().current());
     }
 
     if (md.monrace->brightness_flags.has_any_of(ld_mask)) {

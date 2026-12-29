@@ -3,7 +3,6 @@
  */
 
 #include "spell-realm/spells-crusade.h"
-#include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
 #include "player-info/race-info.h"
 #include "spell-kind/spells-detection.h"
@@ -11,13 +10,9 @@
 #include "spell-kind/spells-sight.h"
 #include "spell/range-calc.h"
 #include "status/timed-effect-setter.h"
-#include "system/enums/terrain/terrain-characteristics.h"
-#include "system/floor/floor-info.h"
-#include "system/grid-type-definition.h"
 #include "system/player-type-definition.h"
 #include "target/target-checker.h"
 #include "target/target-getter.h"
-#include <cmath>
 
 /*!
  * @brief 一時的聖なるのオーラの継続時間をセットする / Set "tim_sh_holy", notice observable changes
@@ -52,14 +47,15 @@ bool set_tim_eyeeye(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 
 void check_emission(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (player_ptr->tim_emission > 0) {
-        if (player_ptr->lev > 29) {
+        if (player_level > 29) {
             map_area(player_ptr, player_ptr->cur_lite);
         }
-        if (player_ptr->lev > 24) {
+        if (player_level > 24) {
             detect_traps(player_ptr, player_ptr->cur_lite, true, DetectionNotice::NEW_ONLY);
         }
-        if (player_ptr->lev > 19) {
+        if (player_level > 19) {
             detect_monsters_evil(player_ptr, player_ptr->cur_lite, DetectionNotice::NEW_ONLY);
         }
     }
@@ -68,7 +64,7 @@ void check_emission(PlayerType *player_ptr)
 void check_demigod(PlayerType *player_ptr)
 {
     if (player_ptr->mimic_form == MimicKindType::DEMIGOD) {
-        const Dice dice(1, player_ptr->lev * 4);
+        const Dice dice(1, PlayerLevel::get_instance().current() * 4);
 
         dispel_evil(player_ptr, dice.roll());
     }
@@ -77,7 +73,7 @@ void check_demigod(PlayerType *player_ptr)
 bool has_slay_demon_from_exorcism(const PlayerType *player_ptr)
 {
     if (player_ptr->tim_exorcism > 0) {
-        if (player_ptr->lev < THRESHOLD_KILL_FROM_EXORCISM) {
+        if (PlayerLevel::get_instance().current() < THRESHOLD_KILL_FROM_EXORCISM) {
             return true;
         }
     }
@@ -87,7 +83,7 @@ bool has_slay_demon_from_exorcism(const PlayerType *player_ptr)
 bool has_kill_demon_from_exorcism(const PlayerType *player_ptr)
 {
     if (player_ptr->tim_exorcism > 0) {
-        if (player_ptr->lev >= THRESHOLD_KILL_FROM_EXORCISM) {
+        if (PlayerLevel::get_instance().current() >= THRESHOLD_KILL_FROM_EXORCISM) {
             return true;
         }
     }
@@ -97,7 +93,7 @@ bool has_kill_demon_from_exorcism(const PlayerType *player_ptr)
 bool has_slay_undead_from_exorcism(const PlayerType *player_ptr)
 {
     if (player_ptr->tim_exorcism > 0) {
-        if (player_ptr->lev < THRESHOLD_KILL_FROM_EXORCISM) {
+        if (PlayerLevel::get_instance().current() < THRESHOLD_KILL_FROM_EXORCISM) {
             return true;
         }
     }
@@ -107,7 +103,7 @@ bool has_slay_undead_from_exorcism(const PlayerType *player_ptr)
 bool has_kill_undead_from_exorcism(const PlayerType *player_ptr)
 {
     if (player_ptr->tim_exorcism > 0) {
-        if (player_ptr->lev >= THRESHOLD_KILL_FROM_EXORCISM) {
+        if (PlayerLevel::get_instance().current() >= THRESHOLD_KILL_FROM_EXORCISM) {
             return true;
         }
     }

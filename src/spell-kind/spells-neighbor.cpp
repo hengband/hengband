@@ -9,7 +9,6 @@
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 
 /*!
  * @brief ドア生成処理(プレイヤー中心に周囲1マス) / Hooks -- affect adjacent grids (radius 1 ball attack)
@@ -100,7 +99,7 @@ bool disarm_traps_touch(PlayerType *player_ptr)
 bool sleep_monsters_touch(PlayerType *player_ptr)
 {
     BIT_FLAGS flg = PROJECT_KILL | PROJECT_HIDE;
-    return project(player_ptr, 0, 1, player_ptr->y, player_ptr->x, player_ptr->lev, AttributeType::OLD_SLEEP, flg).notice;
+    return project(player_ptr, 0, 1, player_ptr->y, player_ptr->x, PlayerLevel::get_instance().current(), AttributeType::OLD_SLEEP, flg).notice;
 }
 
 /*!
@@ -125,7 +124,7 @@ void wall_breaker(PlayerType *player_ptr)
 {
     const auto p_pos = player_ptr->get_position();
     auto attempts = 1000;
-    if (randint1(80 + player_ptr->lev) < 70) {
+    if (randint1(80 + PlayerLevel::get_instance().current()) < 70) {
         Pos2D pos(0, 0);
         while (attempts--) {
             pos = scatter(*player_ptr->current_floor_ptr, p_pos, 4, PROJECT_NONE);

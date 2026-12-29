@@ -328,7 +328,7 @@ static bool process_post_dig_wall(PlayerType *player_ptr, turn_flags *turn_flags
 void activate_explosive_rune(PlayerType *player_ptr, const Pos2D &pos, const MonraceDefinition &monrace)
 {
     auto &grid = player_ptr->current_floor_ptr->get_grid(pos);
-    const auto level = player_ptr->lev;
+    const auto level = PlayerLevel::get_instance().current();
     if (!grid.is_rune_explosion()) {
         return;
     }
@@ -449,7 +449,7 @@ bool process_monster_movement(PlayerType *player_ptr, turn_flags *turn_flags_ptr
         const auto is_projectable = projectable(floor, p_pos, m_pos);
         const auto can_see = disturb_near && monster.mflag.has(MonsterTemporaryFlagType::VIEW) && is_projectable;
         const auto has_been_killed = monster.get_apparent_record().has_been_killed();
-        const auto is_high_level = disturb_high && has_been_killed && (apparent_monrace.level >= player_ptr->lev);
+        const auto is_high_level = disturb_high && has_been_killed && (apparent_monrace.level >= PlayerLevel::get_instance().current());
         const auto is_unknown_level = disturb_unknown && !has_been_killed;
         if (monster.ml && (disturb_move || can_see || is_high_level || is_unknown_level)) {
             if (monster.is_hostile()) {

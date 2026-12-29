@@ -101,7 +101,7 @@ static void attack_classify(PlayerType *player_ptr, player_attack_type *pa_ptr)
 static void get_bare_knuckle_exp(PlayerType *player_ptr, player_attack_type *pa_ptr)
 {
     const auto &monrace = pa_ptr->m_ptr->get_monrace();
-    if ((monrace.level + 10) <= player_ptr->lev) {
+    if ((monrace.level + 10) <= PlayerLevel::get_instance().current()) {
         return;
     }
 
@@ -134,7 +134,7 @@ static void get_attack_exp(PlayerType *player_ptr, player_attack_type *pa_ptr)
         return;
     }
 
-    if (!o_ptr->is_melee_weapon() || ((monrace.level + 10) <= player_ptr->lev)) {
+    if (!o_ptr->is_melee_weapon() || ((monrace.level + 10) <= PlayerLevel::get_instance().current())) {
         return;
     }
 
@@ -154,7 +154,7 @@ static void calc_num_blow(PlayerType *player_ptr, player_attack_type *pa_ptr)
     } else if (pa_ptr->mode == HISSATSU_COLD) {
         pa_ptr->num_blow = player_ptr->num_blow[pa_ptr->hand] + 2;
     } else if (pa_ptr->mode == DANCER_FOOTWORK) {
-        pa_ptr->num_blow = DancerBeat::calc_footwork_blows(player_ptr->lev, player_ptr->num_blow[pa_ptr->hand]);
+        pa_ptr->num_blow = DancerBeat::calc_footwork_blows(PlayerLevel::get_instance().current(), player_ptr->num_blow[pa_ptr->hand]);
     } else {
         pa_ptr->num_blow = player_ptr->num_blow[pa_ptr->hand];
     }
@@ -320,7 +320,7 @@ static void process_weapon_attack(PlayerType *player_ptr, player_attack_type *pa
     const auto num = o_ptr->damage_dice.num + player_ptr->damage_dice_bonus[pa_ptr->hand].num + magical_brand_extra_dice(pa_ptr);
     const auto sides = o_ptr->damage_dice.sides + player_ptr->damage_dice_bonus[pa_ptr->hand].sides;
     pa_ptr->attack_damage = calc_attack_damage_with_slay(player_ptr, o_ptr, Dice::roll(num, sides), *pa_ptr->m_ptr, pa_ptr->mode, false);
-    calc_surprise_attack_damage(player_ptr, pa_ptr);
+    calc_surprise_attack_damage(pa_ptr);
 
     if (does_equip_cause_earthquake(player_ptr, pa_ptr) || (pa_ptr->chaos_effect == CE_QUAKE) || (pa_ptr->mode == HISSATSU_QUAKE)) {
         *do_quake = true;
@@ -535,7 +535,7 @@ void exe_player_attack_to_monster(PlayerType *player_ptr, POSITION y, POSITION x
     auto pa_ptr = &tmp_attack;
 
     const auto is_human = pa_ptr->monrace->symbol_char_is_any_of("p");
-    const auto is_lowlevel = (pa_ptr->monrace->level < (player_ptr->lev - 15));
+    const auto is_lowlevel = (pa_ptr->monrace->level < (PlayerLevel::get_instance().current() - 15));
 
     attack_classify(player_ptr, pa_ptr);
     get_attack_exp(player_ptr, pa_ptr);

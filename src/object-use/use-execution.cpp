@@ -24,7 +24,6 @@
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 #include "view/object-describer.h"
 
@@ -94,7 +93,8 @@ void ObjectUseEntity::execute()
     item->mark_as_tried();
     if (ident && !item->is_aware()) {
         object_aware(this->player_ptr, *item);
-        gain_exp(this->player_ptr, (item_level + (this->player_ptr->lev >> 1)) / this->player_ptr->lev);
+        const auto player_level = PlayerLevel::get_instance().current();
+        gain_exp(this->player_ptr, (item_level + (player_level >> 1)) / player_level);
     }
 
     dur.request_inventory_arrangement();

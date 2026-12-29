@@ -28,7 +28,7 @@ TEST_CASE("has_lite excludes only the munchkin light for ninjas and gives no lig
     BaseitemList::get_instance().resize(2);
     auto player_unique = std::make_unique<PlayerType>();
     auto *const player_ptr = player_unique.get();
-    player_ptr->lev = 1;
+    const ScopedLevels scoped_levels(1, 1);
 
     SUBCASE("munchkin")
     {

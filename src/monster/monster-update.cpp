@@ -20,7 +20,6 @@
 #include "player-info/sniper-data-type.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "status/element-resistance.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -33,7 +32,6 @@
 #include "target/projection-path-calculator.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/health-bar-tracker.h"
-#include "util/bit-flags-calculator.h"
 #include "world/world.h"
 
 // Update Monster.
@@ -555,7 +553,7 @@ void update_monster(PlayerType *player_ptr, MONSTER_IDX m_idx, bool full)
     um_type *um_ptr = initialize_um_type(player_ptr, &tmp_um, m_idx, full);
     if (disturb_high) {
         const auto &apparent_monrace = um_ptr->m_ptr->get_apparent_monrace();
-        if (um_ptr->m_ptr->get_apparent_record().has_been_killed() && apparent_monrace.level >= player_ptr->lev) {
+        if (um_ptr->m_ptr->get_apparent_record().has_been_killed() && apparent_monrace.level >= PlayerLevel::get_instance().current()) {
             um_ptr->do_disturb = true;
         }
     }

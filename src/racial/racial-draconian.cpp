@@ -22,7 +22,7 @@
  */
 static tl::optional<std::pair<AttributeType, std::string>> decide_breath_kind(PlayerType *player_ptr)
 {
-    if (randint1(100) >= player_ptr->lev) {
+    if (randint1(100) >= PlayerLevel::get_instance().current()) {
         return tl::nullopt;
     }
 
@@ -105,6 +105,7 @@ static tl::optional<std::pair<AttributeType, std::string>> decide_breath_kind(Pl
 
 bool draconian_breath(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto breath_type = one_in_(3) ? AttributeType::COLD : AttributeType::FIRE;
     std::string breath_type_description((breath_type == AttributeType::COLD) ? _("冷気", "cold") : _("炎", "fire"));
     const auto dir = get_aim_dir(player_ptr);
@@ -120,6 +121,6 @@ bool draconian_breath(PlayerType *player_ptr)
 
     stop_mouth(player_ptr);
     msg_print(_("あなたは{}のブレスを吐いた。", "You breathe {}."), breath_type_description);
-    fire_breath(player_ptr, breath_type, dir, player_ptr->lev * 2, (player_ptr->lev / 15) + 1);
+    fire_breath(player_ptr, breath_type, dir, player_level * 2, (player_level / 15) + 1);
     return true;
 }

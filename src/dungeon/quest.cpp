@@ -167,7 +167,7 @@ void complete_quest(PlayerType *player_ptr, QuestId quest_id)
         break;
     }
 
-    record_quest_final_status(&quest, player_ptr->lev, QuestStatusType::COMPLETED);
+    record_quest_final_status(&quest, PlayerLevel::get_instance().current(), QuestStatusType::COMPLETED);
     if (quest.flags & QUEST_FLAG_SILENT) {
         return;
     }
@@ -239,6 +239,7 @@ void quest_discovery(QuestId quest_id)
  */
 void leave_quest_check(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     leaving_quest = player_ptr->current_floor_ptr->quest_number;
     if (!inside_quest(leaving_quest)) {
         return;
@@ -251,13 +252,13 @@ void leave_quest_check(PlayerType *player_ptr)
         return;
     }
 
-    record_quest_final_status(&quest, player_ptr->lev, QuestStatusType::FAILED);
+    record_quest_final_status(&quest, player_level, QuestStatusType::FAILED);
 
     /* Additional settings */
     switch (quest.type) {
     case QuestKindType::TOWER:
         quests.get_quest(QuestId::TOWER1).status = QuestStatusType::FAILED;
-        quests.get_quest(QuestId::TOWER1).complev = static_cast<short>(player_ptr->lev);
+        quests.get_quest(QuestId::TOWER1).complev = static_cast<short>(player_level);
         break;
     case QuestKindType::FIND_ARTIFACT:
         quest.reset_reward();
@@ -302,7 +303,7 @@ void leave_tower_check(PlayerType *player_ptr)
         return;
     }
     tower1.status = QuestStatusType::FAILED;
-    tower1.complev = static_cast<short>(player_ptr->lev);
+    tower1.complev = static_cast<short>(PlayerLevel::get_instance().current());
     auto &world = AngbandWorld::get_instance();
     world.play_time.update();
     tower1.comptime = world.play_time.elapsed_sec();

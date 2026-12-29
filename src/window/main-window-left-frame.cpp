@@ -64,7 +64,7 @@ std::string get_player_title(PlayerType *player_ptr)
         return _("***勝利者***", "***WINNER***");
     }
 
-    return player_titles.at(player_ptr->pclass).at((player_ptr->lev - 1) / 5);
+    return player_titles.at(player_ptr->pclass).at((PlayerLevel::get_instance().current() - 1) / 5);
 }
 
 /*!
@@ -81,10 +81,11 @@ std::string get_displayed_race_title(PlayerType *player_ptr)
 /*!
  * @brief プレイヤーのレベルを表示する / Prints level
  */
-void print_level(PlayerType *player_ptr)
+void print_level()
 {
-    const auto tmp = fmt::format("{:5}", player_ptr->lev);
-    if (player_ptr->lev >= player_ptr->max_plv) {
+    const auto player_level = PlayerLevel::get_instance().current();
+    const auto tmp = fmt::format("{:5}", player_level);
+    if (player_level >= PlayerLevel::get_instance().max_level()) {
         put_str(_("レベル ", "LEVEL "), ROW_LEVEL, 0);
         c_put_str(TERM_L_GREEN, tmp, ROW_LEVEL, COL_LEVEL + 7);
     } else {
@@ -98,16 +99,17 @@ void print_level(PlayerType *player_ptr)
  */
 void print_exp(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     std::string out_val;
 
     PlayerRace pr(player_ptr);
     if ((!exp_need) || pr.equals(PlayerRaceType::ANDROID)) {
         out_val = fmt::format("{:8}", player_ptr->exp);
     } else {
-        if (player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) {
+        if (player_level >= PLAYER_MAX_MAX_LEVEL) {
             out_val = "********";
         } else {
-            out_val = fmt::format("{:8}", calc_next_level_exp(player_ptr->lev, player_ptr->expfact, false) - player_ptr->exp);
+            out_val = fmt::format("{:8}", calc_next_level_exp(player_level, player_ptr->expfact, false) - player_ptr->exp);
         }
     }
 
@@ -260,7 +262,7 @@ void print_frame_basic(PlayerType *player_ptr)
 {
     print_field(str_prefix_by_width(get_displayed_race_title(player_ptr), 12), ROW_RACE, COL_RACE);
     print_title(player_ptr);
-    print_level(player_ptr);
+    print_level();
     print_exp(player_ptr);
     for (int i = 0; i < A_MAX; i++) {
         print_stat(player_ptr, i);

@@ -12,10 +12,8 @@
 #include "player-attack/player-attack.h"
 #include "player-base/player-race.h"
 #include "player-info/race-info.h"
-#include "player-info/race-types.h"
 #include "player/player-damage.h"
 #include "player/player-status-flags.h"
-#include "realm/realm-types.h"
 #include "spell-kind/earthquake.h"
 #include "spell-kind/spells-beam.h"
 #include "spell-kind/spells-charm.h"
@@ -55,7 +53,7 @@ tl::optional<std::string> do_nature_spell(PlayerType *player_ptr, SPELL_IDX spel
     bool info = mode == SpellProcessType::INFO;
     bool cast = mode == SpellProcessType::CAST;
 
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (spell) {
     case 0: {

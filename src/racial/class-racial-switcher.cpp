@@ -9,7 +9,6 @@
 #include "mind/mind-elementalist.h"
 #include "player/player-realm.h"
 #include "racial/racial-util.h"
-#include "realm/realm-types.h"
 #include "system/player-type-definition.h"
 #include "system/player/player-level.h"
 #include <fmt/format.h>
@@ -21,8 +20,7 @@
  */
 void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 {
-    auto &pl = PlayerLevel::get_instance();
-    const auto player_level = pl.current();
+    const auto player_level = PlayerLevel::get_instance().current();
     rpi_type rpi;
     switch (player_ptr->pclass) {
     case PlayerClassType::WARRIOR:
@@ -200,7 +198,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi.info = fmt::format("{}{}", KWD_POWER, player_level);
         rpi.text = _("1体のモンスターをペットにする。抵抗されると無効。", "Attempts to charm a monster.");
         rpi.min_level = 1;
-        rpi.cost = (player_ptr->lev + 3) / 4;
+        rpi.cost = (player_level + 3) / 4;
         rpi.stat = A_CHR;
         rpi.fail = 10;
         rc_ptr->add_power(rpi, RC_IDX_CLASS_0);
@@ -209,7 +207,7 @@ void switch_class_racial(PlayerType *player_ptr, rc_type *rc_ptr)
         rpi.info = fmt::format("{}{}", KWD_POWER, player_level);
         rpi.text = _("周辺のモンスターをペットにする。抵抗されると無効。", "Attempts to charm a monsters in your sight.");
         rpi.min_level = 30;
-        rpi.cost = (player_ptr->lev + 20) / 2;
+        rpi.cost = (player_level + 20) / 2;
         rpi.stat = A_CHR;
         rpi.fail = 10;
         rc_ptr->add_power(rpi, -4);

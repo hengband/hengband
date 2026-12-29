@@ -57,6 +57,7 @@ bool ScrollReadExecutor::is_identified() const
 
 bool ScrollReadExecutor::read()
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto used_up = true;
     const auto &floor = *this->player_ptr->current_floor_ptr;
     switch (*this->o_ptr->bi_key.sval()) {
@@ -124,7 +125,7 @@ bool ScrollReadExecutor::read()
 
         break;
     case SV_SCROLL_SUMMON_KIN:
-        if (summon_kin_player(this->player_ptr, this->player_ptr->lev, this->player_ptr->y, this->player_ptr->x, PM_FORCE_PET | PM_ALLOW_GROUP)) {
+        if (summon_kin_player(this->player_ptr, player_level, this->player_ptr->y, this->player_ptr->x, PM_FORCE_PET | PM_ALLOW_GROUP)) {
             this->ident = true;
         }
 
@@ -317,7 +318,7 @@ bool ScrollReadExecutor::read()
         this->ident = true;
         break;
     case SV_SCROLL_PROTECTION_FROM_EVIL: {
-        const auto k = 3 * this->player_ptr->lev;
+        const auto k = 3 * player_level;
         BodyImprovement improvement(this->player_ptr);
         improvement.mod_protection(randint1(25) + k);
         if (improvement.has_effect()) {

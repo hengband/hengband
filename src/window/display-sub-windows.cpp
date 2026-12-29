@@ -60,7 +60,6 @@
 #include "window/overview-map-cache.h"
 #include "world/world.h"
 #include <algorithm>
-#include <concepts>
 #include <fmt/format.h>
 #include <mutex>
 #include <ranges>
@@ -597,15 +596,14 @@ void fix_monster(PlayerType *player_ptr)
         [player_ptr] {
             display_roff(player_ptr);
         });
-    displayed_monster_lore = MonsterLoreSnapshot(*player_ptr, tracker.get_tracking_monrace());
+    displayed_monster_lore = MonsterLoreSnapshot(tracker.get_tracking_monrace());
 }
 
 /*!
  * @brief 思い出のサブウィンドウを描いたときから、表示する思い出が変わっていたら描き直しを要求する
- * @param player プレイヤーへの参照
  * @details 描いたときの表示を決める値と比べる (MonsterLoreSnapshot を参照)
  */
-void request_monster_lore_redraw_if_changed(const PlayerType &player)
+void request_monster_lore_redraw_if_changed()
 {
     auto &dur = DeferredUpdateRequests::get_instance();
     const auto &tracker = LoreTracker::get_instance();
@@ -613,7 +611,7 @@ void request_monster_lore_redraw_if_changed(const PlayerType &player)
         return;
     }
 
-    if (*displayed_monster_lore != MonsterLoreSnapshot(player, tracker.get_tracking_monrace())) {
+    if (*displayed_monster_lore != MonsterLoreSnapshot(tracker.get_tracking_monrace())) {
         dur.set_flag(SubWindowRedrawingFlag::MONSTER_LORE);
     }
 }
@@ -846,7 +844,7 @@ static void display_spell_list(PlayerType *player_ptr)
     }
 
     if (pc.has_listed_magics()) {
-        int plev = player_ptr->lev;
+        const auto plev = PlayerLevel::get_instance().current();
         MindKindType use_mind;
         bool use_hp = false;
 

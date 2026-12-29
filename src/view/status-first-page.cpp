@@ -19,12 +19,10 @@
 #include "player-info/monk-data-type.h"
 #include "player-status/player-hand-types.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "sv-definition/sv-weapon-types.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "term/term-color-types.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-util.h"
 #include <fmt/format.h>
 
@@ -37,6 +35,7 @@
  */
 void calc_player_shot_params(PlayerType *player_ptr, ItemEntity *o_ptr, int *shots, int *shot_frac)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (!o_ptr->is_valid()) {
         return;
     }
@@ -55,13 +54,13 @@ void calc_player_shot_params(PlayerType *player_ptr, ItemEntity *o_ptr, int *sho
         return;
     }
 
-    if (player_ptr->lev >= 10) {
+    if (player_level >= 10) {
         (*shots)++;
     }
-    if (player_ptr->lev >= 30) {
+    if (player_level >= 30) {
         (*shots)++;
     }
-    if (player_ptr->lev >= 45) {
+    if (player_level >= 45) {
         (*shots)++;
     }
 }
@@ -77,27 +76,28 @@ void calc_player_shot_params(PlayerType *player_ptr, ItemEntity *o_ptr, int *sho
  */
 static bool calc_weapon_damage_limit(PlayerType *player_ptr, int hand, int *damage, int *basedam, ItemEntity *o_ptr)
 {
-    int player_level = player_ptr->lev;
+    const auto player_level = PlayerLevel::get_instance().current();
     if (hand > 0) {
         damage[hand] = 0;
         return false;
     }
 
     PlayerClass pc(player_ptr);
+    auto stance_level = player_level;
     if (pc.equals(PlayerClassType::FORCETRAINER)) {
-        player_level = std::max(1, player_level - 3);
+        stance_level = std::max(1, stance_level - 3);
     }
 
     if (pc.monk_stance_is(MonkStanceType::BYAKKO)) {
-        *basedam = monk_ave_damage[player_level][1];
+        *basedam = monk_ave_damage[stance_level][1];
     } else if (pc.monk_stance_is(MonkStanceType::GENBU) || pc.monk_stance_is(MonkStanceType::SUZAKU)) {
-        *basedam = monk_ave_damage[player_level][2];
+        *basedam = monk_ave_damage[stance_level][2];
     } else {
-        *basedam = monk_ave_damage[player_level][0];
+        *basedam = monk_ave_damage[stance_level][0];
     }
     bool impact = player_ptr->impact != 0;
-    WEIGHT weight = player_ptr->lev * calc_monk_attack_weight(player_ptr);
-    int to_h = player_ptr->lev * 7 / 10; // 命中計算が煩雑なのでおよその値を使用する
+    WEIGHT weight = player_level * calc_monk_attack_weight(player_ptr);
+    int to_h = player_level * 7 / 10; // 命中計算が煩雑なのでおよその値を使用する
 
     *basedam = calc_expect_crit(player_ptr, weight, to_h, *basedam, player_ptr->dis_to_h[0], false, impact, 100);
 

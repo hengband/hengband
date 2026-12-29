@@ -66,7 +66,7 @@ static void rd_hengband_dungeons()
     }
 }
 
-void rd_dungeons(PlayerType *player_ptr)
+void rd_dungeons()
 {
     if (h_older_than(0, 3, 8)) {
         rd_zangband_dungeon();
@@ -74,9 +74,7 @@ void rd_dungeons(PlayerType *player_ptr)
         rd_hengband_dungeons();
     }
 
-    auto &pl = PlayerLevel::get_instance();
-    pl.raise_max_level_to_current();
-    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
+    PlayerLevel::get_instance().raise_max_level_to_current();
 }
 
 /*!

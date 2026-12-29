@@ -20,7 +20,6 @@
 #include "mind/mind-numbers.h"
 #include "monster-race/race-behavior-flags.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-description-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-timed-effects.h"
 #include "object/warning.h"
@@ -433,7 +432,7 @@ bool fan_slash(PlayerType *player_ptr)
         return false;
     }
 
-    const auto damage = DancerBeat::calc_fan_slash_damage(PlayerDancer(player_ptr).get_beat(), player_ptr->lev);
+    const auto damage = DancerBeat::calc_fan_slash_damage(PlayerDancer(player_ptr).get_beat(), PlayerLevel::get_instance().current());
     msg_print(_("扇を広げるように斬り払った！", "You sweep your blade in a wide fan!"));
     (void)fire_breath(player_ptr, AttributeType::MISSILE, dir, damage, DancerBeat::FAN_SLASH_RADIUS);
     return true;
@@ -721,7 +720,7 @@ bool toss_rose(PlayerType *player_ptr)
         return false;
     }
 
-    const auto damage = DancerBeat::calc_rose_toss_damage(PlayerDancer(player_ptr).get_beat(), player_ptr->lev);
+    const auto damage = DancerBeat::calc_rose_toss_damage(PlayerDancer(player_ptr).get_beat(), PlayerLevel::get_instance().current());
     msg_print(_("くわえていた薔薇を投げつけた！", "You toss the rose from between your teeth!"));
     (void)fire_bolt(player_ptr, AttributeType::MISSILE, dir, damage);
     return true;
@@ -743,7 +742,7 @@ bool applause(PlayerType *player_ptr)
 
     const auto beat = dancer.get_beat();
     msg_print(_("観客から喝采を浴びた！", "Your audience bursts into applause!"));
-    dancer.project_audience(audience, AttributeType::STUN, DancerBeat::calc_applause_stun_power(beat, player_ptr->lev));
+    dancer.project_audience(audience, AttributeType::STUN, DancerBeat::calc_applause_stun_power(beat, PlayerLevel::get_instance().current()));
     (void)hp_player(player_ptr, DancerBeat::calc_applause_heal(beat, static_cast<int>(audience.size())));
     return true;
 }
@@ -787,7 +786,7 @@ bool captivate(PlayerType *player_ptr)
             continue;
         }
 
-        if (randint0(100) >= DancerBeat::calc_charm_chance(beat, player_ptr->lev, monrace.level)) {
+        if (randint0(100) >= DancerBeat::calc_charm_chance(beat, PlayerLevel::get_instance().current(), monrace.level)) {
             continue;
         }
 
@@ -975,7 +974,7 @@ bool finale(PlayerType *player_ptr)
     }
 
     msg_print(_("終幕の舞を舞い納めた！", "You perform the grand finale!"));
-    dancer.project_audience(audience, AttributeType::MISSILE, DancerBeat::calc_finale_damage(dancer.get_beat(), player_ptr->lev));
+    dancer.project_audience(audience, AttributeType::MISSILE, DancerBeat::calc_finale_damage(dancer.get_beat(), PlayerLevel::get_instance().current()));
     dancer.start_breathless();
     return true;
 }
@@ -1067,7 +1066,7 @@ void show_dance_detail(int index)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @return 選んだ舞 (やめるなら NONE、キャンセルしたら tl::nullopt)
  */
-tl::optional<DancerDanceType> select_dance(PlayerType *player_ptr)
+tl::optional<DancerDanceType> select_dance()
 {
     constexpr auto prompt = _("どの舞を舞いますか？ (大文字で説明。切り替えや中止で拍が半分)", "Which dance? (A-Z: describe; switching or stopping halves beat) ");
     screen_save();
@@ -1096,7 +1095,7 @@ tl::optional<DancerDanceType> select_dance(PlayerType *player_ptr)
             return DancerDanceType::NONE;
         }
 
-        if ((index <= static_cast<int>(DANCE_MENU.size())) && (player_ptr->lev >= DANCE_MENU[index - 1].min_level)) {
+        if ((index <= static_cast<int>(DANCE_MENU.size())) && (PlayerLevel::get_instance().current() >= DANCE_MENU[index - 1].min_level)) {
             screen_load();
             return DANCE_MENU[index - 1].dance;
         }
@@ -1175,7 +1174,7 @@ bool cast_dancer_spell(PlayerType *player_ptr, MindDancerType spell)
  */
 bool choose_dance(PlayerType *player_ptr)
 {
-    const auto dance = select_dance(player_ptr);
+    const auto dance = select_dance();
     if (!dance) {
         return false;
     }

@@ -286,7 +286,7 @@ static void display_player_speed(PlayerType *player_ptr, TERM_COLOR attr, int ba
     }
 
     display_player_one_line(ENTRY_SPEED, buf, attr);
-    display_player_one_line(ENTRY_LEVEL, fmt::format("{}", player_ptr->lev), TERM_L_GREEN);
+    display_player_one_line(ENTRY_LEVEL, fmt::format("{}", PlayerLevel::get_instance().current()), TERM_L_GREEN);
 }
 
 /*!
@@ -295,6 +295,7 @@ static void display_player_speed(PlayerType *player_ptr, TERM_COLOR attr, int ba
  */
 static void display_player_exp(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     PlayerRace pr(player_ptr);
     int e = pr.equals(PlayerRaceType::ANDROID) ? ENTRY_EXP_ANDR : ENTRY_CUR_EXP;
     if (player_ptr->exp >= player_ptr->max_exp) {
@@ -309,10 +310,10 @@ static void display_player_exp(PlayerType *player_ptr)
 
     e = pr.equals(PlayerRaceType::ANDROID) ? ENTRY_EXP_TO_ADV_ANDR : ENTRY_EXP_TO_ADV;
 
-    if (player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) {
+    if (player_level >= PLAYER_MAX_MAX_LEVEL) {
         display_player_one_line(e, "*****", TERM_L_GREEN);
     } else {
-        const auto exp = calc_next_level_exp(player_ptr->lev, player_ptr->expfact, pr.equals(PlayerRaceType::ANDROID));
+        const auto exp = calc_next_level_exp(player_level, player_ptr->expfact, pr.equals(PlayerRaceType::ANDROID));
         display_player_one_line(e, fmt::format("{}", exp), TERM_L_GREEN);
     }
 }

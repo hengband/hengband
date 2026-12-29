@@ -6,7 +6,6 @@
 #include "monster-floor/monster-summon.h"
 #include "monster-floor/place-monster-types.h"
 #include "player/digestion-processor.h"
-#include "realm/realm-types.h"
 #include "spell-kind/spells-beam.h"
 #include "spell-kind/spells-detection.h"
 #include "spell-kind/spells-floor.h"
@@ -39,7 +38,7 @@ tl::optional<std::string> do_arcane_spell(PlayerType *player_ptr, SPELL_IDX spel
     bool info = mode == SpellProcessType::INFO;
     bool cast = mode == SpellProcessType::CAST;
 
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (spell) {
     case 0: {

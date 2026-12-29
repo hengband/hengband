@@ -2,12 +2,8 @@
 #include "mutation/mutation-flag-types.h"
 #include "player-base/player-class.h"
 #include "player-info/class-info.h"
-#include "player-info/mimic-info-table.h"
 #include "player-info/samurai-data-type.h"
 #include "player/player-personality.h"
-#include "player/race-info-table.h"
-#include "player/special-defense-types.h"
-#include "realm/realm-hex-numbers.h"
 #include "spell-realm/spells-hex.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
@@ -123,10 +119,11 @@ BIT_FLAGS PlayerCharisma::get_bad_flags()
  */
 int16_t PlayerCharisma::set_exception_use_status(int16_t value)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (this->player_ptr->muta.has(PlayerMutationType::ILL_NORM)) {
         /* 10 to 18/90 charisma, guaranteed, based on level */
-        if (value < 8 + 2 * this->player_ptr->lev) {
-            value = 8 + 2 * this->player_ptr->lev;
+        if (value < 8 + 2 * player_level) {
+            value = 8 + 2 * player_level;
         }
     }
     return value;

@@ -202,19 +202,20 @@ bool rush_attack(PlayerType *player_ptr, bool *mdeath)
  */
 void process_surprise_attack(PlayerType *player_ptr, player_attack_type *pa_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &monrace = pa_ptr->m_ptr->get_monrace();
     if (!has_melee_weapon(player_ptr, enum2i(INVEN_MAIN_HAND) + pa_ptr->hand) || player_ptr->is_icky_wield[pa_ptr->hand]) {
         return;
     }
 
-    int tmp = player_ptr->lev * 6 + (player_ptr->skill_stl + 10) * 4;
+    int tmp = player_level * 6 + (player_ptr->skill_stl + 10) * 4;
     if (player_ptr->monlite && (pa_ptr->mode != HISSATSU_NYUSIN)) {
         tmp /= 3;
     }
     if (has_aggravate(player_ptr)) {
         tmp /= 2;
     }
-    if (monrace.level > (player_ptr->lev * player_ptr->lev / 20 + 10)) {
+    if (monrace.level > (player_level * player_level / 20 + 10)) {
         tmp /= 3;
     }
 
@@ -251,15 +252,16 @@ void print_surprise_attack(player_attack_type *pa_ptr)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param pa_ptr 直接攻撃構造体への参照ポインタ
  */
-void calc_surprise_attack_damage(PlayerType *player_ptr, player_attack_type *pa_ptr)
+void calc_surprise_attack_damage(player_attack_type *pa_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (pa_ptr->backstab) {
-        pa_ptr->attack_damage *= (3 + (player_ptr->lev / 20));
+        pa_ptr->attack_damage *= (3 + (player_level / 20));
         return;
     }
 
     if (pa_ptr->surprise_attack) {
-        pa_ptr->attack_damage = pa_ptr->attack_damage * (5 + (player_ptr->lev * 2 / 25)) / 2;
+        pa_ptr->attack_damage = pa_ptr->attack_damage * (5 + (player_level * 2 / 25)) / 2;
         return;
     }
 
@@ -350,7 +352,7 @@ bool set_superstealth(PlayerType *player_ptr, bool set)
  */
 bool cast_ninja_spell(PlayerType *player_ptr, MindNinjaType spell)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     auto ninja_data = PlayerClass(player_ptr).get_specific_data<ninja_data_type>();
     switch (spell) {
     case MindNinjaType::DARKNESS_CREATION:
@@ -385,7 +387,7 @@ bool cast_ninja_spell(PlayerType *player_ptr, MindNinjaType spell)
 
         break;
     case MindNinjaType::ABSCONDING:
-        teleport_player(player_ptr, player_ptr->lev * 5, TELEPORT_SPONTANEOUS);
+        teleport_player(player_ptr, plev * 5, TELEPORT_SPONTANEOUS);
         break;
     case MindNinjaType::HIT_AND_AWAY:
         if (!hit_and_away(player_ptr)) {

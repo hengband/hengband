@@ -81,7 +81,7 @@ bool cast_mindcrafter_spell(PlayerType *player_ptr, MindMindcrafterType spell)
     bool b = false;
     int dam = 0;
     TIME_EFFECT t;
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     switch (spell) {
     case MindMindcrafterType::PRECOGNITION:
         if (plev > 44) {

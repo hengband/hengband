@@ -3,7 +3,6 @@
 #include "effect/spells-effect-util.h"
 #include "floor/floor-object.h"
 #include "floor/line-of-sight.h"
-#include "game-option/birth-options.h"
 #include "hpmp/hp-mp-processor.h"
 #include "inventory/inventory-object.h"
 #include "monster-floor/monster-summon.h"
@@ -11,7 +10,6 @@
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
 #include "monster/monster-util.h"
-#include "monster/smart-learn-types.h"
 #include "object/item-tester-hooker.h"
 #include "object/item-use-flags.h"
 #include "spell-kind/earthquake.h"
@@ -25,7 +23,6 @@
 #include "spell/spells-status.h"
 #include "spell/summon-types.h"
 #include "status/bad-status-setter.h"
-#include "sv-definition/sv-other-types.h"
 #include "system/enums/monrace/monrace-id.h"
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
@@ -51,7 +48,7 @@
 bool trump_summoning(PlayerType *player_ptr, int num, bool pet, POSITION y, POSITION x, DEPTH lev, summon_type type, BIT_FLAGS mode)
 {
     /* Default level */
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     if (!lev) {
         lev = plev * 2 / 3 + randint1(plev / 2);
     }
@@ -95,7 +92,7 @@ bool cast_summon_demon(PlayerType *player_ptr, int power)
     } else {
         flg |= PM_NO_PET;
     }
-    if (!(pet && (player_ptr->lev < 50))) {
+    if (!(pet && (PlayerLevel::get_instance().current() < 50))) {
         flg |= PM_ALLOW_GROUP;
     }
 
@@ -115,11 +112,12 @@ bool cast_summon_demon(PlayerType *player_ptr, int power)
 
 bool cast_summon_undead(PlayerType *player_ptr, int power)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     bool pet = one_in_(3);
-    summon_type type = (player_ptr->lev > 47 ? SUMMON_HI_UNDEAD : SUMMON_UNDEAD);
+    summon_type type = (player_level > 47 ? SUMMON_HI_UNDEAD : SUMMON_UNDEAD);
 
     BIT_FLAGS mode = 0L;
-    if (!pet || ((player_ptr->lev > 24) && one_in_(3))) {
+    if (!pet || ((player_level > 24) && one_in_(3))) {
         mode |= PM_ALLOW_GROUP;
     }
     if (pet) {
@@ -165,7 +163,7 @@ bool cast_summon_elemental(PlayerType *player_ptr, int power)
 {
     bool pet = one_in_(3);
     BIT_FLAGS mode = 0L;
-    if (!(pet && (player_ptr->lev < 50))) {
+    if (!(pet && (PlayerLevel::get_instance().current() < 50))) {
         mode |= PM_ALLOW_GROUP;
     }
     if (pet) {
@@ -217,7 +215,7 @@ bool cast_summon_greater_demon(PlayerType *player_ptr)
         return false;
     }
 
-    const auto summon_lev = player_ptr->lev * 2 / 3 + item->get_monrace().level;
+    const auto summon_lev = PlayerLevel::get_instance().current() * 2 / 3 + item->get_monrace().level;
     if (summon_specific(player_ptr, player_ptr->y, player_ptr->x, summon_lev, SUMMON_HI_DEMON, (PM_ALLOW_GROUP | PM_FORCE_PET))) {
         msg_print(_("硫黄の悪臭が充満した。", "The area fills with a stench of sulphur and brimstone."));
         msg_print(_("「ご用でございますか、ご主人様」", "'What is thy bidding... Master?'"));
@@ -345,6 +343,7 @@ void mitokohmon(PlayerType *player_ptr)
  */
 int activate_hi_summon(PlayerType *player_ptr, POSITION y, POSITION x, bool can_pet)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     BIT_FLAGS mode = PM_ALLOW_GROUP;
     bool pet = false;
     if (can_pet) {
@@ -361,7 +360,7 @@ int activate_hi_summon(PlayerType *player_ptr, POSITION y, POSITION x, bool can_
     }
 
     DEPTH dungeon_level = player_ptr->current_floor_ptr->dun_level;
-    DEPTH summon_lev = (pet ? player_ptr->lev * 2 / 3 + randint1(player_ptr->lev / 2) : dungeon_level);
+    DEPTH summon_lev = (pet ? player_level * 2 / 3 + randint1(player_level / 2) : dungeon_level);
     int count = 0;
     for (int i = 0; i < (randint1(7) + (dungeon_level / 40)); i++) {
         switch (randint1(25) + (dungeon_level / 20)) {
@@ -445,7 +444,7 @@ int activate_hi_summon(PlayerType *player_ptr, POSITION y, POSITION x, bool can_
  */
 void cast_invoke_spirits(PlayerType *player_ptr, const Direction &dir)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     int die = randint1(100) + plev / 5;
     int vir = virtue_number(player_ptr, Virtue::CHANCE);
 

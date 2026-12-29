@@ -322,7 +322,7 @@ void DeathSpellCaster::cast_undead_mind(PlayerType *player_ptr, int duration)
 {
     (void)BadStatusSetter(player_ptr).set_fear(0);
     (void)set_tim_res_fear(player_ptr, to_duration(duration), false);
-    if (DeathSpellExtraEffect::has_horror_resistance(player_ptr->lev)) {
+    if (DeathSpellExtraEffect::has_horror_resistance(PlayerLevel::get_instance().current())) {
         (void)DeathRealmEffect::set_horror_resistance(player_ptr, duration, false);
     }
 }
@@ -336,7 +336,7 @@ void DeathSpellCaster::cast_undead_mind(PlayerType *player_ptr, int duration)
 void DeathSpellCaster::cast_undead_eyes(PlayerType *player_ptr, int duration)
 {
     (void)DeathRealmEffect::set_night_sight(player_ptr, duration, false);
-    if (DeathSpellExtraEffect::has_see_invisible(player_ptr->lev)) {
+    if (DeathSpellExtraEffect::has_see_invisible(PlayerLevel::get_instance().current())) {
         (void)set_tim_invis(player_ptr, to_duration(duration), false);
     }
 }
@@ -350,11 +350,12 @@ void DeathSpellCaster::cast_undead_eyes(PlayerType *player_ptr, int duration)
 void DeathSpellCaster::cast_undead_shroud(PlayerType *player_ptr, int duration)
 {
     (void)set_oppose_cold(player_ptr, to_duration(duration), false);
-    if (DeathSpellExtraEffect::has_poison_resistance(player_ptr->lev)) {
+    const auto player_level = PlayerLevel::get_instance().current();
+    if (DeathSpellExtraEffect::has_poison_resistance(player_level)) {
         (void)set_oppose_pois(player_ptr, to_duration(duration), false);
     }
 
-    if (DeathSpellExtraEffect::has_nether_resistance(player_ptr->lev)) {
+    if (DeathSpellExtraEffect::has_nether_resistance(player_level)) {
         (void)set_tim_res_nether(player_ptr, to_duration(duration), false);
     }
 }
@@ -366,7 +367,7 @@ void DeathSpellCaster::cast_undead_shroud(PlayerType *player_ptr, int duration)
  */
 void DeathSpellCaster::summon_bones(PlayerType *player_ptr)
 {
-    const auto count = DeathSpellPower::get_bone_count(player_ptr->lev);
+    const auto count = DeathSpellPower::get_bone_count(PlayerLevel::get_instance().current());
     auto has_summoned = false;
     for (auto i = 0; i < count; i++) {
         const auto monrace_id = rand_choice(BONE_MONRACES);

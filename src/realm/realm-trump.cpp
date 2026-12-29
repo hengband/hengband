@@ -42,7 +42,7 @@ tl::optional<std::string> do_trump_spell(PlayerType *player_ptr, SPELL_IDX spell
     bool cast = mode == SpellProcessType::CAST;
     bool fail = mode == SpellProcessType::FAIL;
 
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (spell) {
     case 0: {

@@ -6,7 +6,6 @@
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
 #include "floor/floor-object.h"
-#include "game-option/text-display-options.h"
 #include "io/command-repeater.h"
 #include "io/input-context.h"
 #include "io/input-key-requester.h"
@@ -473,7 +472,7 @@ static void add_essence(PlayerType *player_ptr, SmithCategoryType mode)
 
         add_essence_count = item->pval;
     } else if (effect == SmithEffectType::SLAY_GLOVE) {
-        const auto max_val = player_ptr->lev / 7 + 3;
+        const auto max_val = PlayerLevel::get_instance().current() / 7 + 3;
         const auto num_enchants = input_numerics(prompt, 1, max_val, 1);
         if (!num_enchants) {
             return;

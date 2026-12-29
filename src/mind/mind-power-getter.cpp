@@ -57,7 +57,7 @@ bool MindPowerGetter::get_mind_power(SPELL_IDX *sn, bool only_browse)
     }
 
     for (this->index = 0; this->index < std::ssize(this->mind_ptr->info); this->index++) {
-        if (mind_ptr->info[this->index].min_lev <= this->player_ptr->lev) {
+        if (mind_ptr->info[this->index].min_lev <= PlayerLevel::get_instance().current()) {
             this->num++;
         }
     }
@@ -145,7 +145,7 @@ bool MindPowerGetter::select_spell_index(SPELL_IDX *sn)
         }
     }
 
-    return mind_ptr->info[*sn].min_lev <= this->player_ptr->lev;
+    return mind_ptr->info[*sn].min_lev <= PlayerLevel::get_instance().current();
 }
 
 bool MindPowerGetter::decide_mind_choice(std::string_view prompt, char first_label, char last_label, const bool only_browse)
@@ -266,7 +266,7 @@ void MindPowerGetter::display_each_mind_chance(bool only_browse)
     std::vector<BotPowerListRow> bot_rows;
     for (this->index = 0; this->index < std::ssize(mind_ptr->info); this->index++) {
         this->spell = &mind_ptr->info[this->index];
-        if (this->spell->min_lev > this->player_ptr->lev) {
+        if (this->spell->min_lev > PlayerLevel::get_instance().current()) {
             break;
         }
 

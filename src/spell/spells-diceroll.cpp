@@ -90,14 +90,15 @@ bool common_saving_throw_control(PlayerType *player_ptr, int pow, const MonsterE
  */
 int beam_chance(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     PlayerClass pc(player_ptr);
     if (pc.equals(PlayerClassType::MAGE)) {
-        return player_ptr->lev;
+        return player_level;
     }
 
     if (pc.equals(PlayerClassType::HIGH_MAGE) || pc.equals(PlayerClassType::SORCERER)) {
-        return player_ptr->lev + 10;
+        return player_level + 10;
     }
 
-    return player_ptr->lev / 2;
+    return player_level / 2;
 }

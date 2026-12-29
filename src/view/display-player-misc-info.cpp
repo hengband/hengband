@@ -58,7 +58,7 @@ void display_player_misc_info(PlayerType *player_ptr)
     put_str(_("ＨＰ  :", "Hits  :"), 7, 1);
     put_str(_("ＭＰ  :", "Mana  :"), 8, 1);
 
-    c_put_str(TERM_L_BLUE, fmt::format("{}", player_ptr->lev), 6, 9);
+    c_put_str(TERM_L_BLUE, fmt::format("{}", PlayerLevel::get_instance().current()), 6, 9);
     c_put_str(TERM_L_BLUE, fmt::format("{}/{}", player_ptr->chp, player_ptr->mhp), 7, 9);
     c_put_str(TERM_L_BLUE, fmt::format("{}/{}", player_ptr->csp, player_ptr->msp), 8, 9);
 }

@@ -350,6 +350,7 @@ void do_cmd_go_down(PlayerType *player_ptr)
  */
 void do_cmd_walk(PlayerType *player_ptr, bool pickup)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     start_command_repeat();
 
     const auto is_wild_mode = AngbandWorld::get_instance().is_wild_mode();
@@ -370,7 +371,7 @@ void do_cmd_walk(PlayerType *player_ptr, bool pickup)
     }
 
     if (player_ptr->action == ACTION_HAYAGAKE) {
-        auto energy_use = (ENERGY)(player_ptr->energy_use * (45 - (player_ptr->lev / 2)) / 100);
+        auto energy_use = (ENERGY)(player_ptr->energy_use * (45 - (player_level / 2)) / 100);
         energy.set_player_turn_energy(energy_use);
     }
 
@@ -390,8 +391,8 @@ void do_cmd_walk(PlayerType *player_ptr, bool pickup)
     }
 
     const auto wild_level = WildernessGrids::get_instance().get_player_grid().get_level();
-    const auto ambush_chance = std::max(120 + player_ptr->lev * 10 - wild_level + 5, 1);
-    if (((wild_level + 5) <= (player_ptr->lev / 2)) || (randint0(ambush_chance) >= (21 - player_ptr->skill_stl))) {
+    const auto ambush_chance = std::max(120 + player_level * 10 - wild_level + 5, 1);
+    if (((wild_level + 5) <= (player_level / 2)) || (randint0(ambush_chance) >= (21 - player_ptr->skill_stl))) {
         return;
     }
 

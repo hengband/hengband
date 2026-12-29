@@ -669,7 +669,7 @@ TEST_CASE("FixedMapPD town JSONC files select conditional rows and starts")
     vanilla_town = lite_town = false;
     quit_aux = throw_town_load_failure;
     init_flags = INIT_CREATE_DUNGEON;
-    fixture.player_ptr->lev = 7;
+    const ScopedLevels scoped_levels(7, 7);
     REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 1);
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].info, (CAVE_MARK | CAVE_GLOW));
@@ -684,7 +684,7 @@ TEST_CASE("FixedMapPD town JSONC files select conditional rows and starts")
     CHECK_EQ(fixture.player_ptr->oldpx, 1);
     CHECK_EQ(fixture.floor_ptr->height, SCREEN_HGT);
     CHECK_EQ(fixture.floor_ptr->width, SCREEN_WID);
-    fixture.player_ptr->lev = 8;
+    PlayerLevel::get_instance().assign_current(8);
     fixture.player_ptr->oldpy = fixture.player_ptr->oldpx = 0;
     REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 2);
@@ -706,7 +706,7 @@ TEST_CASE("FixedMapPD town JSONC honors only features and only buildings")
     ANGBAND_DIR_EDIT = files.directory;
     vanilla_town = lite_town = false;
     quit_aux = throw_town_load_failure;
-    fixture.player_ptr->lev = 7;
+    const ScopedLevels scoped_levels(7, 7);
     init_flags = INIT_ONLY_FEATURES;
     auto &grid = fixture.floor_ptr->grid_array[0][0];
     grid.info = CAVE_ROOM;
@@ -745,7 +745,7 @@ TEST_CASE("FixedMapPD town JSONC rejects ambiguous maps and missing selected sta
     ANGBAND_DIR_EDIT = files.directory;
     vanilla_town = lite_town = false;
     quit_aux = throw_town_load_failure;
-    fixture.player_ptr->lev = 7;
+    const ScopedLevels scoped_levels(7, 7);
     init_flags = INIT_CREATE_DUNGEON;
     CHECK_THROWS_AS(load_town_map(fixture.player_ptr), TownMapLoadFailure);
     CHECK_EQ(fixture.floor_ptr->grid_array[0][0].feat, 0);
@@ -776,7 +776,7 @@ TEST_CASE("FixedMapPD town JSONC stops at invalid preference and definition list
     ANGBAND_DIR_EDIT = files.directory;
     vanilla_town = lite_town = false;
     quit_aux = throw_town_load_failure;
-    fixture.player_ptr->lev = 7;
+    const ScopedLevels scoped_levels(7, 7);
     init_flags = INIT_CREATE_DUNGEON;
     const auto &grid = fixture.floor_ptr->grid_array[0][0];
 
@@ -822,7 +822,7 @@ TEST_CASE("FixedMapPD town JSONC stops at a missing town map and unparsable file
     ANGBAND_DIR_EDIT = files.directory;
     vanilla_town = lite_town = false;
     quit_aux = throw_town_load_failure;
-    fixture.player_ptr->lev = 7;
+    const ScopedLevels scoped_levels(7, 7);
     init_flags = INIT_CREATE_DUNGEON;
     const auto &grid = fixture.floor_ptr->grid_array[0][0];
 
@@ -912,7 +912,7 @@ TEST_CASE("FixedMapPD validates all town ego rules before applying letters")
     const auto restore = test::scoped_restore(ANGBAND_DIR_EDIT, vanilla_town, lite_town, quit_aux);
     vanilla_town = lite_town = false;
     quit_aux = throw_town_load_failure;
-    fixture.player_ptr->lev = 7;
+    const ScopedLevels scoped_levels(7, 7);
     for (const auto *text : {
              R"({"object":42,"ego":1})",
              R"({"object":42,"ego":102})",
@@ -1068,7 +1068,7 @@ TEST_CASE("FixedMapPD town JSONC generates specified and random egos")
         ANGBAND_DIR_EDIT = files.directory;
         vanilla_town = lite_town = false;
         quit_aux = throw_town_load_failure;
-        fixture.player_ptr->lev = 7;
+        const ScopedLevels scoped_levels(7, 7);
         init_flags = INIT_CREATE_DUNGEON;
         REQUIRE_NOTHROW(load_town_map(fixture.player_ptr));
         REQUIRE_EQ(fixture.floor_ptr->o_list.size(), 2);

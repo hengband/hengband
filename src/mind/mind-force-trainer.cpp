@@ -82,7 +82,7 @@ bool clear_mind(PlayerType *player_ptr)
 
     msg_print(_("少し頭がハッキリした。", "You feel your head clear a little."));
 
-    player_ptr->csp += (3 + player_ptr->lev / 20);
+    player_ptr->csp += (3 + PlayerLevel::get_instance().current() / 20);
     if (player_ptr->csp >= player_ptr->msp) {
         player_ptr->csp = player_ptr->msp;
         player_ptr->csp_frac = 0;
@@ -164,8 +164,7 @@ bool shock_power(PlayerType *player_ptr)
     const auto p_pos = player_ptr->get_position();
     auto &floor = *player_ptr->current_floor_ptr;
     const ProjectionPath path(floor, range, p_pos, dir.get_target_position(p_pos));
-    int plev = player_ptr->lev;
-    const auto dam = Dice::roll(8 + ((plev - 5) / 4) + boost / 12, 8);
+    const auto dam = Dice::roll(8 + ((PlayerLevel::get_instance().current() - 5) / 4) + boost / 12, 8);
     fire_beam(player_ptr, AttributeType::MISSILE, dir, dam);
     if (path.path_num() == 0) {
         return true;
@@ -220,7 +219,7 @@ bool shock_power(PlayerType *player_ptr)
  */
 bool cast_force_spell(PlayerType *player_ptr, MindForceTrainerType spell)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     int boost = get_current_ki(player_ptr);
     if (heavy_armor(player_ptr)) {
         boost /= 2;

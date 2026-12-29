@@ -18,14 +18,11 @@
 #include "player-base/player-dancer.h"
 #include "player-status/player-energy.h"
 #include "status/experience.h"
-#include "sv-definition/sv-other-types.h"
-#include "sv-definition/sv-rod-types.h"
 #include "system/deferred-update-requests.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "target/target-getter.h"
 #include "term/screen-processor.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 
 /*!
@@ -110,7 +107,8 @@ void ObjectZapRodEntity::execute(INVENTORY_IDX i_idx)
     item->mark_as_tried();
     if ((ident != 0) && !item->is_aware()) {
         object_aware(this->player_ptr, *item);
-        gain_exp(this->player_ptr, (item_level + (this->player_ptr->lev >> 1)) / this->player_ptr->lev);
+        const auto player_level = PlayerLevel::get_instance().current();
+        gain_exp(this->player_ptr, (item_level + (player_level >> 1)) / player_level);
     }
 
     dur.request_item_lists_redrawing();

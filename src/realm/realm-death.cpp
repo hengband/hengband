@@ -40,7 +40,7 @@ int calc_genocide_power(PlayerType *player_ptr)
 {
     const auto position = PlayerRealm(player_ptr).position_of(RealmType::DEATH);
     const auto aptitude = PlayerRealm::get_aptitude(RealmType::DEATH, position);
-    return DeathSpellPower::get_genocide_power(player_ptr->lev, aptitude);
+    return DeathSpellPower::get_genocide_power(PlayerLevel::get_instance().current(), aptitude);
 }
 }
 
@@ -56,7 +56,7 @@ tl::optional<std::string> do_death_spell(PlayerType *player_ptr, SPELL_IDX spell
     bool info = mode == SpellProcessType::INFO;
     bool cast = mode == SpellProcessType::CAST;
 
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (spell) {
     case 0: {

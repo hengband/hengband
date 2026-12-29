@@ -127,9 +127,7 @@ void rd_experience(PlayerType *player_ptr)
     }
 
     const int level = rd_s16b();
-    auto &pl = PlayerLevel::get_instance();
-    pl.assign_current(level);
-    player_ptr->lev = pl.current();
+    PlayerLevel::get_instance().assign_current(level);
     for (int i = 0; i < 64; i++) {
         player_ptr->spell_exp[i] = rd_s16b();
     }
@@ -559,10 +557,8 @@ static void rd_player_status(PlayerType *player_ptr)
     rd_hp(player_ptr);
     rd_mana(player_ptr);
     const int max_level = rd_s16b();
-    auto &pl = PlayerLevel::get_instance();
-    pl.assign_max_level(max_level);
-    player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
-    rd_dungeons(player_ptr);
+    PlayerLevel::get_instance().assign_max_level(max_level);
+    rd_dungeons();
     strip_bytes(8);
     player_ptr->sc = rd_s16b();
     if (loading_savefile_version_is_older_than(9)) {

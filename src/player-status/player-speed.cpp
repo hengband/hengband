@@ -90,6 +90,7 @@ int16_t PlayerSpeed::race_bonus()
  */
 int16_t PlayerSpeed::class_bonus()
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int16_t bonus = 0;
     PlayerClass pc(this->player_ptr);
     PlayerRace pr(this->player_ptr);
@@ -98,35 +99,35 @@ int16_t PlayerSpeed::class_bonus()
     has_speed |= this->player_ptr->ppersonality == PERSONALITY_MUNCHKIN;
     if (pc.equals(PlayerClassType::NINJA)) {
         if (heavy_armor(this->player_ptr)) {
-            bonus -= (this->player_ptr->lev) / 10;
+            bonus -= (player_level) / 10;
         } else if (pc.has_ninja_speed()) {
             bonus += 3;
             if (!has_speed) {
-                bonus += (this->player_ptr->lev) / 10;
+                bonus += (player_level) / 10;
             }
         }
     }
 
     if ((pc.equals(PlayerClassType::MONK) || pc.equals(PlayerClassType::FORCETRAINER)) && !heavy_armor(this->player_ptr)) {
         if (!has_speed) {
-            bonus += (this->player_ptr->lev) / 10;
+            bonus += (player_level) / 10;
         }
     }
 
     if (pc.equals(PlayerClassType::BERSERKER)) {
         bonus += 2;
-        if (this->player_ptr->lev > 29) {
+        if (player_level > 29) {
             bonus++;
         }
 
-        if (this->player_ptr->lev > 39) {
+        if (player_level > 39) {
             bonus++;
         }
-        if (this->player_ptr->lev > 44) {
+        if (player_level > 44) {
             bonus++;
         }
 
-        if (this->player_ptr->lev > 49) {
+        if (player_level > 49) {
             bonus++;
         }
     }
@@ -152,7 +153,7 @@ int16_t PlayerSpeed::personality_bonus()
         return 0;
     }
 
-    return this->player_ptr->lev / 10 + 5;
+    return PlayerLevel::get_instance().current() / 10 + 5;
 }
 
 /*!
@@ -288,6 +289,7 @@ int16_t PlayerSpeed::mutation_bonus()
  */
 int16_t PlayerSpeed::riding_bonus()
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &monster = (this->player_ptr)->current_floor_ptr->m_list[this->player_ptr->riding];
     int16_t speed = monster.mspeed;
     int16_t bonus = 0;
@@ -297,7 +299,7 @@ int16_t PlayerSpeed::riding_bonus()
 
     if (monster.mspeed > STANDARD_SPEED) {
         const auto skill_exp = this->player_ptr->skill_exp[PlayerSkillKindType::RIDING];
-        bonus = (int16_t)((speed - STANDARD_SPEED) * (skill_exp * 3 + this->player_ptr->lev * 160L - 10000L) / (22000L));
+        bonus = (int16_t)((speed - STANDARD_SPEED) * (skill_exp * 3 + player_level * 160L - 10000L) / (22000L));
         if (bonus < 0) {
             bonus = 0;
         }
@@ -305,7 +307,7 @@ int16_t PlayerSpeed::riding_bonus()
         bonus = speed - STANDARD_SPEED;
     }
 
-    bonus += (this->player_ptr->skill_exp[PlayerSkillKindType::RIDING] + this->player_ptr->lev * 160L) / 3200;
+    bonus += (this->player_ptr->skill_exp[PlayerSkillKindType::RIDING] + player_level * 160L) / 3200;
     if (monster.has_timed_effect(MonsterTimedEffect::FAST)) {
         bonus += 10;
     }

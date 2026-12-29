@@ -114,8 +114,9 @@ bool show_gold_on_floor = false;
  */
 std::string evaluate_monster_exp(PlayerType *player_ptr, const MonsterEntity &monster)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &monrace = monster.get_apparent_monrace();
-    if ((player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) || PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID)) {
+    if ((player_level >= PLAYER_MAX_MAX_LEVEL) || PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID)) {
         return "**";
     }
 
@@ -127,9 +128,9 @@ std::string evaluate_monster_exp(PlayerType *player_ptr, const MonsterEntity &mo
 
     int32_t exp_mon = monrace.mexp * monrace.level;
     uint32_t exp_mon_frac = 0;
-    s64b_div(&exp_mon, &exp_mon_frac, 0, (player_ptr->max_plv + 2));
+    s64b_div(&exp_mon, &exp_mon_frac, 0, (PlayerLevel::get_instance().max_level() + 2));
 
-    int32_t exp_adv = calc_next_level_exp_x100(player_ptr->lev, player_ptr->expfact, false);
+    int32_t exp_adv = calc_next_level_exp_x100(player_level, player_ptr->expfact, false);
     uint32_t exp_adv_frac = 0;
     s64b_div(&exp_adv, &exp_adv_frac, 0, 100);
 

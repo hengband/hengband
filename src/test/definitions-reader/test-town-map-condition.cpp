@@ -48,7 +48,7 @@ TEST_CASE("TownMapCondition preserves absent conditions and ordinary evaluation"
     const auto absent = is_town_map_condition_met(player_ptr, tl::nullopt);
     REQUIRE_UNARY(absent);
     CHECK_UNARY(*absent);
-    player.lev = 17;
+    const ScopedLevels scoped_levels(17, 17);
     check_condition(player, "[EQU $LEVEL 17]", true);
     check_condition(player, "[EQU $LEVEL 18]", false);
     check_condition(player, "[EQU $VARIANT ZANGBAND]", true);

@@ -9,8 +9,6 @@
 #include "player-base/player-class.h"
 #include "player-info/class-info.h"
 #include "player-info/samurai-data-type.h"
-#include "player/attack-defense-types.h"
-#include "player/special-defense-types.h"
 #include "spell-kind/spells-beam.h"
 #include "spell-kind/spells-detection.h"
 #include "spell-kind/spells-floor.h"
@@ -45,8 +43,9 @@
  */
 int rod_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool *use_charge, bool powerful)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int ident = false;
-    int power = powerful ? player_ptr->lev * 2 : player_ptr->lev;
+    int power = powerful ? player_level * 2 : player_level;
     POSITION detect_rad = powerful ? DETECT_RAD_DEFAULT * 3 / 2 : DETECT_RAD_DEFAULT;
     POSITION rad = powerful ? 3 : 2;
 

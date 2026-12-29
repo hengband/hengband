@@ -241,7 +241,7 @@ bool teleport_level_other(PlayerType *player_ptr)
     auto is_unaffected = has_immune || monrace.misc_flags.has(MonsterMiscType::QUESTOR);
     if (!is_unaffected) {
         const auto resistance_power = monrace.level + randint1(50);
-        is_unaffected = resistance_power > player_ptr->lev + randint1(60);
+        is_unaffected = resistance_power > PlayerLevel::get_instance().current() + randint1(60);
     }
 
     if (is_unaffected) {

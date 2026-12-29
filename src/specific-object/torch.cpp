@@ -12,7 +12,6 @@
 #include "object/tval-types.h"
 #include "player-base/player-dancer.h"
 #include "player-info/race-info.h"
-#include "player/special-defense-types.h"
 #include "sv-definition/sv-lite-types.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -20,9 +19,7 @@
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 #include "util/point-2d.h"
-#include <vector>
 
 /*!
  * @brief 該当オブジェクトが残量アリの松明か否かを判定。
@@ -111,7 +108,7 @@ void update_lite_radius(PlayerType *player_ptr)
     }
 
     if (player_ptr->tim_emission > 0) {
-        player_ptr->cur_lite += player_ptr->lev / 5;
+        player_ptr->cur_lite += PlayerLevel::get_instance().current() / 5;
     }
 
     player_ptr->cur_lite += PlayerDancer(player_ptr).calc_light_bonus();

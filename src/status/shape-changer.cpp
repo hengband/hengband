@@ -5,7 +5,6 @@
 #include "birth/birth-stat.h"
 #include "core/disturbance.h"
 #include "core/stuff-handler.h"
-#include "game-option/disturbance-options.h"
 #include "grid/grid.h"
 #include "hpmp/hp-mp-processor.h"
 #include "locale/english.h"
@@ -31,7 +30,7 @@
 void do_poly_wounds(PlayerType *player_ptr)
 {
     int16_t hit_p = (player_ptr->mhp - player_ptr->chp);
-    auto change = static_cast<TIME_EFFECT>(Dice::roll(player_ptr->lev, 5));
+    auto change = static_cast<TIME_EFFECT>(Dice::roll(PlayerLevel::get_instance().current(), 5));
     auto nasty_effect = one_in_(5);
     const auto &player_cut = player_ptr->effects()->cut();
     if (!player_cut.is_active() && (hit_p == 0) && !nasty_effect) {
@@ -107,7 +106,7 @@ void change_race(PlayerType *player_ptr, PlayerRaceType new_race, concptr effect
 
 void do_poly_self(PlayerType *player_ptr)
 {
-    int power = player_ptr->lev;
+    int power = PlayerLevel::get_instance().current();
 
     msg_print(_("あなたは変化の訪れを感じた...", "You feel a change coming over you..."));
     chg_virtue(player_ptr, Virtue::CHANCE, 1);
@@ -181,7 +180,8 @@ void do_poly_self(PlayerType *player_ptr)
         }
         if (one_in_(6)) {
             msg_print(_("現在の姿で生きていくのは困難なようだ！", "You find living difficult in your present form!"));
-            take_hit(player_ptr, DAMAGE_LOSELIFE, Dice::roll(randint1(10), player_ptr->lev), _("致命的な突然変異", "a lethal mutation"));
+            const auto player_level = PlayerLevel::get_instance().current();
+            take_hit(player_ptr, DAMAGE_LOSELIFE, Dice::roll(randint1(10), player_level), _("致命的な突然変異", "a lethal mutation"));
 
             power -= 10;
         }

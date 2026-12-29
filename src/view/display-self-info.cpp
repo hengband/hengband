@@ -9,7 +9,6 @@
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
-#include "util/enum-converter.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
 #include <string>
@@ -75,24 +74,24 @@ void display_virtue(PlayerType *player_ptr, self_info_type *self_ptr)
 
 void display_mimic_race_ability(PlayerType *player_ptr, self_info_type *self_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     switch (player_ptr->mimic_form) {
     case MimicKindType::NONE:
         return;
     case MimicKindType::DEMON:
     case MimicKindType::DEMON_LORD: {
         constexpr auto fmt = _("あなたは {} ダメージの地獄か火炎のブレスを吐くことができる。({} MP)", "You can breathe nether, dam. {} (cost {}).");
-        const auto dam = 3 * player_ptr->lev;
-        const auto cost = 10 + player_ptr->lev / 3;
+        const auto dam = 3 * player_level;
+        const auto cost = 10 + player_level / 3;
         self_ptr->info_list.push_back(fmt::format(fmt, dam, cost));
         return;
     }
     case MimicKindType::VAMPIRE:
-        if (player_ptr->lev >= 2) {
+        if (player_level >= 2) {
             constexpr auto fmt = _("あなたは敵から {}-{} HP の生命力を吸収できる。({} MP)", "You can steal life from a foe, dam. {}-{} (cost {}).");
-            const auto lev = player_ptr->lev;
-            const auto min_dam = lev + std::max(1, lev / 10);
-            const auto max_dam = lev + lev * std::max(1, lev / 10);
-            const auto cost = 1 + lev / 3;
+            const auto min_dam = player_level + std::max(1, player_level / 10);
+            const auto max_dam = player_level + player_level * std::max(1, player_level / 10);
+            const auto cost = 1 + player_level / 3;
             self_ptr->info_list.push_back(fmt::format(fmt, min_dam, max_dam, cost));
         }
         return;

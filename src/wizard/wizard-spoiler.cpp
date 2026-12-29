@@ -13,7 +13,6 @@
 #include "player-info/class-info.h"
 #include "player/player-realm.h"
 #include "spell/spells-execution.h"
-#include "spell/spells-util.h"
 #include "system/angband-system.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
@@ -21,7 +20,6 @@
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "util/angband-files.h"
-#include "util/bit-flags-calculator.h"
 #include "util/int-char-converter.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
@@ -212,7 +210,7 @@ static SpoilerOutputResultType spoil_player_spell()
 
     auto dummy_unique = std::make_unique<PlayerType>();
     auto *const dummy_ptr = dummy_unique.get();
-    dummy_ptr->lev = 1;
+    const ScopedLevels scoped_levels(1, PlayerLevel::get_instance().max_level());
     for (const auto pclass : EnumRange(PlayerClassType::WARRIOR, PlayerClassType::MAX)) {
         spoil_out(ofs, fmt::format("[[Class: {}]]\n", class_info.at(pclass).title));
         // 英語版の魔法書の名前の書式は職業で決まるので、出力する職業にする

@@ -39,7 +39,7 @@ TrFlags PlayerRace::tr_flags() const
     }
 
     for (auto &cond : race_ptr->extra_flags) {
-        if (this->player_ptr->lev < cond.min_level) {
+        if (PlayerLevel::get_instance().current() < cond.min_level) {
             continue;
         }
         if (cond.pclass) {
@@ -115,7 +115,7 @@ bool PlayerRace::has_cut_immunity() const
     auto cut_immunity = this->equals(PlayerRaceType::GOLEM);
     cut_immunity |= this->equals(PlayerRaceType::SKELETON);
     cut_immunity |= this->equals(PlayerRaceType::SPECTRE);
-    cut_immunity |= this->equals(PlayerRaceType::ZOMBIE) && (this->player_ptr->lev > 11);
+    cut_immunity |= this->equals(PlayerRaceType::ZOMBIE) && (PlayerLevel::get_instance().current() > 11);
     return cut_immunity;
 }
 
@@ -141,17 +141,18 @@ bool PlayerRace::equals(PlayerRaceType prace) const
  */
 int16_t PlayerRace::speed() const
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int16_t result = 0;
 
     if (this->equals(PlayerRaceType::KLACKON) || this->equals(PlayerRaceType::SPRITE)) {
-        result += (this->player_ptr->lev) / 10;
+        result += (player_level) / 10;
     }
 
     if (this->equals(PlayerRaceType::MERFOLK)) {
         const auto &floor = *this->player_ptr->current_floor_ptr;
         const auto &terrain = floor.get_grid(this->player_ptr->get_position()).get_terrain();
         if (terrain.flags.has(TerrainCharacteristics::WATER)) {
-            result += (2 + this->player_ptr->lev / 10);
+            result += (2 + player_level / 10);
         } else if (!this->player_ptr->levitation) {
             result -= 2;
         }
@@ -184,16 +185,17 @@ int16_t PlayerRace::speed() const
  */
 int16_t PlayerRace::additional_strength() const
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int16_t result = 0;
 
     if (this->equals(PlayerRaceType::ENT)) {
-        if (this->player_ptr->lev > 25) {
+        if (player_level > 25) {
             result++;
         }
-        if (this->player_ptr->lev > 40) {
+        if (player_level > 40) {
             result++;
         }
-        if (this->player_ptr->lev > 45) {
+        if (player_level > 45) {
             result++;
         }
     }
@@ -210,16 +212,17 @@ int16_t PlayerRace::additional_strength() const
  */
 int16_t PlayerRace::additional_dexterity() const
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int16_t result = 0;
 
     if (this->equals(PlayerRaceType::ENT)) {
-        if (this->player_ptr->lev > 25) {
+        if (player_level > 25) {
             result--;
         }
-        if (this->player_ptr->lev > 40) {
+        if (player_level > 40) {
             result--;
         }
-        if (this->player_ptr->lev > 45) {
+        if (player_level > 45) {
             result--;
         }
     }
@@ -236,16 +239,17 @@ int16_t PlayerRace::additional_dexterity() const
  */
 int16_t PlayerRace::additional_constitution() const
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int16_t result = 0;
 
     if (PlayerRace(this->player_ptr).equals(PlayerRaceType::ENT)) {
-        if (this->player_ptr->lev > 25) {
+        if (player_level > 25) {
             result++;
         }
-        if (this->player_ptr->lev > 40) {
+        if (player_level > 40) {
             result++;
         }
-        if (this->player_ptr->lev > 45) {
+        if (player_level > 45) {
             result++;
         }
     }

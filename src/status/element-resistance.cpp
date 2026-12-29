@@ -3,7 +3,6 @@
 #include "player-base/player-race.h"
 #include "player-info/race-info.h"
 #include "player-info/samurai-data-type.h"
-#include "player/special-defense-types.h"
 #include "realm/realm-song-numbers.h"
 #include "spell-realm/spells-song.h"
 #include "status/timed-effect-setter.h"
@@ -78,7 +77,7 @@ bool set_oppose_elec(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
  */
 bool set_oppose_fire(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
 {
-    if ((PlayerRace(player_ptr).equals(PlayerRaceType::BALROG) && (player_ptr->lev > 44)) || (player_ptr->mimic_form == MimicKindType::DEMON)) {
+    if ((PlayerRace(player_ptr).equals(PlayerRaceType::BALROG) && (PlayerLevel::get_instance().current() > 44)) || (player_ptr->mimic_form == MimicKindType::DEMON)) {
         v = 1;
     }
 
@@ -145,7 +144,7 @@ bool is_oppose_fire(PlayerType *player_ptr)
     can_oppose_fire |= music_singing(player_ptr, MUSIC_RESIST);
     can_oppose_fire |= PlayerClass(player_ptr).samurai_stance_is(SamuraiStanceType::MUSOU);
     can_oppose_fire |= player_ptr->mimic_form == MimicKindType::DEMON;
-    can_oppose_fire |= (PlayerRace(player_ptr).equals(PlayerRaceType::BALROG) && player_ptr->lev > 44);
+    can_oppose_fire |= (PlayerRace(player_ptr).equals(PlayerRaceType::BALROG) && PlayerLevel::get_instance().current() > 44);
     return can_oppose_fire;
 }
 

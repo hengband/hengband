@@ -92,7 +92,7 @@ void SpellsMirrorMaster::remove_all_mirrors(bool explode)
         }
 
         constexpr BIT_FLAGS projection = PROJECT_GRID | PROJECT_ITEM | PROJECT_KILL | PROJECT_JUMP | PROJECT_NO_HANGEKI;
-        project(this->player_ptr, 0, 2, pos.y, pos.x, this->player_ptr->lev / 2 + 5, AttributeType::SHARDS, projection);
+        project(this->player_ptr, 0, 2, pos.y, pos.x, PlayerLevel::get_instance().current() / 2 + 5, AttributeType::SHARDS, projection);
     }
 }
 
@@ -146,6 +146,7 @@ tl::optional<std::string> SpellsMirrorMaster::place_mirror()
  */
 bool SpellsMirrorMaster::mirror_concentration()
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (total_friends) {
         msg_print(_("今はペットを操ることに集中していないと。", "Your pets demand all of your attention."));
         return false;
@@ -157,7 +158,7 @@ bool SpellsMirrorMaster::mirror_concentration()
     }
 
     msg_print(_("少し頭がハッキリした。", "You feel your head clear a little."));
-    this->player_ptr->csp += (5 + this->player_ptr->lev * this->player_ptr->lev / 100);
+    this->player_ptr->csp += (5 + player_level * player_level / 100);
     if (this->player_ptr->csp >= this->player_ptr->msp) {
         this->player_ptr->csp = this->player_ptr->msp;
         this->player_ptr->csp_frac = 0;

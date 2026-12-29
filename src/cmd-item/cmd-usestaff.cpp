@@ -10,11 +10,8 @@
 #include "player-base/player-race.h"
 #include "player-info/class-info.h"
 #include "player-info/race-info.h"
-#include "player-info/race-types.h"
 #include "player-info/samurai-data-type.h"
-#include "player/attack-defense-types.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "spell-kind/earthquake.h"
 #include "spell-kind/spells-curse-removal.h"
 #include "spell-kind/spells-detection.h"
@@ -38,7 +35,6 @@
 #include "sv-definition/sv-staff-types.h"
 #include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
-#include "util/dice.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 
@@ -54,9 +50,10 @@
  */
 int staff_effect(PlayerType *player_ptr, int sval, bool *use_charge, bool powerful, bool magic, bool known)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int k;
     bool ident = false;
-    int power = powerful ? player_ptr->lev * 2 : player_ptr->lev;
+    int power = powerful ? player_level * 2 : player_level;
     POSITION detect_rad = powerful ? DETECT_RAD_DEFAULT * 3 / 2 : DETECT_RAD_DEFAULT;
 
     BadStatusSetter bss(player_ptr);

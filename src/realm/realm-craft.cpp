@@ -4,7 +4,6 @@
 #include "monster-floor/place-monster-types.h"
 #include "player-info/self-info.h"
 #include "player/digestion-processor.h"
-#include "realm/realm-types.h"
 #include "spell-kind/spells-curse-removal.h"
 #include "spell-kind/spells-enchant.h"
 #include "spell-kind/spells-perception.h"
@@ -32,7 +31,7 @@ tl::optional<std::string> do_craft_spell(PlayerType *player_ptr, SPELL_IDX spell
     bool info = mode == SpellProcessType::INFO;
     bool cast = mode == SpellProcessType::CAST;
 
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (spell) {
     case 0: {

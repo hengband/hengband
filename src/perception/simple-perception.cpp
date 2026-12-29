@@ -169,7 +169,7 @@ static void sense_inventory_aux(PlayerType *player_ptr, INVENTORY_IDX slot, bool
  */
 void sense_inventory1(PlayerType *player_ptr)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     bool heavy = false;
     ItemEntity *o_ptr;
     if (player_ptr->effects()->confusion().is_active()) {
@@ -332,7 +332,7 @@ void sense_inventory1(PlayerType *player_ptr)
  */
 void sense_inventory2(PlayerType *player_ptr)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     ItemEntity *o_ptr;
 
     if (player_ptr->effects()->confusion().is_active()) {

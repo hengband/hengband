@@ -94,13 +94,14 @@ static bool scene_town_basic(PlayerType *player_ptr, scene_type *value)
 
 static bool scene_field(PlayerType *player_ptr, scene_type *value)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto enable = !player_ptr->current_floor_ptr->is_underground();
     if (enable) {
         value->type = enum2i(TerminalRequest::MUSIC_BASIC);
 
-        if (player_ptr->lev >= 45) {
+        if (player_level >= 45) {
             value->val = MUSIC_BASIC_FIELD3;
-        } else if (player_ptr->lev >= 25) {
+        } else if (player_level >= 25) {
             value->val = MUSIC_BASIC_FIELD2;
         } else {
             value->val = MUSIC_BASIC_FIELD1;

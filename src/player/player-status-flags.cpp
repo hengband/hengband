@@ -34,7 +34,6 @@
 #include "player/player-realm.h"
 #include "player/player-skill.h"
 #include "player/player-status.h"
-#include "player/race-info-table.h"
 #include "player/special-defense-types.h"
 #include "realm/realm-hex-numbers.h"
 #include "realm/realm-song-numbers.h"
@@ -726,6 +725,7 @@ BIT_FLAGS has_invuln_arrow(PlayerType *player_ptr)
 
 void check_no_flowed(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ItemEntity *o_ptr;
     bool has_sw = false, has_kabe = false;
 
@@ -767,14 +767,14 @@ void check_no_flowed(PlayerType *player_ptr)
     PlayerClass pc(player_ptr);
     if (has_sw && (pr.realm1().equals(RealmType::NATURE) || pr.realm2().equals(RealmType::NATURE) || pc.equals(PlayerClassType::SORCERER))) {
         const auto &spell = PlayerRealm::get_spell_info(RealmType::NATURE, SPELL_SW, pr.position_of(RealmType::NATURE));
-        if (spell.can_learn_at(player_ptr->lev)) {
+        if (spell.can_learn_at(player_level)) {
             player_ptr->no_flowed = true;
         }
     }
 
     if (has_kabe && (pr.realm1().equals(RealmType::CRAFT) || pr.realm2().equals(RealmType::CRAFT) || pc.equals(PlayerClassType::SORCERER))) {
         const auto &spell = PlayerRealm::get_spell_info(RealmType::CRAFT, SPELL_WALL, pr.position_of(RealmType::CRAFT));
-        if (spell.can_learn_at(player_ptr->lev)) {
+        if (spell.can_learn_at(player_level)) {
             player_ptr->no_flowed = true;
         }
     }
