@@ -1,5 +1,9 @@
+/*!
+ * @file mutation-processor.cpp
+ * @brief 時間の経過で起こる突然変異の効果の処理
+ */
+
 #include "mutation/mutation-processor.h"
-#include "core/asking-player.h"
 #include "core/disturbance.h"
 #include "effect/attribute-types.h"
 #include "floor/geometry.h"
@@ -7,7 +11,6 @@
 #include "hpmp/hp-mp-processor.h"
 #include "inventory/inventory-object.h"
 #include "inventory/inventory-slot-types.h"
-#include "io/input-key-requester.h"
 #include "main/sound-of-music.h"
 #include "monster-floor/monster-summon.h"
 #include "monster-floor/place-monster-types.h"
@@ -35,22 +38,17 @@
 #include "status/buff-setter.h"
 #include "status/shape-changer.h"
 #include "status/sight-setter.h"
-#include "store/store-owners.h"
 #include "store/store-util.h"
 #include "store/store.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
-#include "system/dungeon/dungeon-definition.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "target/target-checker.h"
 #include "target/target-getter.h"
-#include "target/target-setter.h"
-#include "target/target-types.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
 #include "view/display-messages.h"
@@ -59,6 +57,7 @@
 /*!
  * @brief 10ゲームターンが進行するごとに突然変異の発動判定を行う処理
  * / Handle mutation effects once every 10 game turns
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void process_world_aux_mutation(PlayerType *player_ptr)
 {
@@ -276,52 +275,14 @@ void process_world_aux_mutation(PlayerType *player_ptr)
     }
 
     if (player_ptr->muta.has(PlayerMutationType::WASTING) && one_in_(3000)) {
-        int which_stat = randint0(A_MAX);
-        int sustained = false;
-
-        switch (which_stat) {
-        case A_STR:
-            if (has_sustain_str(player_ptr)) {
-                sustained = true;
-            }
-            break;
-        case A_INT:
-            if (has_sustain_int(player_ptr)) {
-                sustained = true;
-            }
-            break;
-        case A_WIS:
-            if (has_sustain_wis(player_ptr)) {
-                sustained = true;
-            }
-            break;
-        case A_DEX:
-            if (has_sustain_dex(player_ptr)) {
-                sustained = true;
-            }
-            break;
-        case A_CON:
-            if (has_sustain_con(player_ptr)) {
-                sustained = true;
-            }
-            break;
-        case A_CHR:
-            if (has_sustain_chr(player_ptr)) {
-                sustained = true;
-            }
-            break;
-        default:
-            msg_print(_("不正な状態！", "Invalid stat chosen!"));
-            sustained = true;
-        }
-
-        if (!sustained) {
+        const auto stat = randint0(A_MAX);
+        if (!has_sustain_stat(player_ptr, stat)) {
             disturb(player_ptr, false, true);
             msg_print(_("自分が衰弱していくのが分かる！", "You can feel yourself wasting away!"));
             msg_erase();
             const auto amount = randint1(6) + 6;
             const auto is_permanent = one_in_(3);
-            (void)dec_stat(player_ptr, which_stat, amount, is_permanent);
+            (void)dec_stat(player_ptr, stat, amount, is_permanent);
         }
     }
 
