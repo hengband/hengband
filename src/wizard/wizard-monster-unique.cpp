@@ -153,7 +153,7 @@ tl::expected<MonraceId, UniqueRollFailure> roll_floor_unique(PlayerType *player_
         return tl::make_unexpected(why);
     }
 
-    const auto race = get_mon_num(player_ptr, 0, cap, mode);
+    const auto race = get_mon_num(*player_ptr->current_floor_ptr, 0, cap, mode);
     if (!MonraceList::is_valid(race)) {
         return tl::make_unexpected(UniqueRollFailure::NOT_SELECTED);
     }
@@ -379,7 +379,7 @@ void place_floor_unique_monsters(PlayerType *player_ptr, const UniqueMonsterPlac
     }
 
     if (place_failed) {
-        msg_print_wizard(player_ptr, CHEAT_MONSTER, "Monster isn't generated correctly...");
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, "Monster isn't generated correctly...");
         return;
     }
 

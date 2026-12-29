@@ -76,7 +76,7 @@ static void process_fishing(PlayerType *player_ptr)
         const auto &floor = *player_ptr->current_floor_ptr;
         const auto wild_level = WildernessGrids::get_instance().get_player_grid().get_level();
         const auto level = floor.is_underground() ? floor.dun_level : wild_level;
-        const auto r_idx = get_mon_num(player_ptr, 0, level, PM_NONE);
+        const auto r_idx = get_mon_num(*player_ptr->current_floor_ptr, 0, level, PM_NONE);
         msg_erase();
         if (MonraceList::is_valid(r_idx) && one_in_(2)) {
             const auto pos = player_ptr->get_neighbor(player_ptr->fishing_dir);

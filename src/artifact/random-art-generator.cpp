@@ -420,7 +420,7 @@ static void generate_unnatural_random_artifact(
     PlayerType *player_ptr, ItemEntity *o_ptr, const bool a_scroll, const int power_level, const int max_powers, const int total_flags)
 {
     o_ptr->randart_name = name_unnatural_random_artifact(player_ptr, o_ptr, a_scroll, power_level);
-    msg_print_wizard(player_ptr, CHEAT_OBJECT, _("パワー {} で 価値 {} のランダムアーティファクト生成 バイアスは「{}」", "Random artifact generated - Power:{} Value:{} Bias:{}."), max_powers, total_flags, ARTIFACT_BIAS_NAMES.at(o_ptr->artifact_bias));
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_OBJECT, _("パワー {} で 価値 {} のランダムアーティファクト生成 バイアスは「{}」", "Random artifact generated - Power:{} Value:{} Bias:{}."), max_powers, total_flags, ARTIFACT_BIAS_NAMES.at(o_ptr->artifact_bias));
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.request_carried_item_lists_redrawing();
     dur.request_floor_item_lists_redrawing();

@@ -298,7 +298,7 @@ static short describe_grid(PlayerType *player_ptr, GridExamination *ge_ptr)
 
     ge_ptr->boring = false;
     LoreTracker::get_instance().set_trackee(ge_ptr->m_ptr->ap_r_idx);
-    health_track(player_ptr, ge_ptr->g_ptr->m_idx);
+    health_track(*player_ptr->current_floor_ptr, ge_ptr->g_ptr->m_idx);
     redraw_stuff(player_ptr);
     window_stuff(player_ptr);
     describe_grid_monster(player_ptr, ge_ptr);

@@ -23,6 +23,6 @@ inline constexpr int MAZE_MONSTER_LEVEL_BONUS = 3;
  */
 inline constexpr int MAZE_NASTY_LEVEL_BONUS = 2;
 
-MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint32_t mode);
+MonraceId get_mon_num(const FloorType &floor, int min_level, int max_level, uint32_t mode);
 void choose_chameleon_polymorph(PlayerType *player_ptr, short m_idx, short terrain_id, tl::optional<short> summoner_m_idx = tl::nullopt);
 int get_monster_crowd_number(const FloorType &floor, short m_idx);

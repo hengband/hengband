@@ -307,7 +307,7 @@ Direction TargetSetter::switch_target_input()
         }
 
         const auto &grid = this->player_ptr->current_floor_ptr->get_grid(this->pos_target);
-        health_track(this->player_ptr, grid.m_idx);
+        health_track(*this->player_ptr->current_floor_ptr, grid.m_idx);
         this->target = Target::create_monster_target(this->player_ptr, grid.m_idx);
         this->done = true;
         return Direction::none();

@@ -99,7 +99,7 @@ void output_debug_nest(PlayerType *player_ptr, std::array<NestMonsterInfo, NUM_N
         }
 
         constexpr auto fmt_nest_num = _("Nest構成モンスターNo.{}: {}", "Nest monster No.{}: {}");
-        msg_print_wizard(player_ptr, CHEAT_DUNGEON, fmt_nest_num, i, nest_mon_info.get_monrace().name);
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt_nest_num, i, nest_mon_info.get_monrace().name);
     }
 }
 }
@@ -174,7 +174,7 @@ bool build_type5(PlayerType *player_ptr, DungeonData *dd_ptr)
 
     constexpr auto fmt_nest = _("モンスター部屋(nest)({}{})を生成します。", "Monster nest ({}{})");
     const auto &nest_filter = PitNestFilter::get_instance();
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, fmt_nest, nest.name, nest_filter.nest_subtype(*nest_type));
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt_nest, nest.name, nest_filter.nest_subtype(*nest_type));
     place_monsters_in_nest(player_ptr, *center, *nest_mon_info_list);
     output_debug_nest(player_ptr, *nest_mon_info_list);
     return true;

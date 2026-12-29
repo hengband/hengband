@@ -307,7 +307,7 @@ static void decide_dungeon_data_allocation(PlayerType *player_ptr, DungeonData *
     if (dd_ptr->alloc_monster_num > small_tester) {
         dd_ptr->alloc_monster_num = small_tester;
     } else {
-        msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("モンスター数基本値を {} から {} に減らします", "Reduced monsters base from {} to {}"), small_tester, dd_ptr->alloc_monster_num);
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("モンスター数基本値を {} から {} に減らします", "Reduced monsters base from {} to {}"), small_tester, dd_ptr->alloc_monster_num);
     }
 }
 
@@ -374,7 +374,7 @@ tl::optional<std::string> cave_gen(PlayerType *player_ptr)
     constexpr auto chance_empty_floor = 24;
     if (ironman_force_arena_floor || (dungeon.flags.has(DungeonFeatureType::ARENA) && (allow_arena_floor && one_in_(chance_empty_floor)))) {
         dd.empty_level = true;
-        msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("アリーナレベルを生成。", "Arena level."));
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("アリーナレベルを生成。", "Arena level."));
     }
 
     check_arena_floor(player_ptr, &dd);

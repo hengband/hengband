@@ -204,7 +204,7 @@ tl::optional<bool> try_cmd_attack(PlayerType *player_ptr, POSITION y, POSITION x
             LoreTracker::get_instance().set_trackee(monster.ap_r_idx);
         }
 
-        health_track(player_ptr, grid.m_idx);
+        health_track(*player_ptr->current_floor_ptr, grid.m_idx);
     }
 
     const auto is_confused = effects->confusion().is_active();

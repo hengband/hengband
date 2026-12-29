@@ -170,12 +170,11 @@ Pos2D scatter(const FloorType &floor, const Pos2D &pos, int d, uint32_t mode)
 
 /*!
  * @brief 現在のマップ名を返す /
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @return マップ名の文字列参照ポインタ
  */
-std::string map_name(PlayerType *player_ptr)
+std::string map_name(const FloorType &floor)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &quests = QuestList::get_instance();
     auto is_fixed_quest = floor.is_in_quest();
     is_fixed_quest &= QuestType::is_fixed(floor.quest_number);

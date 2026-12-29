@@ -167,13 +167,13 @@ bool build_type6(PlayerType *player_ptr, DungeonData *dd_ptr)
     });
     constexpr auto fmt_generate = _("モンスター部屋(pit)({}{})を生成します。", "Monster pit ({}{})");
     const auto pit_subtype = PitNestFilter::get_instance().pit_subtype(*pit_type);
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, fmt_generate, pit.name, pit_subtype);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt_generate, pit.name, pit_subtype);
 
     for (auto i = 0; i < NUM_PIT_MONRACES / 2; i++) {
         (*whats)[i] = (*whats)[i * 2];
         constexpr auto fmt_pit_num = _("Pit構成モンスター選択No.{}:{}", "Pit Monster Select No.{}:{}");
         const auto &monrace = monraces.get_monrace((*whats)[i]);
-        msg_print_wizard(player_ptr, CHEAT_DUNGEON, fmt_pit_num, i, monrace.name);
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt_pit_num, i, monrace.name);
     }
 
     /* Top and bottom rows */
@@ -382,7 +382,7 @@ bool build_type13(PlayerType *player_ptr, DungeonData *dd_ptr)
     });
     constexpr auto fmt = _("{}{}の罠ピットが生成されました。", "Trapped monster pit ({}{})");
     const auto pit_subtype = PitNestFilter::get_instance().pit_subtype(*pit_type);
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, fmt, pit.name, pit_subtype);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt, pit.name, pit_subtype);
 
     for (auto i = 0; i < NUM_PIT_MONRACES / 2; i++) {
         (*whats)[i] = (*whats)[i * 2];

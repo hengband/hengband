@@ -74,9 +74,9 @@ bool cmd_limit_stun(PlayerType *player_ptr)
     return false;
 }
 
-bool cmd_limit_arena(PlayerType *player_ptr)
+bool cmd_limit_arena(const FloorType &floor)
 {
-    if (player_ptr->current_floor_ptr->inside_arena) {
+    if (floor.inside_arena) {
         msg_print(_("アリーナが魔法を吸収した！", "The arena absorbs all attempted magic!"));
         msg_erase();
         return true;

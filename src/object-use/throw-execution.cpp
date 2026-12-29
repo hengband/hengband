@@ -484,7 +484,7 @@ void ObjectThrowEntity::display_attack_racial_power()
         LoreTracker::get_instance().set_trackee(this->hit_monster->m_ptr->ap_r_idx);
     }
 
-    health_track(this->player_ptr, this->hit_monster->m_idx);
+    health_track(*this->player_ptr->current_floor_ptr, this->hit_monster->m_idx);
 }
 
 void ObjectThrowEntity::calc_racial_power_damage()

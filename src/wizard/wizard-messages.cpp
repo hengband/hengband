@@ -35,11 +35,11 @@ bool is_wizard_message_enabled(int cheat_type)
 
 /*!
  * @brief 詐欺オプションが有効なときにウィザードのメッセージを表示する
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param cheat_type 詐欺オプションの種類 (CHEAT_OBJECT など)
  * @param msg メッセージ
  */
-void msg_print_wizard(PlayerType *player_ptr, int cheat_type, std::string_view msg)
+void msg_print_wizard(FloorType &floor, int cheat_type, std::string_view msg)
 {
     constexpr auto max_type = 4;
     if ((cheat_type < 0) || (cheat_type >= max_type)) {
@@ -54,7 +54,7 @@ void msg_print_wizard(PlayerType *player_ptr, int cheat_type, std::string_view m
     const auto mes = fmt::format("WIZ-{}{}", cheat_mes[cheat_type], msg);
     msg_print(mes);
     if (cheat_diary_output) {
-        exe_write_diary(*player_ptr->current_floor_ptr, DiaryKind::WIZARD_LOG, 0, mes);
+        exe_write_diary(floor, DiaryKind::WIZARD_LOG, 0, mes);
     }
 }
 
@@ -69,5 +69,5 @@ void msg_print_wizard(PlayerType *player_ptr, int cheat_type, std::string_view m
 void msg_print_wizard_damage(PlayerType *player_ptr, const MonsterEntity &monster, int damage)
 {
     constexpr auto fmt = _("{}のダメージを与えた。(残りHP {}/{}({}))", "You do {} damage. (left HP {}/{}({}))");
-    msg_print_wizard(player_ptr, CHEAT_MONSTER, fmt, damage, monster.hp - damage, monster.maxhp, monster.max_maxhp);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, fmt, damage, monster.hp - damage, monster.maxhp, monster.max_maxhp);
 }

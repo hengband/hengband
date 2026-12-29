@@ -30,13 +30,13 @@
 
 /*!
  * @brief 生成モンスター種族を1種生成テーブルから選択する
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param min_level 最小生成階
  * @param max_level 最大生成階
  * @return 選択されたモンスター生成種族
  * @details nasty生成 (ゲーム内経過日数に応じて、現在フロアより深いフロアのモンスターを出現させる仕様)は
  */
-MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint32_t mode)
+MonraceId get_mon_num(const FloorType &floor, int min_level, int max_level, uint32_t mode)
 {
     /* town max_level : same delay as 10F, no nasty mons till day18 */
     auto delay = static_cast<int>(std::sqrt(max_level * 10000)) + (max_level * 5);
@@ -58,7 +58,6 @@ MonraceId get_mon_num(PlayerType *player_ptr, int min_level, int max_level, uint
     constexpr auto max_num_nasty_monsters = 3;
     auto chance_nasty = std::max(max_num_nasty_monsters, chance_nasty_monster - over_days / 2);
     auto nasty_level = std::min(MAX_DEPTH_NASTY_MONSTER, over_days / 3);
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &dungeon = floor.get_dungeon_definition();
     if (dungeon.flags.has(DungeonFeatureType::MAZE)) {
         chance_nasty = std::min(chance_nasty / 2, chance_nasty - 10);
@@ -176,7 +175,7 @@ static tl::optional<MonraceId> polymorph_of_chameleon(PlayerType *player_ptr, sh
         level += 2 + randint1(3);
     }
 
-    const auto new_monrace_id = get_mon_num(player_ptr, 0, level, PM_CHAMELEON);
+    const auto new_monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, level, PM_CHAMELEON);
     if (!MonraceList::is_valid(new_monrace_id)) {
         return tl::nullopt;
     }

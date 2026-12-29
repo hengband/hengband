@@ -7,9 +7,8 @@
 class FloorType;
 extern FloorType floor_info;
 
-class PlayerType;
 void update_smell(FloorType &floor, const Pos2D &p_pos);
 void forget_flow(FloorType &floor);
 void wipe_o_list(FloorType &floor);
 Pos2D scatter(const FloorType &floor, const Pos2D &pos, int d, uint32_t mode);
-std::string map_name(PlayerType *player_ptr);
+std::string map_name(const FloorType &floor);

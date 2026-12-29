@@ -153,7 +153,7 @@ bool fetch_monster(PlayerType *player_ptr)
             LoreTracker::get_instance().set_trackee(monster.ap_r_idx);
         }
 
-        health_track(player_ptr, *m_idx);
+        health_track(floor, *m_idx);
     }
 
     return true;

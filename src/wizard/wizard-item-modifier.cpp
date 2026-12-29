@@ -138,7 +138,7 @@ static void wiz_item_drop(PlayerType *player_ptr, const int num_items, const Enu
         }
 
         if (!drop_near(player_ptr, *item, player_ptr->get_position())) {
-            msg_print_wizard(player_ptr, CHEAT_OBJECT, "No item dropping space!");
+            msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_OBJECT, "No item dropping space!");
             return;
         }
     }

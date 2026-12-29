@@ -225,10 +225,10 @@ bool generate_rooms(PlayerType *player_ptr, DungeonData *dd_ptr)
 
     /*! @details 部屋生成数が2未満の場合生成失敗を返す */
     if (rooms_built < 2) {
-        msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("部屋数が2未満でした。生成を再試行します。", "Number of rooms was under 2. Retry."));
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("部屋数が2未満でした。生成を再試行します。", "Number of rooms was under 2. Retry."));
         return false;
     }
 
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("このダンジョンの部屋数は {} です。", "Number of Rooms: {}"), rooms_built);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("このダンジョンの部屋数は {} です。", "Number of Rooms: {}"), rooms_built);
     return true;
 }
