@@ -321,8 +321,8 @@ static void allocate_loaded_floor(PlayerType *player_ptr, saved_floor_type *sf_p
 
     GAME_TURN absence_ticks = (world.game_turn - tmp_last_visit) / TURNS_PER_TICK;
     reset_unique_by_floor_change(player_ptr);
-    std::vector<OBJECT_IDX> delete_i_idx_list;
-    for (const auto &[i_idx, item_ptr] : std::views::zip(std::views::iota(0), floor.o_list)) {
+    std::vector<OBJECT_IDX> delete_floor_item_idx_list;
+    for (const auto &[floor_item_idx, item_ptr] : std::views::zip(std::views::iota(0), floor.o_list)) {
         if (!item_ptr->is_valid() || !item_ptr->is_fixed_artifact()) {
             continue;
         }
@@ -330,10 +330,10 @@ static void allocate_loaded_floor(PlayerType *player_ptr, saved_floor_type *sf_p
         if (item_ptr->get_fixed_artifact_floor_id() == new_floor_id) {
             item_ptr->set_fixed_artifact_generated(true);
         } else {
-            delete_i_idx_list.push_back(static_cast<OBJECT_IDX>(i_idx));
+            delete_floor_item_idx_list.push_back(static_cast<OBJECT_IDX>(floor_item_idx));
         }
     }
-    delete_items(player_ptr, std::move(delete_i_idx_list));
+    delete_items(player_ptr, std::move(delete_floor_item_idx_list));
 
     (void)place_quest_monsters(player_ptr);
     GAME_TURN alloc_times = absence_ticks / alloc_chance;

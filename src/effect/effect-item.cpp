@@ -47,7 +47,7 @@ bool affect_item(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION r, POSITI
     const auto known = grid.has_los();
     src_idx = is_monster(src_idx) ? src_idx : 0;
     dam = (dam + r) / (r + 1);
-    std::vector<OBJECT_IDX> delete_i_idx_list;
+    std::vector<OBJECT_IDX> delete_floor_item_idx_list;
     std::vector<short> affected_potions;
     for (const auto this_o_idx : grid.o_idx_list) {
         auto &item = *player_ptr->current_floor_ptr->o_list[this_o_idx];
@@ -278,7 +278,7 @@ bool affect_item(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION r, POSITI
             msg_print(_("{}は{}", "The {}{}"), item_name, note_kill);
         }
 
-        delete_i_idx_list.push_back(this_o_idx);
+        delete_floor_item_idx_list.push_back(this_o_idx);
         if (item.is_potion()) {
             affected_potions.push_back(item.bi_id);
         }
@@ -286,7 +286,7 @@ bool affect_item(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION r, POSITI
         lite_spot(player_ptr, pos);
     }
 
-    delete_items(player_ptr, std::move(delete_i_idx_list));
+    delete_items(player_ptr, std::move(delete_floor_item_idx_list));
     for (const auto bi_id : affected_potions) {
         (void)potion_smash_effect(player_ptr, src_idx, y, x, bi_id);
     }
