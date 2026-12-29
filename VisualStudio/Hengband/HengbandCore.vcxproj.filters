@@ -2670,6 +2670,9 @@
     <ClCompile Include="..\..\src\status\experience.cpp">
       <Filter>status</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\status\poison-resistance-checker.cpp">
+      <Filter>status</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\status\shape-changer.cpp">
       <Filter>status</Filter>
     </ClCompile>
@@ -5842,6 +5845,9 @@
       <Filter>status</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\status\experience.h">
+      <Filter>status</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\status\poison-resistance-checker.h">
       <Filter>status</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\status\shape-changer.h">

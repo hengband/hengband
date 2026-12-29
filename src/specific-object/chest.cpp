@@ -1,3 +1,8 @@
+/*!
+ * @file chest.cpp
+ * @brief 箱を開けたときの中身と罠の処理
+ */
+
 #include "specific-object/chest.h"
 #include "effect/attribute-types.h"
 #include "floor/floor-object.h"
@@ -11,7 +16,6 @@
 #include "object/object-info.h"
 #include "player-info/class-info.h"
 #include "player/player-damage.h"
-#include "player/player-status-flags.h"
 #include "spell-kind/spells-equipment.h"
 #include "spell-kind/spells-launcher.h"
 #include "spell-kind/spells-sight.h"
@@ -19,7 +23,7 @@
 #include "spell/summon-types.h"
 #include "status/bad-status-setter.h"
 #include "status/base-status.h"
-#include "status/element-resistance.h"
+#include "status/poison-resistance-checker.h"
 #include "sv-definition/sv-other-types.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
@@ -148,7 +152,7 @@ void Chest::fire_trap(const Pos2D &pos, std::shared_ptr<ItemEntity> chest)
     /* Poison */
     if (trap.has(ChestTrapType::POISON)) {
         msg_print(_("突如吹き出した緑色のガスに包み込まれた！", "A puff of green gas surrounds you!"));
-        if (!(has_resist_pois(this->player_ptr) || is_oppose_pois(this->player_ptr))) {
+        if (!PoisonResistanceChecker::has_resistance(this->player_ptr)) {
             (void)BadStatusSetter(this->player_ptr).mod_poison(10 + randint1(20));
         }
     }
