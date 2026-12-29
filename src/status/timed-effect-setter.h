@@ -32,6 +32,7 @@ struct TimedEffectSetting {
     void (*on_start)(PlayerType *) = nullptr; //!< 始まりを伝えた後の処理 (継続時間を変える前に行う)
     void (*on_end)(PlayerType *) = nullptr; //!< 終わりを伝えた後の処理 (継続時間を変える前に行う)
     EnumClassFlagGroup<StatusRecalculatingFlag> recalculation{ StatusRecalculatingFlag::BONUS }; //!< 始まり・終わりを伝えたときに求める再計算
+    bool redraw_monsters_and_map = false; //!< 始まりと終わりに、モンスターの表示とマップを描き直す
     void (*finish)(PlayerType *) = nullptr; //!< 始まり・終わりを伝えたときの最後の処理 (nullptr なら finish_timed_effect_change())
 };
 

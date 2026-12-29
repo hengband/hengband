@@ -119,6 +119,10 @@ void request_updates(PlayerType *player_ptr, bool notice, const TimedEffectSetti
     }
 
     dur.set_flags(setting.recalculation);
+    if (setting.redraw_monsters_and_map) {
+        dur.request_monster_update_and_map_redrawing();
+    }
+
     if (setting.finish != nullptr) {
         setting.finish(player_ptr);
     } else {
