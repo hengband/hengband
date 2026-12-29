@@ -159,13 +159,14 @@ bool MonraceDefinition::is_angel_superficially() const
 }
 
 /*!
- * @brief 状態異常の魔法などへのセーヴィングスローを行う
- * @param caster_level 唱えたモンスター (またはプレイヤー) のレベル
+ * @brief 魔法などの効果へのセーヴィングスローを行う
+ * @param power 効果の強さ (唱えた者のレベル、または効果の威力)
  * @return 抵抗したら true
+ * @details 種族のレベルが 11 以下なら必ず失敗し、12 以上で power より高ければ必ず成功する
  */
-bool MonraceDefinition::try_saving_throw(int caster_level) const
+bool MonraceDefinition::try_saving_throw(int power) const
 {
-    return this->level > randint1(std::max(1, caster_level - 10)) + 10;
+    return this->level > randint1(std::max(1, power - 10)) + 10;
 }
 
 /*!

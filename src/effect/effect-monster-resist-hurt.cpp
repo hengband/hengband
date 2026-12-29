@@ -1,3 +1,8 @@
+/*!
+ * @file effect-monster-resist-hurt.cpp
+ * @brief 耐性や弱点でダメージが変わる属性の、モンスターへの効果
+ */
+
 #include "effect/effect-monster-resist-hurt.h"
 #include "effect/effect-monster-util.h"
 #include "monster/monster-info.h"
@@ -477,7 +482,13 @@ ProcessResult effect_monster_force(PlayerType *player_ptr, EffectMonster *em_ptr
     return ProcessResult::PROCESS_CONTINUE;
 }
 
-// Powerful monsters can resists and normal monsters slow down.
+/*!
+ * @brief 遅鈍属性の効果
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @return 常に PROCESS_CONTINUE
+ * @details 耐性があればダメージが減り、減速しない。ユニークと、抵抗に成功したモンスターは減速しない
+ */
 ProcessResult effect_monster_inertial(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
     if (em_ptr->seen) {
@@ -496,7 +507,7 @@ ProcessResult effect_monster_inertial(PlayerType *player_ptr, EffectMonster *em_
     }
 
     bool cancel_effect = em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE);
-    cancel_effect |= (em_ptr->monrace->level > randint1(std::max(1, em_ptr->dam - 10)) + 10);
+    cancel_effect |= em_ptr->monrace->try_saving_throw(em_ptr->dam);
     if (cancel_effect) {
         em_ptr->obvious = false;
         return ProcessResult::PROCESS_CONTINUE;
@@ -546,10 +557,16 @@ static bool effect_monster_gravity_resist_teleport(PlayerType *player_ptr, Effec
     }
 }
 
+/*!
+ * @brief 重力属性による減速の効果
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @details ユニークと、抵抗に成功したモンスターには効かない
+ */
 static void effect_monster_gravity_slow(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
     bool cancel_effect = em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE);
-    cancel_effect |= (em_ptr->monrace->level > randint1(std::max(1, em_ptr->dam - 10)) + 10);
+    cancel_effect |= em_ptr->monrace->try_saving_throw(em_ptr->dam);
     if (cancel_effect) {
         em_ptr->obvious = false;
         return;
@@ -561,11 +578,16 @@ static void effect_monster_gravity_slow(PlayerType *player_ptr, EffectMonster *e
     em_ptr->obvious = true;
 }
 
+/*!
+ * @brief 重力属性による朦朧の効果
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @details ユニーク、重力耐性を持つモンスター、抵抗に成功したモンスターには効かない
+ */
 static void effect_monster_gravity_stun(EffectMonster *em_ptr)
 {
     em_ptr->do_stun = Dice::roll((em_ptr->caster_lev / 20) + 3, (em_ptr->dam)) + 1;
     bool has_resistance = em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE);
-    has_resistance |= (em_ptr->monrace->level > randint1(std::max(1, em_ptr->dam - 10)) + 10);
+    has_resistance |= em_ptr->monrace->try_saving_throw(em_ptr->dam);
     has_resistance |= em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_GRAVITY);
     if (has_resistance) {
         em_ptr->do_stun = 0;
