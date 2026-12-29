@@ -7,7 +7,6 @@
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
 #include "floor/floor-object.h"
-#include "floor/floor-util.h"
 #include "game-option/birth-options.h"
 #include "game-option/cheat-options.h"
 #include "game-option/map-screen-options.h"
@@ -364,7 +363,7 @@ bool destroy_area(PlayerType *player_ptr, const POSITION y1, const POSITION x1, 
         }
     }
 
-    forget_flow(floor);
+    floor.forget_flow();
     auto &dur = DeferredUpdateRequests::get_instance();
     dur.request_monster_update_and_map_redrawing();
     dur.request_sight_recalculation();

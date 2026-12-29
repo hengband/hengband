@@ -3,7 +3,6 @@
  * @brief ウィンドウの再描画処理
  */
 #include "core/window-redrawer.h"
-#include "floor/floor-util.h"
 #include "game-option/map-screen-options.h"
 #include "game-option/option-flags.h"
 #include "locale/multibyte-char.h"
@@ -12,6 +11,7 @@
 #include "player-info/race-info.h"
 #include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
+#include "system/floor/floor-info.h"
 #include "system/player-type-definition.h"
 #include "term/gameterm.h"
 #include "term/screen-processor.h"
@@ -63,7 +63,7 @@ static void print_dungeon(const FloorType &floor)
     const auto &[wid, hgt] = term_get_size();
 
     c_put_str(TERM_WHITE, "             ", hgt + ROW_DUNGEON, COL_DUNGEON);
-    const auto dungeon_name = map_name(floor);
+    const auto dungeon_name = floor.map_name();
     TERM_LEN col = COL_DUNGEON + 6 - str_display_width(dungeon_name) / 2;
     if (col < 0) {
         col = 0;

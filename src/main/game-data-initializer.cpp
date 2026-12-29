@@ -7,7 +7,6 @@
 #include "cmd-io/macro-util.h"
 #include "dungeon/quest.h"
 #include "effect/attribute-types.h"
-#include "floor/floor-util.h"
 #include "game-option/option-flags.h"
 #include "game-option/option-types-table.h"
 #include "io/macro-configurations-store.h"

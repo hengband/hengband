@@ -12,7 +12,6 @@
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
 #include "floor/dungeon-feeling.h"
-#include "floor/floor-util.h"
 #include "game-option/birth-options.h"
 #include "game-option/cheat-options.h"
 #include "game-option/map-screen-options.h"
@@ -1665,7 +1664,7 @@ nlohmann::json make_snapshot_floor_json(const FloorType &floor)
     return {
         { "dungeon_id", enum2i(floor.dungeon_id) },
         // The map name printed at the bottom right (town, wilderness, dungeon or quest).
-        { "dungeon_name", to_json_utf8(map_name(floor)) },
+        { "dungeon_name", to_json_utf8(floor.map_name()) },
         { "level", floor.dun_level },
         // The grade is player-visible: it selects the depth-display
         // color, and Ctrl-F reports the distinct grade message.

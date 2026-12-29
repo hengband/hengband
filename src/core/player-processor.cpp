@@ -14,7 +14,6 @@
 #include "core/stuff-handler.h"
 #include "core/window-redrawer.h"
 #include "floor/floor-save-util.h"
-#include "floor/floor-util.h"
 #include "floor/geometry.h"
 #include "game-option/cheat-options.h"
 #include "game-option/disturbance-options.h"
@@ -476,7 +475,7 @@ void process_player(PlayerType *player_ptr)
         }
     }
 
-    update_smell(*player_ptr->current_floor_ptr, player_ptr->get_position());
+    player_ptr->current_floor_ptr->update_smell(player_ptr->get_position());
 }
 
 /*!

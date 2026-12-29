@@ -24,7 +24,6 @@
 #include "floor/floor-leaver.h"
 #include "floor/floor-mode-changer.h"
 #include "floor/floor-save.h"
-#include "floor/floor-util.h"
 #include "game-option/cheat-options.h"
 #include "game-option/input-options.h"
 #include "game-option/play-record-options.h"
@@ -197,7 +196,7 @@ static void init_world_floor_info(PlayerType *player_ptr)
     load = false;
     determine_bounty_uniques(*player_ptr->current_floor_ptr);
     determine_daily_bounty(*player_ptr->current_floor_ptr);
-    wipe_o_list(floor);
+    floor.wipe_o_list();
 }
 
 /*!
@@ -301,7 +300,7 @@ static void generate_world(PlayerType *player_ptr, bool new_game)
         return;
     }
 
-    const auto mes = fmt::format(_("{}に降り立った。", "arrived in {}."), map_name(*player_ptr->current_floor_ptr));
+    const auto mes = fmt::format(_("{}に降り立った。", "arrived in {}."), player_ptr->current_floor_ptr->map_name());
     exe_write_diary(floor, DiaryKind::DESCRIPTION, 0, mes);
 }
 
@@ -392,7 +391,7 @@ static void process_game_turn(PlayerType *player_ptr)
             break;
         }
 
-        wipe_o_list(floor);
+        floor.wipe_o_list();
         if (!player_ptr->is_dead) {
             wipe_monsters_list(player_ptr);
         }

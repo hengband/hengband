@@ -13,7 +13,6 @@
 #include "effect/effect-monster-util.h"
 #include "effect/effect-processor.h"
 #include "effect/spells-effect-util.h"
-#include "floor/floor-util.h"
 #include "game-option/disturbance-options.h"
 #include "game-option/game-option-page.h"
 #include "game-option/input-options.h"
@@ -574,7 +573,7 @@ static bool cast_element_spell(PlayerType *player_ptr, SPELL_IDX spell_idx)
         for (auto k = 0; k < num; k++) {
             auto attempts = 1000;
             while (attempts--) {
-                pos = scatter(floor, p_pos, 4, PROJECT_NONE);
+                pos = floor.scatter(p_pos, 4, PROJECT_NONE);
                 if (!floor.has_terrain_characteristics(pos, TerrainCharacteristics::PROJECTION)) {
                     continue;
                 }

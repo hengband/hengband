@@ -816,7 +816,7 @@ void update_flow(PlayerType *player_ptr)
     constexpr auto monster_flow_depth = 32;
 
     // 前回の探索で値を書いたのは、前回の中心から monster_flow_depth マス以内のグリッドだけなので、そこだけを消す。
-    // フロアの生成・読み込み時と forget_flow() では、フロア全体を消している。
+    // フロアの生成・読み込み時と FloorType::forget_flow() では、フロア全体を消している。
     const auto y_min = std::max(flow_center.y - monster_flow_depth, 0);
     const auto y_max = std::min(flow_center.y + monster_flow_depth, floor.height - 1);
     const auto x_min = std::max(flow_center.x - monster_flow_depth, 0);

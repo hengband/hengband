@@ -8,8 +8,10 @@
 #include "system/enums/terrain/terrain-kind.h"
 #include "util/point-2d.h"
 #include <array>
+#include <cstdint>
 #include <set>
 #include <span>
+#include <string>
 #include <tl/optional.hpp>
 #include <utility>
 #include <vector>
@@ -150,6 +152,12 @@ public:
     void set_terrain_id_at(const Pos2D &pos, TerrainTag tag, TerrainKind tk = TerrainKind::NORMAL);
     void set_terrain_id_at(const Pos2D &pos, short terrain_id, TerrainKind tk = TerrainKind::NORMAL);
     void place_trap_at(const Pos2D &pos);
+
+    void update_smell(const Pos2D &p_pos);
+    void forget_flow();
+    void wipe_o_list();
+    Pos2D scatter(const Pos2D &pos, int d, uint32_t mode) const;
+    std::string map_name() const;
 
     void decide_floor_size();
 

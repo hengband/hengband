@@ -6,7 +6,6 @@
 #include "effect/effect-processor.h"
 #include "effect/spells-effect-util.h"
 #include "floor/floor-object.h"
-#include "floor/floor-util.h"
 #include "game-option/disturbance-options.h"
 #include "grid/grid.h"
 #include "inventory/inventory-slot-types.h"
@@ -483,7 +482,7 @@ bool cast_ninja_spell(PlayerType *player_ptr, MindNinjaType spell)
             auto attempts = 1000;
             Pos2D pos(0, 0);
             while (attempts--) {
-                pos = scatter(*player_ptr->current_floor_ptr, player_ptr->get_position(), 4, PROJECT_NONE);
+                pos = player_ptr->current_floor_ptr->scatter(player_ptr->get_position(), 4, PROJECT_NONE);
                 if (!player_ptr->is_located_at(pos)) {
                     break;
                 }

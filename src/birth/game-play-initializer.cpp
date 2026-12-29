@@ -5,7 +5,6 @@
 
 #include "birth/game-play-initializer.h"
 #include "dungeon/quest.h"
-#include "floor/floor-util.h"
 #include "game-option/birth-options.h"
 #include "game-option/cheat-options.h"
 #include "inventory/inventory-slot-types.h"

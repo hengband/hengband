@@ -14,7 +14,6 @@
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "floor/floor-util.h"
 #include "floor/geometry.h"
 #include "game-option/disturbance-options.h"
 #include "grid/grid.h"
@@ -161,7 +160,7 @@ bool move_player_effect(PlayerType *player_ptr, POSITION ny, POSITION nx, BIT_FL
         floor.set_note_and_redraw_walls_lit_from_player_side(pos_old, pos_new);
         verify_panel(player_ptr);
         if (mpe_mode & MPE_FORGET_FLOW) {
-            forget_flow(floor);
+            floor.forget_flow();
             dur.set_flag(StatusRecalculatingFlag::UN_VIEW);
             dur.request_map_redrawing();
         }

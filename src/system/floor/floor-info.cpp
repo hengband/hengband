@@ -5,12 +5,16 @@
 
 #include "system/floor/floor-info.h"
 #include "dungeon/quest.h"
+#include "effect/effect-characteristics.h"
+#include "floor/floor-object.h"
 #include "floor/geometry.h"
+#include "floor/line-of-sight.h"
 #include "game-option/birth-options.h"
 #include "game-option/game-play-options.h"
 #include "locale/language-switcher.h"
 #include "monster/monster-timed-effects.h"
 #include "object-enchant/item-apply-magic.h"
+#include "system/angband-system.h"
 #include "system/artifact/artifact-definition.h"
 #include "system/artifact/artifact-service.h"
 #include "system/baseitem/baseitem-allocation.h"
@@ -24,6 +28,7 @@
 #include "system/enums/monrace/monrace-hook-types.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/enums/terrain/terrain-tag.h"
+#include "system/floor/town-info.h"
 #include "system/floor/wilderness-grid.h"
 #include "system/gamevalue.h"
 #include "system/grid-type-definition.h"
@@ -34,6 +39,7 @@
 #include "system/services/dungeon-monrace-service.h"
 #include "system/terrain/terrain-definition.h"
 #include "system/terrain/terrain-list.h"
+#include "target/projection-path-calculator.h"
 #include "util/bit-flags-calculator.h"
 #include "util/enum-range.h"
 #include "util/finalizer.h"
@@ -1343,4 +1349,157 @@ std::pair<int, int> FloorType::select_floor_size() const
     }
 
     return select_floor_size_normal();
+}
+
+/*!
+ * @brief プレイヤーの周囲に匂いを置く
+ * @param p_pos プレイヤーの位置
+ * @details 匂いは経過で古くなり、時刻が 254 に達すると古い印を消して巻き戻す。
+ * 移動できない地形、視線の通らないマス、隣接表が -1 のマスには置かない。
+ */
+void FloorType::update_smell(const Pos2D &p_pos)
+{
+    const int scent_adjust[5][5] = {
+        { -1, 0, 0, 0, -1 },
+        { 0, 1, 1, 1, 0 },
+        { 0, 1, 2, 1, 0 },
+        { 0, 1, 1, 1, 0 },
+        { -1, 0, 0, 0, -1 },
+    };
+
+    if (++this->scent_when == 254) {
+        for (const auto &pos : this->get_area()) {
+            auto &grid = this->get_grid(pos);
+            int w = grid.when;
+            grid.when = (w > 128) ? (w - 128) : 0;
+        }
+
+        this->scent_when = 126;
+    }
+
+    for (auto y = 0; y < 5; y++) {
+        for (auto x = 0; x < 5; x++) {
+            const auto pos = p_pos + Pos2DVec(y, x) + Pos2DVec(-2, -2);
+            if (!this->contains(pos, FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
+                continue;
+            }
+
+            auto &grid = this->get_grid(pos);
+            auto update_when = !grid.has(TerrainCharacteristics::MOVE) && !this->has_closed_door_at(pos);
+            update_when |= !grid.has_los();
+            update_when |= scent_adjust[y][x] == -1;
+            if (update_when) {
+                continue;
+            }
+
+            grid.when = this->scent_when + scent_adjust[y][x];
+        }
+    }
+}
+
+/*!
+ * @brief 到達距離と匂いの印を消す
+ */
+void FloorType::forget_flow()
+{
+    for (const auto &pos : this->get_area()) {
+        auto &grid = this->get_grid(pos);
+        grid.reset_costs();
+        grid.reset_dists();
+        grid.when = 0;
+    }
+}
+
+/*!
+ * @brief フロア上のアイテムを消す
+ * @details アイテムを持つグリッドとモンスターの所持リストも空にする。画面は更新しない。
+ * 未知の固定アーティファクトは、保存モードかダンジョン生成前なら未生成に戻す。
+ */
+void FloorType::wipe_o_list()
+{
+    for (const auto &[i_idx, item_ptr] : std::views::zip(std::views::iota(0), this->o_list)) {
+        if (!item_ptr->is_valid()) {
+            continue;
+        }
+
+        if (!AngbandWorld::get_instance().character_dungeon || preserve_mode) {
+            if (item_ptr->is_fixed_artifact() && !item_ptr->is_known()) {
+                item_ptr->set_fixed_artifact_generated(false);
+            }
+        }
+
+        auto &list = get_o_idx_list_contains(*this, static_cast<OBJECT_IDX>(i_idx));
+        list.clear();
+    }
+
+    this->o_list.clear();
+    this->o_list.push_back(std::make_shared<ItemEntity>()); // 0番にダミーアイテムを用意
+}
+
+/*!
+ * @brief 起点から距離 d 以内で、視線か射線の通るマスを返す
+ * @param pos 起点
+ * @param d 距離
+ * @param mode PROJECT_LOS のとき視線、それ以外は射線
+ * @return 選んだマス
+ * @details 条件を満たすまで引き直す
+ */
+Pos2D FloorType::scatter(const Pos2D &pos, int d, uint32_t mode) const
+{
+    while (true) {
+        const auto ny = rand_spread(pos.y, d);
+        const auto nx = rand_spread(pos.x, d);
+        const Pos2D pos_neighbor(ny, nx);
+        if (!this->contains(pos_neighbor, FloorBoundary::OUTER_WALL_EXCLUSIVE)) {
+            continue;
+        }
+        if ((d > 1) && (Grid::calc_distance(pos, pos_neighbor) > d)) {
+            continue;
+        }
+        if (mode & PROJECT_LOS) {
+            if (los(*this, pos, pos_neighbor)) {
+                return pos_neighbor;
+            }
+
+            continue;
+        }
+
+        if (projectable(*this, pos, pos_neighbor)) {
+            return pos_neighbor;
+        }
+    }
+}
+
+/*!
+ * @brief 今いる場所の表示名を返す
+ * @return マップ名
+ */
+std::string FloorType::map_name() const
+{
+    const auto &quests = QuestList::get_instance();
+    auto is_fixed_quest = this->is_in_quest();
+    is_fixed_quest &= QuestType::is_fixed(this->quest_number);
+    is_fixed_quest &= any_bits(quests.get_quest(this->quest_number).flags, QUEST_FLAG_PRESET);
+    if (is_fixed_quest) {
+        return _("クエスト", "Quest");
+    }
+
+    if (AngbandWorld::get_instance().is_wild_mode()) {
+        return _("地上", "Surface");
+    }
+
+    if (this->inside_arena) {
+        return _("アリーナ", "Arena");
+    }
+
+    if (AngbandSystem::get_instance().is_phase_out()) {
+        return _("闘技場", "Monster Arena");
+    }
+
+    const auto &world = AngbandWorld::get_instance();
+    if (!this->is_underground() && world.is_in_any_town()) {
+        return world.get_town().get_name();
+    }
+
+    return this->get_dungeon_definition().name;
 }
