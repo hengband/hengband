@@ -1,4 +1,5 @@
 /*!
+ * @file floor-item-getter.cpp
  * @brief オブジェクト選択処理
  */
 
@@ -45,13 +46,15 @@
  * @param floor フロアへの参照
  * @param p_pos プレイヤーの座標
  * @param fis 床上アイテムへの参照
- * @param prev_tag 前回選択したアイテムのタグ (のはず)
- * @return 選択したアイテムインデックス (なければnullopt)とタグの組
+ * @param prev_item 前回の選択結果。所持品、装備、床の負の番号、練気術への切り替えのいずれか
+ * @param prev_tag 前回の選択で、銘のタグに一致して押した文字。次のコマンド繰り返しで同じ銘のアイテムを引き直す。タグで選んでいなければ '\0'
+ * @param item_tester 選択できるアイテムの条件
+ * @return 今回使う選択結果と、次回に残すタグ
  * @todo 適切な関数名をどうしても付けられなかったので暫定でauxとした
  */
-static std::pair<tl::optional<short>, char> check_floor_item_tag_aux(const FloorType &floor, const Pos2D &p_pos, FloorItemSelection &fis, short i_idx, char prev_tag, const ItemTester &item_tester)
+static std::pair<tl::optional<short>, char> check_floor_item_tag_aux(const FloorType &floor, const Pos2D &p_pos, FloorItemSelection &fis, short prev_item, char prev_tag, const ItemTester &item_tester)
 {
-    if (!fis.floor || (i_idx >= 0)) {
+    if (!fis.floor || (prev_item >= 0)) {
         return { tl::nullopt, prev_tag };
     }
 
@@ -67,29 +70,30 @@ static std::pair<tl::optional<short>, char> check_floor_item_tag_aux(const Floor
         return { tl::nullopt, '\0' };
     }
 
-    if (floor.prevent_repeat_floor_item_idx || std::cmp_greater_equal(-i_idx, floor.o_list.size())) {
+    if (floor.prevent_repeat_floor_item_idx || std::cmp_greater_equal(-prev_item, floor.o_list.size())) {
         return { tl::nullopt, prev_tag };
     }
 
-    if (!item_tester.okay(floor.o_list[-i_idx].get()) && ((fis.mode & USE_FULL) == 0)) {
+    if (!item_tester.okay(floor.o_list[-prev_item].get()) && ((fis.mode & USE_FULL) == 0)) {
         return { tl::nullopt, prev_tag };
     }
 
     command_cmd = 0;
-    return { i_idx, prev_tag };
+    return { prev_item, prev_tag };
 }
 
 /*!
  * @brief インベントリのアイテムにタグ付けを試みる
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param fis 床上アイテムへの参照
- * @param i_idx 選択したアイテムのインベントリ番号
- * @param prev_tag 前回選択したアイテムのタグ (のはず)
- * @return プレイヤーによりアイテムが選択されたならTRUEを返す
+ * @param prev_item 前回の選択結果。所持品、装備、床の負の番号、練気術への切り替えのいずれか
+ * @param prev_tag 前回の選択で、銘のタグに一致して押した文字。次のコマンド繰り返しで同じ銘のアイテムを引き直す。タグで選んでいなければ '\0'
+ * @param item_tester 選択できるアイテムの条件
+ * @return 銘に対応する選択結果と、次回に残すタグ
  */
-static std::pair<tl::optional<short>, char> get_floor_item_tag_inventory(PlayerType *player_ptr, FloorItemSelection &fis, short i_idx, char prev_tag, const ItemTester &item_tester)
+static std::pair<tl::optional<short>, char> get_floor_item_tag_inventory(PlayerType *player_ptr, FloorItemSelection &fis, short prev_item, char prev_tag, const ItemTester &item_tester)
 {
-    const auto use_flag = (i_idx >= INVEN_MAIN_HAND) ? USE_EQUIP : USE_INVEN;
+    const auto use_flag = (prev_item >= INVEN_MAIN_HAND) ? USE_EQUIP : USE_INVEN;
     const auto i_idx_opt = get_tag(player_ptr, prev_tag, use_flag, item_tester);
     if (!i_idx_opt) {
         return { tl::nullopt, '\0' };
@@ -110,23 +114,25 @@ static std::pair<tl::optional<short>, char> get_floor_item_tag_inventory(PlayerT
  * @brief インベントリのアイテムにタグ付けがされているかの調査処理 (のはず)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param fis 床上アイテムへの参照
- * @param prev_tag 前回選択したアイテムのタグ (のはず)
- * @return プレイヤーによりアイテムが選択されたならTRUEを返す
+ * @param prev_item 前回の選択結果。所持品、装備、床の負の番号、練気術への切り替えのいずれか
+ * @param prev_tag 前回の選択で、銘のタグに一致して押した文字。次のコマンド繰り返しで同じ銘のアイテムを引き直す。タグで選んでいなければ '\0'
+ * @param item_tester 選択できるアイテムの条件
+ * @return 今回使う選択結果と、次回に残すタグ
  */
-static std::pair<tl::optional<short>, char> check_floor_item_tag_inventory(PlayerType *player_ptr, FloorItemSelection &fis, short i_idx, char prev_tag, const ItemTester &item_tester)
+static std::pair<tl::optional<short>, char> check_floor_item_tag_inventory(PlayerType *player_ptr, FloorItemSelection &fis, short prev_item, char prev_tag, const ItemTester &item_tester)
 {
-    const auto slot = i2enum<inventory_slot_type>(i_idx);
+    const auto slot = i2enum<inventory_slot_type>(prev_item);
     if ((!fis.inven || !INVEN_PACK_SLOTS.contains(slot)) && (!fis.equip || !INVEN_WIELDING_SLOTS.contains(slot))) {
         return { tl::nullopt, prev_tag };
     }
 
     if ((prev_tag != '\0') && command_cmd) {
-        return get_floor_item_tag_inventory(player_ptr, fis, i_idx, prev_tag, item_tester);
+        return get_floor_item_tag_inventory(player_ptr, fis, prev_item, prev_tag, item_tester);
     }
 
-    if (get_item_okay(player_ptr, i_idx, item_tester)) {
+    if (get_item_okay(player_ptr, prev_item, item_tester)) {
         command_cmd = 0;
-        return { i_idx, prev_tag };
+        return { prev_item, prev_tag };
     }
 
     return { tl::nullopt, prev_tag };
@@ -136,7 +142,7 @@ static std::pair<tl::optional<short>, char> check_floor_item_tag_inventory(Playe
  * @brief 床上アイテムにタグ付けがされているかの調査処理 (のはず)
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param fis 床上アイテムへの参照
- * @param prev_tag 前回選択したアイテムのタグ (のはず)
+ * @param prev_tag 前回の選択で、銘のタグに一致して押した文字。次のコマンド繰り返しで同じ銘のアイテムを引き直す。タグで選んでいなければ '\0'
  * @return プレイヤーによりアイテムが選択されたならTRUEを返す
  */
 static std::pair<tl::optional<short>, char> check_floor_item_tag(PlayerType *player_ptr, FloorItemSelection &fis, char prev_tag, const ItemTester &item_tester)
@@ -299,22 +305,22 @@ static InputContext make_item_input_context(const FloorItemSelection &fis, std::
 }
 
 /*!
- * @brief オブジェクト選択の汎用関数(床上アイテム用) /
- * Let the user select an item, save its "index"
- * @param cp 選択したオブジェクトのIDを返す。
+ * @brief オブジェクトを選ばせ、その番号を返す
+ * @param player_ptr プレイヤーへの参照ポインタ
  * @param pmt 選択目的のメッセージ
  * @param str 選択できるオブジェクトがない場合のキャンセルメッセージ
  * @param mode オプションフラグ
- * @return プレイヤーによりアイテムが選択されたならTRUEを返す。/
+ * @param item_tester 選択できるアイテムの条件
+ * @return 選択結果。所持品、装備、床の負の番号、練気術への切り替えのいずれか。キャンセルしたときは nullopt
  */
 tl::optional<short> get_item_floor(PlayerType *player_ptr, std::string_view pmt, std::string_view str, BIT_FLAGS mode, const ItemTester &item_tester)
 {
     FloorItemSelection fis(mode);
     static char prev_tag = '\0';
-    const auto &[i_idx, tag] = check_floor_item_tag(player_ptr, fis, prev_tag, item_tester);
+    const auto &[selected_item, tag] = check_floor_item_tag(player_ptr, fis, prev_tag, item_tester);
     prev_tag = tag;
-    if (i_idx) {
-        return *i_idx;
+    if (selected_item) {
+        return *selected_item;
     }
 
     msg_erase();
