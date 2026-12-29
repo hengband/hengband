@@ -27,14 +27,13 @@
 #include "status/body-improvement.h"
 #include "status/buff-setter.h"
 #include "system/floor/floor-info.h"
-#include "system/grid-type-definition.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "target/projection-path-calculator.h"
 #include "target/target-getter.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
+#include "target/targetable-monster-finder.h"
 #include "view/display-messages.h"
 
 static bool cast_blue_rocket(PlayerType *player_ptr, bmc_type *bmc_ptr)
@@ -75,17 +74,14 @@ static bool cast_blue_hand_doom(PlayerType *player_ptr, bmc_type *bmc_ptr)
     return true;
 }
 
-/* 効果が抵抗された場合、返される tl::optional には値がありません。*/
-static tl::optional<std::string> exe_blue_teleport_back(PlayerType *player_ptr, const Pos2D &pos)
+/*!
+ * @brief モンスターが青魔法の引き戻しに抵抗するかを判定する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monster 引き戻すモンスターへの参照
+ * @return 引き戻すモンスターの名前。抵抗されたときはtl::nullopt
+ */
+static tl::optional<std::string> exe_blue_teleport_back(PlayerType *player_ptr, const MonsterEntity &monster)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
-    const auto &grid = floor.get_grid(pos);
-    const auto p_pos = player_ptr->get_position();
-    if (!grid.has_monster() || !grid.has_los() || !projectable(floor, p_pos, pos)) {
-        return tl::nullopt;
-    }
-
-    const auto &monster = floor.m_list[grid.m_idx];
     auto m_name = monster_desc(player_ptr, monster, 0);
     switch (judge_teleport_resistance(player_ptr, monster)) {
     case TeleportResistance::IMMUNE:
@@ -100,6 +96,11 @@ static tl::optional<std::string> exe_blue_teleport_back(PlayerType *player_ptr, 
     }
 }
 
+/*!
+ * @brief 選んだ対象のモンスターを青魔法で引き戻す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 対象の選択を取り消したらfalse、それ以外はtrue
+ */
 static bool cast_blue_teleport_back(PlayerType *player_ptr)
 {
     const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
@@ -107,14 +108,19 @@ static bool cast_blue_teleport_back(PlayerType *player_ptr)
         return false;
     }
 
-    const auto m_name = exe_blue_teleport_back(player_ptr, *pos);
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto m_idx = TargetableMonsterFinder::find(floor, player_ptr->get_position(), *pos);
+    if (!m_idx) {
+        return true;
+    }
+
+    const auto m_name = exe_blue_teleport_back(player_ptr, floor.m_list[*m_idx]);
     if (!m_name) {
         return true;
     }
 
     msg_print(_("{}を引き戻した。", "You command {} to return."), *m_name);
-    teleport_monster_to(
-        player_ptr, player_ptr->current_floor_ptr->get_grid(*pos).m_idx, player_ptr->y, player_ptr->x, 100, TELEPORT_PASSIVE);
+    teleport_monster_to(player_ptr, *m_idx, player_ptr->y, player_ptr->x, 100, TELEPORT_PASSIVE);
     return true;
 }
 

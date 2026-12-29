@@ -1,3 +1,8 @@
+/*!
+ * @file spells-fetcher.cpp
+ * @brief 離れた場所のアイテムやモンスターを引き寄せる処理の実装
+ */
+
 #include "spell-kind/spells-fetcher.h"
 #include "core/stuff-handler.h"
 #include "flavor/flavor-describer.h"
@@ -16,6 +21,7 @@
 #include "target/projection-path-calculator.h"
 #include "target/target-setter.h"
 #include "target/target-types.h"
+#include "target/targetable-monster-finder.h"
 #include "timed-effect/timed-effects.h"
 #include "tracking/lore-tracker.h"
 #include "util/string-processor.h"
@@ -104,6 +110,11 @@ void fetch_item(PlayerType *player_ptr, const Direction &dir, WEIGHT wgt, bool r
     dur.request_floor_item_lists_redrawing();
 }
 
+/*!
+ * @brief 選んだ対象のモンスターを引き寄せる
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return 引き寄せたらtrue、対象の選択を取り消したとき、狙えるモンスターがいないとき、騎乗中のモンスターを選んだときはfalse
+ */
 bool fetch_monster(PlayerType *player_ptr)
 {
     const auto pos = target_set(player_ptr, TARGET_KILL).get_position();
@@ -112,20 +123,14 @@ bool fetch_monster(PlayerType *player_ptr)
     }
 
     auto &floor = *player_ptr->current_floor_ptr;
-    const auto m_idx = floor.get_grid(*pos).m_idx;
-    if (!is_monster(m_idx)) {
-        return false;
-    }
-    auto &monster = floor.m_list[m_idx];
-    if (monster.is_riding()) {
-        return false;
-    }
-    if (!floor.has_los_at(*pos)) {
+    const auto p_pos = player_ptr->get_position();
+    const auto m_idx = TargetableMonsterFinder::find(floor, p_pos, *pos);
+    if (!m_idx) {
         return false;
     }
 
-    const auto p_pos = player_ptr->get_position();
-    if (!projectable(floor, p_pos, *pos)) {
+    auto &monster = floor.m_list[*m_idx];
+    if (monster.is_riding()) {
         return false;
     }
 
@@ -140,7 +145,7 @@ bool fetch_monster(PlayerType *player_ptr)
         }
     }
 
-    (void)floor.set_monster_timed_effect(m_idx, MonsterTimedEffect::SLEEP, 0);
+    (void)floor.set_monster_timed_effect(*m_idx, MonsterTimedEffect::SLEEP, 0);
     move_monster_to(player_ptr, monster, pos_target);
 
     if (monster.ml) {
@@ -148,7 +153,7 @@ bool fetch_monster(PlayerType *player_ptr)
             LoreTracker::get_instance().set_trackee(monster.ap_r_idx);
         }
 
-        health_track(player_ptr, m_idx);
+        health_track(player_ptr, *m_idx);
     }
 
     return true;
