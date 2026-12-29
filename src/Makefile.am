@@ -587,6 +587,7 @@ libhengband_a_SOURCES = \
 	monster-floor/monster-safety-hiding.cpp monster-floor/monster-safety-hiding.h \
 	monster-floor/monster-summon.cpp monster-floor/monster-summon.h \
 	monster-floor/monster-sweep-grid.cpp monster-floor/monster-sweep-grid.h \
+	monster-floor/monster-knockback.cpp monster-floor/monster-knockback.h \
 	monster-floor/monster-lite.cpp monster-floor/monster-lite.h \
 	monster-floor/monster-lite-util.cpp monster-floor/monster-lite-util.h \
 	monster-floor/one-monster-placer.cpp monster-floor/one-monster-placer.h \

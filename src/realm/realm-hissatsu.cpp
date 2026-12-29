@@ -1,3 +1,8 @@
+/*!
+ * @file realm-hissatsu.cpp
+ * @brief 剣術の処理
+ */
+
 #include "realm/realm-hissatsu.h"
 #include "artifact/fixed-art-types.h"
 #include "cmd-action/cmd-attack.h"
@@ -13,6 +18,7 @@
 #include "io/input-context.h"
 #include "io/input-key-requester.h"
 #include "mind/mind-ninja.h"
+#include "monster-floor/monster-knockback.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-util.h"
@@ -49,8 +55,8 @@
  * @brief 剣術の各処理を行う
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param spell_id 剣術ID
- * @param mode 処理内容 (SpellProcessType::NAME / SPELL_DESC / SpellProcessType::CAST)
- * @return SpellProcessType::NAME / SPELL_DESC 時には文字列を返す。SpellProcessType::CAST時は tl::nullopt を返す。
+ * @param mode 処理の種類。SpellProcessType::CASTのときだけ剣術を使う
+ * @return 方向の入力を取り消すなどして使わなかったときはtl::nullopt、それ以外は空文字列
  */
 tl::optional<std::string> do_hissatsu_spell(PlayerType *player_ptr, SPELL_IDX spell_id, SpellProcessType mode)
 {
@@ -244,26 +250,7 @@ tl::optional<std::string> do_hissatsu_spell(PlayerType *player_ptr, SPELL_IDX sp
                 return "";
             }
             if (grid.has_monster()) {
-                auto pos_target = pos;
-                auto pos_origin = pos;
-                const auto m_idx = grid.m_idx;
-                auto &monster = floor.m_list[m_idx];
-                const auto m_name = monster_desc(player_ptr, monster, 0);
-                const auto p_pos = player_ptr->get_position();
-                auto pos_neighbor = pos;
-                for (auto i = 0; i < 5; i++) {
-                    pos_neighbor += dir.vec();
-                    if (floor.is_empty_at(pos_neighbor) && (pos != p_pos)) {
-                        pos_target = pos_neighbor;
-                    } else {
-                        break;
-                    }
-                }
-                if (pos_target != pos_origin) {
-                    msg_print(_("{}を吹き飛ばした！", "You blow {} away!"), m_name);
-                    monster.set_target(player_ptr->get_position());
-                    move_monster_to(player_ptr, monster, pos_target);
-                }
+                MonsterKnockback::push(player_ptr, floor.m_list[grid.m_idx], dir.vec());
             }
         }
         break;

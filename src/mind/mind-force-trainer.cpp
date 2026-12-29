@@ -12,11 +12,10 @@
 #include "grid/grid.h"
 #include "mind/mind-magic-resistance.h"
 #include "mind/mind-numbers.h"
+#include "monster-floor/monster-knockback.h"
 #include "monster-floor/monster-summon.h"
 #include "monster-floor/place-monster-types.h"
 #include "monster/monster-describer.h"
-#include "monster/monster-update.h"
-#include "monster/monster-util.h"
 #include "pet/pet-util.h"
 #include "player-base/player-class.h"
 #include "player-info/equipment-info.h"
@@ -171,43 +170,22 @@ bool shock_power(PlayerType *player_ptr)
         return true;
     }
 
-    auto pos = path.front();
-    const auto vec = pos - p_pos;
+    const auto pos = path.front();
     const auto &grid = floor.get_grid(pos);
     if (!grid.has_monster()) {
         return true;
     }
 
-    auto pos_target = pos;
-    const auto pos_origin = pos;
-    const auto m_idx = grid.m_idx;
-    auto &monster = floor.m_list[m_idx];
+    auto &monster = floor.m_list[grid.m_idx];
     const auto &monrace = monster.get_monrace();
-    const auto m_name = monster_desc(player_ptr, monster, 0);
-
     const auto resistance_power = randint1(monrace.level * 3 / 2);
     if (resistance_power > randint0(dam / 2) + dam / 2) {
+        const auto m_name = monster_desc(player_ptr, monster, 0);
         msg_print(_("{}は飛ばされなかった。", "{} was not blown away."), str_upcase_first(m_name));
         return true;
     }
 
-    for (auto i = 0; i < 5; i++) {
-        pos += vec;
-        if (floor.is_empty_at(pos) && (pos != p_pos)) {
-            pos_target = pos;
-        } else {
-            break;
-        }
-    }
-
-    if (pos_target == pos_origin) {
-        return true;
-    }
-
-    msg_print(_("{}を吹き飛ばした！", "You blow {} away!"), m_name);
-    monster.set_target(player_ptr->get_position());
-    move_monster_to(player_ptr, monster, pos_target);
-
+    MonsterKnockback::push(player_ptr, monster, pos - p_pos);
     return true;
 }
 
