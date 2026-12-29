@@ -303,6 +303,7 @@ static const std::vector<std::string> report_magic_durations = { _("ごく短い
 
 /*!
  * @brief 現在の一時的効果一覧を返す / Report all currently active magical effects.
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void report_magics(PlayerType *player_ptr)
 {
@@ -364,8 +365,8 @@ void report_magics(PlayerType *player_ptr)
             _("あなたは神秘のシールドで守られている", "You are protected by a mystic shield"));
     }
 
-    if (player_ptr->invuln) {
-        info.emplace_back(report_magics_aux(player_ptr->invuln),
+    if (effects->invulnerability().is_active()) {
+        info.emplace_back(report_magics_aux(effects->invulnerability().current()),
             _("あなたは無敵だ", "You are invulnerable"));
     }
 

@@ -28,6 +28,7 @@
 /*!
  * @brief 10ゲームターンが進行するごとに魔法効果の残りターンを減らしていく処理
  * / Handle timeout every 10 game turns
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void reduce_magic_effects_timeout(PlayerType *player_ptr)
 {
@@ -167,8 +168,8 @@ void reduce_magic_effects_timeout(PlayerType *player_ptr)
         BodyImprovement(player_ptr).mod_protection(-1, true);
     }
 
-    if (player_ptr->invuln) {
-        (void)set_invuln(player_ptr, player_ptr->invuln - 1, true);
+    if (effects->invulnerability().is_active()) {
+        (void)set_invuln(player_ptr, effects->invulnerability().current() - 1, true);
     }
 
     if (player_ptr->wraith_form) {

@@ -1,4 +1,5 @@
-/*
+/*!
+ * @file quaff-effects.cpp
  * @brief 薬を飲んだ時の効果処理
  */
 
@@ -45,6 +46,11 @@ QuaffEffects::QuaffEffects(PlayerType *player_ptr)
 {
 }
 
+/*!
+ * @brief 飲んだ薬の種類に応じた効果を及ぼす
+ * @param item 飲んだ薬
+ * @return 効果が分かり、薬の種類を識別できるなら true
+ */
 bool QuaffEffects::influence(const ItemEntity &item)
 {
     if (item.bi_key.tval() != ItemKindType::POTION) {
@@ -178,7 +184,7 @@ bool QuaffEffects::influence(const ItemEntity &item)
     case SV_POTION_CURING:
         return true_healing(this->player_ptr, 50);
     case SV_POTION_INVULNERABILITY:
-        (void)set_invuln(this->player_ptr, this->player_ptr->invuln + randint1(4) + 4, false);
+        (void)set_invuln(this->player_ptr, this->player_ptr->effects()->invulnerability().current() + randint1(4) + 4, false);
         return true;
     case SV_POTION_NEW_LIFE:
         return this->new_life();
