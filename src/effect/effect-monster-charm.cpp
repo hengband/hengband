@@ -1,3 +1,8 @@
+/*!
+ * @file effect-monster-charm.cpp
+ * @brief 魅了・支配・捕獲など、モンスターを従わせる効果
+ */
+
 #include "effect/effect-monster-charm.h"
 #include "avatar/avatar.h"
 #include "effect/effect-monster-util.h"
@@ -277,6 +282,15 @@ static void effect_monster_domination_addition(EffectMonster *em_ptr)
     }
 }
 
+/*!
+ * @brief モンスターを支配してペットにする効果
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @return 常に PROCESS_CONTINUE
+ * @details 敵対していないモンスターには何もしない。
+ * ユニーク、クエストの対象、混乱耐性を持つモンスター、抵抗に成功したモンスターは支配できず、効果を跳ね返すことがある。
+ * それ以外で魅了に抵抗したモンスターには、朦朧・混乱・恐怖のどれかを与える
+ */
 ProcessResult effect_monster_domination(PlayerType *player_ptr, EffectMonster *em_ptr)
 {
     if (!em_ptr->m_ptr->is_hostile()) {
@@ -290,7 +304,7 @@ ProcessResult effect_monster_domination(PlayerType *player_ptr, EffectMonster *e
     const auto is_unique = em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE);
     const auto is_questor = em_ptr->monrace->misc_flags.has(MonsterMiscType::QUESTOR);
     const auto is_no_confusion = em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF);
-    if (is_unique || is_questor || is_no_confusion || (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
+    if (is_unique || is_questor || is_no_confusion || em_ptr->monrace->try_saving_throw(em_ptr->dam)) {
         if ((em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF)) && is_original_ap_and_seen(player_ptr, *em_ptr->m_ptr)) {
             em_ptr->m_ptr->get_record().learn_resistance(MonsterResistanceType::NO_CONF);
         }

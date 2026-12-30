@@ -113,7 +113,7 @@ ProcessResult effect_monster_turn_undead(PlayerType *player_ptr, EffectMonster *
 
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR) ||
-        (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
+        em_ptr->monrace->try_saving_throw(em_ptr->dam)) {
         em_ptr->note = _("には効果がなかった。", " is unaffected.");
         em_ptr->obvious = false;
         em_ptr->do_fear = 0;
@@ -148,7 +148,7 @@ ProcessResult effect_monster_turn_evil(PlayerType *player_ptr, EffectMonster *em
 
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR) ||
-        (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
+        em_ptr->monrace->try_saving_throw(em_ptr->dam)) {
         em_ptr->note = _("には効果がなかった。", " is unaffected.");
         em_ptr->obvious = false;
         em_ptr->do_fear = 0;
@@ -158,6 +158,12 @@ ProcessResult effect_monster_turn_evil(PlayerType *player_ptr, EffectMonster *em
     return ProcessResult::PROCESS_CONTINUE;
 }
 
+/*!
+ * @brief モンスターを恐怖させる効果
+ * @param em_ptr モンスター効果への参照ポインタ
+ * @return 常に PROCESS_CONTINUE
+ * @details ユニーク、恐怖耐性を持つモンスター、抵抗に成功したモンスターには効かない
+ */
 ProcessResult effect_monster_turn_all(EffectMonster *em_ptr)
 {
     if (em_ptr->seen) {
@@ -167,7 +173,7 @@ ProcessResult effect_monster_turn_all(EffectMonster *em_ptr)
     em_ptr->do_fear = Dice::roll(3, (em_ptr->dam / 2)) + 1;
     if (em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE) ||
         em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR) ||
-        (em_ptr->monrace->level > randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10)) + 10)) {
+        em_ptr->monrace->try_saving_throw(em_ptr->dam)) {
         em_ptr->note = _("には効果がなかった。", " is unaffected.");
         em_ptr->obvious = false;
         em_ptr->do_fear = 0;

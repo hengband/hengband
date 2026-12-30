@@ -1,4 +1,5 @@
 /*!
+ * @file effect-monster-switcher.cpp
  * 本ファイル内の行数はまともなレベルに落ち着いているので、一旦ここに留め置くこととする
  * @brief 魔法種別による各種処理切り替え
  * @todo どうしても「その他」に分類せざるを得ない魔法種別が残った
@@ -156,7 +157,8 @@ ProcessResult effect_monster_hand_doom(EffectMonster *em_ptr)
 /*!
  * @brief 剣術「幻惑」の効果をモンスターに与える
  * @param player_ptr プレイヤーの情報へのポインタ
- * @param effect_monster_type モンスターの効果情報へのポインタ
+ * @param em_ptr モンスターの効果情報へのポインタ
+ * @return 常に PROCESS_CONTINUE
  * @details
  * 精神のないモンスター、寝ているモンスターには無効。
  * 3回試行し、それぞれ2/5で失敗。
@@ -192,8 +194,7 @@ ProcessResult effect_monster_engetsu(PlayerType *player_ptr, EffectMonster *em_p
             continue;
         }
 
-        int power = 10 + randint1((em_ptr->dam - 10) < 1 ? 1 : (em_ptr->dam - 10));
-        if (em_ptr->monrace->level > power) {
+        if (em_ptr->monrace->try_saving_throw(em_ptr->dam)) {
             continue;
         }
 
