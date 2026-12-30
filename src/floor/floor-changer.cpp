@@ -123,7 +123,6 @@ static const MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int
     monster = party_mon[current_monster].clone();
     monster.fy = cy;
     monster.fx = cx;
-    monster.current_floor_ptr = player_ptr->current_floor_ptr;
     monster.ml = true;
     monster.set_timed_effect(MonsterTimedEffect::SLEEP, 0);
     monster.hold_o_idx_list.clear();

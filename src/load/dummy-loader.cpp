@@ -1,11 +1,9 @@
 #include "load/dummy-loader.h"
 #include "load/angband-version-comparer.h"
 #include "load/load-util.h"
+#include "load/monster/monster-loader-base.h"
 #include "load/monster/monster-loader-factory.h"
-#include "load/old/monster-loader-savefile50.h"
-#include "system/floor/floor-info.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 
 /*!
  * @brief ダミーバイトを読み込む
@@ -31,10 +29,9 @@ void rd_dummy2(void)
 
 /*!
  * @brief 変愚蛮怒 v1.5.0より大きなバージョンにおいて、ダミーでモンスターを読み込む
- * @param player_ptr プレイヤーへの参照ポインタ
  * @details もはや何に使われていたのか不明
  */
-void rd_dummy_monsters(PlayerType *player_ptr)
+void rd_dummy_monsters()
 {
     if (h_older_than(1, 5, 0, 2)) {
         return;
@@ -42,7 +39,7 @@ void rd_dummy_monsters(PlayerType *player_ptr)
 
     auto tmp16s = rd_s16b();
     MonsterEntity dummy_mon;
-    auto monster_loader = MonsterLoaderFactory::create_loader(player_ptr);
+    auto monster_loader = MonsterLoaderFactory::create_loader();
     for (int i = 0; i < tmp16s; i++) {
         monster_loader->rd_monster(dummy_mon);
     }

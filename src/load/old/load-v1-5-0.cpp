@@ -338,11 +338,10 @@ void rd_item_old(ItemEntity *o_ptr)
 }
 
 /*!
- * @brief モンスターを読み込む / Read a monster
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @brief モンスターを読み込む
  * @param m_ptr モンスター保存先ポインタ
  */
-void rd_monster_old(PlayerType *player_ptr, MonsterEntity &monster)
+void rd_monster_old(MonsterEntity &monster)
 {
     monster.r_idx = i2enum<MonraceId>(rd_s16b());
 
@@ -368,7 +367,6 @@ void rd_monster_old(PlayerType *player_ptr, MonsterEntity &monster)
 
     monster.fy = rd_byte();
     monster.fx = rd_byte();
-    monster.current_floor_ptr = player_ptr->current_floor_ptr;
 
     monster.hp = rd_s16b();
     monster.maxhp = rd_s16b();
@@ -726,7 +724,7 @@ errr rd_dungeon_old(PlayerType *player_ptr)
         return 161;
     }
 
-    auto monster_loader = MonsterLoaderFactory::create_loader(player_ptr);
+    auto monster_loader = MonsterLoaderFactory::create_loader();
     for (int i = 1; i < limit; i++) {
         const auto m_idx = floor.pop_empty_index_monster();
         if (i != m_idx) {

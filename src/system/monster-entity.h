@@ -23,7 +23,6 @@ constexpr auto SUB_ALIGN_EVIL = 0x0001; /*!< モンスターのサブアライ�
 constexpr auto SUB_ALIGN_GOOD = 0x0002; /*!< モンスターのサブアライメント:善 */
 
 enum class MonraceId : short;
-class FloorType;
 class MonraceDefinition;
 class MonraceRecord;
 class MonsterEntityWriter;
@@ -44,7 +43,6 @@ public:
 
     MonraceId r_idx{}; /*!< モンスターの実種族ID (これが0の時は死亡扱いになる) / Monster race index 0 = dead. */
     MonraceId ap_r_idx{}; /*!< モンスターの外見種族ID（あやしい影、たぬき、ジュラル星人誤認などにより変化する）Monster race appearance index */
-    FloorType *current_floor_ptr{}; /*!< 所在フロアID（現状はFloorType構造体によるオブジェクトは1つしかないためソースコード設計上の意義以外はない）*/
 
     BIT_FLAGS8 sub_align{}; /*!< 中立属性のモンスターが召喚主のアライメントに従い一時的に立っている善悪陣営 / Sub-alignment for a neutral monster */
 

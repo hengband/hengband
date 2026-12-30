@@ -4,14 +4,8 @@
 #include "load/old/load-v1-5-0.h"
 #include "load/old/monster-flag-types-savefile50.h"
 #include "system/monster-entity.h"
-#include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include "util/enum-converter.h"
-
-MonsterLoader50::MonsterLoader50(PlayerType *player_ptr)
-    : player_ptr(player_ptr)
-{
-}
 
 /*!
  * @brief モンスターを読み込む(v3.0.0 Savefile ver50まで)
@@ -19,7 +13,7 @@ MonsterLoader50::MonsterLoader50(PlayerType *player_ptr)
 void MonsterLoader50::rd_monster(MonsterEntity &monster)
 {
     if (h_older_than(1, 5, 0, 0)) {
-        rd_monster_old(this->player_ptr, monster);
+        rd_monster_old(monster);
         return;
     }
 
