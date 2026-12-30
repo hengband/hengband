@@ -1,4 +1,5 @@
 /*!
+ * @file mind-mirror-master.cpp
  * @brief 鏡使いの鏡魔法コマンド処理
  * @todo 作りかけの部分複数あり
  */
@@ -39,9 +40,12 @@
 #include "target/target-getter.h"
 #include "timed-effect/timed-effects.h"
 #include "util/point-2d.h"
+#include "util/triangle.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 #include <algorithm>
+#include <ranges>
+#include <vector>
 
 /*
  * @brief Multishadow effects is determined by turn
@@ -51,29 +55,18 @@ bool check_multishadow(PlayerType *player_ptr)
     return (player_ptr->multishadow != 0) && ((AngbandWorld::get_instance().game_turn & 1) != 0);
 }
 
+namespace {
 /*!
- * @brief 鏡魔法「封魔結界」の効果処理
- * @param dam ダメージ量
- * @return 効果があったらTRUEを返す
+ * @brief 「封魔結界」の頂点にできる鏡の座標を集める
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @return プレイヤーの足元を除く、視線と射線が通る射程内の鏡の座標
  */
-bool binding_field(PlayerType *player_ptr, int dam)
+std::vector<Pos2D> collect_binding_field_mirrors(PlayerType *player_ptr)
 {
-    /* 鏡はもっと少ない */
-    int mirror_x[10]{};
-    int mirror_y[10]{};
-    int mirror_num = 0; /* 鏡の数 */
-
-    /* 三角形の頂点 */
-    int point_x[3]{};
-    int point_y[3]{};
-
-    /* Default target of monsterspell is player */
-    monster_target_y = player_ptr->y;
-    monster_target_x = player_ptr->x;
-
     const auto max_range = AngbandSystem::get_instance().get_max_range();
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto p_pos = player_ptr->get_position();
+    std::vector<Pos2D> mirrors;
     for (const auto &pos : floor.get_area()) {
         const auto &grid = floor.get_grid(pos);
         if (!grid.is_mirror()) {
@@ -81,143 +74,91 @@ bool binding_field(PlayerType *player_ptr, int dam)
         }
 
         const auto dist = Grid::calc_distance(p_pos, pos);
-        const auto is_projectable = projectable(floor, p_pos, pos);
-        if ((dist == 0) || (dist > max_range) || !grid.has_los() || !is_projectable) {
+        if ((dist == 0) || (dist > max_range) || !grid.has_los() || !projectable(floor, p_pos, pos)) {
             continue;
         }
 
-        mirror_y[mirror_num] = pos.y;
-        mirror_x[mirror_num] = pos.x;
-        mirror_num++;
+        mirrors.push_back(pos);
     }
 
-    if (mirror_num < 2) {
+    return mirrors;
+}
+
+/*!
+ * @brief 「封魔結界」の領域の 1 マスを描画する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 描画する座標
+ */
+void draw_binding_field(PlayerType *player_ptr, const Pos2D &pos)
+{
+    if (player_ptr->effects()->blindness().is_active() || !panel_contains(pos)) {
+        return;
+    }
+
+    print_bolt_pict(player_ptr, pos, pos, AttributeType::MANA);
+    move_cursor_relative(pos.y, pos.x);
+    term_fresh();
+    term_request(TerminalRequest::DELAY, delay_factor);
+}
+}
+
+/*!
+ * @brief 鏡魔法「封魔結界」の効果処理
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param dam ダメージ量
+ * @return 効果があったらTRUEを返す
+ * @details
+ * 2 つの鏡とプレイヤーを頂点とする三角形の領域に、地形・アイテム・モンスターの順で効果を及ぼす。
+ * 先に及ぼした効果で射線が変わり得るので、射線は効果ごとに判定し直す。
+ */
+bool binding_field(PlayerType *player_ptr, int dam)
+{
+    /* Default target of monsterspell is player */
+    monster_target_y = player_ptr->y;
+    monster_target_x = player_ptr->x;
+
+    const auto mirrors = collect_binding_field_mirrors(player_ptr);
+    if (mirrors.size() < 2) {
         return false;
     }
 
-    point_x[0] = randint0(mirror_num);
-    do {
-        point_x[1] = randint0(mirror_num);
-    } while (point_x[0] == point_x[1]);
+    const auto pos_mirror1 = rand_choice(mirrors);
+    auto pos_mirror2 = rand_choice(mirrors);
+    while (pos_mirror1 == pos_mirror2) {
+        pos_mirror2 = rand_choice(mirrors);
+    }
 
-    point_y[0] = mirror_y[point_x[0]];
-    point_x[0] = mirror_x[point_x[0]];
-    point_y[1] = mirror_y[point_x[1]];
-    point_x[1] = mirror_x[point_x[1]];
-    point_y[2] = player_ptr->y;
-    point_x[2] = player_ptr->x;
-
-    POSITION x = point_x[0] + point_x[1] + point_x[2];
-    POSITION y = point_y[0] + point_y[1] + point_y[2];
-
-    POSITION centersign = (point_x[0] * 3 - x) * (point_y[1] * 3 - y) - (point_y[0] * 3 - y) * (point_x[1] * 3 - x);
-    if (centersign == 0) {
+    const auto p_pos = player_ptr->get_position();
+    const Triangle triangle(pos_mirror1, pos_mirror2, p_pos);
+    if (triangle.is_degenerate()) {
         return false;
     }
 
-    POSITION x1 = point_x[0] < point_x[1] ? point_x[0] : point_x[1];
-    x1 = x1 < point_x[2] ? x1 : point_x[2];
-    POSITION y1 = point_y[0] < point_y[1] ? point_y[0] : point_y[1];
-    y1 = y1 < point_y[2] ? y1 : point_y[2];
-
-    POSITION x2 = point_x[0] > point_x[1] ? point_x[0] : point_x[1];
-    x2 = x2 > point_x[2] ? x2 : point_x[2];
-    POSITION y2 = point_y[0] > point_y[1] ? point_y[0] : point_y[1];
-    y2 = y2 > point_y[2] ? y2 : point_y[2];
-
-    for (y = y1; y <= y2; y++) {
-        for (x = x1; x <= x2; x++) {
-            const Pos2D pos(y, x);
-            if ((centersign * ((point_x[0] - x) * (point_y[1] - y) - (point_y[0] - y) * (point_x[1] - x)) < 0)) {
-                continue;
-            }
-
-            if ((centersign * ((point_x[1] - x) * (point_y[2] - y) - (point_y[1] - y) * (point_x[2] - x)) < 0)) {
-                continue;
-            }
-
-            if ((centersign * ((point_x[2] - x) * (point_y[0] - y) - (point_y[2] - y) * (point_x[0] - x)) < 0)) {
-                continue;
-            }
-
-            if (floor.has_los_at(pos) && projectable(floor, p_pos, pos)) {
-                if (!(player_ptr->effects()->blindness().is_active()) && panel_contains(pos)) {
-                    print_bolt_pict(player_ptr, pos, pos, AttributeType::MANA);
-                    move_cursor_relative(y, x);
-                    term_fresh();
-                    term_request(TerminalRequest::DELAY, delay_factor);
-                }
-            }
-        }
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto area = triangle.get_bounding_area();
+    const auto is_affected = std::views::filter([&](const Pos2D &pos) {
+        return triangle.contains(pos) && floor.has_los_at(pos) && projectable(floor, p_pos, pos);
+    });
+    for (const auto &pos : area | is_affected) {
+        draw_binding_field(player_ptr, pos);
     }
 
-    for (y = y1; y <= y2; y++) {
-        for (x = x1; x <= x2; x++) {
-            const Pos2D pos(y, x);
-            if (centersign * ((point_x[0] - x) * (point_y[1] - y) - (point_y[0] - y) * (point_x[1] - x)) < 0) {
-                continue;
-            }
-
-            if (centersign * ((point_x[1] - x) * (point_y[2] - y) - (point_y[1] - y) * (point_x[2] - x)) < 0) {
-                continue;
-            }
-
-            if (centersign * ((point_x[2] - x) * (point_y[0] - y) - (point_y[2] - y) * (point_x[0] - x)) < 0) {
-                continue;
-            }
-
-            if (floor.has_los_at(pos) && projectable(floor, p_pos, pos)) {
-                (void)affect_feature(player_ptr, 0, 0, y, x, dam, AttributeType::MANA);
-            }
-        }
+    for (const auto &pos : area | is_affected) {
+        (void)affect_feature(player_ptr, 0, 0, pos.y, pos.x, dam, AttributeType::MANA);
     }
 
-    for (y = y1; y <= y2; y++) {
-        for (x = x1; x <= x2; x++) {
-            const Pos2D pos(y, x);
-            if (centersign * ((point_x[0] - x) * (point_y[1] - y) - (point_y[0] - y) * (point_x[1] - x)) < 0) {
-                continue;
-            }
-
-            if (centersign * ((point_x[1] - x) * (point_y[2] - y) - (point_y[1] - y) * (point_x[2] - x)) < 0) {
-                continue;
-            }
-
-            if (centersign * ((point_x[2] - x) * (point_y[0] - y) - (point_y[2] - y) * (point_x[0] - x)) < 0) {
-                continue;
-            }
-
-            if (floor.has_los_at(pos) && projectable(floor, p_pos, pos)) {
-                (void)affect_item(player_ptr, 0, 0, y, x, dam, AttributeType::MANA);
-            }
-        }
+    for (const auto &pos : area | is_affected) {
+        (void)affect_item(player_ptr, 0, 0, pos.y, pos.x, dam, AttributeType::MANA);
     }
 
-    for (y = y1; y <= y2; y++) {
-        for (x = x1; x <= x2; x++) {
-            const Pos2D pos(y, x);
-            if (centersign * ((point_x[0] - x) * (point_y[1] - y) - (point_y[0] - y) * (point_x[1] - x)) < 0) {
-                continue;
-            }
-
-            if (centersign * ((point_x[1] - x) * (point_y[2] - y) - (point_y[1] - y) * (point_x[2] - x)) < 0) {
-                continue;
-            }
-
-            if (centersign * ((point_x[2] - x) * (point_y[0] - y) - (point_y[2] - y) * (point_x[0] - x)) < 0) {
-                continue;
-            }
-
-            if (floor.has_los_at(pos) && projectable(floor, p_pos, pos)) {
-                constexpr auto flags = PROJECT_GRID | PROJECT_ITEM | PROJECT_KILL | PROJECT_JUMP;
-                (void)affect_monster(player_ptr, 0, 0, y, x, dam, AttributeType::MANA, flags, true);
-            }
-        }
+    constexpr auto flags = PROJECT_GRID | PROJECT_ITEM | PROJECT_KILL | PROJECT_JUMP;
+    for (const auto &pos : area | is_affected) {
+        (void)affect_monster(player_ptr, 0, 0, pos.y, pos.x, dam, AttributeType::MANA, flags, true);
     }
 
     if (one_in_(7)) {
         msg_print(_("鏡が結界に耐えきれず、壊れてしまった。", "The field broke a mirror"));
-        SpellsMirrorMaster(player_ptr).remove_mirror(point_y[0], point_x[0]);
+        SpellsMirrorMaster(player_ptr).remove_mirror(pos_mirror1.y, pos_mirror1.x);
     }
 
     return true;

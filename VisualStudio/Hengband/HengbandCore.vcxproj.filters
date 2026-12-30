@@ -3007,6 +3007,9 @@
     <ClCompile Include="..\..\src\util\string-processor.cpp">
       <Filter>util</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\util\triangle.cpp">
+      <Filter>util</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\view\display-birth.cpp">
       <Filter>view</Filter>
     </ClCompile>
@@ -6350,6 +6353,9 @@
       <Filter>util</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\util\string-processor.h">
+      <Filter>util</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\util\triangle.h">
       <Filter>util</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\util\type-concepts.h">
