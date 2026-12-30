@@ -120,18 +120,17 @@ static void dump_aux_pet(PlayerType *player_ptr, std::ostream &fff)
 
 /*!
  * @brief クエスト情報をファイルにダンプする
- * @param player_ptr プレイヤーへの参照ポインタ
  * @param fff 出力先のストリーム
  */
-static void dump_aux_quest(PlayerType *player_ptr, std::ostream &fff)
+static void dump_aux_quest(std::ostream &fff)
 {
     fmt::println(fff, _("\n\n  [クエスト情報]", "\n\n  [Quest Information]"));
     const auto &quests = QuestList::get_instance();
     const auto quest_ids = quests.get_sorted_quest_ids();
     fmt::print(fff, "\n");
-    do_cmd_knowledge_quests_completed(player_ptr, fff, quest_ids);
+    do_cmd_knowledge_quests_completed(fff, quest_ids);
     fmt::print(fff, "\n");
-    do_cmd_knowledge_quests_failed(player_ptr, fff, quest_ids);
+    do_cmd_knowledge_quests_failed(fff, quest_ids);
     fmt::print(fff, "\n");
 }
 
@@ -579,7 +578,7 @@ void make_character_dump(PlayerType *player_ptr, std::ostream &fff)
     dump_aux_last_message(player_ptr, fff);
     dump_aux_options(fff);
     dump_aux_recall(fff);
-    dump_aux_quest(player_ptr, fff);
+    dump_aux_quest(fff);
     dump_aux_arena(fff);
     dump_aux_monsters(fff);
     dump_aux_virtues(player_ptr, fff);

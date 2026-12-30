@@ -101,7 +101,7 @@ bool build_type15(PlayerType *player_ptr, DungeonData *dd_ptr)
 
         /* Place fixed lite berathers */
         for (const auto &d_diag : Direction::directions_diag4()) {
-            const auto monrace_id = get_mon_num(player_ptr, 0, floor.dun_level, 0);
+            const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.dun_level, 0);
             const auto pos = *center + d_diag.vec() * 2;
             if (MonraceList::is_valid(monrace_id)) {
                 place_specific_monster(player_ptr, pos.y, pos.x, monrace_id, PM_ALLOW_SLEEP);
@@ -141,7 +141,7 @@ bool build_type15(PlayerType *player_ptr, DungeonData *dd_ptr)
         place_inner_glass(player_ptr, floor.get_grid({ bottom - 1, right - 1 }));
         get_mon_num_prep_enum(floor, MonraceHook::GLASS);
 
-        const auto monrace_id = get_mon_num(player_ptr, 0, floor.dun_level, 0);
+        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.dun_level, 0);
         if (MonraceList::is_valid(monrace_id)) {
             place_specific_monster(player_ptr, center->y, center->x, monrace_id, 0L);
         }
@@ -188,7 +188,7 @@ bool build_type15(PlayerType *player_ptr, DungeonData *dd_ptr)
 
         /* Place shard berathers */
         for (const auto &d_diag : Direction::directions_diag4()) {
-            const auto monrace_id = get_mon_num(player_ptr, 0, floor.dun_level, 0);
+            const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.dun_level, 0);
             const auto pos = *center + d_diag.vec();
             if (MonraceList::is_valid(monrace_id)) {
                 place_specific_monster(player_ptr, pos.y, pos.x, monrace_id, 0L);
@@ -212,6 +212,6 @@ bool build_type15(PlayerType *player_ptr, DungeonData *dd_ptr)
     } break;
     }
 
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("ガラスの部屋が生成されました。", "Glass room was generated."));
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("ガラスの部屋が生成されました。", "Glass room was generated."));
     return true;
 }

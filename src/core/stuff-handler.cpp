@@ -39,13 +39,11 @@ void handle_stuff_with_inventory_arrangement(PlayerType *player_ptr)
 
 /*
  * Track a new monster
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param m_idx トラッキング対象のモンスターID。0の時キャンセル
- * @param なし
  */
-void health_track(PlayerType *player_ptr, short m_idx)
+void health_track(const FloorType &floor, short m_idx)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monster = floor.m_list[m_idx];
     if (monster.is_riding()) {
         return;

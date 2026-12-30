@@ -245,7 +245,7 @@ tl::optional<MONSTER_IDX> place_specific_monster(PlayerType *player_ptr, POSITIO
                 }
             }
             if (d > scatter_max) {
-                msg_print_wizard(player_ptr, CHEAT_MONSTER, _("護衛の指定生成に失敗しました。", "Failed fixed escorts."));
+                msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, _("護衛の指定生成に失敗しました。", "Failed fixed escorts."));
             }
         }
     }
@@ -267,7 +267,7 @@ tl::optional<MONSTER_IDX> place_specific_monster(PlayerType *player_ptr, POSITIO
         }
 
         get_mon_num_prep_escort(player_ptr, r_idx, *m_idx, player_ptr->current_floor_ptr->get_monrace_hook_terrain_at(pos_neighbor));
-        const auto monrace_id = get_mon_num(player_ptr, 0, monrace.level, 0);
+        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, monrace.level, 0);
         if (!MonraceList::is_valid(monrace_id)) {
             break;
         }
@@ -296,7 +296,7 @@ tl::optional<MONSTER_IDX> place_random_monster(PlayerType *player_ptr, POSITION 
     const auto &monraces = MonraceList::get_instance();
     MonraceId monrace_id;
     do {
-        monrace_id = get_mon_num(player_ptr, 0, floor.monster_level, PM_NONE);
+        monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.monster_level, PM_NONE);
     } while ((mode & PM_NO_QUEST) && monraces.get_monrace(monrace_id).misc_flags.has(MonsterMiscType::NO_QUEST));
     if (!MonraceList::is_valid(monrace_id)) {
         return tl::nullopt;
@@ -318,7 +318,7 @@ static tl::optional<MonraceId> select_horde_leader_r_idx(PlayerType *player_ptr)
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monraces = MonraceList::get_instance();
     for (auto attempts = 1000; attempts > 0; --attempts) {
-        const auto monrace_id = get_mon_num(player_ptr, 0, floor.monster_level, PM_NONE);
+        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.monster_level, PM_NONE);
         if (!MonraceList::is_valid(monrace_id)) {
             return tl::nullopt;
         }

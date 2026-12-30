@@ -55,6 +55,6 @@ bool build_type14(PlayerType *player_ptr, DungeonData *dd_ptr)
     grid.mimic = grid.feat;
     grid.set_terrain_id(trap);
     constexpr auto fmt = _("{}の部屋が生成されました。", "Room of {} was generated.");
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, fmt, TerrainList::get_instance().get_terrain(trap).name);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, fmt, TerrainList::get_instance().get_terrain(trap).name);
     return true;
 }

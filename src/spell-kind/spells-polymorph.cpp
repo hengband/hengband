@@ -47,7 +47,7 @@ static MonraceId select_polymorph_monrace_id(PlayerType *player_ptr, MonraceId m
     const auto &floor = *player_ptr->current_floor_ptr;
     get_mon_num_prep_enum(floor, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
     for (auto i = 0; i < 1000; i++) {
-        const auto new_monrace_id = get_mon_num(player_ptr, 0, (floor.dun_level + monrace.level) / 2 + 5, PM_NONE);
+        const auto new_monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, (floor.dun_level + monrace.level) / 2 + 5, PM_NONE);
         if (!MonraceList::is_valid(new_monrace_id)) {
             break;
         }
@@ -148,7 +148,7 @@ bool polymorph_monster(PlayerType *player_ptr, POSITION y, POSITION x)
         }
     }
     if (health_tracked) {
-        health_track(player_ptr, m_idx.value_or(0));
+        health_track(*player_ptr->current_floor_ptr, m_idx.value_or(0));
     }
     return polymorphed;
 }

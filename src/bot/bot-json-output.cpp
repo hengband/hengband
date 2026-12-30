@@ -1666,7 +1666,7 @@ nlohmann::json make_snapshot_floor_json(PlayerType *player_ptr)
     return {
         { "dungeon_id", enum2i(floor.dungeon_id) },
         // The map name printed at the bottom right (town, wilderness, dungeon or quest).
-        { "dungeon_name", to_json_utf8(map_name(player_ptr)) },
+        { "dungeon_name", to_json_utf8(map_name(*player_ptr->current_floor_ptr)) },
         { "level", floor.dun_level },
         // The grade is player-visible: it selects the depth-display
         // color, and Ctrl-F reports the distinct grade message.

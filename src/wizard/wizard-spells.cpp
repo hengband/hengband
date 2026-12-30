@@ -128,7 +128,7 @@ void wiz_summon_specific_monster_common(PlayerType *player_ptr, MonraceId monrac
         summon_named_creature(player_ptr, 0, player_ptr->y, player_ptr->x, *summon_monrace_id, mode)
             .transform(index_to_monster);
     if (!monster) {
-        msg_print_wizard(player_ptr, CHEAT_MONSTER, "Monster isn't summoned correctly...");
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, "Monster isn't summoned correctly...");
         return;
     }
 
@@ -276,7 +276,7 @@ void wiz_generate_random_monster(PlayerType *player_ptr, int num)
     constexpr auto flags = PM_ALLOW_SLEEP | PM_ALLOW_GROUP | PM_ALLOW_UNIQUE | PM_NO_QUEST;
     for (auto i = 0; i < num; i++) {
         if (!alloc_monster(player_ptr, 0, flags, summon_specific, 5)) {
-            msg_print_wizard(player_ptr, CHEAT_MONSTER, "Monster isn't generated correctly...");
+            msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, "Monster isn't generated correctly...");
             return;
         }
     }
@@ -296,7 +296,7 @@ void wiz_summon_random_monster(PlayerType *player_ptr, int num)
     const auto x = player_ptr->x;
     for (auto i = 0; i < num; i++) {
         if (!summon_specific(player_ptr, y, x, level, SUMMON_NONE, flags)) {
-            msg_print_wizard(player_ptr, CHEAT_MONSTER, "Monster isn't summoned correctly...");
+            msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, "Monster isn't summoned correctly...");
             return;
         }
     }

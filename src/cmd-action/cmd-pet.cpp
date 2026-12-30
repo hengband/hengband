@@ -86,7 +86,7 @@ void do_cmd_pet_dismiss(PlayerType *player_ptr)
         const auto should_ask = (pet_ctr == riding_index) || monster.is_named();
         const auto friend_name = monster_desc(player_ptr, monster, MD_ASSUME_VISIBLE);
         if (!all_pets) {
-            health_track(player_ptr, pet_ctr);
+            health_track(*player_ptr->current_floor_ptr, pet_ctr);
             handle_stuff(player_ptr);
             constexpr auto mes = _("{}を放しますか？ [Yes/No/Unnamed ({}体)]", "Dismiss {}? [Yes/No/Unnamed ({} remain)]");
             const auto prompt = fmt::format(mes, friend_name, num_pet_index - i);
@@ -249,7 +249,7 @@ bool do_cmd_riding(PlayerType *player_ptr, bool force)
 
         player_ptr->ride_monster(grid.m_idx);
         if (HealthBarTracker::get_instance().is_tracking(player_ptr->riding)) {
-            health_track(player_ptr, 0);
+            health_track(*player_ptr->current_floor_ptr, 0);
         }
     }
 

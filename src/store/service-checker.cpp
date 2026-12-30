@@ -8,7 +8,6 @@
 #include "sv-definition/sv-weapon-types.h"
 #include "system/item/item-entity.h"
 #include "system/monrace/monrace-definition.h"
-#include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 
@@ -161,13 +160,13 @@ static bool switch_store_check(const ItemEntity &item, StoreSaleType store_num)
  * @brief オブジェクトが所定の店舗で引き取れるかどうかを返す /
  * Determine if the current store will purchase the given item
  * @param o_ptr 判定したいオブジェクト構造体の参照ポインタ
+ * @param store_num 店舗の種類
  * @return アイテムが買い取れるならばTRUEを返す
- * @todo プレイヤーを使っていない。FuncItemTester が PlayerType * を要求するので、型ごと外す
  * @note
  * Note that a shop-keeper must refuse to buy "worthless" items
  */
 
-bool store_will_buy(PlayerType *, const ItemEntity *o_ptr, StoreSaleType store_num)
+bool store_will_buy(const ItemEntity *o_ptr, StoreSaleType store_num)
 {
     if ((store_num == StoreSaleType::HOME) || (store_num == StoreSaleType::MUSEUM)) {
         return true;

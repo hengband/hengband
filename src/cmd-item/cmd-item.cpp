@@ -230,7 +230,7 @@ void do_cmd_inscribe(PlayerType *player_ptr)
  */
 void do_cmd_use(PlayerType *player_ptr)
 {
-    if (AngbandWorld::get_instance().is_wild_mode() || cmd_limit_arena(player_ptr)) {
+    if (AngbandWorld::get_instance().is_wild_mode() || cmd_limit_arena(*player_ptr->current_floor_ptr)) {
         return;
     }
 
@@ -286,7 +286,7 @@ void do_cmd_use(PlayerType *player_ptr)
  */
 void do_cmd_activate(PlayerType *player_ptr)
 {
-    if (AngbandWorld::get_instance().is_wild_mode() || cmd_limit_arena(player_ptr)) {
+    if (AngbandWorld::get_instance().is_wild_mode() || cmd_limit_arena(*player_ptr->current_floor_ptr)) {
         return;
     }
 

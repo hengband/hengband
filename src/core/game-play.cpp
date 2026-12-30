@@ -301,7 +301,7 @@ static void generate_world(PlayerType *player_ptr, bool new_game)
         return;
     }
 
-    const auto mes = fmt::format(_("{}に降り立った。", "arrived in {}."), map_name(player_ptr));
+    const auto mes = fmt::format(_("{}に降り立った。", "arrived in {}."), map_name(*player_ptr->current_floor_ptr));
     exe_write_diary(floor, DiaryKind::DESCRIPTION, 0, mes);
 }
 
@@ -384,7 +384,7 @@ static void process_game_turn(PlayerType *player_ptr)
         world.character_xtra = true;
         handle_stuff_with_inventory_arrangement(player_ptr);
         world.character_xtra = false;
-        health_track(player_ptr, 0);
+        health_track(*player_ptr->current_floor_ptr, 0);
         floor.forget_lite();
         floor.forget_view();
         floor.forget_mon_lite();

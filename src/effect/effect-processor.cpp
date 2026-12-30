@@ -397,7 +397,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
                         tracker.set_trackee(monster.ap_r_idx);
                     }
 
-                    health_track(player_ptr, grid.m_idx);
+                    health_track(*player_ptr->current_floor_ptr, grid.m_idx);
                 }
             }
         }

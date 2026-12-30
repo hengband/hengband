@@ -86,7 +86,7 @@ void gen_caverns_and_lakes(PlayerType *player_ptr, const DungeonDefinition &dung
         }
 
         if (dd_ptr->laketype) {
-            msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("湖を生成します。", "Lake on the level."));
+            msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("湖を生成します。", "Lake on the level."));
             build_lake(player_ptr, dd_ptr->laketype);
         }
     }
@@ -94,7 +94,7 @@ void gen_caverns_and_lakes(PlayerType *player_ptr, const DungeonDefinition &dung
     const auto should_build_cavern = decide_cavern(floor, dungeon, *dd_ptr);
     if (should_build_cavern) {
         dd_ptr->cavern = true;
-        msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("洞窟を生成。", "Cavern on level."));
+        msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("洞窟を生成。", "Cavern on level."));
         build_cavern(player_ptr);
     }
 

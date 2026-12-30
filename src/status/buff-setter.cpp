@@ -43,7 +43,7 @@ void start_acceleration(PlayerType *player_ptr)
 }
 
 /*!
- * @brief 幽体化が始まったときに徳を変え、モンスターの表示を更新する
+ * @brief 幽体化が始まったときに徳を変える
  * @param player_ptr プレイヤーへの参照ポインタ
  */
 void start_wraith_form(PlayerType *player_ptr)
@@ -52,16 +52,6 @@ void start_wraith_form(PlayerType *player_ptr)
     chg_virtue(player_ptr, Virtue::HONOUR, -2);
     chg_virtue(player_ptr, Virtue::SACRIFICE, -2);
     chg_virtue(player_ptr, Virtue::VALOUR, -5);
-    DeferredUpdateRequests::get_instance().request_monster_update_and_map_redrawing();
-}
-
-/*!
- * @brief 幽体化が終わったときにモンスターの表示を更新する
- * @todo プレイヤーを使っていない。on_end が PlayerType * を要求するので、型ごと外す
- */
-void end_wraith_form(PlayerType *)
-{
-    DeferredUpdateRequests::get_instance().request_monster_update_and_map_redrawing();
 }
 
 /*!
@@ -402,7 +392,8 @@ bool set_wraith_form(PlayerType *player_ptr, TIME_EFFECT v, bool do_dec)
         .start_message = _("物質界を離れて幽鬼のような存在になった！", "You leave the physical world and turn into a wraith-being!"),
         .end_message = _("不透明になった感じがする。", "You feel opaque."),
         .on_start = start_wraith_form,
-        .on_end = end_wraith_form,
+        // 幽体化はマップ全体の色が変わる
+        .redraw_monsters_and_map = true,
     };
     return set_timed_effect(player_ptr, player_ptr->wraith_form, v, do_dec, setting);
 }

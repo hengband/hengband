@@ -63,7 +63,7 @@ static MonraceId initial_monrace_appearance(PlayerType *player_ptr, MonraceId mo
     auto attempts = 1000;
     auto min = std::min(floor.base_level - 5, 50);
     while (--attempts) {
-        auto appearance_monrace_id = get_mon_num(player_ptr, 0, floor.base_level + 10, PM_NONE);
+        auto appearance_monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.base_level + 10, PM_NONE);
         if (monraces.get_monrace(appearance_monrace_id).level >= min) {
             return appearance_monrace_id;
         }
@@ -241,7 +241,7 @@ tl::optional<MONSTER_IDX> place_monster_one(PlayerType *player_ptr, POSITION y, 
         return tl::nullopt;
     }
 
-    msg_print_wizard(player_ptr, CHEAT_MONSTER, _("{}(Lv{})を生成しました。", "{}(Lv{}) was generated."), monrace.name, monrace.level);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_MONSTER, _("{}(Lv{})を生成しました。", "{}(Lv{}) was generated."), monrace.name, monrace.level);
     if (monrace.kind_flags.has(MonsterKindType::UNIQUE) || monrace.population_flags.has(MonsterPopulationType::NAZGUL) || (monrace.level < 10)) {
         reset_bits(mode, PM_KAGE);
     }

@@ -301,7 +301,7 @@ void SpellsMirrorMaster::project_seeker_ray(int target_x, int target_y, int dam)
                     tracker.set_trackee(monster.ap_r_idx);
                 }
 
-                health_track(this->player_ptr, grid.m_idx);
+                health_track(*this->player_ptr->current_floor_ptr, grid.m_idx);
             }
 
             (void)affect_feature(this->player_ptr, 0, 0, py, px, dam, typ);
@@ -401,7 +401,7 @@ static bool activate_super_ray_effect(PlayerType *player_ptr, int y, int x, int 
             LoreTracker::get_instance().set_trackee(monster.ap_r_idx);
         }
 
-        health_track(player_ptr, grid.m_idx);
+        health_track(*player_ptr->current_floor_ptr, grid.m_idx);
     }
 
     return notice;

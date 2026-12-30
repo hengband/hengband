@@ -498,7 +498,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                                 tracker.set_trackee(monster.ap_r_idx);
                             }
 
-                            health_track(player_ptr, c_mon_ptr->m_idx);
+                            health_track(*player_ptr->current_floor_ptr, c_mon_ptr->m_idx);
                         }
                     }
 

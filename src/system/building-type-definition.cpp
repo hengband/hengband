@@ -191,7 +191,7 @@ MonraceId MeleeArena::search_gladiator(PlayerType *player_ptr, int mon_level, in
     MonraceId monrace_id;
     while (true) {
         get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::ARENA);
-        monrace_id = get_mon_num(player_ptr, 0, mon_level, PM_ARENA);
+        monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, mon_level, PM_ARENA);
         if (!MonraceList::is_valid(monrace_id)) {
             continue;
         }

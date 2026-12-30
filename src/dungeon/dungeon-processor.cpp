@@ -93,7 +93,7 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
     world.is_loading_now = false;
     player_ptr->leaving = false;
 
-    health_track(player_ptr, 0);
+    health_track(*player_ptr->current_floor_ptr, 0);
 
     // セーブを読み込んで再開したとき (load_game) は、セーブしている行動 (探索モード・休憩・釣り) とコマンドの繰り返しを続け、
     // 続けた場合と同じにする。走りと移動は続きをセーブしていないので、読み込んだ時点で止まっている

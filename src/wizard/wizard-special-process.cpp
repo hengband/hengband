@@ -474,7 +474,7 @@ static void wiz_jump_floor(PlayerType *player_ptr, DungeonId dun_idx, DEPTH dept
                   ? _("地上", "the surface")
                   : fmt::format(_("{}階({})", "level {} of {}"), floor.dun_level, floor.get_dungeon_definition().name);
     constexpr auto mes = _("{}へとウィザード・テレポートで移動した。\n", "You wizard-teleported to {}.\n");
-    msg_print_wizard(player_ptr, CHEAT_DUNGEON, mes, to);
+    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, mes, to);
     floor.quest_number = QuestId::NONE;
     PlayerEnergy(player_ptr).reset_player_turn();
     player_ptr->energy_need = 0;

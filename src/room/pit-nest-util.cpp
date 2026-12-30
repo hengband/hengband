@@ -22,14 +22,14 @@ void nest_pit_type::prepare_filter(PlayerType *player_ptr) const
         break;
     case PitNestHook::CLONE: {
         get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::VAULT);
-        const auto monrace_id = get_mon_num(player_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
+        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
         filter.set_monrace_id(monrace_id);
         get_mon_num_prep_enum(*player_ptr->current_floor_ptr);
         break;
     }
     case PitNestHook::SYMBOL: {
         get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::VAULT);
-        const auto monrace_id = get_mon_num(player_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
+        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, player_ptr->current_floor_ptr->dun_level + 10, PM_NONE);
         get_mon_num_prep_enum(*player_ptr->current_floor_ptr);
         const auto &monraces = MonraceList::get_instance();
         const auto symbol = monraces.get_monrace(monrace_id).symbol_definition.character;
@@ -232,7 +232,7 @@ tl::optional<MonraceId> select_pit_nest_monrace_id(PlayerType *player_ptr, Monst
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &monraces = MonraceList::get_instance();
     for (auto attempts = 100; attempts > 0; attempts--) {
-        const auto monrace_id = get_mon_num(player_ptr, 0, floor.dun_level + boost, PM_NONE);
+        const auto monrace_id = get_mon_num(*player_ptr->current_floor_ptr, 0, floor.dun_level + boost, PM_NONE);
         const auto &monrace = monraces.get_monrace(monrace_id);
         if (monster_has_hostile_to_other_monster(align, monrace)) {
             continue;

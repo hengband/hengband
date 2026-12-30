@@ -166,7 +166,7 @@ void alloc_object(PlayerType *player_ptr, dap_type set, dungeon_allocation_type 
         }
 
         if (dummy >= SAFE_MAX_ATTEMPTS) {
-            msg_print_wizard(player_ptr, CHEAT_DUNGEON, _("アイテムの配置に失敗しました。", "Failed to place object."));
+            msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_DUNGEON, _("アイテムの配置に失敗しました。", "Failed to place object."));
             return;
         }
 

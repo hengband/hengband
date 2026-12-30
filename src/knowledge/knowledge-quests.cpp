@@ -152,9 +152,12 @@ static void do_cmd_knowledge_quests_current(PlayerType *player_ptr, std::ostream
 }
 
 /*!
- * @todo プレイヤーを使っていない。引数を外す
+ * @brief 達成または失敗したクエストを1件、知識の一覧へ書く
+ * @param fff 出力先のストリーム
+ * @param q_idx クエストID
+ * @return 一覧へ書いたならば true
  */
-static bool do_cmd_knowledge_quests_aux(PlayerType *, std::ostream &fff, QuestId q_idx)
+static bool do_cmd_knowledge_quests_aux(std::ostream &fff, QuestId q_idx)
 {
     const auto &quests = QuestList::get_instance();
     const auto &quest = quests.get_quest(q_idx);
@@ -199,18 +202,17 @@ static bool do_cmd_knowledge_quests_aux(PlayerType *, std::ostream &fff, QuestId
 
 /*
  * Print all finished quests
- * @param player_ptr プレイヤーへの参照ポインタ
  * @param fff 出力先のストリーム
  * @param quest_ids 受注したことのあるクエスト群
  */
-void do_cmd_knowledge_quests_completed(PlayerType *player_ptr, std::ostream &fff, const std::vector<QuestId> &quest_ids)
+void do_cmd_knowledge_quests_completed(std::ostream &fff, const std::vector<QuestId> &quest_ids)
 {
     fmt::println(fff, _("《達成したクエスト》", "< Completed Quest >"));
     int16_t total = 0;
     for (const auto quest_id : quest_ids) {
         const auto &quests = QuestList::get_instance();
         const auto &quest = quests.get_quest(quest_id);
-        if (quest.status == QuestStatusType::FINISHED && do_cmd_knowledge_quests_aux(player_ptr, fff, quest_id)) {
+        if (quest.status == QuestStatusType::FINISHED && do_cmd_knowledge_quests_aux(fff, quest_id)) {
             ++total;
         }
     }
@@ -222,18 +224,17 @@ void do_cmd_knowledge_quests_completed(PlayerType *player_ptr, std::ostream &fff
 
 /*
  * Print all failed quests
- * @param player_ptr プレイヤーへの参照ポインタ
  * @param fff 出力先のストリーム
  * @param quest_ids 受注したことのあるクエスト群
  */
-void do_cmd_knowledge_quests_failed(PlayerType *player_ptr, std::ostream &fff, const std::vector<QuestId> &quest_ids)
+void do_cmd_knowledge_quests_failed(std::ostream &fff, const std::vector<QuestId> &quest_ids)
 {
     fmt::println(fff, _("《失敗したクエスト》", "< Failed Quest >"));
     int16_t total = 0;
     for (const auto quest_id : quest_ids) {
         const auto &quests = QuestList::get_instance();
         const auto &quest = quests.get_quest(quest_id);
-        if (((quest.status == QuestStatusType::FAILED_DONE) || (quest.status == QuestStatusType::FAILED)) && do_cmd_knowledge_quests_aux(player_ptr, fff, quest_id)) {
+        if (((quest.status == QuestStatusType::FAILED_DONE) || (quest.status == QuestStatusType::FAILED)) && do_cmd_knowledge_quests_aux(fff, quest_id)) {
             ++total;
         }
     }
@@ -280,9 +281,9 @@ void do_cmd_knowledge_quests(PlayerType *player_ptr)
     const auto quest_ids = quests.get_sorted_quest_ids();
     do_cmd_knowledge_quests_current(player_ptr, fff);
     fff << '\n';
-    do_cmd_knowledge_quests_completed(player_ptr, fff, quest_ids);
+    do_cmd_knowledge_quests_completed(fff, quest_ids);
     fff << '\n';
-    do_cmd_knowledge_quests_failed(player_ptr, fff, quest_ids);
+    do_cmd_knowledge_quests_failed(fff, quest_ids);
     if (AngbandWorld::get_instance().wizard) {
         fff << '\n';
         do_cmd_knowledge_quests_wiz_random(fff);
