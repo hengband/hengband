@@ -1,4 +1,5 @@
 /*!
+ * @file write-diary.cpp
  * @brief 日記へのメッセージ追加処理
  */
 
@@ -56,8 +57,8 @@ static std::ofstream open_diary_file(bool &disable_diary)
 
 /*!
  * @brief フロア情報を日記に追加する
- * @param player_ptr プレイヤーへの参照ポインタ
- * @return クエストIDとレベルノートのペア
+ * @param floor 日記に書くフロア
+ * @return クエストIDと階層の表示の組
  */
 static std::pair<QuestId, std::string> write_floor(const FloorType &floor)
 {

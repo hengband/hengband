@@ -60,7 +60,7 @@ static int get_game_turn()
 /*!
  * @brief モンスターBGMの制限期間を設定する
  * @details 指定の時間が経過するまでモンスターBGMの再生を制限する
- * @param msec 制限する時間（秒）
+ * @param sec 制限する時間（秒）
  */
 void set_temp_mute_scene_monster(int sec)
 {
@@ -69,8 +69,8 @@ void set_temp_mute_scene_monster(int sec)
 
 /*!
  * @brief モンスターBGMの制限期間か判定する
- * @details ダンジョンターン数がscene_target_monster.mute_untilの値になるまで制限期間。
- * @return モンスターBGMの制限期間の場合trueを返す
+ * @details 現在時刻が mute_until に達するまで制限期間
+ * @return 制限期間ならば true
  */
 inline static bool can_mute_scene_monster()
 {
