@@ -73,12 +73,12 @@ const std::vector<TrappedMonster> place_table_trapped_pit = {
 };
 // clang-format on
 
-tl::optional<std::array<MonraceId, NUM_PIT_MONRACES>> pick_pit_monraces(PlayerType *player_ptr, MonsterEntity &align, int boost = 0)
+tl::optional<std::array<MonraceId, NUM_PIT_MONRACES>> pick_pit_monraces(const FloorType &floor, MonsterEntity &align, int boost = 0)
 {
     std::array<MonraceId, NUM_PIT_MONRACES> whats{};
     const auto &monraces = MonraceList::get_instance();
     for (auto &what : whats) {
-        const auto monrace_id = select_pit_nest_monrace_id(player_ptr, align, boost);
+        const auto monrace_id = select_pit_nest_monrace_id(floor, align, boost);
         if (!monrace_id) {
             return tl::nullopt;
         }
@@ -145,12 +145,12 @@ bool build_type6(PlayerType *player_ptr, DungeonData *dd_ptr)
     }
 
     const auto &pit = pit_types.at(*pit_type);
-    pit.prepare_filter(player_ptr);
+    pit.prepare_filter(*player_ptr->current_floor_ptr);
     get_mon_num_prep_enum(floor, pit.monrace_hook);
     MonsterEntity align;
     align.sub_align = SUB_ALIGN_NEUTRAL;
 
-    auto whats = pick_pit_monraces(player_ptr, align, 11);
+    auto whats = pick_pit_monraces(*player_ptr->current_floor_ptr, align, 11);
     if (!whats) {
         return false;
     }
@@ -285,11 +285,11 @@ bool build_type13(PlayerType *player_ptr, DungeonData *dd_ptr)
     }
 
     const auto &pit = pit_types.at(*pit_type);
-    pit.prepare_filter(player_ptr);
+    pit.prepare_filter(*player_ptr->current_floor_ptr);
     get_mon_num_prep_enum(floor, pit.monrace_hook, MonraceHookTerrain::TRAPPED_PIT);
     MonsterEntity align;
     align.sub_align = SUB_ALIGN_NEUTRAL;
-    auto whats = pick_pit_monraces(player_ptr, align);
+    auto whats = pick_pit_monraces(*player_ptr->current_floor_ptr, align);
     if (!whats) {
         return false;
     }

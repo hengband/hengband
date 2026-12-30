@@ -393,11 +393,11 @@ static void affected_monster_prevents_bad_status(EffectMonster *em_ptr)
 
 /*!
  * @brief モンスターの朦朧値を蓄積させる
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param em_ptr モンスター効果構造体への参照ポインタ
  * @param stun_damage 朦朧値
  */
-static void effect_damage_piles_stun(PlayerType *player_ptr, EffectMonster *em_ptr)
+static void effect_damage_piles_stun(FloorType &floor, EffectMonster *em_ptr)
 {
     const auto &monrace = *em_ptr->monrace;
     auto can_avoid_stun = em_ptr->do_stun == 0;
@@ -419,17 +419,17 @@ static void effect_damage_piles_stun(PlayerType *player_ptr, EffectMonster *em_p
         turns = em_ptr->do_stun;
     }
 
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, turns);
+    (void)floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, turns);
     em_ptr->get_angry = true;
 }
 
 /*!
  * @brief モンスターの混乱値を蓄積させる
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param em_ptr モンスター効果構造体への参照ポインタ
  * @param stun_damage 混乱値
  */
-static void effect_damage_piles_confusion(PlayerType *player_ptr, EffectMonster *em_ptr)
+static void effect_damage_piles_confusion(FloorType &floor, EffectMonster *em_ptr)
 {
     if ((em_ptr->do_conf == 0) || (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_CONF))) {
         return;
@@ -448,19 +448,19 @@ static void effect_damage_piles_confusion(PlayerType *player_ptr, EffectMonster 
         turns = em_ptr->do_conf;
     }
 
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::CONFUSION, turns);
+    (void)floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::CONFUSION, turns);
     em_ptr->get_angry = true;
 }
 
 /*!
  * @brief モンスターの恐怖値を蓄積させる
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param em_ptr モンスター効果構造体への参照ポインタ
  * @details
  * 打撃ダメージによる恐怖もあるため、メッセージは後で表示。
  * 恐怖耐性があるモンスターには効かないので、メッセージも出ないように恐怖値を 0 にする。
  */
-static void effect_damage_piles_fear(PlayerType *player_ptr, EffectMonster *em_ptr)
+static void effect_damage_piles_fear(FloorType &floor, EffectMonster *em_ptr)
 {
     if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::NO_FEAR)) {
         em_ptr->do_fear = 0;
@@ -470,7 +470,7 @@ static void effect_damage_piles_fear(PlayerType *player_ptr, EffectMonster *em_p
         return;
     }
 
-    (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FEAR, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FEAR) + em_ptr->do_fear);
+    (void)floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FEAR, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FEAR) + em_ptr->do_fear);
     em_ptr->get_angry = true;
 }
 
@@ -581,9 +581,9 @@ static void effect_damage_gives_bad_status(PlayerType *player_ptr, EffectMonster
     if (em_ptr->dam > em_ptr->m_ptr->hp) {
         em_ptr->note = em_ptr->note_dies;
     } else {
-        effect_damage_piles_stun(player_ptr, em_ptr);
-        effect_damage_piles_confusion(player_ptr, em_ptr);
-        effect_damage_piles_fear(player_ptr, em_ptr);
+        effect_damage_piles_stun(*player_ptr->current_floor_ptr, em_ptr);
+        effect_damage_piles_confusion(*player_ptr->current_floor_ptr, em_ptr);
+        effect_damage_piles_fear(*player_ptr->current_floor_ptr, em_ptr);
         effect_damage_makes_weak(em_ptr);
         effect_damage_makes_polymorph(player_ptr, em_ptr);
         effect_damage_makes_teleport(player_ptr, em_ptr);

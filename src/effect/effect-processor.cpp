@@ -195,10 +195,10 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
 
         if (breath) {
             flag &= ~(PROJECT_HIDE);
-            auto breath_positions = breath_shape(player_ptr, path_g, path_n, rad, pos_source, pos_impact, typ);
+            auto breath_positions = breath_shape(*player_ptr->current_floor_ptr, path_g, path_n, rad, pos_source, pos_impact, typ);
             positions.insert(positions.end(), std::make_move_iterator(breath_positions.begin()), std::make_move_iterator(breath_positions.end()));
         } else {
-            auto ball_positions = ball_shape(player_ptr, pos_impact, rad, typ);
+            auto ball_positions = ball_shape(*player_ptr->current_floor_ptr, pos_impact, rad, typ);
             positions.insert(positions.end(), std::make_move_iterator(ball_positions.begin()), std::make_move_iterator(ball_positions.end()));
         }
     }

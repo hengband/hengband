@@ -120,12 +120,11 @@ void rd_autopick(PlayerType *player_ptr)
     player_ptr->autopick_autoregister = rd_bool();
 }
 
-static void rd_world_info(PlayerType *player_ptr)
+static void rd_world_info(FloorType &floor)
 {
     auto &igd = InnerGameData::get_instance();
     igd.init_turn_limit();
     auto &world = AngbandWorld::get_instance();
-    auto &floor = *player_ptr->current_floor_ptr;
     floor.generated_turn = rd_s32b();
     auto &df = DungeonFeeling::get_instance();
     if (h_older_than(1, 7, 0, 4)) {
@@ -142,7 +141,7 @@ static void rd_world_info(PlayerType *player_ptr)
     }
 
     if (h_older_than(1, 0, 13)) {
-        set_zangband_game_turns(player_ptr);
+        set_zangband_game_turns(floor);
     }
 
     if (h_older_than(0, 3, 13)) {
@@ -152,7 +151,7 @@ static void rd_world_info(PlayerType *player_ptr)
     }
 
     if (h_older_than(0, 0, 3)) {
-        determine_daily_bounty(player_ptr);
+        determine_daily_bounty(floor);
     } else {
         world.today_mon = i2enum<MonraceId>(rd_s16b());
         world.knows_daily_bounty = rd_s16b() != 0; // 現在bool型だが、かつてモンスター種族IDを保存していた仕様に合わせる
@@ -198,7 +197,7 @@ void rd_global_configurations(PlayerType *player_ptr)
     player_ptr->is_dead = rd_bool();
 
     DungeonFeeling::get_instance().set_feeling(rd_byte());
-    rd_world_info(player_ptr);
+    rd_world_info(*player_ptr->current_floor_ptr);
 }
 
 void load_wilderness_info(PlayerType *player_ptr)

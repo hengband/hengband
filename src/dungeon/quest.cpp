@@ -108,6 +108,7 @@ void assign_json_quest_metadata(QuestId quest_id)
 
 /*!
  * @brief ランダムクエストの討伐ユニークを決める / Determine the random quest uniques
+ * @param floor 今いるフロア
  * @param quest クエスト構造体への参照
  */
 void determine_random_questor(const FloorType &floor, QuestType &quest)

@@ -1,5 +1,7 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 
 /*
@@ -13,7 +15,6 @@ constexpr auto PY_REGEN_MNBASE = 524; /* Min amount mana regen*2^16 */
 
 extern int wild_regen;
 
-class FloorType;
 class PlayerType;
 void regenhp(PlayerType *player_ptr, int percent);
 void regenmana(PlayerType *player_ptr, MANA_POINT upkeep_factor, MANA_POINT regen_amount);

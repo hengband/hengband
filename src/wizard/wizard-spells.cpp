@@ -7,7 +7,6 @@
 #include "core/asking-player.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "floor/floor-util.h"
 #include "floor/pattern-walk.h"
 #include "game-option/cheat-types.h"
 #include "grid/grid.h"
@@ -209,7 +208,7 @@ void wiz_summon_horde(PlayerType *player_ptr)
     auto pos = p_pos;
     auto attempts = 1000;
     while (--attempts) {
-        pos = scatter(floor, p_pos, 3, PROJECT_NONE);
+        pos = floor.scatter(p_pos, 3, false);
         if (floor.is_empty_at(pos) && (pos != p_pos)) {
             break;
         }

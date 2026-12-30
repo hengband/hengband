@@ -1,5 +1,7 @@
 #pragma once
 
+class FloorType;
+
 #include "monster-race/race-ability-flags.h"
 #include "monster/smart-learn-types.h"
 #include "util/flag-group.h"
@@ -7,8 +9,6 @@
 
 // Monster Spell Remover.
 class MonraceDefinition;
-class FloorType;
-class PlayerType;
 struct msr_type {
     msr_type(const FloorType &floor, short m_idx, const EnumClassFlagGroup<MonsterAbilityType> &ability_flags);
     std::shared_ptr<const MonraceDefinition> monrace;

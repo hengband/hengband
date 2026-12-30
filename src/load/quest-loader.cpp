@@ -58,7 +58,7 @@ static void load_quest_completion(QuestType *q_ptr)
     }
 }
 
-static void load_quest_details(PlayerType *player_ptr, QuestId loading_quest_id)
+static void load_quest_details(const FloorType &floor, QuestId loading_quest_id)
 {
     auto &quests = QuestList::get_instance();
     quests.set_defeated_monster(loading_quest_id, rd_s16b());
@@ -67,7 +67,7 @@ static void load_quest_details(PlayerType *player_ptr, QuestId loading_quest_id)
 
     quests.set_monrace_id(loading_quest_id, i2enum<MonraceId>(rd_s16b()));
     if ((quests.is_quest_equals(loading_quest_id, QuestKindType::RANDOM)) && !quests.is_bounty_valid(loading_quest_id)) {
-        determine_random_questor(*player_ptr->current_floor_ptr, quests.get_quest(loading_quest_id));
+        determine_random_questor(floor, quests.get_quest(loading_quest_id));
     }
 
     quests.reset_reward(loading_quest_id);
@@ -120,9 +120,9 @@ static bool is_loadable_quest(const QuestId q_idx, const byte max_rquests_load)
     return false;
 }
 
-void analyze_quests(PlayerType *player_ptr, const uint16_t max_quests_load, const byte max_rquests_load)
+void analyze_quests(FloorType &floor, const uint16_t max_quests_load, const byte max_rquests_load)
 {
-    QuestId old_inside_quest = player_ptr->current_floor_ptr->quest_number;
+    QuestId old_inside_quest = floor.quest_number;
     for (auto i = 0; i < max_quests_load; i++) {
         QuestId quest_id;
         if (loading_savefile_version_is_older_than(17)) {
@@ -153,9 +153,9 @@ void analyze_quests(PlayerType *player_ptr, const uint16_t max_quests_load, cons
             continue;
         }
 
-        load_quest_details(player_ptr, quest_id);
+        load_quest_details(floor, quest_id);
         if (h_older_than(0, 3, 11)) {
-            set_zangband_quest(player_ptr, &quest, quest_id, old_inside_quest);
+            set_zangband_quest(floor, &quest, quest_id, old_inside_quest);
         } else {
             quest.dungeon = i2enum<DungeonId>(rd_byte());
         }

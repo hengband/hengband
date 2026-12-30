@@ -16,10 +16,8 @@
 #include "core/stuff-handler.h"
 #include "core/window-redrawer.h"
 #include "dungeon/dungeon-flag-types.h"
-#include "effect/effect-characteristics.h"
 #include "floor/floor-leaver.h"
 #include "floor/floor-save.h"
-#include "floor/floor-util.h"
 #include "game-option/birth-options.h"
 #include "grid/grid.h"
 #include "inventory/inventory-slot-types.h"
@@ -2709,7 +2707,7 @@ void wreck_the_pattern(PlayerType *player_ptr)
 
     auto to_ruin = randint1(45) + 35;
     while (to_ruin--) {
-        const auto pos = scatter(floor, p_pos, 4, PROJECT_NONE);
+        const auto pos = floor.scatter(p_pos, 4, false);
         if (floor.has_terrain_characteristics(pos, TerrainCharacteristics::PATTERN) && (floor.get_grid(pos).get_terrain().pattern_tile_type != PatternTileType::WRECKED)) {
             set_terrain_id_to_grid(player_ptr, pos, TerrainTag::PATTERN_CORRUPTED);
         }

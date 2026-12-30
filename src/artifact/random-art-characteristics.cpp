@@ -191,7 +191,7 @@ std::string get_random_name(const ItemEntity &item, bool armour, int power)
 }
 
 /*対邪平均ダメージの計算処理*/
-static int calc_arm_avgdamage(PlayerType *player_ptr, ItemEntity *o_ptr)
+static int calc_arm_avgdamage(FloorType &floor, ItemEntity *o_ptr)
 {
     const auto flags = o_ptr->get_flags();
     int base, forced, vorpal;
@@ -220,46 +220,46 @@ static int calc_arm_avgdamage(PlayerType *player_ptr, ItemEntity *o_ptr)
 
     dam = dam + o_ptr->to_d;
     constexpr auto fmt = _("素:{}> 対邪:{}> 理力:{}> 切:{}> 最終:{}", "Normal:{}> Evil:{}> Force:{}> Vorpal:{}> Total:{}");
-    msg_print_wizard(*player_ptr->current_floor_ptr, CHEAT_OBJECT, fmt, base, s_evil, forced, vorpal, dam);
+    msg_print_wizard(floor, CHEAT_OBJECT, fmt, base, s_evil, forced, vorpal, dam);
     return dam;
 }
 
-bool has_extreme_damage_rate(PlayerType *player_ptr, ItemEntity *o_ptr)
+bool has_extreme_damage_rate(FloorType &floor, ItemEntity *o_ptr)
 {
     const auto flags = o_ptr->get_flags();
     if (flags.has(TR_VAMPIRIC)) {
-        if (flags.has(TR_BLOWS) && (o_ptr->pval == 1) && (calc_arm_avgdamage(player_ptr, o_ptr) > 52)) {
+        if (flags.has(TR_BLOWS) && (o_ptr->pval == 1) && (calc_arm_avgdamage(floor, o_ptr) > 52)) {
             return true;
         }
 
-        if (flags.has(TR_BLOWS) && (o_ptr->pval == 2) && (calc_arm_avgdamage(player_ptr, o_ptr) > 43)) {
+        if (flags.has(TR_BLOWS) && (o_ptr->pval == 2) && (calc_arm_avgdamage(floor, o_ptr) > 43)) {
             return true;
         }
 
-        if (flags.has(TR_BLOWS) && (o_ptr->pval == 3) && (calc_arm_avgdamage(player_ptr, o_ptr) > 33)) {
+        if (flags.has(TR_BLOWS) && (o_ptr->pval == 3) && (calc_arm_avgdamage(floor, o_ptr) > 33)) {
             return true;
         }
 
-        if (calc_arm_avgdamage(player_ptr, o_ptr) > 63) {
+        if (calc_arm_avgdamage(floor, o_ptr) > 63) {
             return true;
         }
 
         return false;
     }
 
-    if (flags.has(TR_BLOWS) && (o_ptr->pval == 1) && (calc_arm_avgdamage(player_ptr, o_ptr) > 65)) {
+    if (flags.has(TR_BLOWS) && (o_ptr->pval == 1) && (calc_arm_avgdamage(floor, o_ptr) > 65)) {
         return true;
     }
 
-    if (flags.has(TR_BLOWS) && (o_ptr->pval == 2) && (calc_arm_avgdamage(player_ptr, o_ptr) > 52)) {
+    if (flags.has(TR_BLOWS) && (o_ptr->pval == 2) && (calc_arm_avgdamage(floor, o_ptr) > 52)) {
         return true;
     }
 
-    if (flags.has(TR_BLOWS) && (o_ptr->pval == 3) && (calc_arm_avgdamage(player_ptr, o_ptr) > 40)) {
+    if (flags.has(TR_BLOWS) && (o_ptr->pval == 3) && (calc_arm_avgdamage(floor, o_ptr) > 40)) {
         return true;
     }
 
-    if (calc_arm_avgdamage(player_ptr, o_ptr) > 75) {
+    if (calc_arm_avgdamage(floor, o_ptr) > 75) {
         return true;
     }
 

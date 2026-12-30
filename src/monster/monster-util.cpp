@@ -609,7 +609,7 @@ void get_mon_num_prep_bounty(const FloorType &floor)
 
 /*!
  * @brief モンスターにPRESENT_AT_TURN_STARTを設定する
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
 void mark_monsters_present(FloorType &floor)
 {

@@ -6,7 +6,6 @@
 #include "mspell/specified-summon.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "floor/floor-util.h"
 #include "monster-floor/monster-generator.h"
 #include "monster-floor/monster-summon.h"
 #include "monster-floor/place-monster-types.h"
@@ -212,7 +211,7 @@ MONSTER_NUMBER summon_NAZGUL(PlayerType *player_ptr, POSITION y, POSITION x, MON
         if (!summon_possible(player_ptr, pos_scat.y, pos_scat.x) || !floor.is_empty_at(pos_scat) || (pos_scat == p_pos)) {
             int j;
             for (j = 100; j > 0; j--) {
-                pos_scat = scatter(floor, pos, 2, PROJECT_NONE);
+                pos_scat = floor.scatter(pos, 2, false);
                 if (floor.is_empty_at(pos_scat) && (pos_scat != p_pos)) {
                     break;
                 }

@@ -64,7 +64,7 @@ bool ask_quick_start(PlayerType *player_ptr)
 
     load_prev_data(player_ptr, false);
     init_turn(player_ptr);
-    init_dungeon_quests(player_ptr);
+    init_dungeon_quests(*player_ptr->current_floor_ptr);
 
     sp_ptr = &sex_info[player_ptr->psex];
     rp_ptr = &race_info[enum2i(player_ptr->prace)];

@@ -12,7 +12,6 @@
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
 #include "floor/dungeon-feeling.h"
-#include "floor/floor-util.h"
 #include "game-option/birth-options.h"
 #include "game-option/cheat-options.h"
 #include "game-option/map-screen-options.h"
@@ -1656,17 +1655,16 @@ nlohmann::json make_snapshot_player_json(PlayerType *player_ptr)
 
 /*!
  * @brief スナップショットの floor を作る
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @return floor のJSONオブジェクト
  */
-nlohmann::json make_snapshot_floor_json(PlayerType *player_ptr)
+nlohmann::json make_snapshot_floor_json(const FloorType &floor)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &world = AngbandWorld::get_instance();
     return {
         { "dungeon_id", enum2i(floor.dungeon_id) },
         // The map name printed at the bottom right (town, wilderness, dungeon or quest).
-        { "dungeon_name", to_json_utf8(map_name(*player_ptr->current_floor_ptr)) },
+        { "dungeon_name", to_json_utf8(floor.map_name()) },
         { "level", floor.dun_level },
         // The grade is player-visible: it selects the depth-display
         // color, and Ctrl-F reports the distinct grade message.
@@ -1813,7 +1811,7 @@ nlohmann::json make_snapshot_field_json(PlayerType *player_ptr, BotSnapshotField
     case BotSnapshotField::PLAYER:
         return make_snapshot_player_json(player_ptr);
     case BotSnapshotField::FLOOR:
-        return make_snapshot_floor_json(player_ptr);
+        return make_snapshot_floor_json(*player_ptr->current_floor_ptr);
     case BotSnapshotField::PROGRESS:
         return make_snapshot_progress_json(player_ptr);
     case BotSnapshotField::HEALTH_BAR:

@@ -185,10 +185,10 @@ void rd_race(PlayerType *player_ptr)
     set_race(player_ptr);
 }
 
-void rd_bounty_uniques(PlayerType *player_ptr)
+void rd_bounty_uniques(const FloorType &floor)
 {
     if (h_older_than(0, 0, 3)) {
-        set_zangband_bounty_uniques(player_ptr);
+        set_zangband_bounty_uniques(floor);
         return;
     }
 
@@ -262,9 +262,9 @@ static void set_imitation(PlayerType *player_ptr)
     }
 }
 
-static void rd_phase_out(PlayerType *player_ptr)
+static void rd_phase_out(FloorType &floor)
 {
-    player_ptr->current_floor_ptr->inside_arena = rd_s16b() != 0;
+    floor.inside_arena = rd_s16b() != 0;
     const auto quest_number = rd_s16b();
     if (loading_savefile_version_is_older_than(15)) {
         if (quest_number == enum2i(OldQuestId15::CITY_SEA)) {
@@ -273,7 +273,7 @@ static void rd_phase_out(PlayerType *player_ptr)
             throw(SaveDataNotSupportedException(msg));
         }
     }
-    player_ptr->current_floor_ptr->quest_number = i2enum<QuestId>(quest_number);
+    floor.quest_number = i2enum<QuestId>(quest_number);
     auto &system = AngbandSystem::get_instance();
     if (h_older_than(0, 3, 5)) {
         system.set_phase_out(false);
@@ -286,7 +286,7 @@ static void rd_arena(PlayerType *player_ptr)
 {
     if (h_older_than(0, 0, 3)) {
         auto &melee_arena = MeleeArena::get_instance();
-        melee_arena.update_gladiators(player_ptr);
+        melee_arena.update_gladiators(*player_ptr->current_floor_ptr);
     } else {
         set_gambling_monsters();
     }
@@ -310,7 +310,7 @@ static void rd_arena(PlayerType *player_ptr)
         entries.load_defeated_entry(rd_s16b());
     }
 
-    rd_phase_out(player_ptr);
+    rd_phase_out(*player_ptr->current_floor_ptr);
     world.set_arena(rd_bool());
     strip_bytes(1);
 
@@ -551,7 +551,7 @@ static void rd_player_status(PlayerType *player_ptr)
     rd_skills(player_ptr);
     rd_race(player_ptr);
     set_imitation(player_ptr);
-    rd_bounty_uniques(player_ptr);
+    rd_bounty_uniques(*player_ptr->current_floor_ptr);
     rd_arena(player_ptr);
     rd_dummy1();
     rd_hp(player_ptr);

@@ -125,14 +125,14 @@ static void effect_monster_old_heal_check_player(PlayerType *player_ptr, EffectM
     }
 }
 
-static void effect_monster_old_heal_recovery(PlayerType *player_ptr, EffectMonster *em_ptr)
+static void effect_monster_old_heal_recovery(FloorType &floor, EffectMonster *em_ptr)
 {
     if (em_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::STUN)) {
         if (em_ptr->seen_msg) {
             msg_print(_("{}は朦朧状態から立ち直った。", "{} is no longer stunned."), str_upcase_first(em_ptr->m_name));
         }
 
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, 0);
+        (void)floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::STUN, 0);
     }
 
     if (em_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::CONFUSION)) {
@@ -140,7 +140,7 @@ static void effect_monster_old_heal_recovery(PlayerType *player_ptr, EffectMonst
             msg_print(_("{}は混乱から立ち直った。", "{} is no longer confused."), str_upcase_first(em_ptr->m_name));
         }
 
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::CONFUSION, 0);
+        (void)floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::CONFUSION, 0);
     }
 
     if (em_ptr->m_ptr->has_timed_effect(MonsterTimedEffect::FEAR)) {
@@ -148,7 +148,7 @@ static void effect_monster_old_heal_recovery(PlayerType *player_ptr, EffectMonst
             msg_print(_("{}は勇気を取り戻した。", "{} recovers {} courage."), str_upcase_first(em_ptr->m_name), em_ptr->m_poss);
         }
 
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FEAR, 0);
+        (void)floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::FEAR, 0);
     }
 }
 
@@ -160,7 +160,7 @@ ProcessResult effect_monster_old_heal(PlayerType *player_ptr, EffectMonster *em_
 
     /* Wake up */
     (void)player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLEEP, 0);
-    effect_monster_old_heal_recovery(player_ptr, em_ptr);
+    effect_monster_old_heal_recovery(*player_ptr->current_floor_ptr, em_ptr);
     if (em_ptr->m_ptr->hp < MONSTER_MAXHP) {
         em_ptr->m_ptr->hp += em_ptr->dam;
     }
@@ -208,12 +208,12 @@ ProcessResult effect_monster_old_speed(PlayerType *player_ptr, EffectMonster *em
 
 /*!
  * @brief モンスターを減速させる効果
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param em_ptr モンスター効果への参照ポインタ
  * @return 常に PROCESS_CONTINUE
  * @details ユニークと、抵抗に成功したモンスターには効かない
  */
-ProcessResult effect_monster_old_slow(PlayerType *player_ptr, EffectMonster *em_ptr)
+ProcessResult effect_monster_old_slow(FloorType &floor, EffectMonster *em_ptr)
 {
     if (em_ptr->seen) {
         em_ptr->obvious = true;
@@ -229,7 +229,7 @@ ProcessResult effect_monster_old_slow(PlayerType *player_ptr, EffectMonster *em_
         return ProcessResult::PROCESS_CONTINUE;
     }
 
-    if (player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::SLOW) + 50)) {
+    if (floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::SLOW) + 50)) {
         em_ptr->note = _("の動きが遅くなった。", " starts moving slower.");
     }
 

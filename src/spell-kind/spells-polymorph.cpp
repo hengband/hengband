@@ -22,7 +22,7 @@
 
 /*!
  * @brief 変身処理向けにモンスターの近隣レベル帯モンスターを返す
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param monrace_id 基準となるモンスター種族ID
  * @param pos 変身するモンスターの座標
  * @return 変更先のモンスター種族ID

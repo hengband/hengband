@@ -7,14 +7,12 @@
 #include "action/travel-execution.h"
 #include "dungeon/quest-monster-placer.h"
 #include "dungeon/quest.h"
-#include "effect/effect-characteristics.h"
 #include "floor/dungeon-feeling.h"
 #include "floor/floor-generator.h"
 #include "floor/floor-mode-changer.h"
 #include "floor/floor-object.h"
 #include "floor/floor-save-util.h"
 #include "floor/floor-save.h"
-#include "floor/floor-util.h"
 #include "game-option/birth-options.h"
 #include "game-option/play-record-options.h"
 #include "grid/grid.h"
@@ -101,7 +99,7 @@ static std::pair<short, Pos2D> decide_pet_index(PlayerType *player_ptr, const in
     for (d = 1; d < A_MAX; d++) {
         int j;
         for (j = 1000; j > 0; j--) {
-            pos = scatter(floor, p_pos, d, PROJECT_NONE);
+            pos = floor.scatter(p_pos, d, false);
             if (monster_can_enter(player_ptr, pos.y, pos.x, party_mon[current_monster].get_monrace(), 0)) {
                 break;
             }

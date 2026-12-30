@@ -6,7 +6,6 @@
 
 #include "view/display-player.h"
 #include "dungeon/quest.h"
-#include "floor/floor-util.h"
 #include "game-option/text-display-options.h"
 #include "inventory/inventory-slot-types.h"
 #include "knowledge/knowledge-mutations.h"
@@ -183,7 +182,7 @@ static tl::optional<std::string> search_death_cause(PlayerType *player_ptr)
 
     if (!floor.is_underground()) {
         constexpr auto killed_monster = _("…あなたは{1}で{0}に殺された。", "...You were killed by {0} in {1}.");
-        return fmt::format(killed_monster, player_ptr->died_from, map_name(*player_ptr->current_floor_ptr));
+        return fmt::format(killed_monster, player_ptr->died_from, floor.map_name());
     }
 
     if (floor.is_in_quest() && QuestType::is_fixed(floor.quest_number)) {
@@ -194,12 +193,12 @@ static tl::optional<std::string> search_death_cause(PlayerType *player_ptr)
     }
 
     constexpr auto killed_floor = _("…あなたは、{2}の{1}階で{0}に殺された。", "...You were killed by {0} on level {1} of {2}.");
-    return fmt::format(killed_floor, player_ptr->died_from, floor.dun_level, map_name(*player_ptr->current_floor_ptr));
+    return fmt::format(killed_floor, player_ptr->died_from, floor.dun_level, floor.map_name());
 }
 
 /*!
  * @brief クエストフロアで生きている場合、クエスト名をバッファに詰める
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param statmsg メッセージバッファ
  * @return クエスト内であればTRUE、いなければFALSE
  */
@@ -227,7 +226,7 @@ static std::string decide_current_floor(PlayerType *player_ptr)
 
     const auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.is_underground()) {
-        return fmt::format(_("…あなたは現在、 {} にいる。", "...Now, you are in {}."), map_name(*player_ptr->current_floor_ptr));
+        return fmt::format(_("…あなたは現在、 {} にいる。", "...Now, you are in {}."), floor.map_name());
     }
 
     if (auto decision = decide_death_in_quest(*player_ptr->current_floor_ptr); decision) {
@@ -235,7 +234,7 @@ static std::string decide_current_floor(PlayerType *player_ptr)
     }
 
     constexpr auto fmt = _("…あなたは現在、 {0} の {1} 階で探索している。", "...Now, you are exploring level {1} of {0}.");
-    return fmt::format(fmt, map_name(*player_ptr->current_floor_ptr), floor.dun_level);
+    return fmt::format(fmt, floor.map_name(), floor.dun_level);
 }
 
 /*!

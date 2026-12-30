@@ -1,8 +1,9 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 
-class FloorType;
 class PlayerType;
 void teleport_level(PlayerType *player_ptr, MONSTER_IDX m_idx);
 bool teleport_level_other(PlayerType *player_ptr);

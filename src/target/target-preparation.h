@@ -1,10 +1,11 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 #include "util/point-2d.h"
 #include <vector>
 
-class FloorType;
 class PlayerType;
 enum target_type : uint32_t;
 bool target_able(PlayerType *player_ptr, MONSTER_IDX m_idx);

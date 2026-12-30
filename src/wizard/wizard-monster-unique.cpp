@@ -95,9 +95,8 @@ BIT_FLAGS place_mode(const UniqueMonsterPlacement placement)
  * @param placement 生成か召喚か
  * @details 地下は dun_level を渡す。地上は入口の最浅階か、入口が無ければ広域マスの階層を渡す。選択と召喚の +5 は level_cap が行う。
  */
-int current_level_cap(const PlayerType *player_ptr, const UniqueMonsterPlacement placement)
+int current_level_cap(const FloorType &floor, const UniqueMonsterPlacement placement)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     int wilderness_level = 0;
     tl::optional<int> entrance_min_depth;
     if (!floor.is_underground()) {
@@ -117,9 +116,8 @@ int current_level_cap(const PlayerType *player_ptr, const UniqueMonsterPlacement
  * @return 種族。候補が無いときは理由を返す
  * @details 出現の可否は通常のランダム生成と同じく、場所の生成条件と現在階の is_permitted に従う。失敗理由は nasty の最大加算までを範囲にする。
  */
-tl::expected<MonraceId, UniqueRollFailure> roll_floor_unique(PlayerType *player_ptr, const int cap)
+tl::expected<MonraceId, UniqueRollFailure> roll_floor_unique(const FloorType &floor, const int cap)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto &dungeon = floor.get_dungeon_definition();
     const auto maze = dungeon.flags.has(DungeonFeatureType::MAZE);
     constexpr auto mode = PM_ALLOW_UNIQUE;
@@ -153,7 +151,7 @@ tl::expected<MonraceId, UniqueRollFailure> roll_floor_unique(PlayerType *player_
         return tl::make_unexpected(why);
     }
 
-    const auto race = get_mon_num(*player_ptr->current_floor_ptr, 0, cap, mode);
+    const auto race = get_mon_num(floor, 0, cap, mode);
     if (!MonraceList::is_valid(race)) {
         return tl::make_unexpected(UniqueRollFailure::NOT_SELECTED);
     }
@@ -346,13 +344,13 @@ void place_floor_unique_monsters(PlayerType *player_ptr, const UniqueMonsterPlac
     const auto restore_allocation = util::make_finalizer([player_ptr] {
         get_mon_num_prep_enum(*player_ptr->current_floor_ptr, player_ptr->current_floor_ptr->get_monrace_hook());
     });
-    const auto cap = current_level_cap(player_ptr, placement);
+    const auto cap = current_level_cap(*player_ptr->current_floor_ptr, placement);
     const auto count = repeat_count();
     int placed = 0;
     bool place_failed = false;
     auto last_failure = UniqueRollFailure::NONE_IN_RANGE;
     for (int i = 0; i < count; i++) {
-        const auto rolled = roll_floor_unique(player_ptr, cap);
+        const auto rolled = roll_floor_unique(*player_ptr->current_floor_ptr, cap);
         if (!rolled) {
             last_failure = rolled.error();
             if (last_failure == UniqueRollFailure::NOT_SELECTED) {

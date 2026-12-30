@@ -1,8 +1,9 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 
-class FloorType;
 class PlayerType;
 void wiz_lite(PlayerType *player_ptr, bool ninja);
 void wiz_dark(FloorType &floor);

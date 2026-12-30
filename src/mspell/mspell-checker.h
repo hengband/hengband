@@ -1,5 +1,7 @@
 #pragma once
 
+class FloorType;
+
 #include "system/angband.h"
 
 struct ProjectResult;
@@ -7,7 +9,6 @@ enum class MonsterAbilityType;
 enum class AttributeType;
 
 class MonsterEntity;
-class FloorType;
 class PlayerType;
 bool clean_shot(PlayerType *player_ptr, POSITION y1, POSITION x1, POSITION y2, POSITION x2, bool is_friend);
 bool summon_possible(PlayerType *player_ptr, POSITION y1, POSITION x1);

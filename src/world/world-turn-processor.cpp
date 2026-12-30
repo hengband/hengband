@@ -83,7 +83,7 @@ void WorldTurnProcessor::process_world()
     if ((this->hour == 0) && (this->min == 0)) {
         if (this->min != prev_min) {
             exe_write_diary(floor, DiaryKind::DIALY, 0);
-            determine_daily_bounty(this->player_ptr);
+            determine_daily_bounty(*this->player_ptr->current_floor_ptr);
         }
     }
 
@@ -160,7 +160,7 @@ void WorldTurnProcessor::process_monster_arena()
         msg_erase();
         this->player_ptr->energy_need = 0;
         auto &melee_arena = MeleeArena::get_instance();
-        melee_arena.update_gladiators(player_ptr);
+        melee_arena.update_gladiators(*player_ptr->current_floor_ptr);
         return;
     }
 
@@ -191,7 +191,7 @@ void WorldTurnProcessor::process_monster_arena_winner(int win_m_idx)
 
     msg_erase();
     this->player_ptr->energy_need = 0;
-    melee_arena.update_gladiators(this->player_ptr);
+    melee_arena.update_gladiators(*this->player_ptr->current_floor_ptr);
 }
 
 void WorldTurnProcessor::process_monster_arena_draw()
@@ -206,7 +206,7 @@ void WorldTurnProcessor::process_monster_arena_draw()
     msg_erase();
     this->player_ptr->energy_need = 0;
     auto &melee_arena = MeleeArena::get_instance();
-    melee_arena.update_gladiators(player_ptr);
+    melee_arena.update_gladiators(*player_ptr->current_floor_ptr);
 }
 
 /*!

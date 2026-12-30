@@ -8,7 +8,6 @@
 #include "floor/fixed-map-generator.h"
 #include "floor/floor-events.h"
 #include "floor/floor-save.h" //!< @todo precalc_cur_num_of_pet() が依存している、違和感.
-#include "floor/floor-util.h"
 #include "floor/wild.h"
 #include "game-option/play-record-options.h"
 #include "grid/grid.h"
@@ -470,7 +469,7 @@ void generate_floor(PlayerType *player_ptr)
         }
 
         msg_print(_("生成やり直し({})", "Generation restarted ({})"), *why);
-        wipe_o_list(floor);
+        floor.wipe_o_list();
         wipe_monsters_list(player_ptr);
     }
 
