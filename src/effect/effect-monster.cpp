@@ -42,7 +42,6 @@
 #include "tracking/health-bar-tracker.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
-#include <algorithm>
 
 /*!
  * @brief ビーム/ボルト/ボール系魔法によるモンスターへの効果があるかないかを判定する
@@ -104,28 +103,39 @@ static void make_description_of_affecred_monster(PlayerType *player_ptr, EffectM
 }
 
 /*!
+ * @brief 完全な耐性を持つモンスターにも効く属性かを判定する
+ * @param attribute 効果属性
+ * @return 完全な耐性を貫通するならtrue、防がれるならfalse
+ */
+static bool can_pierce_resist_all(AttributeType attribute)
+{
+    switch (attribute) {
+    case AttributeType::OLD_CLONE:
+    case AttributeType::STAR_HEAL:
+    case AttributeType::OLD_HEAL:
+    case AttributeType::OLD_SPEED:
+    case AttributeType::CAPTURE:
+    case AttributeType::PHOTO:
+    case AttributeType::DEBUG:
+    case AttributeType::ATTACK:
+    case AttributeType::MONSTER_MELEE:
+    case AttributeType::MONSTER_SHOOT:
+        return true;
+    default:
+        return false;
+    }
+}
+
+/*!
  * @brief モンスターへの効果属性による耐性及び効果を処理する( / Proccess affecting to monster by effect.
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param em_ptr モンスター効果構造体への参照ポインタ
+ * @param cap_mon_ptr 捕獲したモンスターの情報の格納先 (捕獲でなければ空)
  * @return 完全な耐性が発動したらCONTINUE、そうでないなら効果処理の結果
- * @details
- * 完全な耐性を持っていたら、一部属性を除いて影響は及ぼさない
- * デバッグ属性、プレイヤーの打撃、モンスター打撃、モンスター射撃であれば貫通する
+ * @details 完全な耐性を持つモンスターには、can_pierce_resist_all() が真になる属性だけが影響を及ぼす
  */
 static ProcessResult exe_affect_monster_by_effect(PlayerType *player_ptr, EffectMonster *em_ptr, tl::optional<CapturedMonsterType *> cap_mon_ptr)
 {
-    const std::vector<AttributeType> effect_arrtibute = {
-        AttributeType::OLD_CLONE,
-        AttributeType::STAR_HEAL,
-        AttributeType::OLD_HEAL,
-        AttributeType::OLD_SPEED,
-        AttributeType::CAPTURE,
-        AttributeType::PHOTO,
-    };
-    const auto check = [em_ptr](const AttributeType attribute) {
-        return em_ptr->attribute == attribute;
-    };
-
     ProcessResult result = is_affective(em_ptr);
     if (result != ProcessResult::PROCESS_TRUE) {
         if (result == ProcessResult::PROCESS_CONTINUE) {
@@ -135,20 +145,9 @@ static ProcessResult exe_affect_monster_by_effect(PlayerType *player_ptr, Effect
         return result;
     }
 
-    bool do_effect = em_ptr->monrace->resistance_flags.has_not(MonsterResistanceType::RESIST_ALL);
-    do_effect |= std::any_of(effect_arrtibute.cbegin(), effect_arrtibute.cend(), check);
-
-    if (do_effect) {
+    const auto has_resist_all = em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_ALL);
+    if (!has_resist_all || can_pierce_resist_all(em_ptr->attribute)) {
         return switch_effects_monster(player_ptr, em_ptr, cap_mon_ptr);
-    }
-
-    bool ignore_res_all = (em_ptr->attribute == AttributeType::DEBUG);
-    ignore_res_all |= (em_ptr->attribute == AttributeType::ATTACK);
-    ignore_res_all |= (em_ptr->attribute == AttributeType::MONSTER_MELEE);
-    ignore_res_all |= (em_ptr->attribute == AttributeType::MONSTER_SHOOT);
-
-    if (em_ptr->monrace->resistance_flags.has(MonsterResistanceType::RESIST_ALL) && ignore_res_all) {
-        return switch_effects_monster(player_ptr, em_ptr);
     }
 
     em_ptr->note = _("には完全な耐性がある！", " is immune.");
