@@ -27,11 +27,11 @@
 void calc_blow_disease(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 {
     if (has_resist_pois(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
+        monap_ptr->reduce_damage();
     }
 
     if (is_oppose_pois(player_ptr)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
+        monap_ptr->reduce_damage();
     }
 
     monap_ptr->total_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
@@ -64,7 +64,7 @@ void calc_blow_disease(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr)
 void calc_blow_lose_stat(PlayerType *player_ptr, MonsterAttackPlayer *monap_ptr, int stat)
 {
     if (has_sustain_stat(player_ptr, stat)) {
-        monap_ptr->damage = monap_ptr->damage * (randint1(4) + 4) / 9;
+        monap_ptr->reduce_damage();
     }
 
     monap_ptr->total_damage += take_hit(player_ptr, DAMAGE_ATTACK, monap_ptr->damage, monap_ptr->ddesc);
