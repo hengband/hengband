@@ -6,7 +6,7 @@
 #include "main/scene-table.h"
 #include "main/scene-table-floor.h"
 #include "main/scene-table-monster.h"
-#include "system/floor/floor-info.h"
+#include "system/player-type-definition.h"
 #include "term/z-term.h"
 
 int interrupt_scene_type;
@@ -70,7 +70,7 @@ void refresh_scene_table(PlayerType *player_ptr, const std::vector<MONSTER_IDX> 
     resize_scene_list();
     int index = 0;
 
-    refresh_scene_monster(player_ptr, monster_list, scene_list, index);
+    refresh_scene_monster(*player_ptr->current_floor_ptr, monster_list, scene_list, index);
     index += get_scene_monster_count();
 
     // interrupt scene

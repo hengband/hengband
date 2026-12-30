@@ -65,12 +65,14 @@ void process_world_aux_mutation(PlayerType *player_ptr)
         return;
     }
 
+    auto &pl = PlayerLevel::get_instance();
+
     BadStatusSetter bss(player_ptr);
     if (player_ptr->muta.has(PlayerMutationType::BERS_RAGE) && one_in_(3000)) {
         disturb(player_ptr, false, true);
         msg_print(_("ウガァァア！", "RAAAAGHH!"));
         msg_print(_("激怒の発作に襲われた！", "You feel a fit of rage coming over you!"));
-        (void)set_berserk(player_ptr, 10 + randint1(PlayerLevel::get_instance().current()), false);
+        (void)set_berserk(player_ptr, 10 + randint1(pl.current()), false);
         (void)bss.set_fear(0);
     }
 
@@ -135,7 +137,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
         disturb(player_ptr, false, true);
         msg_print(_("ブゥーーッ！おっと。", "BRRAAAP! Oops."));
         msg_erase();
-        fire_ball(player_ptr, AttributeType::POIS, Direction::self(), PlayerLevel::get_instance().current(), 3);
+        fire_ball(player_ptr, AttributeType::POIS, Direction::self(), pl.current(), 3);
     }
 
     if (player_ptr->muta.has(PlayerMutationType::PROD_MANA) && !player_ptr->anti_magic && one_in_(9000)) {
@@ -146,7 +148,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
         flush();
         msg_erase();
         const auto dir = get_aim_dir(player_ptr, false);
-        fire_ball(player_ptr, AttributeType::MANA, dir ? dir : Direction::self(), PlayerLevel::get_instance().current() * 2, 3);
+        fire_ball(player_ptr, AttributeType::MANA, dir ? dir : Direction::self(), pl.current() * 2, 3);
     }
 
     if (player_ptr->muta.has(PlayerMutationType::ATT_DEMON) && !player_ptr->anti_magic && (randint1(6666) == 666)) {
@@ -254,7 +256,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
         disturb(player_ptr, false, true);
         msg_print(_("周りの空間が歪んでいる気がする！", "You feel the world warping around you!"));
         msg_erase();
-        fire_ball(player_ptr, AttributeType::CHAOS, Direction::self(), PlayerLevel::get_instance().current(), 8);
+        fire_ball(player_ptr, AttributeType::CHAOS, Direction::self(), pl.current(), 8);
     }
 
     if (player_ptr->muta.has(PlayerMutationType::NORMALITY) && one_in_(5000)) {
@@ -267,7 +269,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
         disturb(player_ptr, false, true);
         msg_print(_("非物質化した！", "You feel insubstantial!"));
         msg_erase();
-        const auto player_level = PlayerLevel::get_instance().current();
+        const auto player_level = pl.current();
         set_wraith_form(player_ptr, randint1(player_level / 2) + (player_level / 2), false);
     }
 
@@ -308,7 +310,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
             set_tim_esp(player_ptr, 0, true);
         } else {
             msg_print(_("精神が広がった！", "Your mind expands!"));
-            set_tim_esp(player_ptr, static_cast<TIME_EFFECT>(PlayerLevel::get_instance().current()), false);
+            set_tim_esp(player_ptr, static_cast<TIME_EFFECT>(pl.current()), false);
         }
     }
 
@@ -333,7 +335,7 @@ void process_world_aux_mutation(PlayerType *player_ptr)
 
     if (player_ptr->muta.has(PlayerMutationType::WARNING) && one_in_(1000)) {
         int danger_amount = 0;
-        const auto player_level = PlayerLevel::get_instance().current();
+        const auto player_level = pl.current();
         for (auto m_idx = 0; m_idx < player_ptr->current_floor_ptr->m_max; m_idx++) {
             const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
             const auto &monrace = monster.get_monrace();

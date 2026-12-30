@@ -125,7 +125,7 @@ tl::expected<MonraceId, UniqueRollFailure> roll_floor_unique(PlayerType *player_
     constexpr auto mode = PM_ALLOW_UNIQUE;
     const auto allows_nasty = any_bits(mode, PM_ARENA) || dungeon.flags.has_not(DungeonFeatureType::BEGINNER);
     const auto ceiling = MonsterDebugLevelCap::lottery_ceiling(cap, maze, ironman_nightmare, allows_nasty);
-    get_mon_num_prep_enum(player_ptr, floor.get_monrace_hook());
+    get_mon_num_prep_enum(floor, floor.get_monrace_hook());
     const auto &monraces = MonraceList::get_instance();
     auto &table = MonraceAllocationTable::get_instance();
     std::vector<UniqueCandidateStatus> statuses;
@@ -344,7 +344,7 @@ std::string UniqueMonsterCandidate::message(const UniqueRollFailure failure)
 void place_floor_unique_monsters(PlayerType *player_ptr, const UniqueMonsterPlacement placement)
 {
     const auto restore_allocation = util::make_finalizer([player_ptr] {
-        get_mon_num_prep_enum(player_ptr, player_ptr->current_floor_ptr->get_monrace_hook());
+        get_mon_num_prep_enum(*player_ptr->current_floor_ptr, player_ptr->current_floor_ptr->get_monrace_hook());
     });
     const auto cap = current_level_cap(player_ptr, placement);
     const auto count = repeat_count();

@@ -118,7 +118,7 @@ void OtherItemsEnchanter::generate_corpse()
         { SV_CORPSE, MonsterDropType::DROP_CORPSE },
     };
 
-    get_mon_num_prep_enum(this->player_ptr, MonraceHook::FIGURINE);
+    get_mon_num_prep_enum(*this->player_ptr->current_floor_ptr, MonraceHook::FIGURINE);
     const auto &floor = *this->player_ptr->current_floor_ptr;
     const auto &monraces = MonraceList::get_instance();
     MonraceId monrace_id;

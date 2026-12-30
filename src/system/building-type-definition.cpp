@@ -5,6 +5,7 @@
 #include "object/object-value.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monrace/monrace-list.h"
+#include "system/player-type-definition.h"
 #include "system/services/dungeon-service.h"
 #include <algorithm>
 #include <limits>
@@ -189,7 +190,7 @@ MonraceId MeleeArena::search_gladiator(PlayerType *player_ptr, int mon_level, in
     const auto &monraces = MonraceList::get_instance();
     MonraceId monrace_id;
     while (true) {
-        get_mon_num_prep_enum(player_ptr, MonraceHook::ARENA);
+        get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::ARENA);
         monrace_id = get_mon_num(player_ptr, 0, mon_level, PM_ARENA);
         if (!MonraceList::is_valid(monrace_id)) {
             continue;

@@ -101,9 +101,10 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     {
         auto &world = AngbandWorld::get_instance();
         const auto restore_world = test::scoped_restore(world.wizard, show_lore_summary, depth_in_feet);
+        auto &pl = PlayerLevel::get_instance();
         const std::vector<std::pair<std::string_view, std::function<void(bool)>>> changes{
-            { "lev", [](bool is_changed) { PlayerLevel::get_instance().assign_current(is_changed ? 11 : 10); } },
-            { "max_plv", [](bool is_changed) { PlayerLevel::get_instance().assign_max_level(is_changed ? 11 : 10); } },
+            { "lev", [&pl](bool is_changed) { pl.assign_current(is_changed ? 11 : 10); } },
+            { "max_plv", [&pl](bool is_changed) { pl.assign_max_level(is_changed ? 11 : 10); } },
             { "wizard", [&world](bool is_changed) { world.wizard = is_changed; } },
             { "cheat_know", [](bool is_changed) { cheat_know = is_changed; } },
             { "show_lore_summary", [](bool is_changed) { show_lore_summary = is_changed; } },

@@ -83,9 +83,10 @@ std::string get_displayed_race_title(PlayerType *player_ptr)
  */
 void print_level()
 {
-    const auto player_level = PlayerLevel::get_instance().current();
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     const auto tmp = fmt::format("{:5}", player_level);
-    if (player_level >= PlayerLevel::get_instance().max_level()) {
+    if (player_level >= pl.max_level()) {
         put_str(_("レベル ", "LEVEL "), ROW_LEVEL, 0);
         c_put_str(TERM_L_GREEN, tmp, ROW_LEVEL, COL_LEVEL + 7);
     } else {
@@ -109,7 +110,7 @@ void print_exp(PlayerType *player_ptr)
         if (player_level >= PLAYER_MAX_MAX_LEVEL) {
             out_val = "********";
         } else {
-            out_val = fmt::format("{:8}", calc_next_level_exp(player_level, player_ptr->expfact, false) - player_ptr->exp);
+            out_val = fmt::format("{:8}", calc_next_level_exp(player_ptr->expfact, false) - player_ptr->exp);
         }
     }
 

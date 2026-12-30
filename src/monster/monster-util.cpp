@@ -37,7 +37,6 @@
 #include "wizard/monrace-filter-debug-info.h"
 #include <algorithm>
 #include <fmt/format.h>
-#include <iterator>
 
 /**
  * @brief モンスターがダンジョンに出現できる条件を満たしているかのフラグ判定関数(AND)
@@ -176,11 +175,17 @@ bool restrict_monster_to_dungeon(const DungeonDefinition &dungeon, int floor_lev
     return true;
 }
 
-static bool do_hook(PlayerType *player_ptr, MonraceHook hook, MonraceId monrace_id)
+/*!
+ * @brief 生成フックに対して種族が出てよいかを返す
+ * @param floor 今いるフロア
+ * @param hook 生成フック
+ * @param monrace_id 判定する種族
+ * @return 出てよいならば true
+ */
+static bool do_hook(const FloorType &floor, MonraceHook hook, MonraceId monrace_id)
 {
     const auto &monraces = MonraceList::get_instance();
     const auto &monrace = monraces.get_monrace(monrace_id);
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto is_suitable_for_dungeon = !floor.is_underground() || DungeonMonraceService::is_suitable_for_dungeon(floor.dungeon_id, monrace_id);
     switch (hook) {
     case MonraceHook::NONE:
@@ -220,7 +225,7 @@ static bool do_hook(PlayerType *player_ptr, MonraceHook hook, MonraceId monrace_
         }
 
         const auto hook_tanuki = floor.get_monrace_hook();
-        return do_hook(player_ptr, hook_tanuki, monrace_id);
+        return do_hook(floor, hook_tanuki, monrace_id);
     }
     case MonraceHook::FISHING:
         return monrace.is_catchable_for_fishing();
@@ -277,16 +282,15 @@ struct MonraceAllocationCondition {
 
 /*!
  * @brief モンスター生成テーブルの重みを、種族の判定と条件で決める
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param can_appear 種族が出現の候補になるかを返す関数 (乱数を引くことがあるので、種族ごとに 1 回だけ呼ぶ)
  * @param condition 種族の判定以外の条件
  * @details 種族の判定、地形の条件、深さの判定の順に確かめ、すべて満たす種族に重みを付ける。
  * ダンジョンの中では、ダンジョンの出現条件に合わない種族の重みを、通常のモンスターの出現率で減らす。
  */
 template <typename Predicate>
-void prepare_monrace_allocation(PlayerType *player_ptr, const Predicate &can_appear, const MonraceAllocationCondition &condition)
+void prepare_monrace_allocation(const FloorType &floor, const Predicate &can_appear, const MonraceAllocationCondition &condition)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     const auto dungeon_level = floor.dun_level;
     const auto &system = AngbandSystem::get_instance();
     auto &table = MonraceAllocationTable::get_instance();
@@ -337,15 +341,15 @@ void prepare_monrace_allocation(PlayerType *player_ptr, const Predicate &can_app
 
 /*!
  * @brief モンスター生成テーブルの重み修正
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param hook1 生成制約1
  * @param hook2 生成制約2
  * @details get_mon_num() を呼ぶ前に get_mon_num_prep 系関数のいずれかを呼ぶこと。
  */
-void get_mon_num_prep_enum(PlayerType *player_ptr, MonraceHook hook1, MonraceHookTerrain hook2)
+void get_mon_num_prep_enum(const FloorType &floor, MonraceHook hook1, MonraceHookTerrain hook2)
 {
-    const auto can_appear = [player_ptr, hook1](MonraceId monrace_id) { return do_hook(player_ptr, hook1, monrace_id); };
-    prepare_monrace_allocation(player_ptr, can_appear, { .terrain_hook = hook2 });
+    const auto can_appear = [&floor, hook1](MonraceId monrace_id) { return do_hook(floor, hook1, monrace_id); };
+    prepare_monrace_allocation(floor, can_appear, { .terrain_hook = hook2 });
 }
 
 /*!
@@ -415,7 +419,7 @@ void get_mon_num_prep_escort(PlayerType *player_ptr, MonraceId escorted_monrace_
     const auto can_appear = [player_ptr, escorted_monrace_id, m_idx](MonraceId monrace_id) {
         return place_monster_can_escort(player_ptr, monrace_id, escorted_monrace_id, m_idx);
     };
-    prepare_monrace_allocation(player_ptr, can_appear, { .terrain_hook = hook });
+    prepare_monrace_allocation(*player_ptr->current_floor_ptr, can_appear, { .terrain_hook = hook });
 }
 
 /*!
@@ -480,7 +484,7 @@ static bool summon_specific_okay(PlayerType *player_ptr, MonraceId monrace_id, c
 void get_mon_num_prep_summon(PlayerType *player_ptr, const SummonCondition &condition)
 {
     const auto can_appear = [player_ptr, &condition](MonraceId monrace_id) { return summon_specific_okay(player_ptr, monrace_id, condition); };
-    prepare_monrace_allocation(player_ptr, can_appear, { .terrain_hook = condition.hook, .checks_depth = condition.type != SUMMON_GUARDIANS, .has_summon_specific_type = true });
+    prepare_monrace_allocation(*player_ptr->current_floor_ptr, can_appear, { .terrain_hook = condition.hook, .checks_depth = condition.type != SUMMON_GUARDIANS, .has_summon_specific_type = true });
 }
 
 /*!
@@ -576,7 +580,7 @@ static bool monster_hook_chameleon(PlayerType *player_ptr, const ChameleonTransf
     }
 
     const auto hook = floor.get_monrace_hook();
-    return do_hook(player_ptr, hook, monrace_id);
+    return do_hook(floor, hook, monrace_id);
 }
 
 /*!
@@ -589,18 +593,18 @@ void get_mon_num_prep_chameleon(PlayerType *player_ptr, const ChameleonTransform
 {
     const auto hook_func = ct.is_unique ? monster_hook_chameleon_lord : monster_hook_chameleon;
     const auto can_appear = [player_ptr, &ct, hook_func](MonraceId monrace_id) { return hook_func(player_ptr, ct, monrace_id); };
-    prepare_monrace_allocation(player_ptr, can_appear, { .checks_depth = false, .is_chameleon_polymorph = true });
+    prepare_monrace_allocation(*player_ptr->current_floor_ptr, can_appear, { .checks_depth = false, .is_chameleon_polymorph = true });
 }
 
 /*!
  * @brief モンスター生成テーブルの重み修正(賞金首選定用)
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @details get_mon_num() を呼ぶ前に get_mon_num_prep 系関数のいずれかを呼ぶこと。
  */
-void get_mon_num_prep_bounty(PlayerType *player_ptr)
+void get_mon_num_prep_bounty(const FloorType &floor)
 {
     const auto can_appear = [](MonraceId) { return true; };
-    prepare_monrace_allocation(player_ptr, can_appear, { .restricts_to_dungeon = false });
+    prepare_monrace_allocation(floor, can_appear, { .restricts_to_dungeon = false });
 }
 
 /*!

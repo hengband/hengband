@@ -11,7 +11,7 @@ bool activate_charm_animal(PlayerType *player_ptr)
         return false;
     }
 
-    (void)charm_animal(player_ptr, dir, PlayerLevel::get_instance().current());
+    (void)charm_animal(player_ptr, dir);
     return true;
 }
 
@@ -22,7 +22,7 @@ bool activate_charm_undead(PlayerType *player_ptr)
         return false;
     }
 
-    (void)control_one_undead(player_ptr, dir, PlayerLevel::get_instance().current());
+    (void)control_one_undead(player_ptr, dir);
     return true;
 }
 

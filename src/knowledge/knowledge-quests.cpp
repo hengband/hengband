@@ -151,6 +151,9 @@ static void do_cmd_knowledge_quests_current(PlayerType *player_ptr, std::ostream
     }
 }
 
+/*!
+ * @todo プレイヤーを使っていない。引数を外す
+ */
 static bool do_cmd_knowledge_quests_aux(PlayerType *, std::ostream &fff, QuestId q_idx)
 {
     const auto &quests = QuestList::get_instance();

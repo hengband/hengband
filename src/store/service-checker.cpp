@@ -162,6 +162,7 @@ static bool switch_store_check(const ItemEntity &item, StoreSaleType store_num)
  * Determine if the current store will purchase the given item
  * @param o_ptr 判定したいオブジェクト構造体の参照ポインタ
  * @return アイテムが買い取れるならばTRUEを返す
+ * @todo プレイヤーを使っていない。FuncItemTester が PlayerType * を要求するので、型ごと外す
  * @note
  * Note that a shop-keeper must refuse to buy "worthless" items
  */

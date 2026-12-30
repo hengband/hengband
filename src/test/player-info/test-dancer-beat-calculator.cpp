@@ -4,7 +4,17 @@
  */
 
 #include "player-info/dancer-beat-calculator.h"
+#include "system/player/player-level.h"
 #include <doctest/doctest.h>
+
+namespace {
+template <typename Func>
+auto at_player_level(int level, Func func)
+{
+    const ScopedLevels pl(level, level);
+    return func();
+}
+}
 
 TEST_CASE("Dancer stage cap depends on the floor around the dancer")
 {
@@ -52,12 +62,12 @@ TEST_CASE("Dancer evasion grows with the audience")
     CHECK_EQ(DancerBeat::calc_audience_bonus_percent(30), DancerBeat::MAX_AUDIENCE_BONUS_PERCENT);
 
     // 拍が 0 なら観客がいくら多くても上がらない
-    CHECK_EQ(DancerBeat::calc_ac_bonus(0, 10, 50), 0);
+    CHECK_EQ(at_player_level(50, [] { return DancerBeat::calc_ac_bonus(0, 10); }), 0);
 
     // Lv50・拍 10 で 60、観客 10 体で 2 倍になる
-    CHECK_EQ(DancerBeat::calc_ac_bonus(10, 0, 50), 60);
-    CHECK_EQ(DancerBeat::calc_ac_bonus(10, 10, 50), 120);
-    CHECK_EQ(DancerBeat::calc_ac_bonus(10, 1, 50), 66);
+    CHECK_EQ(at_player_level(50, [] { return DancerBeat::calc_ac_bonus(10, 0); }), 60);
+    CHECK_EQ(at_player_level(50, [] { return DancerBeat::calc_ac_bonus(10, 10); }), 120);
+    CHECK_EQ(at_player_level(50, [] { return DancerBeat::calc_ac_bonus(10, 1); }), 66);
 }
 
 TEST_CASE("Dancer sees through area attacks with beat")
@@ -89,16 +99,16 @@ TEST_CASE("Dancer shines brighter with beat")
 TEST_CASE("Dancer footwork blows grow with level but stay below normal blows")
 {
     // レベル 15 ごとに 1 回増える
-    CHECK_EQ(DancerBeat::calc_footwork_blows(1, 6), 1);
-    CHECK_EQ(DancerBeat::calc_footwork_blows(15, 6), 2);
-    CHECK_EQ(DancerBeat::calc_footwork_blows(30, 6), 3);
-    CHECK_EQ(DancerBeat::calc_footwork_blows(45, 6), 4);
+    CHECK_EQ(at_player_level(1, [] { return DancerBeat::calc_footwork_blows(6); }), 1);
+    CHECK_EQ(at_player_level(15, [] { return DancerBeat::calc_footwork_blows(6); }), 2);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_footwork_blows(6); }), 3);
+    CHECK_EQ(at_player_level(45, [] { return DancerBeat::calc_footwork_blows(6); }), 4);
 
     SUBCASE("Footwork blows stay below normal blows, but at least one")
     {
-        CHECK_EQ(DancerBeat::calc_footwork_blows(45, 4), 3);
-        CHECK_EQ(DancerBeat::calc_footwork_blows(30, 2), 1);
-        CHECK_EQ(DancerBeat::calc_footwork_blows(30, 1), 1);
+        CHECK_EQ(at_player_level(45, [] { return DancerBeat::calc_footwork_blows(4); }), 3);
+        CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_footwork_blows(2); }), 1);
+        CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_footwork_blows(1); }), 1);
     }
 }
 
@@ -111,8 +121,8 @@ TEST_CASE("Dancer dances grow stronger with beat")
     CHECK_EQ(DancerBeat::calc_lure_chance(10, 40, true), 20);
     CHECK_EQ(DancerBeat::calc_lure_chance(1, 40, false), 0);
 
-    CHECK_EQ(DancerBeat::calc_bewilder_power(0, 20), 20);
-    CHECK_EQ(DancerBeat::calc_bewilder_power(10, 20), 70);
+    CHECK_EQ(at_player_level(20, [] { return DancerBeat::calc_bewilder_power(0); }), 20);
+    CHECK_EQ(at_player_level(20, [] { return DancerBeat::calc_bewilder_power(10); }), 70);
 
     CHECK_EQ(DancerBeat::calc_discern_range(0), 0);
     CHECK_EQ(DancerBeat::calc_discern_range(10), 20);
@@ -126,9 +136,9 @@ TEST_CASE("Dancer dances grow stronger with beat")
 
 TEST_CASE("Dancer finishing moves scale with the beat used")
 {
-    CHECK_EQ(DancerBeat::calc_fan_slash_damage(0, 20), 0);
-    CHECK_EQ(DancerBeat::calc_fan_slash_damage(10, 20), 100);
-    CHECK_EQ(DancerBeat::calc_fan_slash_damage(3, 5), 15);
+    CHECK_EQ(at_player_level(20, [] { return DancerBeat::calc_fan_slash_damage(0); }), 0);
+    CHECK_EQ(at_player_level(20, [] { return DancerBeat::calc_fan_slash_damage(10); }), 100);
+    CHECK_EQ(at_player_level(5, [] { return DancerBeat::calc_fan_slash_damage(3); }), 15);
 
     CHECK_EQ(DancerBeat::calc_survey_range(1), 3);
     CHECK_EQ(DancerBeat::calc_survey_range(10), 30);
@@ -157,19 +167,19 @@ TEST_CASE("Dancer dazzle raises the afterimage chance and deflects bolts")
 
 TEST_CASE("Dancer late finishing moves scale with the beat used")
 {
-    CHECK_EQ(DancerBeat::calc_applause_stun_power(0, 30), 30);
-    CHECK_EQ(DancerBeat::calc_applause_stun_power(10, 30), 80);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_applause_stun_power(0); }), 30);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_applause_stun_power(10); }), 80);
     CHECK_EQ(DancerBeat::calc_applause_heal(10, 5), 150);
     CHECK_EQ(DancerBeat::calc_applause_heal(10, 0), 0);
 
-    CHECK_EQ(DancerBeat::calc_charm_chance(10, 30, 50), 60);
-    CHECK_EQ(DancerBeat::calc_charm_chance(1, 30, 80), 0);
-    CHECK_EQ(DancerBeat::calc_charm_chance(10, 50, 0), DancerBeat::MAX_CHARM_PERCENT);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_charm_chance(10, 50); }), 60);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_charm_chance(1, 80); }), 0);
+    CHECK_EQ(at_player_level(50, [] { return DancerBeat::calc_charm_chance(10, 0); }), DancerBeat::MAX_CHARM_PERCENT);
 
-    CHECK_EQ(DancerBeat::calc_rose_toss_damage(10, 30), 200);
-    CHECK_EQ(DancerBeat::calc_rose_toss_damage(15, 30), 200);
-    CHECK_EQ(DancerBeat::calc_rose_toss_damage(1, 28), 19);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_rose_toss_damage(10); }), 200);
+    CHECK_EQ(at_player_level(30, [] { return DancerBeat::calc_rose_toss_damage(15); }), 200);
+    CHECK_EQ(at_player_level(28, [] { return DancerBeat::calc_rose_toss_damage(1); }), 19);
 
-    CHECK_EQ(DancerBeat::calc_finale_damage(10, 45), 450);
-    CHECK_EQ(DancerBeat::calc_finale_damage(15, 45), 450);
+    CHECK_EQ(at_player_level(45, [] { return DancerBeat::calc_finale_damage(10); }), 450);
+    CHECK_EQ(at_player_level(45, [] { return DancerBeat::calc_finale_damage(15); }), 450);
 }

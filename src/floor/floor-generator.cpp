@@ -226,10 +226,10 @@ static void generate_fixed_floor(PlayerType *player_ptr)
     floor.object_level = floor.base_level;
     floor.monster_level = floor.base_level;
     if (record_stair) {
-        exe_write_diary_quest(player_ptr, DiaryKind::TO_QUEST, floor.quest_number);
+        exe_write_diary_quest(floor, DiaryKind::TO_QUEST, floor.quest_number);
     }
 
-    get_mon_num_prep_enum(player_ptr, floor.get_monrace_hook());
+    get_mon_num_prep_enum(floor, floor.get_monrace_hook());
     init_flags = INIT_CREATE_DUNGEON;
     if (fixed_map && fixed_map->has_map()) {
         if (const auto result = generate_quest_floor_from_json(player_ptr, quest, *fixed_map); !result) {

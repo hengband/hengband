@@ -36,10 +36,11 @@ HighScore HighScore::create(PlayerType *player_ptr)
     score.race = std::min(enum2i(player_ptr->prace), MAX_RACES);
     score.pclass = enum2i(std::min(player_ptr->pclass, PlayerClassType::MAX));
     score.personality = static_cast<int>(std::min(player_ptr->ppersonality, MAX_PERSONALITIES));
-    score.level = std::min<int>(PlayerLevel::get_instance().current(), 999);
+    auto &pl = PlayerLevel::get_instance();
+    score.level = std::min<int>(pl.current(), 999);
     const auto &floor = *player_ptr->current_floor_ptr;
     score.dungeon_level = floor.dun_level;
-    score.max_level = std::min<int>(PlayerLevel::get_instance().max_level(), 999);
+    score.max_level = std::min<int>(pl.max_level(), 999);
     score.max_dungeon_level = DungeonRecords::get_instance().get_record(floor.dungeon_id).get_max_level();
     return score;
 }

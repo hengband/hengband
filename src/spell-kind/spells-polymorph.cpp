@@ -45,7 +45,7 @@ static MonraceId select_polymorph_monrace_id(PlayerType *player_ptr, MonraceId m
 
     // 生成テーブルの絞り込みを毎回設定し直す。設定しないと直前の召喚などの絞り込みが残っていて、それに沿った種族に偏る
     const auto &floor = *player_ptr->current_floor_ptr;
-    get_mon_num_prep_enum(player_ptr, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
+    get_mon_num_prep_enum(floor, floor.get_monrace_hook(), floor.get_monrace_hook_terrain_at(pos));
     for (auto i = 0; i < 1000; i++) {
         const auto new_monrace_id = get_mon_num(player_ptr, 0, (floor.dun_level + monrace.level) / 2 + 5, PM_NONE);
         if (!MonraceList::is_valid(new_monrace_id)) {

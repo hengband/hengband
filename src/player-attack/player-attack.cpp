@@ -154,7 +154,7 @@ static void calc_num_blow(PlayerType *player_ptr, player_attack_type *pa_ptr)
     } else if (pa_ptr->mode == HISSATSU_COLD) {
         pa_ptr->num_blow = player_ptr->num_blow[pa_ptr->hand] + 2;
     } else if (pa_ptr->mode == DANCER_FOOTWORK) {
-        pa_ptr->num_blow = DancerBeat::calc_footwork_blows(PlayerLevel::get_instance().current(), player_ptr->num_blow[pa_ptr->hand]);
+        pa_ptr->num_blow = DancerBeat::calc_footwork_blows(player_ptr->num_blow[pa_ptr->hand]);
     } else {
         pa_ptr->num_blow = player_ptr->num_blow[pa_ptr->hand];
     }

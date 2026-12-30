@@ -432,7 +432,7 @@ bool fan_slash(PlayerType *player_ptr)
         return false;
     }
 
-    const auto damage = DancerBeat::calc_fan_slash_damage(PlayerDancer(player_ptr).get_beat(), PlayerLevel::get_instance().current());
+    const auto damage = DancerBeat::calc_fan_slash_damage(PlayerDancer(player_ptr).get_beat());
     msg_print(_("扇を広げるように斬り払った！", "You sweep your blade in a wide fan!"));
     (void)fire_breath(player_ptr, AttributeType::MISSILE, dir, damage, DancerBeat::FAN_SLASH_RADIUS);
     return true;
@@ -720,7 +720,7 @@ bool toss_rose(PlayerType *player_ptr)
         return false;
     }
 
-    const auto damage = DancerBeat::calc_rose_toss_damage(PlayerDancer(player_ptr).get_beat(), PlayerLevel::get_instance().current());
+    const auto damage = DancerBeat::calc_rose_toss_damage(PlayerDancer(player_ptr).get_beat());
     msg_print(_("くわえていた薔薇を投げつけた！", "You toss the rose from between your teeth!"));
     (void)fire_bolt(player_ptr, AttributeType::MISSILE, dir, damage);
     return true;
@@ -742,7 +742,7 @@ bool applause(PlayerType *player_ptr)
 
     const auto beat = dancer.get_beat();
     msg_print(_("観客から喝采を浴びた！", "Your audience bursts into applause!"));
-    dancer.project_audience(audience, AttributeType::STUN, DancerBeat::calc_applause_stun_power(beat, PlayerLevel::get_instance().current()));
+    dancer.project_audience(audience, AttributeType::STUN, DancerBeat::calc_applause_stun_power(beat));
     (void)hp_player(player_ptr, DancerBeat::calc_applause_heal(beat, static_cast<int>(audience.size())));
     return true;
 }
@@ -786,7 +786,7 @@ bool captivate(PlayerType *player_ptr)
             continue;
         }
 
-        if (randint0(100) >= DancerBeat::calc_charm_chance(beat, PlayerLevel::get_instance().current(), monrace.level)) {
+        if (randint0(100) >= DancerBeat::calc_charm_chance(beat, monrace.level)) {
             continue;
         }
 
@@ -974,7 +974,7 @@ bool finale(PlayerType *player_ptr)
     }
 
     msg_print(_("終幕の舞を舞い納めた！", "You perform the grand finale!"));
-    dancer.project_audience(audience, AttributeType::MISSILE, DancerBeat::calc_finale_damage(dancer.get_beat(), PlayerLevel::get_instance().current()));
+    dancer.project_audience(audience, AttributeType::MISSILE, DancerBeat::calc_finale_damage(dancer.get_beat()));
     dancer.start_breathless();
     return true;
 }

@@ -313,7 +313,7 @@ static void display_player_exp(PlayerType *player_ptr)
     if (player_level >= PLAYER_MAX_MAX_LEVEL) {
         display_player_one_line(e, "*****", TERM_L_GREEN);
     } else {
-        const auto exp = calc_next_level_exp(player_level, player_ptr->expfact, pr.equals(PlayerRaceType::ANDROID));
+        const auto exp = calc_next_level_exp(player_ptr->expfact, pr.equals(PlayerRaceType::ANDROID));
         display_player_one_line(e, fmt::format("{}", exp), TERM_L_GREEN);
     }
 }

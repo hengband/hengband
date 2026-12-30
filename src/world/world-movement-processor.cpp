@@ -25,18 +25,16 @@
 #include "system/floor/wilderness-grid.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/player-type-definition.h"
-#include "util/enum-range.h"
 #include "view/display-messages.h"
 #include "world/world.h"
 
 /*!
  * @brief プレイヤーの現在ダンジョンIDと階層に応じて、ダンジョン内ランクエの自動放棄を行う
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  */
-void check_random_quest_auto_failure(PlayerType *player_ptr)
+void check_random_quest_auto_failure(const FloorType &floor)
 {
     auto &quests = QuestList::get_instance();
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (floor.dungeon_id != DungeonId::ANGBAND) {
         return;
     }
@@ -103,8 +101,8 @@ void execute_recall(PlayerType *player_ptr)
 
         floor.dun_level = 0;
         floor.reset_dungeon_index();
-        leave_quest_check(player_ptr);
-        leave_tower_check(player_ptr);
+        leave_quest_check(floor);
+        leave_tower_check(floor);
         floor.quest_number = QuestId::NONE;
         player_ptr->leaving = true;
         sound(SoundKind::TPLEVEL);
@@ -148,7 +146,7 @@ void execute_recall(PlayerType *player_ptr)
     FloorChangeModesStore::get_instace()->set(FloorChangeMode::FIRST_FLOOR);
     player_ptr->leaving = true;
 
-    check_random_quest_auto_failure(player_ptr);
+    check_random_quest_auto_failure(floor);
     sound(SoundKind::TPLEVEL);
 }
 

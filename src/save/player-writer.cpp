@@ -169,7 +169,8 @@ void wr_player(PlayerType *player_ptr)
     wr_u32b(player_ptr->max_max_exp);
     wr_u32b(player_ptr->exp);
     wr_u32b(player_ptr->exp_frac);
-    wr_s16b(static_cast<int16_t>(PlayerLevel::get_instance().current()));
+    auto &pl = PlayerLevel::get_instance();
+    wr_s16b(static_cast<int16_t>(pl.current()));
 
     for (int i = 0; i < 64; i++) {
         wr_s16b(player_ptr->spell_exp[i]);
@@ -230,7 +231,7 @@ void wr_player(PlayerType *player_ptr)
     wr_s32b(player_ptr->msp);
     wr_s32b(player_ptr->csp);
     wr_u32b(player_ptr->csp_frac);
-    wr_s16b(static_cast<int16_t>(PlayerLevel::get_instance().max_level()));
+    wr_s16b(static_cast<int16_t>(pl.max_level()));
 
     wr_dungeons();
 

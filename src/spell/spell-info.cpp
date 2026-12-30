@@ -357,11 +357,12 @@ void print_spells(PlayerType *player_ptr, SPELL_IDX target_spell_id, const SPELL
         PlayerSpellStatus pss(player_ptr);
         const auto realm_status = pr.realm1().equals(use_realm) ? pss.realm1() : pss.realm2();
         if (pc.is_every_magic()) {
-            if (!spell.can_learn_at(PlayerLevel::get_instance().max_level())) {
+            auto &pl = PlayerLevel::get_instance();
+            if (!spell.can_learn_at(pl.max_level())) {
                 comment = _("未知", "unknown");
                 line_attr = TERM_L_BLUE;
                 bot_row.status = "unknown";
-            } else if (!spell.can_learn_at(PlayerLevel::get_instance().current())) {
+            } else if (!spell.can_learn_at(pl.current())) {
                 comment = _("忘却", "forgotten");
                 line_attr = TERM_YELLOW;
                 bot_row.status = "forgotten";

@@ -17,9 +17,10 @@
  */
 bmc_type *initialize_blue_magic_type(bmc_type *bmc_ptr, MonsterAbilityType spell, const bool success)
 {
-    const auto player_level = PlayerLevel::get_instance().current();
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     bmc_ptr->spell = spell;
-    bmc_ptr->plev = PlayerLevel::get_instance().pseudo_monster_level();
+    bmc_ptr->plev = pl.pseudo_monster_level();
     bmc_ptr->summon_lev = player_level * 2 / 3 + randint1(player_level / 2);
     bmc_ptr->pet = success; // read-only.
     bmc_ptr->no_trump = false;

@@ -174,13 +174,13 @@ bool confuse_monster(PlayerType *player_ptr, const Direction &dir, int plev)
  * @brief モンスター朦朧処理
  * @param player_ptr プレイヤーへの参照ポインタ
  * @param dir 方向(5ならばグローバル変数 target_col/target_row の座標を目標にする)
- * @param plev プレイヤーレベル(=効力)
  * @return 作用が実際にあった場合TRUEを返す
  */
-bool stun_monster(PlayerType *player_ptr, const Direction &dir, int plev)
+bool stun_monster(PlayerType *player_ptr, const Direction &dir)
 {
     BIT_FLAGS flg = PROJECT_STOP | PROJECT_KILL | PROJECT_REFLECTABLE;
-    return project_hook(player_ptr, AttributeType::STUN, dir, plev, flg);
+    const auto player_level = PlayerLevel::get_instance().current();
+    return project_hook(player_ptr, AttributeType::STUN, dir, player_level, flg);
 }
 
 /*!

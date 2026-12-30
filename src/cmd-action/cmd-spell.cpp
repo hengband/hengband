@@ -924,7 +924,8 @@ static std::pair<Virtue, int> get_over_exertion_virtue(RealmType realm)
  */
 bool do_cmd_cast(PlayerType *player_ptr)
 {
-    const auto player_level = PlayerLevel::get_instance().current();
+    auto &pl = PlayerLevel::get_instance();
+    const auto player_level = pl.current();
     int chance;
     auto increment = 0;
     MANA_POINT need_mana;
@@ -1191,7 +1192,7 @@ bool do_cmd_cast(PlayerType *player_ptr)
                 break;
             }
         }
-        const auto cast_level = PlayerLevel::get_instance().current();
+        const auto cast_level = pl.current();
         switch (use_realm) {
         case RealmType::LIFE:
             if (randint1(100 + cast_level) < need_mana) {

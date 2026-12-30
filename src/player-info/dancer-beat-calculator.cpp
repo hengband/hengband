@@ -1,9 +1,10 @@
 /*!
  * @file dancer-beat-calculator.cpp
- * @brief 踊り子の拍の計算 (プレイヤーやフロアに依存しない部分)
+ * @brief 踊り子の拍の計算
  */
 
 #include "player-info/dancer-beat-calculator.h"
+#include "system/player/player-level.h"
 #include <algorithm>
 
 namespace {
@@ -59,12 +60,12 @@ int DancerBeat::calc_audience_bonus_percent(int audience)
  * @brief 拍と観客による AC の上昇量を求める
  * @param beat 拍
  * @param audience 観客の数
- * @param level プレイヤーのレベル
  * @return AC の上昇量
  */
-int DancerBeat::calc_ac_bonus(int beat, int audience, int level)
+int DancerBeat::calc_ac_bonus(int beat, int audience)
 {
-    const auto base = beat * (level + 10) / 10;
+    const auto player_level = PlayerLevel::get_instance().current();
+    const auto base = beat * (player_level + 10) / 10;
     return base * (100 + calc_audience_bonus_percent(audience)) / 100;
 }
 
@@ -110,13 +111,13 @@ int DancerBeat::calc_light_bonus(int beat)
 
 /*!
  * @brief 足さばきで攻撃する回数を求める
- * @param level プレイヤーのレベル
  * @param normal_blows ふだんの攻撃回数
- * @return 攻撃回数 (レベルに応じて増えるが、ふだんより少なくする。最低 1 回)
+ * @return 攻撃回数 (今のレベルに応じて増えるが、ふだんより少なくする。最低 1 回)
  */
-int DancerBeat::calc_footwork_blows(int level, int normal_blows)
+int DancerBeat::calc_footwork_blows(int normal_blows)
 {
-    return std::max(1, std::min(1 + level / FOOTWORK_BLOW_LEVEL_DIVISOR, normal_blows - 1));
+    const auto player_level = PlayerLevel::get_instance().current();
+    return std::max(1, std::min(1 + player_level / FOOTWORK_BLOW_LEVEL_DIVISOR, normal_blows - 1));
 }
 
 /*!
@@ -135,12 +136,12 @@ int DancerBeat::calc_lure_chance(int beat, int monster_level, bool is_unique)
 /*!
  * @brief 惑わしの舞の混乱の強さを求める
  * @param beat 拍
- * @param level プレイヤーのレベル
  * @return 混乱の強さ (モンスターの抵抗の判定に使う)
  */
-int DancerBeat::calc_bewilder_power(int beat, int level)
+int DancerBeat::calc_bewilder_power(int beat)
 {
-    return level + clamp_beat(beat) * BEWILDER_POWER_PER_BEAT;
+    const auto player_level = PlayerLevel::get_instance().current();
+    return player_level + clamp_beat(beat) * BEWILDER_POWER_PER_BEAT;
 }
 
 /*!
@@ -166,12 +167,12 @@ int DancerBeat::calc_inspire_speed(int beat)
 /*!
  * @brief 扇の一閃のダメージを求める
  * @param beat 使った拍
- * @param level プレイヤーのレベル
  * @return ダメージ
  */
-int DancerBeat::calc_fan_slash_damage(int beat, int level)
+int DancerBeat::calc_fan_slash_damage(int beat)
 {
-    return clamp_beat(beat) * (level + 10) / 3;
+    const auto player_level = PlayerLevel::get_instance().current();
+    return clamp_beat(beat) * (player_level + 10) / 3;
 }
 
 /*!
@@ -230,12 +231,12 @@ int DancerBeat::calc_deflect_chance(int beat, int monster_level, bool is_unique)
 /*!
  * @brief 喝采の朦朧の強さを求める
  * @param beat 使った拍
- * @param level プレイヤーのレベル
  * @return 朦朧の強さ
  */
-int DancerBeat::calc_applause_stun_power(int beat, int level)
+int DancerBeat::calc_applause_stun_power(int beat)
 {
-    return level + clamp_beat(beat) * APPLAUSE_STUN_POWER_PER_BEAT;
+    const auto player_level = PlayerLevel::get_instance().current();
+    return player_level + clamp_beat(beat) * APPLAUSE_STUN_POWER_PER_BEAT;
 }
 
 /*!
@@ -252,34 +253,34 @@ int DancerBeat::calc_applause_heal(int beat, int audience)
 /*!
  * @brief 魅了の成功率を求める
  * @param beat 使った拍
- * @param level プレイヤーのレベル
  * @param monster_level モンスターのレベル
  * @return 成功率 (%)
  */
-int DancerBeat::calc_charm_chance(int beat, int level, int monster_level)
+int DancerBeat::calc_charm_chance(int beat, int monster_level)
 {
-    return std::clamp(clamp_beat(beat) * CHARM_PERCENT_PER_BEAT + level - monster_level, 0, MAX_CHARM_PERCENT);
+    const auto player_level = PlayerLevel::get_instance().current();
+    return std::clamp(clamp_beat(beat) * CHARM_PERCENT_PER_BEAT + player_level - monster_level, 0, MAX_CHARM_PERCENT);
 }
 
 /*!
  * @brief 薔薇投げのダメージを求める
  * @param beat 使った拍
- * @param level プレイヤーのレベル
  * @return ダメージ
  * @details 1 体にしか当たらないので、扇の一閃より重くする
  */
-int DancerBeat::calc_rose_toss_damage(int beat, int level)
+int DancerBeat::calc_rose_toss_damage(int beat)
 {
-    return clamp_beat(beat) * (level + 10) / 2;
+    const auto player_level = PlayerLevel::get_instance().current();
+    return clamp_beat(beat) * (player_level + 10) / 2;
 }
 
 /*!
  * @brief 終幕のダメージを求める
  * @param beat 使った拍
- * @param level プレイヤーのレベル
  * @return ダメージ
  */
-int DancerBeat::calc_finale_damage(int beat, int level)
+int DancerBeat::calc_finale_damage(int beat)
 {
-    return clamp_beat(beat) * level;
+    const auto player_level = PlayerLevel::get_instance().current();
+    return clamp_beat(beat) * player_level;
 }

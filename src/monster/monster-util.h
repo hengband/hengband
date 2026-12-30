@@ -8,11 +8,12 @@
 
 enum summon_type : int;
 enum class MonraceId : short;
+class FloorType;
 class PlayerType;
 class MonsterEntity;
 class DungeonDefinition;
 bool restrict_monster_to_dungeon(const DungeonDefinition &dungeon, int floor_level, MonraceId monrace_id, bool has_summon_specific_type = false, bool is_chameleon_polymorph = false);
-void get_mon_num_prep_enum(PlayerType *player_ptr, MonraceHook hook1 = MonraceHook::NONE, MonraceHookTerrain hook2 = MonraceHookTerrain::NONE);
+void get_mon_num_prep_enum(const FloorType &floor, MonraceHook hook1 = MonraceHook::NONE, MonraceHookTerrain hook2 = MonraceHookTerrain::NONE);
 void get_mon_num_prep_escort(PlayerType *player_ptr, MonraceId escorted_monrace_id, short m_idx, MonraceHookTerrain hook2);
 
 class SummonCondition {
@@ -56,7 +57,7 @@ public:
     tl::optional<short> summoner_m_idx;
 };
 void get_mon_num_prep_chameleon(PlayerType *player_ptr, const ChameleonTransformation &ct);
-void get_mon_num_prep_bounty(PlayerType *player_ptr);
+void get_mon_num_prep_bounty(const FloorType &floor);
 void mark_monsters_present(PlayerType *player_ptr);
 bool is_player(MONSTER_IDX m_idx);
 bool is_monster(MONSTER_IDX m_idx);

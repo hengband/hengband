@@ -21,8 +21,6 @@
  */
 MonsterLoreSnapshot::MonsterLoreSnapshot(const MonraceDefinition &monrace)
     : monrace_id(monrace.idx)
-    , player_level(PlayerLevel::get_instance().current())
-    , player_max_level(PlayerLevel::get_instance().max_level())
     , is_wizard(AngbandWorld::get_instance().wizard)
     , knows_everything(cheat_know)
     , shows_summary(show_lore_summary)
@@ -30,6 +28,9 @@ MonsterLoreSnapshot::MonsterLoreSnapshot(const MonraceDefinition &monrace)
     , has_been_seen(MonraceRecords::get_instance().has_been_seen(monrace.idx))
     , max_num(MonracePopulations::get_instance().get_population(monrace.idx).get_max_number())
 {
+    auto &pl = PlayerLevel::get_instance();
+    this->player_level = pl.current();
+    this->player_max_level = pl.max_level();
     const auto &record = MonraceRecords::get_instance().get_record(monrace.idx);
     this->killed_player_count = record.get_killed_player_count();
     this->witnessed_kills_this_game = record.get_witnessed_kills_this_game();

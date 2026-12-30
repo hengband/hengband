@@ -30,7 +30,7 @@
 #include <vector>
 
 void wiz_enter_quest(PlayerType *player_ptr);
-void wiz_complete_quest(PlayerType *player_ptr);
+void wiz_complete_quest(FloorType &floor);
 void wiz_restore_monster_max_num(MonraceId monrace_id);
 
 /*!
@@ -87,7 +87,7 @@ void wizard_game_modifier(PlayerType *player_ptr)
         break;
     }
     case 'q':
-        wiz_complete_quest(player_ptr);
+        wiz_complete_quest(*player_ptr->current_floor_ptr);
         break;
     case 'Q':
         wiz_enter_quest(player_ptr);
@@ -128,11 +128,10 @@ void wiz_enter_quest(PlayerType *player_ptr)
 
 /*!
  * @brief 指定したクエストを完了させる
- * @param プレイヤーの情報へのポインタ
+ * @param floor 今いるフロア
  */
-void wiz_complete_quest(PlayerType *player_ptr)
+void wiz_complete_quest(FloorType &floor)
 {
-    const auto &floor = *player_ptr->current_floor_ptr;
     if (!floor.is_in_quest()) {
         msg_print("No current quest");
         msg_erase();
@@ -141,7 +140,7 @@ void wiz_complete_quest(PlayerType *player_ptr)
 
     const auto &quests = QuestList::get_instance();
     if (quests.get_quest(floor.quest_number).status == QuestStatusType::TAKEN) {
-        complete_quest(player_ptr, floor.quest_number);
+        complete_quest(floor, floor.quest_number);
     }
 }
 
