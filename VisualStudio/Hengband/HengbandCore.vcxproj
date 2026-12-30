@@ -500,6 +500,7 @@
     <ClCompile Include="..\..\src\monster-floor\monster-direction.cpp" />
     <ClCompile Include="..\..\src\monster-floor\monster-dist-offsets.cpp" />
     <ClCompile Include="..\..\src\monster-floor\monster-generator.cpp" />
+    <ClCompile Include="..\..\src\monster-floor\monster-knockback.cpp" />
     <ClCompile Include="..\..\src\monster-floor\monster-lite-util.cpp" />
     <ClCompile Include="..\..\src\monster-floor\monster-lite.cpp" />
     <ClCompile Include="..\..\src\monster-floor\monster-move.cpp" />
@@ -1505,6 +1506,7 @@
     <ClInclude Include="..\..\src\monster-floor\monster-direction.h" />
     <ClInclude Include="..\..\src\monster-floor\monster-dist-offsets.h" />
     <ClInclude Include="..\..\src\monster-floor\monster-generator.h" />
+    <ClInclude Include="..\..\src\monster-floor\monster-knockback.h" />
     <ClInclude Include="..\..\src\monster-floor\monster-lite-util.h" />
     <ClInclude Include="..\..\src\monster-floor\monster-lite.h" />
     <ClInclude Include="..\..\src\monster-floor\monster-move.h" />
