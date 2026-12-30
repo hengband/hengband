@@ -342,7 +342,7 @@ static tl::expected<errr, std::string> exe_reading_savefile(PlayerType *player_p
     }
 
     if (h_older_than(1, 7, 0, 6)) {
-        remove_water_cave(player_ptr);
+        remove_water_cave(*player_ptr->current_floor_ptr);
     }
 
     if (loading_savefile_version_is_older_than(26)) {

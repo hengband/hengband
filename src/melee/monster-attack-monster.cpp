@@ -106,7 +106,7 @@ static void aura_by_melee(PlayerType *player_ptr, mam_type *mam_ptr, MonsterAura
     project(player_ptr, mam_ptr->t_idx, 0, monster.fy, monster.fx, dam, attribute, flags);
 }
 
-static bool check_same_monster(PlayerType *player_ptr, mam_type *mam_ptr)
+static bool check_same_monster(const FloorType &floor, mam_type *mam_ptr)
 {
     if (mam_ptr->m_idx == mam_ptr->t_idx) {
         return false;
@@ -117,7 +117,7 @@ static bool check_same_monster(PlayerType *player_ptr, mam_type *mam_ptr)
         return false;
     }
 
-    if (player_ptr->current_floor_ptr->get_dungeon_definition().flags.has(DungeonFeatureType::NO_MELEE)) {
+    if (floor.get_dungeon_definition().flags.has(DungeonFeatureType::NO_MELEE)) {
         return false;
     }
 
@@ -278,7 +278,7 @@ bool monst_attack_monst(PlayerType *player_ptr, MONSTER_IDX m_idx, MONSTER_IDX t
     mam_type tmp_mam;
     mam_type *mam_ptr = initialize_mam_type(player_ptr, &tmp_mam, m_idx, t_idx);
 
-    if (!check_same_monster(player_ptr, mam_ptr)) {
+    if (!check_same_monster(*player_ptr->current_floor_ptr, mam_ptr)) {
         return false;
     }
 

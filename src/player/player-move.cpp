@@ -181,7 +181,7 @@ bool move_player_effect(PlayerType *player_ptr, POSITION ny, POSITION nx, BIT_FL
         }
 
         if (floor.is_underground() && floor.get_dungeon_definition().flags.has(DungeonFeatureType::FORGET)) {
-            wiz_dark(player_ptr);
+            wiz_dark(*player_ptr->current_floor_ptr);
         }
 
         if (mpe_mode & MPE_HANDLE_STUFF) {

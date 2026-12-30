@@ -537,7 +537,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                         tdam = mon_damage_mod(player_ptr, monster, tdam, false);
                     }
 
-                    msg_print_wizard_damage(player_ptr, monster, tdam);
+                    msg_print_wizard_damage(*player_ptr->current_floor_ptr, monster, tdam);
 
                     /* Sniper */
                     if (snipe_type == SP_EXPLODE) {

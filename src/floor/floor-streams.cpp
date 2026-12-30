@@ -364,10 +364,9 @@ void build_streamer(PlayerType *player_ptr, FEAT_IDX feat, int chance)
  * This happens in real world lava tubes.
  * </pre>
  */
-void place_trees(PlayerType *player_ptr, const Pos2D &pos)
+void place_trees(FloorType &floor, const Pos2D &pos)
 {
     /* place trees/ rubble in ovalish distribution */
-    auto &floor = *player_ptr->current_floor_ptr;
     for (auto x = pos.x - 3; x < pos.x + 4; x++) {
         for (auto y = pos.y - 3; y < pos.y + 4; y++) {
             const Pos2D pos_neighbor(y, x);

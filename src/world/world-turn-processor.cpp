@@ -263,7 +263,7 @@ void WorldTurnProcessor::process_world_monsters()
     decide_alloc_monster();
     const auto &world = AngbandWorld::get_instance();
     if (!(world.game_turn % (TURNS_PER_TICK * 10)) && !AngbandSystem::get_instance().is_phase_out()) {
-        regenerate_monsters(this->player_ptr);
+        regenerate_monsters(*this->player_ptr->current_floor_ptr);
     }
 
     if (!(world.game_turn % (TURNS_PER_TICK * 3))) {

@@ -559,11 +559,11 @@ static bool effect_monster_gravity_resist_teleport(PlayerType *player_ptr, Effec
 
 /*!
  * @brief 重力属性による減速の効果
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @param em_ptr モンスター効果への参照ポインタ
  * @details ユニークと、抵抗に成功したモンスターには効かない
  */
-static void effect_monster_gravity_slow(PlayerType *player_ptr, EffectMonster *em_ptr)
+static void effect_monster_gravity_slow(FloorType &floor, EffectMonster *em_ptr)
 {
     bool cancel_effect = em_ptr->monrace->kind_flags.has(MonsterKindType::UNIQUE);
     cancel_effect |= em_ptr->monrace->try_saving_throw(em_ptr->dam);
@@ -572,7 +572,7 @@ static void effect_monster_gravity_slow(PlayerType *player_ptr, EffectMonster *e
         return;
     }
 
-    if (player_ptr->current_floor_ptr->set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::SLOW) + 50)) {
+    if (floor.set_monster_timed_effect(em_ptr->g_ptr->m_idx, MonsterTimedEffect::SLOW, em_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::SLOW) + 50)) {
         em_ptr->note = _("の動きが遅くなった。", " starts moving slower.");
     }
     em_ptr->obvious = true;
@@ -620,7 +620,7 @@ ProcessResult effect_monster_gravity(PlayerType *player_ptr, EffectMonster *em_p
 
     em_ptr->note = _("には効果がなかった。", " is unaffected!");
 
-    effect_monster_gravity_slow(player_ptr, em_ptr);
+    effect_monster_gravity_slow(*player_ptr->current_floor_ptr, em_ptr);
     effect_monster_gravity_stun(em_ptr);
     return ProcessResult::PROCESS_CONTINUE;
 }

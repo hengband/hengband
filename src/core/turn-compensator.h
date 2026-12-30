@@ -2,5 +2,6 @@
 
 #include "system/angband.h"
 
+class FloorType;
 class PlayerType;
-void prevent_turn_overflow(PlayerType *player_ptr);
+void prevent_turn_overflow(FloorType &floor);

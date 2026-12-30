@@ -419,7 +419,7 @@ bool ScrollReadExecutor::read()
         break;
     case SV_SCROLL_RESET_RECALL:
         this->ident = true;
-        if (!reset_recall(this->player_ptr)) {
+        if (!reset_recall(*this->player_ptr->current_floor_ptr)) {
             used_up = false;
         }
 

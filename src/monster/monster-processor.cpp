@@ -156,7 +156,7 @@ void process_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
 
     const auto &monrace = monster.get_monrace();
 
-    mark_monsters_present(player_ptr);
+    mark_monsters_present(*player_ptr->current_floor_ptr);
 
     turn_flags_ptr->aware = process_stealth(player_ptr, m_idx);
     if (vanish_summoned_children(player_ptr, m_idx, turn_flags_ptr->see_m)) {

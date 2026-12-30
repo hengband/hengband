@@ -6,10 +6,10 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 
-msr_type::msr_type(PlayerType *player_ptr, short m_idx, const EnumClassFlagGroup<MonsterAbilityType> &ability_flags)
+msr_type::msr_type(const FloorType &floor, short m_idx, const EnumClassFlagGroup<MonsterAbilityType> &ability_flags)
     : ability_flags(ability_flags)
 {
-    const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
+    const auto &monster = floor.m_list[m_idx];
     this->monrace = monster.get_monrace_shared();
 }
 

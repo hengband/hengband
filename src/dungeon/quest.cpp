@@ -110,13 +110,13 @@ void assign_json_quest_metadata(QuestId quest_id)
  * @brief ランダムクエストの討伐ユニークを決める / Determine the random quest uniques
  * @param quest クエスト構造体への参照
  */
-void determine_random_questor(PlayerType *player_ptr, QuestType &quest)
+void determine_random_questor(const FloorType &floor, QuestType &quest)
 {
-    get_mon_num_prep_enum(*player_ptr->current_floor_ptr, MonraceHook::QUEST);
+    get_mon_num_prep_enum(floor, MonraceHook::QUEST);
     const auto &monraces = MonraceList::get_instance();
     MonraceId r_idx;
     while (true) {
-        r_idx = get_mon_num(*player_ptr->current_floor_ptr, 0, quest.level + 5 + randint1(quest.level / 10), PM_ARENA);
+        r_idx = get_mon_num(floor, 0, quest.level + 5 + randint1(quest.level / 10), PM_ARENA);
         if (monraces.can_unify_separate(r_idx)) {
             continue;
         }

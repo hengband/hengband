@@ -263,7 +263,7 @@ void process_dungeon(PlayerType *player_ptr, bool load_game)
             }
         }
 
-        prevent_turn_overflow(player_ptr);
+        prevent_turn_overflow(*player_ptr->current_floor_ptr);
 
         if (player_ptr->leaving) {
             break;

@@ -286,9 +286,8 @@ void apply_terrain_generation_changes(FloorType &floor)
  * @brief フロアの全情報を初期化する / Clear and empty floor.
  * @parama player_ptr プレイヤーへの参照ポインタ
  */
-void clear_cave(PlayerType *player_ptr)
+void clear_cave(FloorType &floor)
 {
-    auto &floor = *player_ptr->current_floor_ptr;
     floor.o_list.clear();
     floor.o_list.push_back(std::make_shared<ItemEntity>()); // 0番にダミーアイテムを用意
 
@@ -420,7 +419,7 @@ void generate_floor(PlayerType *player_ptr)
     for (int num = 0; true; num++) {
         tl::optional<std::string> why;
         auto should_apply_terrain_generation_changes = true;
-        clear_cave(player_ptr);
+        clear_cave(*player_ptr->current_floor_ptr);
         player_ptr->x = player_ptr->y = 0;
         if (floor.inside_arena) {
             generate_challenge_arena(player_ptr);
@@ -475,7 +474,7 @@ void generate_floor(PlayerType *player_ptr)
         wipe_monsters_list(player_ptr);
     }
 
-    glow_deep_lava_and_bldg(player_ptr);
+    glow_deep_lava_and_bldg(*player_ptr->current_floor_ptr);
     floor.enter_dungeon(false);
     wipe_generate_random_floor_flags(floor);
 }

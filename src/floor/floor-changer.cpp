@@ -60,7 +60,7 @@
 static void build_dead_end(PlayerType *player_ptr, saved_floor_type *sf_ptr)
 {
     msg_print(_("階段は行き止まりだった。", "The staircases come to a dead end..."));
-    clear_cave(player_ptr);
+    clear_cave(*player_ptr->current_floor_ptr);
     player_ptr->x = player_ptr->y = 0;
     player_ptr->current_floor_ptr->height = SCREEN_HGT;
     player_ptr->current_floor_ptr->width = SCREEN_WID;
@@ -116,10 +116,10 @@ static std::pair<short, Pos2D> decide_pet_index(PlayerType *player_ptr, const in
     return { m_idx, pos };
 }
 
-static const MonraceDefinition &set_pet_params(PlayerType *player_ptr, const int current_monster, MONSTER_IDX m_idx, const POSITION cy, const POSITION cx)
+static const MonraceDefinition &set_pet_params(FloorType &floor, const int current_monster, MONSTER_IDX m_idx, const POSITION cy, const POSITION cx)
 {
-    player_ptr->current_floor_ptr->grid_array[cy][cx].m_idx = m_idx;
-    auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
+    floor.grid_array[cy][cx].m_idx = m_idx;
+    auto &monster = floor.m_list[m_idx];
     monster = party_mon[current_monster].clone();
     monster.fy = cy;
     monster.fx = cx;
@@ -150,7 +150,7 @@ static void place_pet(PlayerType *player_ptr)
 
         const auto &[m_idx, pos] = decide_pet_index(player_ptr, current_monster);
         if (m_idx != 0) {
-            const auto &monrace = set_pet_params(player_ptr, current_monster, m_idx, pos.y, pos.x);
+            const auto &monrace = set_pet_params(*player_ptr->current_floor_ptr, current_monster, m_idx, pos.y, pos.x);
             update_monster(player_ptr, m_idx, true);
             lite_spot(player_ptr, pos);
             if (monrace.misc_flags.has(MonsterMiscType::MULTIPLY)) {

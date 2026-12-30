@@ -220,14 +220,13 @@ tl::expected<void, ParseErrorType> apply_fixed_map_row(PlayerType *player_ptr, q
     return {};
 }
 
-static void apply_fixed_map_size(PlayerType *player_ptr, qtwg_type *qtwg_ptr)
+static void apply_fixed_map_size(FloorType &floor, qtwg_type *qtwg_ptr)
 {
     int panels_y = (*qtwg_ptr->y / SCREEN_HGT);
     if (*qtwg_ptr->y % SCREEN_HGT) {
         panels_y++;
     }
 
-    auto &floor = *player_ptr->current_floor_ptr;
     floor.height = panels_y * SCREEN_HGT;
     int panels_x = (*qtwg_ptr->x / SCREEN_WID);
     if (*qtwg_ptr->x % SCREEN_WID) {
@@ -253,7 +252,7 @@ void apply_fixed_map_start(PlayerType *player_ptr, qtwg_type *qtwg_ptr, int star
         return;
     }
 
-    apply_fixed_map_size(player_ptr, qtwg_ptr);
+    apply_fixed_map_size(*player_ptr->current_floor_ptr, qtwg_ptr);
     auto &floor = *player_ptr->current_floor_ptr;
     if (floor.is_in_quest()) {
         player_ptr->set_position(Pos2D(start_y, start_x));

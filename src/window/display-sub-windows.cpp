@@ -304,7 +304,7 @@ void fix_pet_list(PlayerType *player_ptr)
     display_sub_windows(SubWindowRedrawingFlag::PETS,
         [player_ptr] {
             const auto &[wid, hgt] = term_get_size();
-            const auto pets = target_pets_prepare(player_ptr);
+            const auto pets = target_pets_prepare(*player_ptr->current_floor_ptr);
             print_pet_list(player_ptr, pets, 0, 0, wid, hgt);
         });
 }

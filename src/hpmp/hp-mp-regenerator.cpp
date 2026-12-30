@@ -159,13 +159,13 @@ void regenmagic(PlayerType *player_ptr, int regen_amount)
 
 /*!
  * @brief 100ゲームターン毎のモンスターのHP自然回復処理 / Regenerate the monsters (once per 100 game turns)
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @note Should probably be done during monster turns.
  */
-void regenerate_monsters(PlayerType *player_ptr)
+void regenerate_monsters(FloorType &floor)
 {
-    for (short i = 1; i < player_ptr->current_floor_ptr->m_max; i++) {
-        auto &monster = player_ptr->current_floor_ptr->m_list[i];
+    for (short i = 1; i < floor.m_max; i++) {
+        auto &monster = floor.m_list[i];
         const auto &monrace = monster.get_monrace();
         if (!monster.is_valid()) {
             continue;

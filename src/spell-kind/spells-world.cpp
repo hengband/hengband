@@ -500,10 +500,10 @@ bool free_level_recall(PlayerType *player_ptr)
 
 /*!
  * @brief フロア・リセット処理
- * @param player_ptr プレイヤーへの参照ポインタ
+ * @param floor 今いるフロア
  * @return リセット処理が実際に行われたらTRUEを返す
  */
-bool reset_recall(PlayerType *player_ptr)
+bool reset_recall(FloorType &floor)
 {
     const auto select_dungeon = choose_dungeon(_("をセット", "reset"), 2, 14);
     if (ironman_downward) {
@@ -528,7 +528,7 @@ bool reset_recall(PlayerType *player_ptr)
     dungeon_record.set_max_level(*reset_level);
     if (record_maxdepth) {
         constexpr auto note = _("フロア・リセットで", "using a scroll of reset recall");
-        exe_write_diary(*player_ptr->current_floor_ptr, DiaryKind::TRUMP, enum2i(*select_dungeon), note);
+        exe_write_diary(floor, DiaryKind::TRUMP, enum2i(*select_dungeon), note);
     }
 #ifdef JP
     msg_print("{}の帰還レベルを {} 階にセット。", dungeon.name, *reset_level);

@@ -16,7 +16,7 @@ class PlayerType;
 class QuestType;
 bool populate_quest_text_lines(QuestId quest_id);
 void assign_json_quest_metadata(QuestId quest_id);
-void determine_random_questor(PlayerType *player_ptr, QuestType &quest);
+void determine_random_questor(const FloorType &floor, QuestType &quest);
 void record_quest_final_status(QuestType *q_ptr, int lev, QuestStatusType stat);
 void complete_quest(FloorType &floor, QuestId quest_num);
 void check_find_art_quest_completion(FloorType &floor, ItemEntity *o_ptr);

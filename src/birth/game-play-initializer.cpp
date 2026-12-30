@@ -148,7 +148,7 @@ void init_dungeon_quests(PlayerType *player_ptr)
         assign_json_quest_metadata(quest_id);
         auto &quest = quests.get_quest(quest_id);
         quest.status = QuestStatusType::TAKEN;
-        determine_random_questor(player_ptr, quest);
+        determine_random_questor(*player_ptr->current_floor_ptr, quest);
         auto &monrace = quest.get_bounty();
         monrace.misc_flags.set(MonsterMiscType::QUESTOR);
         quest.max_num = 1;
