@@ -4,10 +4,13 @@
  */
 
 #include "main/scene-table.h"
+#include "main/scene-monster-mute.h"
+#include "main/scene-monster-target.h"
 #include "main/scene-table-floor.h"
 #include "main/scene-table-monster.h"
 #include "system/player-type-definition.h"
 #include "term/z-term.h"
+#include <ctime>
 
 int interrupt_scene_type;
 int interrupt_scene_val;
@@ -42,9 +45,9 @@ void interrupt_scene(int type, int val)
     interrupt_scene_val = val;
 
     // forget BGM-target monster
-    clear_scene_target_monster();
+    SceneMonsterTarget::get_instance().clear();
     // モンスターBGMの再生を一時的に抑制する
-    set_temp_mute_scene_monster(2);
+    SceneMonsterMute::get_instance().mute_for(2, time(nullptr));
 }
 
 /*!

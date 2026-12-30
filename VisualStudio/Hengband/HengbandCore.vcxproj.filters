@@ -1473,6 +1473,15 @@
     <ClCompile Include="..\..\src\main\music-definitions-table.cpp">
       <Filter>main</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\main\scene-monster-mute.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main\scene-monster-rank.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\main\scene-monster-target.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\main\scene-table-floor.cpp">
       <Filter>main</Filter>
     </ClCompile>
@@ -4453,6 +4462,15 @@
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\music-definitions-table.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main\scene-monster-mute.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main\scene-monster-rank.h">
+      <Filter>main</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\main\scene-monster-target.h">
       <Filter>main</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\main\scene-table-floor.h">

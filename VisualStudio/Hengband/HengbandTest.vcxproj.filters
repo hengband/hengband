@@ -469,6 +469,15 @@
     <ClCompile Include="..\..\src\test\main\test-music-config.cpp">
       <Filter>main</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\main\test-scene-monster-mute.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main\test-scene-monster-rank.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\main\test-scene-monster-target.cpp">
+      <Filter>main</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\main\test-sound-config.cpp">
       <Filter>main</Filter>
     </ClCompile>

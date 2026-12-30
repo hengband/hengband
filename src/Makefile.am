@@ -463,6 +463,9 @@ libhengband_a_SOURCES = \
 	main/info-initializer.cpp main/info-initializer.h \
 	main/music-config.cpp main/music-config.h \
 	main/music-definitions-table.cpp main/music-definitions-table.h \
+	main/scene-monster-mute.cpp main/scene-monster-mute.h \
+	main/scene-monster-rank.cpp main/scene-monster-rank.h \
+	main/scene-monster-target.cpp main/scene-monster-target.h \
 	main/scene-table.cpp main/scene-table.h \
 	main/scene-table-floor.cpp main/scene-table-floor.h \
 	main/scene-table-monster.cpp main/scene-table-monster.h \
@@ -1398,6 +1401,9 @@ hengband_test_SOURCES = \
 	test/main-win/test-main-win-wndproc-decision.cpp \
 	test/main/test-cfg-reader.cpp \
 	test/main/test-music-config.cpp \
+	test/main/test-scene-monster-mute.cpp \
+	test/main/test-scene-monster-rank.cpp \
+	test/main/test-scene-monster-target.cpp \
 	test/main/test-sound-config.cpp \
 	test/market/test-building-recharger.cpp \
 	test/market/test-building-craft-fix.cpp \
