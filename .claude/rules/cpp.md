@@ -20,7 +20,10 @@
 
 - 書き換えないローカル変数には `const` を付ける。
 - 呼び出し連鎖が非 const なために付けられないときは、その連鎖を const にする。
-- 引数が const でないのに、中で破壊していない関数を触ったら、引数に const を足す。`PlayerType *` はこの対象にしない。
+- クラスや構造体を非 const 参照で受け取っているのに、中で書き換えていない関数を触ったら、その引数を下の例のように const 参照にする。
+- クラスや構造体を非 const ポインタで受け取っているのに、指しているオブジェクトを中で書き換えていない関数を触ったら、その引数を `const ItemEntity *` のように const へのポインタにする。
+- `PlayerType *` の引数は、中で書き換えていなくてもそのままにする。
+- 値渡しの引数には、中で書き換えていなくても `const` を付けない。`int power` を `const int power` にしない。
 
 ```cpp
 int calculate_average(const ItemEntity &left, const ItemEntity &right)
