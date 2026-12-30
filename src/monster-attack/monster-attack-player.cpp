@@ -111,6 +111,15 @@ void MonsterAttackPlayer::make_attack_normal()
 }
 
 /*!
+ * @brief 今処理している打撃のダメージを (1d4 + 4) / 9 に減らす
+ * @details 耐性や能力値の維持などで打撃を軽減できるときに、軽減の要因 1 つにつき 1 回呼ぶ
+ */
+void MonsterAttackPlayer::reduce_damage()
+{
+    this->damage = this->damage * (randint1(4) + 4) / 9;
+}
+
+/*!
  * @brief 踊り子の残像に惑わされたら、残像のマスを攻撃する
  * @return 残像を攻撃したら true
  * @details 隣の残像のマスにほかのモンスターがいればそのモンスターを殴り、いなければ空を切る

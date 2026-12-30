@@ -45,6 +45,7 @@ public:
     bool fear = false;
 
     void make_attack_normal();
+    void reduce_damage();
 
 private:
     PlayerType *player_ptr;
