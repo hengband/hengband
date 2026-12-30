@@ -19,7 +19,6 @@
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "term/term-color-types.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-symbol.h"
 #include <fmt/format.h>
 
@@ -60,6 +59,7 @@ static int calc_basic_stat(PlayerType *player_ptr, int stat_num)
  */
 static int compensate_special_race(PlayerType *player_ptr, int stat_num)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (!PlayerRace(player_ptr).equals(PlayerRaceType::ENT)) {
         return 0;
     }
@@ -68,24 +68,24 @@ static int compensate_special_race(PlayerType *player_ptr, int stat_num)
     switch (stat_num) {
     case A_STR:
     case A_CON:
-        if (player_ptr->lev > 25) {
+        if (player_level > 25) {
             r_adj++;
         }
-        if (player_ptr->lev > 40) {
+        if (player_level > 40) {
             r_adj++;
         }
-        if (player_ptr->lev > 45) {
+        if (player_level > 45) {
             r_adj++;
         }
         break;
     case A_DEX:
-        if (player_ptr->lev > 25) {
+        if (player_level > 25) {
             r_adj--;
         }
-        if (player_ptr->lev > 40) {
+        if (player_level > 40) {
             r_adj--;
         }
-        if (player_ptr->lev > 45) {
+        if (player_level > 45) {
             r_adj--;
         }
         break;

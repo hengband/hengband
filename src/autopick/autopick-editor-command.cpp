@@ -17,7 +17,6 @@
 #include "core/asking-player.h"
 #include "core/show-file.h"
 #include "game-option/input-options.h"
-#include "game-option/keymap-directory-getter.h"
 #include "io/input-context.h"
 #include "io/macro-configurations-store.h"
 #include "locale/language-switcher.h"
@@ -28,7 +27,6 @@
 #include "term/term-color-types.h"
 #include "util/string-processor.h"
 #include <fmt/format.h>
-#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -480,7 +478,7 @@ ape_quittance do_editor_command(PlayerType *player_ptr, AutopickTextBody &atb, E
         break;
     }
     case EditorCommandId::INSERT_BLOCK: {
-        const auto expression = fmt::format("?:[AND [EQU $RACE {}] [EQU $CLASS {}] [GEQ $LEVEL {:02}]]", rp_ptr->title.en_string(), cp_ptr->title.en_string(), player_ptr->lev);
+        const auto expression = fmt::format("?:[AND [EQU $RACE {}] [EQU $CLASS {}] [GEQ $LEVEL {:02}]]", rp_ptr->title.en_string(), cp_ptr->title.en_string(), PlayerLevel::get_instance().current());
         atb.cx = 0;
         atb.insert_return_code();
         atb.lines[atb.cy].line = expression;

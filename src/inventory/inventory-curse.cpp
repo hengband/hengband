@@ -27,11 +27,9 @@
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
-#include <string>
 #include <tl/optional.hpp>
 
 namespace {
@@ -247,16 +245,17 @@ static void occur_chainsword_effect(PlayerType *player_ptr)
 
 static void curse_drain_exp(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID) || (player_ptr->cursed.has_not(CurseTraitType::DRAIN_EXP)) || !one_in_(4)) {
         return;
     }
 
-    player_ptr->exp -= (player_ptr->lev + 1) / 2;
+    player_ptr->exp -= (player_level + 1) / 2;
     if (player_ptr->exp < 0) {
         player_ptr->exp = 0;
     }
 
-    player_ptr->max_exp -= (player_ptr->lev + 1) / 2;
+    player_ptr->max_exp -= (player_level + 1) / 2;
     if (player_ptr->max_exp < 0) {
         player_ptr->max_exp = 0;
     }
@@ -387,7 +386,7 @@ static void curse_berserk_rage(PlayerType *player_ptr)
 
     auto *o_ptr = choose_cursed_obj_name(player_ptr, CurseTraitType::BERS_RAGE);
     auto chance = 1500;
-    short duration = 10 + randint1(player_ptr->lev);
+    short duration = 10 + randint1(PlayerLevel::get_instance().current());
 
     if (o_ptr->curse_flags.has(CurseTraitType::HEAVY_CURSE)) {
         chance = 150;
@@ -414,7 +413,7 @@ static void curse_drain_hp(PlayerType *player_ptr)
     const auto *item_ptr = choose_cursed_obj_name(player_ptr, CurseTraitType::DRAIN_HP);
     const auto item_name = describe_flavor(player_ptr, *item_ptr, (OD_OMIT_PREFIX | OD_NAME_ONLY));
     msg_print(_("{}はあなたの体力を吸収した！", "Your {} drains HP from you!"), item_name);
-    take_hit(player_ptr, DAMAGE_LOSELIFE, std::min(player_ptr->lev * 2, 100), item_name);
+    take_hit(player_ptr, DAMAGE_LOSELIFE, std::min(PlayerLevel::get_instance().current() * 2, 100), item_name);
 }
 
 static void curse_drain_mp(PlayerType *player_ptr)
@@ -426,7 +425,7 @@ static void curse_drain_mp(PlayerType *player_ptr)
     const auto *item_ptr = choose_cursed_obj_name(player_ptr, CurseTraitType::DRAIN_MANA);
     const auto item_name = describe_flavor(player_ptr, *item_ptr, (OD_OMIT_PREFIX | OD_NAME_ONLY));
     msg_print(_("{}はあなたの魔力を吸収した！", "Your {} drains mana from you!"), item_name);
-    player_ptr->csp -= std::min(player_ptr->lev, 50);
+    player_ptr->csp -= std::min(PlayerLevel::get_instance().current(), 50);
     if (player_ptr->csp < 0) {
         player_ptr->csp = 0;
         player_ptr->csp_frac = 0;
@@ -490,5 +489,5 @@ void execute_cursed_items_effect(PlayerType *player_ptr)
         msg_print(_("なにかがあなたの体力を吸収した！", "Something drains life from you!"));
     }
 
-    take_hit(player_ptr, DAMAGE_LOSELIFE, std::min(player_ptr->lev, 50), _("審判の宝石", "the Jewel of Judgement"));
+    take_hit(player_ptr, DAMAGE_LOSELIFE, std::min(PlayerLevel::get_instance().current(), 50), _("審判の宝石", "the Jewel of Judgement"));
 }

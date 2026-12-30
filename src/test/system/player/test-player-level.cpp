@@ -40,7 +40,7 @@ private:
 
 }
 
-TEST_CASE("PlayerLevel reset returns both levels to 1")
+TEST_CASE("PlayerLevel reset returns current and max to 1")
 {
     const RestoreLevels restore;
     auto &pl = PlayerLevel::get_instance();
@@ -143,13 +143,24 @@ TEST_CASE("PlayerLevel assign rejects a non-positive level and does not clamp a 
     CHECK_EQ(pl.max_level(), 999);
 }
 
-TEST_CASE("ScopedLevels restores both levels and rejects a non-positive level")
+TEST_CASE("PlayerLevel pseudo_monster_level converts the current level")
+{
+    const RestoreLevels restore;
+    auto &pl = PlayerLevel::get_instance();
+    pl.reset();
+    CHECK_EQ(pl.pseudo_monster_level(), 1);
+
+    pl.assign_current(10);
+    CHECK_EQ(pl.pseudo_monster_level(), 7);
+}
+
+TEST_CASE("ScopedLevels restores current and max and rejects a non-positive value")
 {
     const RestoreLevels restore;
     auto &pl = PlayerLevel::get_instance();
     pl.reset();
     {
-        const ScopedLevels scoped(4, 7);
+        const ScopedLevels scoped_levels(4, 7);
         CHECK_EQ(pl.current(), 4);
         CHECK_EQ(pl.max_level(), 7);
     }

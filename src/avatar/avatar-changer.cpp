@@ -15,7 +15,6 @@
 #include "system/monrace/monrace-records.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 
 /*!
  * @brief AvaterChangerコンストラクタ
@@ -76,7 +75,7 @@ void AvatarChanger::change_virtue_non_beginner()
         chg_virtue(this->player_ptr, Virtue::VALOUR, 1);
     }
 
-    if (monrace.level >= 2 * (this->player_ptr->lev + 1)) {
+    if (monrace.level >= 2 * (PlayerLevel::get_instance().current() + 1)) {
         chg_virtue(this->player_ptr, Virtue::VALOUR, 2);
     }
 }

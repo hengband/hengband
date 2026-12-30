@@ -92,5 +92,5 @@ bool heavy_armor(PlayerType *player_ptr)
 
     monk_arm_wgt += calc_armor_weight(player_ptr);
 
-    return monk_arm_wgt > (100 + (player_ptr->lev * 4));
+    return monk_arm_wgt > (100 + (PlayerLevel::get_instance().current() * 4));
 }

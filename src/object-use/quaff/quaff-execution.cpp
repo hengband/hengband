@@ -87,7 +87,8 @@ void ObjectQuaffEntity::execute(INVENTORY_IDX i_idx)
     item.mark_as_tried();
     if (ident && !item.is_aware()) {
         object_aware(this->player_ptr, item);
-        gain_exp(this->player_ptr, (item.get_baseitem_level() + (this->player_ptr->lev >> 1)) / this->player_ptr->lev);
+        const auto player_level = PlayerLevel::get_instance().current();
+        gain_exp(this->player_ptr, (item.get_baseitem_level() + (player_level >> 1)) / player_level);
     }
 
     dur.request_item_lists_redrawing();

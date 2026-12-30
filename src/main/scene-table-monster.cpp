@@ -183,7 +183,7 @@ static bool scene_unknown(PlayerType *player_ptr, scene_type *value)
 static bool scene_high_level(PlayerType *player_ptr, scene_type *value)
 {
     const auto &monster = player_ptr->current_floor_ptr->m_list[scene_target_monster.m_idx];
-    if (monster.get_apparent_record().has_been_killed() && (scene_target_monster.apparent_monrace->level >= player_ptr->lev)) {
+    if (monster.get_apparent_record().has_been_killed() && (scene_target_monster.apparent_monrace->level >= PlayerLevel::get_instance().current())) {
         value->type = enum2i(TerminalRequest::MUSIC_BASIC);
         value->val = MUSIC_BASIC_HIGHER_LEVEL_MONSTER;
         return true;

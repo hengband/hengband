@@ -96,7 +96,7 @@ static void natural_attack(PlayerType *player_ptr, MONSTER_IDX m_idx, PlayerMuta
     }
 
     const auto m_name = monster_desc(player_ptr, monster, 0);
-    int bonus = player_ptr->to_h_m + (player_ptr->lev * 6 / 5);
+    int bonus = player_ptr->to_h_m + (PlayerLevel::get_instance().current() * 6 / 5);
     int chance = (player_ptr->skill_thn + (bonus * BTH_PLUS_ADJ));
 
     bool is_hit = (monrace.kind_flags.has_not(MonsterKindType::QUANTUM)) || !randint0(2);

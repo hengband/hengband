@@ -87,7 +87,7 @@ TEST_CASE("preference file readers stop and return an error for an invalid condi
     ANGBAND_DIR_USER = files.directory;
     auto player_unique = std::make_unique<PlayerType>();
     auto *const player_ptr = player_unique.get();
-    player_ptr->lev = 10;
+    const ScopedLevels scoped_levels(10, 10);
     for (const auto expression : { "[GEQ $LEVEL 2O]", "[IOR 1 [EQU $TYPO x]]", "[FOO a]", "[EQU a a" }) {
         files.write_raw("condition.prf", std::string("# first line\n?:") + expression + "\n?:1\nH:after\n");
         for (auto mode = 0; mode < 3; ++mode) {

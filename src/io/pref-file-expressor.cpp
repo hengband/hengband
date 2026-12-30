@@ -57,7 +57,7 @@ static tl::optional<std::string> resolve_pref_file_variable(PlayerType *player_p
         return std::string(ANGBAND_KEYBOARD);
     }
     if (name == "LEVEL") {
-        return fmt::format("{:02}", player_ptr->lev);
+        return fmt::format("{:02}", PlayerLevel::get_instance().current());
     }
     if (name == "AUTOREGISTER") {
         return player_ptr->autopick_autoregister ? "1" : "0";

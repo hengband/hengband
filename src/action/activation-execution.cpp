@@ -7,17 +7,14 @@
 #include "action/action-limited.h"
 #include "artifact/random-art-effects.h"
 #include "core/window-redrawer.h"
-#include "effect/attribute-types.h"
 #include "effect/spells-effect-util.h"
 #include "flavor/flavor-describer.h"
 #include "flavor/object-flavor-types.h"
 #include "floor/geometry.h"
 #include "game-option/disturbance-options.h"
-#include "game-option/input-options.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster-floor/monster-generator.h"
-#include "monster-floor/place-monster-types.h"
 #include "monster/monster-info.h"
 #include "monster/monster-util.h"
 #include "object-activation/activation-switcher.h"
@@ -33,7 +30,6 @@
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "spell-realm/spells-song.h"
-#include "sv-definition/sv-lite-types.h"
 #include "sv-definition/sv-ring-types.h"
 #include "system/baseitem/baseitem-key.h"
 #include "system/deferred-update-requests.h"
@@ -121,7 +117,7 @@ static void activate_artifact(PlayerType *player_ptr, std::shared_ptr<ItemEntity
         item->timeout = item->bi_key == BaseitemKey(ItemKindType::RING, SV_RING_ICE) ? 200 : 250;
         return;
     case RandomArtActType::TERROR:
-        item->timeout = 3 * (player_ptr->lev + 10);
+        item->timeout = 3 * (PlayerLevel::get_instance().current() + 10);
         return;
     case RandomArtActType::MURAMASA:
         return;

@@ -97,7 +97,7 @@ void MonsterAttackPlayer::make_attack_normal()
         return;
     }
 
-    auto can_activate_kawarimi = randint0(55) < (this->player_ptr->lev * 3 / 5 + 20);
+    auto can_activate_kawarimi = randint0(55) < (PlayerLevel::get_instance().current() * 3 / 5 + 20);
     if (can_activate_kawarimi && kawarimi(this->player_ptr, true)) {
         return;
     }
@@ -289,11 +289,12 @@ bool MonsterAttackPlayer::process_monster_attack_hit()
  */
 bool MonsterAttackPlayer::effect_protecion_from_evil()
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &monrace = this->m_ptr->get_monrace();
     auto is_protected = this->player_ptr->effects()->protection().is_active();
     is_protected &= monrace.kind_flags.has(MonsterKindType::EVIL);
-    is_protected &= this->player_ptr->lev >= this->rlev;
-    is_protected &= (randint0(100) + this->player_ptr->lev) > 50;
+    is_protected &= player_level >= this->rlev;
+    is_protected &= (randint0(100) + player_level) > 50;
     if (!is_protected) {
         return false;
     }

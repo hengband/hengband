@@ -11,7 +11,6 @@
 #include "effect/effect-monster.h"
 #include "effect/effect-processor.h"
 #include "effect/spells-effect-util.h"
-#include "game-option/map-screen-options.h"
 #include "game-option/special-options.h"
 #include "grid/grid.h"
 #include "io/cursor.h"
@@ -39,7 +38,6 @@
 #include "target/projection-path-calculator.h"
 #include "target/target-getter.h"
 #include "timed-effect/timed-effects.h"
-#include "util/bit-flags-calculator.h"
 #include "util/point-2d.h"
 #include "view/display-messages.h"
 #include "world/world.h"
@@ -232,12 +230,13 @@ bool binding_field(PlayerType *player_ptr, int dam)
  */
 bool confusing_light(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     msg_print(_("辺りを睨んだ...", "You glare at nearby monsters..."));
-    slow_monsters(player_ptr, player_ptr->lev);
-    stun_monsters(player_ptr, player_ptr->lev * 4);
-    confuse_monsters(player_ptr, player_ptr->lev * 4);
-    turn_monsters(player_ptr, player_ptr->lev * 4);
-    stasis_monsters(player_ptr, player_ptr->lev * 4);
+    slow_monsters(player_ptr, player_level);
+    stun_monsters(player_ptr, player_level * 4);
+    confuse_monsters(player_ptr, player_level * 4);
+    turn_monsters(player_ptr, player_level * 4);
+    stasis_monsters(player_ptr, player_level * 4);
     return true;
 }
 
@@ -286,7 +285,7 @@ static int number_of_mirrors(const FloorType &floor)
  */
 bool cast_mirror_spell(PlayerType *player_ptr, MindMirrorMasterType spell)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     int tmp;
     TIME_EFFECT t;
     const auto &grid = player_ptr->current_floor_ptr->grid_array[player_ptr->y][player_ptr->x];

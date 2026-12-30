@@ -10,6 +10,7 @@
 #include "system/monrace/monrace-list.h"
 #include "system/monrace/monrace-populations.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "test/scoped-restore.h"
 #include "test/system/monrace-list-test-access.h"
 #include "test/system/monrace-records-test-access.h"
@@ -32,19 +33,19 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
     cheat_know = false;
     auto player_unique = std::make_unique<PlayerType>();
     auto &player = *player_unique;
-    player.lev = 10;
+    const ScopedLevels scoped_levels(10, 10);
     player.chp = 100;
     MonraceDefinition monrace;
     monrace.idx = static_cast<MonraceId>(1);
-    const MonsterLoreSnapshot snapshot(player, monrace);
-    CHECK_EQ(snapshot, MonsterLoreSnapshot(player, monrace));
+    const MonsterLoreSnapshot snapshot(monrace);
+    CHECK_EQ(snapshot, MonsterLoreSnapshot(monrace));
 
     SUBCASE("Each lore value is compared")
     {
         // 初期化子の写し間違いに気づけるよう、値を 1 つずつ変えて比べる
         MonraceDefinition other_race;
         other_race.idx = static_cast<MonraceId>(2);
-        CHECK_NE(snapshot, MonsterLoreSnapshot(player, other_race));
+        CHECK_NE(snapshot, MonsterLoreSnapshot(other_race));
 
         auto &kill_record = MonraceRecords::get_instance().get_record(monrace.idx);
         const std::vector<std::pair<std::string_view, std::function<void()>>> kill_changes{
@@ -56,7 +57,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         for (const auto &[name, change] : kill_changes) {
             CAPTURE(name);
             change();
-            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            CHECK_NE(snapshot, MonsterLoreSnapshot(monrace));
             kill_record.set_killed_player_count(0);
             kill_record.set_witnessed_kills_this_game(0);
             kill_record.set_kills_this_game(0);
@@ -83,7 +84,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         for (const auto &[name, change] : observation_changes) {
             CAPTURE(name);
             change();
-            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            CHECK_NE(snapshot, MonsterLoreSnapshot(monrace));
             kill_record.reset_all();
         }
 
@@ -91,7 +92,7 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
             auto &population = MonracePopulations::get_instance().get_population(monrace.idx);
             const auto old_max_num = population.get_max_number();
             population.set_max_number(old_max_num + 1);
-            CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+            CHECK_NE(snapshot, MonsterLoreSnapshot(monrace));
             population.set_max_number(old_max_num);
         }
     }
@@ -101,8 +102,8 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         auto &world = AngbandWorld::get_instance();
         const auto restore_world = test::scoped_restore(world.wizard, show_lore_summary, depth_in_feet);
         const std::vector<std::pair<std::string_view, std::function<void(bool)>>> changes{
-            { "lev", [&player, old = player.lev](bool is_changed) { player.lev = is_changed ? old + 1 : old; } },
-            { "max_plv", [&player, old = player.max_plv](bool is_changed) { player.max_plv = is_changed ? static_cast<int16_t>(old + 1) : old; } },
+            { "lev", [](bool is_changed) { PlayerLevel::get_instance().assign_current(is_changed ? 11 : 10); } },
+            { "max_plv", [](bool is_changed) { PlayerLevel::get_instance().assign_max_level(is_changed ? 11 : 10); } },
             { "wizard", [&world](bool is_changed) { world.wizard = is_changed; } },
             { "cheat_know", [](bool is_changed) { cheat_know = is_changed; } },
             { "show_lore_summary", [](bool is_changed) { show_lore_summary = is_changed; } },
@@ -111,26 +112,26 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         world.wizard = false;
         show_lore_summary = false;
         depth_in_feet = false;
-        const MonsterLoreSnapshot snapshot_default(player, monrace);
+        const MonsterLoreSnapshot snapshot_default(monrace);
         for (const auto &[name, change] : changes) {
             CAPTURE(name);
             change(true);
-            CHECK_NE(snapshot_default, MonsterLoreSnapshot(player, monrace));
+            CHECK_NE(snapshot_default, MonsterLoreSnapshot(monrace));
             change(false);
-            CHECK_EQ(snapshot_default, MonsterLoreSnapshot(player, monrace));
+            CHECK_EQ(snapshot_default, MonsterLoreSnapshot(monrace));
         }
     }
 
     SUBCASE("The kind flags are not shown, so they are not compared")
     {
         MonraceRecords::get_instance().get_record(monrace.idx).learn_creature_kind(MonsterKindType::EVIL);
-        CHECK_EQ(snapshot, MonsterLoreSnapshot(player, monrace));
+        CHECK_EQ(snapshot, MonsterLoreSnapshot(monrace));
     }
 
     SUBCASE("The sightings are compared")
     {
         MonraceRecords::get_instance().increment_seen_count(monrace.idx);
-        CHECK_NE(snapshot, MonsterLoreSnapshot(player, monrace));
+        CHECK_NE(snapshot, MonsterLoreSnapshot(monrace));
     }
 
     SUBCASE("The hit points are not compared even for a race with the hand of doom")
@@ -140,8 +141,8 @@ TEST_CASE("MonsterLoreSnapshot compares the values shown in the monster recall")
         auto &doom_record = MonraceRecords::get_instance().get_record(monrace.idx);
         doom_record.learn_ability(MonsterAbilityType::HAND_DOOM);
         doom_record.set_seen_spell_kinds_count(MAX_UCHAR);
-        const MonsterLoreSnapshot snapshot_doom(player, monrace);
+        const MonsterLoreSnapshot snapshot_doom(monrace);
         player.chp = 50;
-        CHECK_EQ(snapshot_doom, MonsterLoreSnapshot(player, monrace));
+        CHECK_EQ(snapshot_doom, MonsterLoreSnapshot(monrace));
     }
 }

@@ -33,7 +33,7 @@ ExpressionVariableResult resolve_town_map_variable(PlayerType *player_ptr, std::
         return std::to_string(AngbandWorld::get_instance().get_town_index());
     }
     if (name == "LEVEL") {
-        return std::to_string(player_ptr->lev);
+        return std::to_string(PlayerLevel::get_instance().current());
     }
     if (name == "QUEST_NUMBER") {
         return std::to_string(enum2i(player_ptr->current_floor_ptr->quest_number));

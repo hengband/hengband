@@ -51,6 +51,7 @@
  */
 std::pair<bool, std::shared_ptr<ItemEntity>> switch_activation(PlayerType *player_ptr, ItemEntity &item, const RandomArtActType index, std::string_view name)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     switch (index) {
     case RandomArtActType::SUNLIGHT:
         return { activate_sunlight(player_ptr), nullptr };
@@ -171,21 +172,21 @@ std::pair<bool, std::shared_ptr<ItemEntity>> switch_activation(PlayerType *playe
     case RandomArtActType::CHARM_OTHERS:
         return { activate_charm_others(player_ptr), nullptr };
     case RandomArtActType::SUMMON_ANIMAL:
-        (void)summon_specific(player_ptr, player_ptr->y, player_ptr->x, player_ptr->lev, SUMMON_ANIMAL_RANGER, PM_ALLOW_GROUP | PM_FORCE_PET);
+        (void)summon_specific(player_ptr, player_ptr->y, player_ptr->x, player_level, SUMMON_ANIMAL_RANGER, PM_ALLOW_GROUP | PM_FORCE_PET);
         return { true, nullptr };
     case RandomArtActType::SUMMON_PHANTOM:
         msg_print(_("幻霊を召喚した。", "You summon a phantasmal servant."));
         (void)summon_specific(player_ptr, player_ptr->y, player_ptr->x, player_ptr->current_floor_ptr->dun_level, SUMMON_PHANTOM, PM_ALLOW_GROUP | PM_FORCE_PET);
         return { true, nullptr };
     case RandomArtActType::SUMMON_ELEMENTAL:
-        return { cast_summon_elemental(player_ptr, (player_ptr->lev * 3) / 2), nullptr };
+        return { cast_summon_elemental(player_ptr, (player_level * 3) / 2), nullptr };
     case RandomArtActType::SUMMON_DEMON:
-        cast_summon_demon(player_ptr, (player_ptr->lev * 3) / 2);
+        cast_summon_demon(player_ptr, (player_level * 3) / 2);
         return { true, nullptr };
     case RandomArtActType::SUMMON_UNDEAD:
-        return { cast_summon_undead(player_ptr, (player_ptr->lev * 3) / 2), nullptr };
+        return { cast_summon_undead(player_ptr, (player_level * 3) / 2), nullptr };
     case RandomArtActType::SUMMON_HOUND:
-        return { cast_summon_hound(player_ptr, (player_ptr->lev * 3) / 2), nullptr };
+        return { cast_summon_hound(player_ptr, (player_level * 3) / 2), nullptr };
     case RandomArtActType::SUMMON_DAWN:
         msg_print(_("暁の師団を召喚した。", "You summon the Legion of the Dawn."));
         (void)summon_specific(player_ptr, player_ptr->y, player_ptr->x, player_ptr->current_floor_ptr->dun_level, SUMMON_DAWN, PM_ALLOW_GROUP | PM_FORCE_PET);
@@ -245,7 +246,7 @@ std::pair<bool, std::shared_ptr<ItemEntity>> switch_activation(PlayerType *playe
         return { true, nullptr };
     case RandomArtActType::PROT_EVIL:
         msg_print(_("{}から鋭い音が流れ出た...", "The {} lets out a shrill wail..."), name);
-        BodyImprovement(player_ptr).set_protection(randint1(25) + player_ptr->lev * 3);
+        BodyImprovement(player_ptr).set_protection(randint1(25) + player_level * 3);
         return { true, nullptr };
     case RandomArtActType::RESIST_ALL:
         return { activate_resistance_elements(player_ptr), nullptr };
@@ -262,7 +263,7 @@ std::pair<bool, std::shared_ptr<ItemEntity>> switch_activation(PlayerType *playe
         (void)set_acceleration(player_ptr, randint1(75) + 75, false);
         return { true, nullptr };
     case RandomArtActType::WRAITH:
-        set_wraith_form(player_ptr, randint1(player_ptr->lev / 2) + (player_ptr->lev / 2), false);
+        set_wraith_form(player_ptr, randint1(player_level / 2) + (player_level / 2), false);
         return { true, nullptr };
     case RandomArtActType::INVULN:
         (void)set_invuln(player_ptr, randint1(8) + 8, false);

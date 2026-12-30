@@ -25,14 +25,12 @@
 #include "player/attack-defense-types.h"
 #include "player/player-realm.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "realm/realm-types.h"
 #include "status/action-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "timed-effect/timed-effects.h"
-#include "util/bit-flags-calculator.h"
 
 PlayerClass::PlayerClass(PlayerType *player_ptr)
     : player_ptr(player_ptr)
@@ -50,7 +48,7 @@ bool PlayerClass::equals(PlayerClassType type) const
 TrFlags PlayerClass::tr_flags() const
 {
     TrFlags flags;
-    const auto plev = this->player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (this->player_ptr->pclass) {
     case PlayerClassType::WARRIOR: {
@@ -269,12 +267,12 @@ TrFlags PlayerClass::stance_tr_flags() const
 
 bool PlayerClass::has_stun_immunity() const
 {
-    return this->equals(PlayerClassType::BERSERKER) && (this->player_ptr->lev > 34);
+    return this->equals(PlayerClassType::BERSERKER) && (PlayerLevel::get_instance().current() > 34);
 }
 
 bool PlayerClass::has_poison_resistance() const
 {
-    return this->equals(PlayerClassType::NINJA) && (this->player_ptr->lev > 44);
+    return this->equals(PlayerClassType::NINJA) && (PlayerLevel::get_instance().current() > 44);
 }
 
 /*!

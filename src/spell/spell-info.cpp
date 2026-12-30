@@ -173,7 +173,7 @@ PERCENTAGE spell_chance(PlayerType *player_ptr, SPELL_IDX spell_id, RealmType us
     }
 
     PERCENTAGE chance = spell.sfail;
-    chance -= 3 * (player_ptr->lev - spell.get_learn_level());
+    chance -= 3 * (PlayerLevel::get_instance().current() - spell.get_learn_level());
     chance -= 3 * (adj_mag_stat[player_ptr->stat_index[mp_ptr->spell_stat]] - 1);
     if (player_ptr->riding) {
         const auto &riding_monrace = player_ptr->current_floor_ptr->m_list[player_ptr->riding].get_monrace();
@@ -357,11 +357,11 @@ void print_spells(PlayerType *player_ptr, SPELL_IDX target_spell_id, const SPELL
         PlayerSpellStatus pss(player_ptr);
         const auto realm_status = pr.realm1().equals(use_realm) ? pss.realm1() : pss.realm2();
         if (pc.is_every_magic()) {
-            if (!spell.can_learn_at(player_ptr->max_plv)) {
+            if (!spell.can_learn_at(PlayerLevel::get_instance().max_level())) {
                 comment = _("未知", "unknown");
                 line_attr = TERM_L_BLUE;
                 bot_row.status = "unknown";
-            } else if (!spell.can_learn_at(player_ptr->lev)) {
+            } else if (!spell.can_learn_at(PlayerLevel::get_instance().current())) {
                 comment = _("忘却", "forgotten");
                 line_attr = TERM_YELLOW;
                 bot_row.status = "forgotten";

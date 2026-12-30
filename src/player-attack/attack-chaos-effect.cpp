@@ -10,7 +10,7 @@
 #include "flavor/object-flavor-types.h"
 #include "inventory/inventory-object.h"
 #include "inventory/inventory-slot-types.h"
-#include "monster-race//race-ability-mask.h"
+#include "monster-race/race-ability-mask.h"
 #include "monster-race/race-resistance-mask.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
@@ -79,7 +79,7 @@ static void attack_confuse(PlayerType *player_ptr, player_attack_type *pa_ptr, b
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
     } else {
         msg_print(_("{}は混乱したようだ。", "{} appears confused."), str_upcase_first(pa_ptr->m_name));
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::CONFUSION, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::CONFUSION) + 10 + randint0(player_ptr->lev) / 5);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::CONFUSION, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::CONFUSION) + 10 + randint0(PlayerLevel::get_instance().current()) / 5);
     }
 }
 
@@ -101,7 +101,7 @@ static void attack_stun(PlayerType *player_ptr, player_attack_type *pa_ptr, bool
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
     } else {
         msg_print(_("{}は朦朧としたようだ。", "{} appears stunned."), str_upcase_first(pa_ptr->m_name));
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::STUN, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::STUN) + 10 + randint0(player_ptr->lev) / 5);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::STUN, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::STUN) + 10 + randint0(PlayerLevel::get_instance().current()) / 5);
     }
 }
 
@@ -123,7 +123,7 @@ static void attack_scare(PlayerType *player_ptr, player_attack_type *pa_ptr, boo
         msg_print(_("{}には効果がなかった。", "{} is unaffected."), str_upcase_first(pa_ptr->m_name));
     } else {
         msg_print(_("{}は恐怖して逃げ出した！", "{} flees in terror!"), str_upcase_first(pa_ptr->m_name));
-        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::FEAR, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FEAR) + 10 + randint0(player_ptr->lev) / 5);
+        (void)player_ptr->current_floor_ptr->set_monster_timed_effect(pa_ptr->m_idx, MonsterTimedEffect::FEAR, pa_ptr->m_ptr->get_timed_effect(MonsterTimedEffect::FEAR) + 10 + randint0(PlayerLevel::get_instance().current()) / 5);
     }
 }
 

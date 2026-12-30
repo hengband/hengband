@@ -81,10 +81,10 @@ static bool resisted_psi_because_weird_mind_or_powerful(EffectMonster *em_ptr)
  * 1) UNDEADまたはDEMONである
  * 2) レベルが詠唱者の レベル/2 より大きい
  */
-static bool reflects_psi_with_currupted_mind(PlayerType *player_ptr, EffectMonster *em_ptr)
+static bool reflects_psi_with_currupted_mind(EffectMonster *em_ptr)
 {
     bool is_corrupted = em_ptr->monrace->kind_flags.has_any_of(has_corrupted_mind);
-    is_corrupted &= (em_ptr->monrace->level > player_ptr->lev / 2);
+    is_corrupted &= (em_ptr->monrace->level > PlayerLevel::get_instance().current() / 2);
     is_corrupted &= one_in_(2);
     if (!is_corrupted) {
         return false;
@@ -150,7 +150,7 @@ static void effect_monster_psi_resist(PlayerType *player_ptr, EffectMonster *em_
     if (!resisted_psi_because_weird_mind_or_powerful(em_ptr)) {
         return;
     }
-    if (!reflects_psi_with_currupted_mind(player_ptr, em_ptr)) {
+    if (!reflects_psi_with_currupted_mind(em_ptr)) {
         return;
     }
 
@@ -244,7 +244,7 @@ static bool effect_monster_psi_drain_resist(PlayerType *player_ptr, EffectMonste
     if (!resisted_psi_because_weird_mind_or_powerful(em_ptr)) {
         return false;
     }
-    if (!reflects_psi_with_currupted_mind(player_ptr, em_ptr)) {
+    if (!reflects_psi_with_currupted_mind(em_ptr)) {
         return true;
     }
 

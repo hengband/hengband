@@ -463,7 +463,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                     }
                 }
 
-                if ((monrace.level + 10) > player_ptr->lev) {
+                if ((monrace.level + 10) > PlayerLevel::get_instance().current()) {
                     PlayerSkill(player_ptr).gain_range_weapon_exp(j_ptr);
                 }
 
@@ -643,7 +643,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
         }
 
         /* Chance of breakage (during attacks) */
-        auto j = (hit_body ? breakage_chance(player_ptr, &fire_item, PlayerClass(player_ptr).equals(PlayerClassType::ARCHER), snipe_type) : 0);
+        auto j = (hit_body ? breakage_chance(&fire_item, PlayerClass(player_ptr).equals(PlayerClassType::ARCHER), snipe_type) : 0);
         const Pos2D pos_impact(y, x);
         if (stick_to) {
             const auto m_idx = floor.get_grid(pos_impact).m_idx;

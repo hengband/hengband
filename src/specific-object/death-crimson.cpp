@@ -28,24 +28,26 @@ static bool fire_crimson(PlayerType *player_ptr)
 
     const auto [ty, tx] = dir.get_target_position(player_ptr->get_position(), 99);
 
+    const auto shot_count_level = PlayerLevel::get_instance().current();
     int num = 1;
     if (PlayerClass(player_ptr).equals(PlayerClassType::ARCHER)) {
-        if (player_ptr->lev >= 10) {
+        if (shot_count_level >= 10) {
             num++;
         }
 
-        if (player_ptr->lev >= 30) {
+        if (shot_count_level >= 30) {
             num++;
         }
 
-        if (player_ptr->lev >= 45) {
+        if (shot_count_level >= 45) {
             num++;
         }
     }
 
     BIT_FLAGS flg = PROJECT_STOP | PROJECT_GRID | PROJECT_ITEM | PROJECT_KILL;
     for (int i = 0; i < num; i++) {
-        (void)project(player_ptr, 0, player_ptr->lev / 20 + 1, ty, tx, player_ptr->lev * player_ptr->lev * 6 / 50, AttributeType::ROCKET, flg);
+        const auto player_level = PlayerLevel::get_instance().current();
+        (void)project(player_ptr, 0, player_level / 20 + 1, ty, tx, player_level * player_level * 6 / 50, AttributeType::ROCKET, flg);
     }
 
     return true;

@@ -26,6 +26,7 @@ public:
     int current() const;
     int max_level() const;
     bool is_drained() const;
+    int pseudo_monster_level() const;
     void reset();
     void assign_current(int level);
     void assign_max_level(int level);

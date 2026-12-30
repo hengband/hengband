@@ -10,7 +10,6 @@
 #include "system/player-type-definition.h"
 #include "term/screen-processor.h"
 #include "term/term-color-types.h"
-#include "util/string-processor.h"
 #include "view/display-fruit.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
@@ -37,7 +36,7 @@ void gamble_comm(PlayerType *player_ptr, int cmd)
     }
 
     clear_bldg(5, 23);
-    auto maxbet = player_ptr->lev * 200;
+    auto maxbet = PlayerLevel::get_instance().current() * 200;
     maxbet = std::min(maxbet, player_ptr->au);
     constexpr auto prompt = _("賭け金？", "Your wager ?");
     const auto wager = input_integer(prompt, 1, maxbet, 1);

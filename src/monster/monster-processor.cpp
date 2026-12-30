@@ -252,6 +252,7 @@ void process_monster(PlayerType *player_ptr, MONSTER_IDX m_idx)
  */
 bool process_stealth(PlayerType *player_ptr, MONSTER_IDX m_idx)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto ninja_data = PlayerClass(player_ptr).get_specific_data<ninja_data_type>();
     if (!ninja_data || !ninja_data->s_stealth) {
         return true;
@@ -259,7 +260,7 @@ bool process_stealth(PlayerType *player_ptr, MONSTER_IDX m_idx)
 
     const auto &monster = player_ptr->current_floor_ptr->m_list[m_idx];
     const auto &monrace = monster.get_monrace();
-    int tmp = player_ptr->lev * 6 + (player_ptr->skill_stl + 10) * 4;
+    int tmp = player_level * 6 + (player_ptr->skill_stl + 10) * 4;
     if (player_ptr->monlite) {
         tmp /= 3;
     }
@@ -268,7 +269,7 @@ bool process_stealth(PlayerType *player_ptr, MONSTER_IDX m_idx)
         tmp /= 2;
     }
 
-    if (monrace.level > (player_ptr->lev * player_ptr->lev / 20 + 10)) {
+    if (monrace.level > (player_level * player_level / 20 + 10)) {
         tmp /= 3;
     }
 

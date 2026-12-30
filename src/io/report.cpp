@@ -29,13 +29,10 @@
 #include "term/screen-processor.h"
 #include "view/display-messages.h"
 #include "world/world.h"
-#include <algorithm>
 #include <fmt/format.h>
-#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <vector>
 
 std::string screen_dump;
 
@@ -196,9 +193,9 @@ bool report_score(PlayerType *player_ptr)
     score_ss << fmt::format("name: {}\n", player_ptr->name)
              << fmt::format("version: {}\n", AngbandSystem::get_instance().build_version_expression(VersionExpression::FULL))
              << fmt::format("score: {}\n", calc_score(player_ptr))
-             << fmt::format("level: {}\n", player_ptr->lev)
+             << fmt::format("level: {}\n", PlayerLevel::get_instance().current())
              << fmt::format("depth: {}\n", player_ptr->current_floor_ptr->dun_level)
-             << fmt::format("maxlv: {}\n", player_ptr->max_plv)
+             << fmt::format("maxlv: {}\n", PlayerLevel::get_instance().max_level())
              << fmt::format("maxdp: {}\n", DungeonRecords::get_instance().get_record(DungeonId::ANGBAND).get_max_level())
              << fmt::format("au: {}\n", player_ptr->au);
     const auto &igd = InnerGameData::get_instance();

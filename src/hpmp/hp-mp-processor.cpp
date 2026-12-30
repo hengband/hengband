@@ -19,7 +19,6 @@
 #include "player-base/player-race.h"
 #include "player-info/monk-data-type.h"
 #include "player-info/race-info.h"
-#include "player-info/race-types.h"
 #include "player-info/samurai-data-type.h"
 #include "player/attack-defense-types.h"
 #include "player/digestion-processor.h"
@@ -27,7 +26,6 @@
 #include "player/player-status-flags.h"
 #include "player/player-status-resist.h"
 #include "player/player-status.h"
-#include "player/special-defense-types.h"
 #include "status/bad-status-setter.h"
 #include "status/element-resistance.h"
 #include "system/deferred-update-requests.h"
@@ -110,6 +108,7 @@ static bool deal_damege_by_feat(PlayerType *player_ptr, const Grid &grid, concpt
  */
 void process_player_hp_mp(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto &grid = floor.get_grid(player_ptr->get_position());
     const auto &terrain = grid.get_terrain();
@@ -211,7 +210,7 @@ void process_player_hp_mp(PlayerType *player_ptr)
     if (can_drown && !player_ptr->levitation && !player_ptr->can_swim && !has_resist_water(player_ptr)) {
         if (calc_inventory_weight(player_ptr) > calc_weight_limit(player_ptr)) {
             msg_print(_("溺れている！", "You are drowning!"));
-            take_hit(player_ptr, DAMAGE_NOESCAPE, randint1(player_ptr->lev), _("溺れ", "drowning"));
+            take_hit(player_ptr, DAMAGE_NOESCAPE, randint1(player_level), _("溺れ", "drowning"));
             cave_no_regen = true;
             sound(SoundKind::TERRAIN_DAMAGE);
         }
@@ -219,7 +218,7 @@ void process_player_hp_mp(PlayerType *player_ptr)
 
     if (get_player_flags(player_ptr, TR_SELF_FIRE) && !has_immune_fire(player_ptr)) {
         int damage;
-        damage = player_ptr->lev;
+        damage = player_level;
         if (race.tr_flags().has(TR_VUL_FIRE)) {
             damage += damage / 3;
         }
@@ -237,7 +236,7 @@ void process_player_hp_mp(PlayerType *player_ptr)
 
     if (get_player_flags(player_ptr, TR_SELF_ELEC) && !has_immune_elec(player_ptr)) {
         int damage;
-        damage = player_ptr->lev;
+        damage = player_level;
         if (race.tr_flags().has(TR_VUL_ELEC)) {
             damage += damage / 3;
         }
@@ -255,7 +254,7 @@ void process_player_hp_mp(PlayerType *player_ptr)
 
     if (get_player_flags(player_ptr, TR_SELF_COLD) && !has_immune_cold(player_ptr)) {
         int damage;
-        damage = player_ptr->lev;
+        damage = player_level;
         if (race.tr_flags().has(TR_VUL_COLD)) {
             damage += damage / 3;
         }
@@ -337,7 +336,7 @@ void process_player_hp_mp(PlayerType *player_ptr)
         auto should_damage = !is_invuln(player_ptr);
         should_damage &= player_ptr->wraith_form == 0;
         should_damage &= player_ptr->tim_pass_wall == 0;
-        should_damage &= (player_ptr->chp > (player_ptr->lev / 5)) || !has_pass_wall(player_ptr);
+        should_damage &= (player_ptr->chp > (player_level / 5)) || !has_pass_wall(player_ptr);
         if (should_damage) {
             concptr dam_desc;
             cave_no_regen = true;
@@ -350,7 +349,7 @@ void process_player_hp_mp(PlayerType *player_ptr)
                 dam_desc = _("硬い岩", "solid rock");
             }
 
-            take_hit(player_ptr, DAMAGE_NOESCAPE, 1 + (player_ptr->lev / 5), dam_desc);
+            take_hit(player_ptr, DAMAGE_NOESCAPE, 1 + (player_level / 5), dam_desc);
         }
     }
 

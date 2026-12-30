@@ -34,7 +34,6 @@
 #include "monster-floor/monster-lite.h"
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-update.h"
-#include "monster/smart-learn-types.h"
 #include "mutation/mutation-calculator.h"
 #include "mutation/mutation-flag-types.h"
 #include "mutation/mutation-investor-remover.h"
@@ -81,7 +80,6 @@
 #include "player/player-status-table.h"
 #include "player/player-view.h"
 #include "player/race-info-table.h"
-#include "player/special-defense-types.h"
 #include "realm/realm-hex-numbers.h"
 #include "realm/realm-song-numbers.h"
 #include "specific-object/torch.h"
@@ -93,7 +91,6 @@
 #include "spell/spells-status.h"
 #include "status/action-setter.h"
 #include "status/base-status.h"
-#include "sv-definition/sv-lite-types.h"
 #include "sv-definition/sv-weapon-types.h"
 #include "system/deferred-update-requests.h"
 #include "system/enums/terrain/pattern-tile-type.h"
@@ -426,8 +423,9 @@ static void update_bonuses(PlayerType *player_ptr)
  */
 static void update_max_hitpoints(PlayerType *player_ptr)
 {
-    int bonus = ((int)(adj_con_mhp[player_ptr->stat_index[A_CON]]) - 128) * player_ptr->lev / 4;
-    int mhp = player_ptr->player_hp[player_ptr->lev - 1];
+    const auto player_level = PlayerLevel::get_instance().current();
+    int bonus = ((int)(adj_con_mhp[player_ptr->stat_index[A_CON]]) - 128) * player_level / 4;
+    int mhp = player_ptr->player_hp[player_level - 1];
 
     PlayerClass pc(player_ptr);
     auto is_sorcerer = pc.equals(PlayerClassType::SORCERER);
@@ -438,8 +436,8 @@ static void update_max_hitpoints(PlayerType *player_ptr)
     }
 
     if (is_sorcerer) {
-        if (player_ptr->lev < 30) {
-            mhp = (mhp * (45 + player_ptr->lev) / 100);
+        if (player_level < 30) {
+            mhp = (mhp * (45 + player_level) / 100);
         } else {
             mhp = (mhp * 75 / 100);
         }
@@ -449,11 +447,11 @@ static void update_max_hitpoints(PlayerType *player_ptr)
     mhp += bonus;
 
     if (pc.equals(PlayerClassType::BERSERKER)) {
-        mhp = mhp * (110 + (((player_ptr->lev + 40) * (player_ptr->lev + 40) - 1550) / 110)) / 100;
+        mhp = mhp * (110 + (((player_level + 40) * (player_level + 40) - 1550) / 110)) / 100;
     }
 
-    if (mhp < player_ptr->lev + 1) {
-        mhp = player_ptr->lev + 1;
+    if (mhp < player_level + 1) {
+        mhp = player_level + 1;
     }
     if (is_hero(player_ptr)) {
         mhp += 10;
@@ -500,6 +498,7 @@ static void update_max_hitpoints(PlayerType *player_ptr)
  */
 static void update_num_of_spells(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &world = AngbandWorld::get_instance();
     if ((mp_ptr->spell_book == ItemKindType::NONE) || !world.character_generated || world.character_xtra) {
         return;
@@ -512,7 +511,7 @@ static void update_num_of_spells(PlayerType *player_ptr)
     }
 
     const auto spell_category = spell_category_name(mp_ptr->spell_book);
-    int levels = player_ptr->lev - *mp_ptr->spell_first + 1;
+    int levels = player_level - *mp_ptr->spell_first + 1;
     if (levels < 0) {
         levels = 0;
     }
@@ -560,7 +559,7 @@ static void update_num_of_spells(PlayerType *player_ptr)
         const auto &realm = is_realm1 ? pr.realm1() : pr.realm2();
         const auto &spell = realm.get_spell_info(spell_id);
 
-        if (spell.can_learn_at(player_ptr->lev)) {
+        if (spell.can_learn_at(player_level)) {
             continue;
         }
 
@@ -612,7 +611,7 @@ static void update_num_of_spells(PlayerType *player_ptr)
         const auto &realm = is_realm1 ? pr.realm1() : pr.realm2();
         const auto &spell = realm.get_spell_info(spell_id);
 
-        if (!spell.can_learn_at(player_ptr->lev)) {
+        if (!spell.can_learn_at(player_level)) {
             continue;
         }
 
@@ -634,7 +633,7 @@ static void update_num_of_spells(PlayerType *player_ptr)
         for (int j = 0; j < 32; j++) {
             const auto &spell = pr.realm1().get_spell_info(j);
 
-            if (!spell.can_learn_at(player_ptr->lev)) {
+            if (!spell.can_learn_at(player_level)) {
                 continue;
             }
 
@@ -687,6 +686,7 @@ static void update_num_of_spells(PlayerType *player_ptr)
  */
 static void update_max_mana(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (!mp_ptr->spell_first) {
         return;
     }
@@ -698,15 +698,15 @@ static void update_max_mana(PlayerType *player_ptr)
     use_direct_level |= pc.equals(PlayerClassType::BLUE_MAGE);
     use_direct_level |= pc.equals(PlayerClassType::ELEMENTALIST);
     if (use_direct_level) {
-        levels = player_ptr->lev;
+        levels = player_level;
     } else {
-        if (*mp_ptr->spell_first > player_ptr->lev) {
+        if (*mp_ptr->spell_first > player_level) {
             player_ptr->msp = 0;
             DeferredUpdateRequests::get_instance().set_flag(MainWindowRedrawingFlag::MP);
             return;
         }
 
-        levels = (player_ptr->lev - *mp_ptr->spell_first) + 1;
+        levels = (player_level - *mp_ptr->spell_first) + 1;
     }
 
     int msp;
@@ -730,7 +730,7 @@ static void update_max_mana(PlayerType *player_ptr)
             msp += msp / 4;
         }
         if (msp && pc.equals(PlayerClassType::SORCERER)) {
-            msp += msp * (25 + player_ptr->lev) / 100;
+            msp += msp * (25 + player_level) / 100;
         }
     }
 
@@ -944,6 +944,7 @@ static void update_max_mana(PlayerType *player_ptr)
  */
 short calc_num_fire(PlayerType *player_ptr, const ItemEntity *o_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int extra_shots = 0;
 
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
@@ -981,27 +982,27 @@ short calc_num_fire(PlayerType *player_ptr, const ItemEntity *o_ptr)
     const auto tval_ammo = o_ptr->get_arrow_kind();
     PlayerClass pc(player_ptr);
     if (pc.equals(PlayerClassType::RANGER) && (tval_ammo == ItemKindType::ARROW)) {
-        num += (player_ptr->lev * 4);
+        num += (player_level * 4);
     }
 
     if (pc.equals(PlayerClassType::CAVALRY) && (tval_ammo == ItemKindType::ARROW)) {
-        num += (player_ptr->lev * 3);
+        num += (player_level * 3);
     }
 
     if (pc.equals(PlayerClassType::ARCHER)) {
         if (tval_ammo == ItemKindType::ARROW) {
-            num += ((player_ptr->lev * 5) + 50);
+            num += ((player_level * 5) + 50);
         } else if ((tval_ammo == ItemKindType::BOLT) || (tval_ammo == ItemKindType::SHOT)) {
-            num += (player_ptr->lev * 4);
+            num += (player_level * 4);
         }
     }
 
     if (pc.equals(PlayerClassType::WARRIOR) && (tval_ammo <= ItemKindType::BOLT) && (tval_ammo >= ItemKindType::SHOT)) {
-        num += (player_ptr->lev * 2);
+        num += (player_level * 2);
     }
 
     if (pc.equals(PlayerClassType::ROGUE) && (tval_ammo == ItemKindType::SHOT)) {
-        num += (player_ptr->lev * 4);
+        num += (player_level * 4);
     }
 
     return (int16_t)num;
@@ -1019,6 +1020,7 @@ short calc_num_fire(PlayerType *player_ptr, const ItemEntity *o_ptr)
  */
 static ACTION_SKILL_POWER calc_disarming(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ACTION_SKILL_POWER pow;
     const player_race_info *tmp_rp_ptr;
 
@@ -1032,7 +1034,7 @@ static ACTION_SKILL_POWER calc_disarming(PlayerType *player_ptr)
     const auto &player_personality = personality_info[player_ptr->ppersonality];
 
     pow = tmp_rp_ptr->r_dis + player_class.c_dis + player_personality.a_dis;
-    pow += ((cp_ptr->x_dis * player_ptr->lev / 10) + (ap_ptr->a_dis * player_ptr->lev / 50));
+    pow += ((cp_ptr->x_dis * player_level / 10) + (ap_ptr->a_dis * player_level / 50));
     pow += adj_dex_dis[player_ptr->stat_index[A_DEX]];
     pow += adj_int_dis[player_ptr->stat_index[A_INT]];
     return pow;
@@ -1051,6 +1053,7 @@ static ACTION_SKILL_POWER calc_disarming(PlayerType *player_ptr)
  */
 static ACTION_SKILL_POWER calc_device_ability(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ACTION_SKILL_POWER pow;
     const player_race_info *tmp_rp_ptr;
 
@@ -1064,7 +1067,7 @@ static ACTION_SKILL_POWER calc_device_ability(PlayerType *player_ptr)
     const auto &player_personality = personality_info[player_ptr->ppersonality];
 
     pow = tmp_rp_ptr->r_dev + player_class.c_dev + player_personality.a_dev;
-    pow += ((player_class.x_dev * player_ptr->lev / 10) + (ap_ptr->a_dev * player_ptr->lev / 50));
+    pow += ((player_class.x_dev * player_level / 10) + (ap_ptr->a_dev * player_level / 50));
 
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
         ItemEntity *o_ptr;
@@ -1107,6 +1110,7 @@ static ACTION_SKILL_POWER calc_device_ability(PlayerType *player_ptr)
  */
 static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ACTION_SKILL_POWER pow;
     const player_race_info *tmp_rp_ptr;
 
@@ -1120,10 +1124,10 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
     const auto &player_personality = personality_info[player_ptr->ppersonality];
 
     pow = tmp_rp_ptr->r_sav + player_class.c_sav + player_personality.a_sav;
-    pow += ((cp_ptr->x_sav * player_ptr->lev / 10) + (ap_ptr->a_sav * player_ptr->lev / 50));
+    pow += ((cp_ptr->x_sav * player_level / 10) + (ap_ptr->a_sav * player_level / 50));
 
     if (player_ptr->muta.has(PlayerMutationType::MAGIC_RES)) {
-        pow += (15 + (player_ptr->lev / 5));
+        pow += (15 + (player_level / 5));
     }
 
     if (has_resist_curse(player_ptr)) {
@@ -1131,7 +1135,7 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
     }
 
     if (player_ptr->bless_blade) {
-        pow += 6 + (player_ptr->lev - 1) / 10;
+        pow += 6 + (player_level - 1) / 10;
     }
 
     pow += adj_wis_sav[player_ptr->stat_index[A_WIS]];
@@ -1148,16 +1152,16 @@ static ACTION_SKILL_POWER calc_saving_throw(PlayerType *player_ptr)
         pow -= 30;
     }
 
-    if (player_ptr->anti_magic && (pow < (90 + player_ptr->lev))) {
-        pow = 90 + player_ptr->lev;
+    if (player_ptr->anti_magic && (pow < (90 + player_level))) {
+        pow = 90 + player_level;
     }
 
     if (player_ptr->effects()->expand().is_active()) {
         pow = 10;
     }
 
-    if ((player_ptr->ult_res || player_ptr->resist_magic || player_ptr->magicdef) && (pow < (95 + player_ptr->lev))) {
-        pow = 95 + player_ptr->lev;
+    if ((player_ptr->ult_res || player_ptr->resist_magic || player_ptr->magicdef) && (pow < (95 + player_level))) {
+        pow = 95 + player_level;
     }
 
     if (player_ptr->down_saving) {
@@ -1192,7 +1196,7 @@ static ACTION_SKILL_POWER calc_search(PlayerType *player_ptr)
     const auto &player_class = class_info.at(player_ptr->pclass);
     const auto &player_personality = personality_info[player_ptr->ppersonality];
     pow = tmp_rp_ptr->r_srh + player_class.c_srh + player_personality.a_srh;
-    pow += (player_class.x_srh * player_ptr->lev / 10);
+    pow += (player_class.x_srh * PlayerLevel::get_instance().current() / 10);
 
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
         ItemEntity *o_ptr;
@@ -1241,7 +1245,7 @@ static ACTION_SKILL_POWER calc_search_freq(PlayerType *player_ptr)
     const auto &player_class = class_info.at(player_ptr->pclass);
     const auto &player_personality = personality_info[player_ptr->ppersonality];
     pow = tmp_rp_ptr->r_fos + player_class.c_fos + player_personality.a_fos;
-    pow += (player_class.x_fos * player_ptr->lev / 10);
+    pow += (player_class.x_fos * PlayerLevel::get_instance().current() / 10);
 
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
         ItemEntity *o_ptr;
@@ -1275,6 +1279,7 @@ static ACTION_SKILL_POWER calc_search_freq(PlayerType *player_ptr)
  */
 static ACTION_SKILL_POWER calc_to_hit_melee(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ACTION_SKILL_POWER pow;
     const auto &player_class = class_info.at(player_ptr->pclass);
     const auto &player_personality = personality_info[player_ptr->ppersonality];
@@ -1286,7 +1291,7 @@ static ACTION_SKILL_POWER calc_to_hit_melee(PlayerType *player_ptr)
     }
 
     pow = tmp_rp_ptr->r_thn + player_class.c_thn + player_personality.a_thn;
-    pow += ((player_class.x_thn * player_ptr->lev / 10) + (player_personality.a_thn * player_ptr->lev / 50));
+    pow += ((player_class.x_thn * player_level / 10) + (player_personality.a_thn * player_level / 50));
     return pow;
 }
 
@@ -1299,6 +1304,7 @@ static ACTION_SKILL_POWER calc_to_hit_melee(PlayerType *player_ptr)
  */
 static ACTION_SKILL_POWER calc_to_hit_shoot(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ACTION_SKILL_POWER pow;
     const auto &player_class = class_info.at(player_ptr->pclass);
     const auto &player_personality = personality_info[player_ptr->ppersonality];
@@ -1310,7 +1316,7 @@ static ACTION_SKILL_POWER calc_to_hit_shoot(PlayerType *player_ptr)
     }
 
     pow = tmp_rp_ptr->r_thb + player_class.c_thb + player_personality.a_thb;
-    pow += ((player_class.x_thb * player_ptr->lev / 10) + (player_personality.a_thb * player_ptr->lev / 50));
+    pow += ((player_class.x_thb * player_level / 10) + (player_personality.a_thb * player_level / 50));
     return pow;
 }
 
@@ -1324,6 +1330,7 @@ static ACTION_SKILL_POWER calc_to_hit_shoot(PlayerType *player_ptr)
  */
 static ACTION_SKILL_POWER calc_to_hit_throw(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ACTION_SKILL_POWER pow;
     const auto &player_class = class_info.at(player_ptr->pclass);
     const auto &player_personality = personality_info[player_ptr->ppersonality];
@@ -1335,7 +1342,7 @@ static ACTION_SKILL_POWER calc_to_hit_throw(PlayerType *player_ptr)
     }
 
     pow = tmp_rp_ptr->r_thb + player_class.c_thb + player_personality.a_thb;
-    pow += ((player_class.x_thb * player_ptr->lev / 10) + (player_personality.a_thb * player_ptr->lev / 50));
+    pow += ((player_class.x_thb * player_level / 10) + (player_personality.a_thb * player_level / 50));
 
     if (is_shero(player_ptr)) {
         pow -= 20;
@@ -1359,6 +1366,7 @@ static ACTION_SKILL_POWER calc_to_hit_throw(PlayerType *player_ptr)
  */
 static ACTION_SKILL_POWER calc_skill_dig(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ItemEntity *o_ptr;
 
     ACTION_SKILL_POWER pow;
@@ -1366,7 +1374,7 @@ static ACTION_SKILL_POWER calc_skill_dig(PlayerType *player_ptr)
     pow = 0;
 
     if (PlayerRace(player_ptr).equals(PlayerRaceType::ENT) && !player_ptr->inventory[INVEN_MAIN_HAND]->is_valid()) {
-        pow += player_ptr->lev * 10;
+        pow += player_level * 10;
     }
 
     if (is_shero(player_ptr)) {
@@ -1376,7 +1384,7 @@ static ACTION_SKILL_POWER calc_skill_dig(PlayerType *player_ptr)
     pow += adj_str_dig[player_ptr->stat_index[A_STR]];
 
     if (PlayerClass(player_ptr).equals(PlayerClassType::BERSERKER)) {
-        pow += (100 + player_ptr->lev * 8);
+        pow += (100 + player_level * 8);
     }
 
     for (const auto i_idx : INVEN_WIELDING_SLOTS) {
@@ -1426,6 +1434,7 @@ static bool is_heavy_wield(PlayerType *player_ptr, int i)
 
 static int16_t calc_num_blow(PlayerType *player_ptr, int i)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     int16_t num_blow = 1;
 
     const auto *o_ptr = player_ptr->inventory[INVEN_MAIN_HAND + i].get();
@@ -1456,7 +1465,7 @@ static int16_t calc_num_blow(PlayerType *player_ptr, int i)
             str_index = (adj_str_blow[player_ptr->stat_index[A_STR]] * mul / div);
 
             if (has_two_handed_weapons(player_ptr) && !has_disable_two_handed_bonus(player_ptr, 0)) {
-                str_index += pc.equals(PlayerClassType::WARRIOR) || pc.equals(PlayerClassType::BERSERKER) ? (player_ptr->lev / 23 + 1) : 1;
+                str_index += pc.equals(PlayerClassType::WARRIOR) || pc.equals(PlayerClassType::BERSERKER) ? (player_level / 23 + 1) : 1;
             }
             if (pc.equals(PlayerClassType::NINJA)) {
                 str_index = std::max(0, str_index - 1);
@@ -1477,9 +1486,9 @@ static int16_t calc_num_blow(PlayerType *player_ptr, int i)
 
             num_blow += (int16_t)player_ptr->extra_blows[i];
             if (pc.equals(PlayerClassType::WARRIOR)) {
-                num_blow += (player_ptr->lev / 40);
+                num_blow += (player_level / 40);
             } else if (pc.equals(PlayerClassType::BERSERKER)) {
-                num_blow += (player_ptr->lev / 23);
+                num_blow += (player_level / 23);
             } else if (pc.equals(PlayerClassType::ROGUE) && (o_ptr->weight < 50) && (player_ptr->stat_index[A_DEX] >= 30)) {
                 num_blow++;
             }
@@ -1507,7 +1516,7 @@ static int16_t calc_num_blow(PlayerType *player_ptr, int i)
     }
     /* Different calculation for monks with empty hands */
     if (is_martial_arts_mode(player_ptr)) {
-        int blow_base = player_ptr->lev + adj_dex_blow[player_ptr->stat_index[A_DEX]];
+        int blow_base = player_level + adj_dex_blow[player_ptr->stat_index[A_DEX]];
         num_blow = 0;
 
         if (pc.equals(PlayerClassType::FORCETRAINER)) {
@@ -1553,7 +1562,7 @@ static int16_t calc_num_blow(PlayerType *player_ptr, int i)
 
         if (pc.monk_stance_is(MonkStanceType::GENBU)) {
             num_blow -= 2;
-            if (pc.equals(PlayerClassType::MONK) && (player_ptr->lev > 42)) {
+            if (pc.equals(PlayerClassType::MONK) && (player_level > 42)) {
                 num_blow--;
             }
             if (num_blow < 0) {
@@ -1634,7 +1643,7 @@ static ARMOUR_CLASS calc_base_ac(PlayerType *player_ptr)
     const auto o_ptr_mh = player_ptr->inventory[INVEN_MAIN_HAND].get();
     const auto o_ptr_sh = player_ptr->inventory[INVEN_SUB_HAND].get();
     if (o_ptr_mh->is_protector() || o_ptr_sh->is_protector()) {
-        ac += player_ptr->skill_exp[PlayerSkillKindType::SHIELD] * (1 + player_ptr->lev / 22) / 2000;
+        ac += player_ptr->skill_exp[PlayerSkillKindType::SHIELD] * (1 + PlayerLevel::get_instance().current() / 22) / 2000;
     }
 
     return ac;
@@ -1648,6 +1657,7 @@ static ARMOUR_CLASS calc_base_ac(PlayerType *player_ptr)
  */
 static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     ARMOUR_CLASS ac = 0;
     if (player_ptr->yoiyami) {
         return 0;
@@ -1681,7 +1691,7 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
 
     PlayerClass pc(player_ptr);
     if (pc.equals(PlayerClassType::BERSERKER)) {
-        ac += 10 + player_ptr->lev / 2;
+        ac += 10 + player_level / 2;
     }
 
     if (pc.equals(PlayerClassType::SORCERER)) {
@@ -1717,7 +1727,7 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
 
     PlayerRace pr(player_ptr);
     if (pr.equals(PlayerRaceType::GOLEM) || pr.equals(PlayerRaceType::ANDROID)) {
-        ac += 10 + (player_ptr->lev * 2 / 5);
+        ac += 10 + (player_level * 2 / 5);
     }
 
     if (set_quick_and_tiny(player_ptr)) {
@@ -1746,22 +1756,22 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
 
     if (pc.is_martial_arts_pro() && !heavy_armor(player_ptr)) {
         if (!player_ptr->inventory[INVEN_BODY]->is_valid()) {
-            ac += (player_ptr->lev * 3) / 2;
+            ac += (player_level * 3) / 2;
         }
-        if (!player_ptr->inventory[INVEN_OUTER]->is_valid() && (player_ptr->lev > 15)) {
-            ac += ((player_ptr->lev - 13) / 3);
+        if (!player_ptr->inventory[INVEN_OUTER]->is_valid() && (player_level > 15)) {
+            ac += ((player_level - 13) / 3);
         }
-        if (!player_ptr->inventory[INVEN_SUB_HAND]->is_valid() && (player_ptr->lev > 10)) {
-            ac += ((player_ptr->lev - 8) / 3);
+        if (!player_ptr->inventory[INVEN_SUB_HAND]->is_valid() && (player_level > 10)) {
+            ac += ((player_level - 8) / 3);
         }
-        if (!player_ptr->inventory[INVEN_HEAD]->is_valid() && (player_ptr->lev > 4)) {
-            ac += (player_ptr->lev - 2) / 3;
+        if (!player_ptr->inventory[INVEN_HEAD]->is_valid() && (player_level > 4)) {
+            ac += (player_level - 2) / 3;
         }
         if (!player_ptr->inventory[INVEN_ARMS]->is_valid()) {
-            ac += (player_ptr->lev / 2);
+            ac += (player_level / 2);
         }
         if (!player_ptr->inventory[INVEN_FEET]->is_valid()) {
-            ac += (player_ptr->lev / 3);
+            ac += (player_level / 3);
         }
     }
 
@@ -1794,7 +1804,7 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
     }
 
     if (pc.monk_stance_is(MonkStanceType::GENBU)) {
-        ac += (player_ptr->lev * player_ptr->lev) / 50;
+        ac += (player_level * player_level) / 50;
     } else if (pc.monk_stance_is(MonkStanceType::BYAKKO)) {
         ac -= 40;
     } else if (pc.monk_stance_is(MonkStanceType::SEIRYU)) {
@@ -1823,7 +1833,7 @@ static ARMOUR_CLASS calc_to_ac(PlayerType *player_ptr, bool is_real_value)
         const auto bi_id_main = player_ptr->inventory[INVEN_MAIN_HAND]->bi_id;
         const auto bi_id_sub = player_ptr->inventory[INVEN_SUB_HAND]->bi_id;
         if (((bi_id_main == 0) || can_attack_with_main_hand(player_ptr)) && ((bi_id_sub == 0) || can_attack_with_sub_hand(player_ptr))) {
-            ac += player_ptr->lev / 2 + 5;
+            ac += player_level / 2 + 5;
         }
     }
 
@@ -2156,6 +2166,7 @@ static int calc_non_weapon_bonus_for_hand(PlayerType *player_ptr, player_hand ca
 
 static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_real_value)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto *o_ptr = player_ptr->inventory[slot].get();
     player_hand calc_hand = PLAYER_HAND_OTHER;
     if (slot == INVEN_MAIN_HAND) {
@@ -2169,7 +2180,7 @@ static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_
     damage += ((int)(adj_str_td[player_ptr->stat_index[A_STR]]) - 128);
 
     if (is_shero(player_ptr)) {
-        damage += 3 + (player_ptr->lev / 5);
+        damage += 3 + (player_level / 5);
     }
 
     damage -= player_ptr->effects()->stun().get_damage_penalty();
@@ -2177,9 +2188,9 @@ static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_
     if (pc.equals(PlayerClassType::PRIEST) && o_ptr->is_unsuitable_weapon_for_priest(get_priest_blessing(player_ptr))) {
         damage -= 2;
     } else if (pc.equals(PlayerClassType::BERSERKER)) {
-        damage += player_ptr->lev / 6;
+        damage += player_level / 6;
         if (((calc_hand == PLAYER_HAND_MAIN) && !can_attack_with_sub_hand(player_ptr)) || has_two_handed_weapons(player_ptr)) {
-            damage += player_ptr->lev / 6;
+            damage += player_level / 6;
         }
     } else if (pc.equals(PlayerClassType::SORCERER)) {
         auto is_suitable = o_ptr->bi_key == BaseitemKey(ItemKindType::HAFTED, SV_WIZSTAFF);
@@ -2221,13 +2232,13 @@ static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_
     }
 
     if (is_martial_arts_mode(player_ptr) && (!heavy_armor(player_ptr) || !pc.equals(PlayerClassType::BERSERKER))) {
-        damage += (player_ptr->lev / 6);
+        damage += (player_level / 6);
     }
 
     // 朱雀の構えをとっているとき、格闘ダメージに -(レベル)/6 の修正を得る。
     if (PlayerClass(player_ptr).monk_stance_is(MonkStanceType::SUZAKU)) {
         if (is_martial_arts_mode(player_ptr) && calc_hand == PLAYER_HAND_MAIN) {
-            damage -= (player_ptr->lev / 6);
+            damage -= (player_level / 6);
         }
     }
 
@@ -2241,6 +2252,7 @@ static short calc_to_damage(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_
  */
 static short calc_to_hit(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_real_value)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto hit = 0;
 
     /* Base bonuses */
@@ -2346,9 +2358,9 @@ static short calc_to_hit(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_rea
         if (pc.equals(PlayerClassType::PRIEST) && o_ptr->is_unsuitable_weapon_for_priest(get_priest_blessing(player_ptr))) {
             hit -= 2;
         } else if (pc.equals(PlayerClassType::BERSERKER)) {
-            hit += player_ptr->lev / 5;
+            hit += player_level / 5;
             if (((calc_hand == PLAYER_HAND_MAIN) && !can_attack_with_sub_hand(player_ptr)) || has_two_handed_weapons(player_ptr)) {
-                hit += player_ptr->lev / 5;
+                hit += player_level / 5;
             }
         } else if (pc.equals(PlayerClassType::SORCERER)) {
             auto is_suitable = o_ptr->bi_key == BaseitemKey(ItemKindType::HAFTED, SV_WIZSTAFF);
@@ -2386,7 +2398,7 @@ static short calc_to_hit(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_rea
 
     /* Martial arts bonus */
     if (is_martial_arts_mode(player_ptr) && (!heavy_armor(player_ptr) || !pc.equals(PlayerClassType::BERSERKER))) {
-        hit += (player_ptr->lev / 3);
+        hit += (player_level / 3);
     }
 
     /* Two handed combat penalty */
@@ -2395,7 +2407,7 @@ static short calc_to_hit(PlayerType *player_ptr, INVENTORY_IDX slot, bool is_rea
     // 朱雀の構えをとっているとき、格闘命中に -(レベル)/3 の修正を得る。
     if (PlayerClass(player_ptr).monk_stance_is(MonkStanceType::SUZAKU)) {
         if (is_martial_arts_mode(player_ptr) && calc_hand == PLAYER_HAND_MAIN) {
-            hit -= (player_ptr->lev / 3);
+            hit -= (player_level / 3);
         }
     }
 
@@ -2442,7 +2454,7 @@ static int16_t calc_to_hit_bow(PlayerType *player_ptr, bool is_real_value)
 
     if (bow.is_valid() && !is_heavy) {
         if (PlayerClass(player_ptr).equals(PlayerClassType::SNIPER) && (player_ptr->tval_ammo == ItemKindType::BOLT)) {
-            pow += (10 + (player_ptr->lev / 5));
+            pow += (10 + (PlayerLevel::get_instance().current() / 5));
         }
     }
 
@@ -2478,7 +2490,7 @@ static int16_t calc_to_damage_misc(PlayerType *player_ptr)
     }
 
     if (is_shero(player_ptr)) {
-        to_dam += 3 + (player_ptr->lev / 5);
+        to_dam += 3 + (PlayerLevel::get_instance().current() / 5);
     }
 
     to_dam -= player_ptr->effects()->stun().get_damage_penalty();
@@ -2753,7 +2765,6 @@ void check_experience(PlayerType *player_ptr)
     };
     while ((pl.current() > 1) && (player_ptr->exp < calc_next_level_exp(pl.current() - 1, player_ptr->expfact, android))) {
         pl.down();
-        player_ptr->lev = pl.current();
         request_level_change_recalculation();
         static constexpr auto flags_mwrf = {
             MainWindowRedrawingFlag::LEVEL,
@@ -2769,9 +2780,8 @@ void check_experience(PlayerType *player_ptr)
     bool level_inc_stat = false;
     while ((pl.current() < PLAYER_MAX_MAX_LEVEL) && (player_ptr->exp >= calc_next_level_exp(pl.current(), player_ptr->expfact, android))) {
         const auto reached_new_max = pl.up();
-        player_ptr->lev = pl.current();
+        const auto player_level = pl.current();
         if (reached_new_max) {
-            player_ptr->max_plv = static_cast<int16_t>(pl.max_level());
 
             if (PlayerClass(player_ptr).equals(PlayerClassType::CHAOS_WARRIOR) || player_ptr->muta.has(PlayerMutationType::CHAOS_GIFT)) {
                 level_reward = true;
@@ -2783,11 +2793,11 @@ void check_experience(PlayerType *player_ptr)
             }
             level_inc_stat = true;
 
-            exe_write_diary(*player_ptr->current_floor_ptr, DiaryKind::LEVELUP, player_ptr->lev);
+            exe_write_diary(*player_ptr->current_floor_ptr, DiaryKind::LEVELUP, player_level);
         }
 
         sound(SoundKind::LEVEL);
-        msg_print(_("レベル {} にようこそ。", "Welcome to level {}."), player_ptr->lev);
+        msg_print(_("レベル {} にようこそ。", "Welcome to level {}."), player_level);
         request_level_change_recalculation();
         const auto flags_mwrf_levelup = {
             MainWindowRedrawingFlag::LEVEL,
@@ -2801,7 +2811,7 @@ void check_experience(PlayerType *player_ptr)
 
         player_ptr->level_up_message = false;
         if (level_inc_stat) {
-            if (!(player_ptr->max_plv % 10)) {
+            if (!(PlayerLevel::get_instance().max_level() % 10)) {
                 int choice;
                 screen_save();
                 while (true) {
@@ -2835,7 +2845,7 @@ void check_experience(PlayerType *player_ptr)
                 }
                 do_inc_stat(player_ptr, choice - 'a');
                 screen_load();
-            } else if (!(player_ptr->max_plv % 2)) {
+            } else if (!(PlayerLevel::get_instance().max_level() % 2)) {
                 do_inc_stat(player_ptr, randint0(6));
             }
         }

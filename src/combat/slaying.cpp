@@ -261,7 +261,7 @@ int calc_attack_damage_with_slay(PlayerType *player_ptr, ItemEntity *o_ptr, int 
 
         // 生命のあるモンスターには種族フラグが無いので、種族スレイの表とは別に倍率を比べる
         if ((player_ptr->tim_reaper_hand > 0) && monster.has_living_flag()) {
-            mult = std::max(mult, DeathRealmEffect::get_reaper_hand_multiplier(player_ptr->lev));
+            mult = std::max(mult, DeathRealmEffect::get_reaper_hand_multiplier(PlayerLevel::get_instance().current()));
         }
 
         mult = mult_brand(player_ptr, mult, flags, monster, SlayingAttackType::MELEE);

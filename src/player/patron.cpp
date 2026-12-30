@@ -122,6 +122,7 @@ Patron::Patron(LocalizedString &&name, std::vector<patron_reward> reward_table, 
 
 void Patron::gain_level_reward(PlayerType *player_ptr_, int chosen_reward)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     this->player_ptr = player_ptr_;
     int nasty_chance = 6;
     int type;
@@ -137,11 +138,11 @@ void Patron::gain_level_reward(PlayerType *player_ptr_, int chosen_reward)
         }
     }
 
-    if (this->player_ptr->lev == 13) {
+    if (player_level == 13) {
         nasty_chance = 2;
-    } else if (!(this->player_ptr->lev % 13)) {
+    } else if (!(player_level % 13)) {
         nasty_chance = 3;
-    } else if (!(this->player_ptr->lev % 14)) {
+    } else if (!(player_level % 14)) {
         nasty_chance = 12;
     }
 
@@ -312,8 +313,8 @@ void Patron::gain_level_reward(PlayerType *player_ptr_, int chosen_reward)
         case REW_HURT_LOT:
             msg_print(_("{}の声が響き渡った:", "The voice of {} booms out:"), this->name);
             msg_print(_("「苦しむがよい、無能な愚か者よ！」", "'Suffer, pathetic fool!'"));
-            fire_ball(this->player_ptr, AttributeType::DISINTEGRATE, Direction::self(), this->player_ptr->lev * 4, 4);
-            take_hit(this->player_ptr, DAMAGE_NOESCAPE, this->player_ptr->lev * 4, wrath_reason);
+            fire_ball(this->player_ptr, AttributeType::DISINTEGRATE, Direction::self(), player_level * 4, 4);
+            take_hit(this->player_ptr, DAMAGE_NOESCAPE, PlayerLevel::get_instance().current() * 4, wrath_reason);
             reward = _("分解の球が発生した。", "generating disintegration ball");
             break;
         case REW_HEAL_FUL:
@@ -409,7 +410,7 @@ void Patron::gain_level_reward(PlayerType *player_ptr_, int chosen_reward)
         case REW_WRATH:
             msg_print(_("{}の声が轟き渡った:", "The voice of {} thunders:"), this->name);
             msg_print(_("「死ぬがよい、下僕よ！」", "'Die, mortal!'"));
-            take_hit(this->player_ptr, DAMAGE_LOSELIFE, this->player_ptr->lev * 4, wrath_reason);
+            take_hit(this->player_ptr, DAMAGE_LOSELIFE, PlayerLevel::get_instance().current() * 4, wrath_reason);
             for (int stat = 0; stat < A_MAX; stat++) {
                 (void)dec_stat(this->player_ptr, stat, 10 + randint1(15), false);
             }
@@ -457,7 +458,7 @@ void Patron::gain_level_reward(PlayerType *player_ptr_, int chosen_reward)
             break;
         case REW_DISPEL_C:
             msg_print(_("{}の力が敵を攻撃するのを感じた！", "You can feel the power of {} assault your enemies!"), this->name);
-            (void)dispel_monsters(this->player_ptr, this->player_ptr->lev * 4);
+            (void)dispel_monsters(this->player_ptr, player_level * 4);
             break;
         case REW_IGNORE:
             msg_print(_("{}はあなたを無視した。", "{} ignores you."), this->name);

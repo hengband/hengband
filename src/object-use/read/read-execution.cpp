@@ -24,7 +24,6 @@
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 
 /*!
@@ -57,7 +56,7 @@ void ObjectReadEntity::execute(bool known)
     }
 
     SpellHex spell_hex(this->player_ptr);
-    if (spell_hex.is_spelling_any() && ((this->player_ptr->lev < 35) || spell_hex.is_casting_full_capacity())) {
+    if (spell_hex.is_spelling_any() && ((PlayerLevel::get_instance().current() < 35) || spell_hex.is_casting_full_capacity())) {
         (void)SpellHex(this->player_ptr).stop_all_spells();
     }
 
@@ -109,11 +108,12 @@ void ObjectReadEntity::change_virtue_as_read(ItemEntity &o_ref)
 
 void ObjectReadEntity::gain_exp_from_item_use(ItemEntity *o_ptr, bool is_identified)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (!is_identified || o_ptr->is_aware()) {
         return;
     }
 
     object_aware(this->player_ptr, *o_ptr);
     const auto item_level = o_ptr->get_baseitem_level();
-    gain_exp(this->player_ptr, (item_level + (this->player_ptr->lev >> 1)) / this->player_ptr->lev);
+    gain_exp(this->player_ptr, (item_level + (player_level >> 1)) / player_level);
 }

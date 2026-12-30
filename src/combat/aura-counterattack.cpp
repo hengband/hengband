@@ -160,7 +160,7 @@ static void aura_dark_by_monster_attack(PlayerType *player_ptr, MonsterAttackPla
         return;
     }
 
-    const auto dam = DeathRealmEffect::get_dark_aura_dice(player_ptr->lev).roll();
+    const auto dam = DeathRealmEffect::get_dark_aura_dice(PlayerLevel::get_instance().current()).roll();
     const auto message = fmt::format(_("{}は暗黒のオーラで傷ついた！", "{} is injured by the dark aura!"), str_upcase_first(monap_ptr->m_name));
     damage_by_aura(player_ptr, monap_ptr, dam, message, AttributeType::DARK, _("は倒れた。", " is destroyed."));
 }
@@ -209,7 +209,7 @@ static void aura_shadow_by_monster_attack(PlayerType *player_ptr, MonsterAttackP
     for (int j = 0; j < TABLE_SIZE; j++) {
         o_armed_ptr = player_ptr->inventory[table[j].slot].get();
         if (o_armed_ptr->is_valid() && o_armed_ptr->is_cursed() && o_armed_ptr->is_protector()) {
-            project(player_ptr, 0, 0, monap_ptr->m_ptr->fy, monap_ptr->m_ptr->fx, (player_ptr->lev * 2), table[j].type, flg);
+            project(player_ptr, 0, 0, monap_ptr->m_ptr->fy, monap_ptr->m_ptr->fx, (PlayerLevel::get_instance().current() * 2), table[j].type, flg);
         }
     }
 }

@@ -95,9 +95,7 @@ static void retire_as_winner(PlayerType *player_ptr)
     }
 
     player_ptr->exp = player_ptr->max_exp;
-    auto &pl = PlayerLevel::get_instance();
-    pl.restore_current_to_max_level();
-    player_ptr->lev = pl.current();
+    PlayerLevel::get_instance().restore_current_to_max_level();
     player_ptr->au += 10000000L;
     term_clear();
 

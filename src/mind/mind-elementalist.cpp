@@ -320,7 +320,7 @@ static AttributeType get_element_spells_type(PlayerType *player_ptr, int n)
     const auto &realm = element_types.at(player_ptr->element_realm);
     const auto t = realm.type.at(n);
     if (realm.extra.find(t) != realm.extra.end()) {
-        if (evaluate_percent(player_ptr->lev * 2)) {
+        if (evaluate_percent(PlayerLevel::get_instance().current() * 2)) {
             return realm.extra.at(t);
         }
     }
@@ -394,9 +394,9 @@ static mind_type get_elemental_info(PlayerType *player_ptr, int spell_idx)
  * @param spell_idx 呪文番号
  * @return std::string 魔法の効果を表す文字列
  */
-static std::string get_element_effect_info(PlayerType *player_ptr, int spell_idx)
+static std::string get_element_effect_info(int spell_idx)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     auto spell = i2enum<ElementSpells>(spell_idx);
     int dam = 0;
 
@@ -446,7 +446,7 @@ static bool cast_element_spell(PlayerType *player_ptr, SPELL_IDX spell_idx)
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto spell = i2enum<ElementSpells>(spell_idx);
     const auto &power = element_powers.at(spell);
-    const auto plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     switch (spell) {
     case ElementSpells::BOLT_1ST: {
         const auto dir = get_aim_dir(player_ptr);
@@ -647,7 +647,7 @@ static PERCENTAGE decide_element_chance(PlayerType *player_ptr, mind_type spell)
 {
     PERCENTAGE chance = spell.fail;
 
-    chance -= 3 * (player_ptr->lev - spell.min_lev);
+    chance -= 3 * (PlayerLevel::get_instance().current() - spell.min_lev);
     chance += player_ptr->to_m_chance;
     chance -= 3 * (adj_mag_stat[player_ptr->stat_index[A_WIS]] - 1);
 
@@ -701,7 +701,7 @@ static bool get_element_power(PlayerType *player_ptr, SPELL_IDX *sn, bool only_b
     int num = 0;
     TERM_LEN y = 1;
     TERM_LEN x = 10;
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     bool flag, redraw;
     int menu_line = (use_menu ? 1 : 0);
 
@@ -873,7 +873,7 @@ static bool try_cast_element_spell(PlayerType *player_ptr, SPELL_IDX spell_idx, 
     sound(SoundKind::FAIL);
 
     if (randint1(100) < chance / 2) {
-        int plev = player_ptr->lev;
+        const auto plev = PlayerLevel::get_instance().current();
         msg_print(_("元素の力が制御できない氾流となって解放された！", "The elemental power surges from you in an uncontrollable torrent!"));
         const auto element = get_element_types(player_ptr->element_realm)[0];
         constexpr auto flags = PROJECT_JUMP | PROJECT_KILL | PROJECT_GRID | PROJECT_ITEM;
@@ -965,7 +965,7 @@ void display_element_spell_list(PlayerType *player_ptr, int y, int x)
     int i;
     for (i = 0; i < spell_max; i++) {
         const auto spell = get_elemental_info(player_ptr, i);
-        if (spell.min_lev > player_ptr->lev) {
+        if (spell.min_lev > PlayerLevel::get_instance().current()) {
             break;
         }
 
@@ -975,7 +975,7 @@ void display_element_spell_list(PlayerType *player_ptr, int y, int x)
 
         const auto mana_cost = decide_element_mana_cost(player_ptr, spell);
         const auto chance = decide_element_chance(player_ptr, spell);
-        const auto comment = get_element_effect_info(player_ptr, i);
+        const auto comment = get_element_effect_info(i);
 
         constexpr auto fmt = "  {:c}) {:<30}{:2} {:4} {:3}%{}";
         const auto info_str = fmt::format(fmt, I2A(i), name, spell.min_lev, mana_cost, chance, comment);
@@ -1096,7 +1096,7 @@ bool has_element_resist(PlayerType *player_ptr, ElementRealmType realm, int requ
         return false;
     }
 
-    return (player_ptr->element_realm == realm) && (player_ptr->lev >= required_level);
+    return (player_ptr->element_realm == realm) && (PlayerLevel::get_instance().current() >= required_level);
 }
 
 /*!
@@ -1267,7 +1267,7 @@ tl::optional<ElementRealmType> select_element_realm(PlayerType *player_ptr)
  */
 void switch_element_racial(PlayerType *player_ptr, rc_type *rc_ptr)
 {
-    auto plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     rpi_type rpi;
     switch (player_ptr->element_realm) {
     case ElementRealmType::FIRE:
@@ -1448,7 +1448,7 @@ static bool door_to_darkness(PlayerType *player_ptr, int distance)
  */
 bool switch_element_execution(PlayerType *player_ptr)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     switch (player_ptr->element_realm) {
     case ElementRealmType::FIRE:

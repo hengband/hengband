@@ -13,14 +13,12 @@
 #include "system/dungeon/dungeon-list.h"
 #include "system/dungeon/dungeon-record.h"
 #include "system/enums/dungeon/dungeon-id.h"
-#include "system/player-type-definition.h"
 #include "system/services/dungeon-service.h"
 #include "test/save/scoped-save-io.h"
 #include "test/system/dungeon-list-test-access.h"
 #include "util/enum-converter.h"
 #include "util/finalizer.h"
 #include <doctest/doctest.h>
-#include <memory>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -137,9 +135,7 @@ TEST_CASE("Dungeon recall save round trip preserves unlocked-only and visited re
         record->set_max_level(50);
         record->mark_visited();
     }
-    auto player_unique = std::make_unique<PlayerType>();
-    auto *const player_ptr = player_unique.get();
-    rd_dungeons(player_ptr);
+    rd_dungeons();
     CHECK_UNARY(records.get_record(DungeonId::ANGBAND).has_visited());
     CHECK_EQ(records.get_record(DungeonId::ANGBAND).get_max_level(), 20);
     CHECK_UNARY_FALSE(records.get_record(DungeonId::GALGALS).has_visited());
@@ -171,9 +167,7 @@ TEST_CASE("Dungeon recall loader accepts legacy depths without consuming visit f
     loading_savefile_version = 26;
     AngbandSystem::get_instance().set_version({ 3, 0, 2, 4 });
     DungeonRecords::get_instance().reset_all();
-    auto player_unique = std::make_unique<PlayerType>();
-    auto *const player_ptr = player_unique.get();
-    rd_dungeons(player_ptr);
+    rd_dungeons();
     const auto &record = DungeonRecords::get_instance().get_record(DungeonId::ANGBAND);
     CHECK_EQ(record.get_max_level(), 20);
     CHECK_UNARY(record.has_visited());
@@ -210,9 +204,7 @@ TEST_CASE("Dungeon recall loader clamps depths and consumes unsupported records 
     loading_savefile_version = SAVEFILE_VERSION;
     AngbandSystem::get_instance().set_version({ 3, 0, 2, 5 });
     records.reset_all();
-    auto player_unique = std::make_unique<PlayerType>();
-    auto *const player_ptr = player_unique.get();
-    rd_dungeons(player_ptr);
+    rd_dungeons();
     CHECK_EQ(records.get_record(DungeonId::ANGBAND).get_max_level(), 99);
     CHECK_UNARY(records.get_record(DungeonId::ANGBAND).has_visited());
     CHECK_UNARY_FALSE(records.get_record(DungeonId::GALGALS).has_entered());
@@ -285,9 +277,7 @@ TEST_CASE("Dungeon recall loader resets records of dungeons that cannot be enter
     loading_savefile_version = SAVEFILE_VERSION;
     AngbandSystem::get_instance().set_version({ 3, 0, 2, 5 });
     records.reset_all();
-    auto player_unique = std::make_unique<PlayerType>();
-    auto *const player_ptr = player_unique.get();
-    CHECK_NOTHROW(rd_dungeons(player_ptr));
+    CHECK_NOTHROW(rd_dungeons());
     CHECK_UNARY_FALSE(records.get_record(DungeonId::WILDERNESS).has_entered());
     CHECK_UNARY_FALSE(records.get_record(DungeonId::WILDERNESS).has_visited());
     CHECK_EQ(records.get_record(DungeonId::ANGBAND).get_max_level(), 99);

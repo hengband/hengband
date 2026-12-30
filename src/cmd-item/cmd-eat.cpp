@@ -206,6 +206,7 @@ static bool exe_eat_charge_of_magic_device(PlayerType *player_ptr, ItemEntity *o
  */
 void exe_eat_food(PlayerType *player_ptr, INVENTORY_IDX i_idx)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     PlayerDancer(player_ptr).reset_beat();
 
     if (music_singing_any(player_ptr)) {
@@ -243,7 +244,7 @@ void exe_eat_food(PlayerType *player_ptr, INVENTORY_IDX i_idx)
     /* The player is now aware of the object */
     if (ident && !item->is_aware()) {
         object_aware(player_ptr, *item);
-        gain_exp(player_ptr, (level + (player_ptr->lev >> 1)) / player_ptr->lev);
+        gain_exp(player_ptr, (level + (player_level >> 1)) / player_level);
     }
 
     auto &dur = DeferredUpdateRequests::get_instance();

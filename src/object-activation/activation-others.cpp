@@ -11,7 +11,6 @@
 #include "effect/attribute-types.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h"
-#include "game-option/special-options.h"
 #include "hpmp/hp-mp-processor.h"
 #include "mind/mind-archer.h"
 #include "player-attack/player-attack.h"
@@ -47,7 +46,6 @@
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"
 #include "target/target-getter.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 
 bool activate_sunlight(PlayerType *player_ptr)
@@ -94,7 +92,7 @@ bool activate_scare(PlayerType *player_ptr)
     }
 
     msg_print(_("あなたは力強い突風を吹き鳴らした。周囲の敵が震え上っている!", "You wind a mighty blast; your enemies tremble!"));
-    (void)turn_monsters(player_ptr, (3 * player_ptr->lev / 2) + 10);
+    (void)turn_monsters(player_ptr, (3 * PlayerLevel::get_instance().current() / 2) + 10);
     return true;
 }
 
@@ -211,14 +209,14 @@ bool activate_call_chaos(PlayerType *player_ptr)
 bool activate_dispel_evil(PlayerType *player_ptr)
 {
     msg_print(_("神聖な雰囲気が充満した...", "It floods the area with goodness..."));
-    dispel_evil(player_ptr, player_ptr->lev * 5);
+    dispel_evil(player_ptr, PlayerLevel::get_instance().current() * 5);
     return true;
 }
 
 bool activate_dispel_good(PlayerType *player_ptr)
 {
     msg_print(_("邪悪な雰囲気が充満した...", "It floods the area with evil..."));
-    dispel_good(player_ptr, player_ptr->lev * 5);
+    dispel_good(player_ptr, PlayerLevel::get_instance().current() * 5);
     return true;
 }
 
@@ -285,7 +283,7 @@ bool activate_blinding_light(PlayerType *player_ptr, std::string_view name)
 {
     msg_print(_("{}が眩しい光で輝いた...", "The {} gleams with blinding light..."), name);
     (void)fire_ball(player_ptr, AttributeType::LITE, Direction::self(), 300, 6);
-    confuse_monsters(player_ptr, 3 * player_ptr->lev / 2);
+    confuse_monsters(player_ptr, 3 * PlayerLevel::get_instance().current() / 2);
     return true;
 }
 
@@ -326,13 +324,13 @@ bool activate_shikofumi(PlayerType *player_ptr)
     msg_print(_("力強く四股を踏んだ。", "You stamp. (as if you are in a ring.)"));
     (void)BadStatusSetter(player_ptr).set_fear(0);
     (void)set_hero(player_ptr, randint1(20) + 20, false);
-    (void)dispel_evil(player_ptr, player_ptr->lev * 3);
+    (void)dispel_evil(player_ptr, PlayerLevel::get_instance().current() * 3);
     return true;
 }
 
 bool activate_terror(PlayerType *player_ptr)
 {
-    turn_monsters(player_ptr, 40 + player_ptr->lev);
+    turn_monsters(player_ptr, 40 + PlayerLevel::get_instance().current());
     return true;
 }
 

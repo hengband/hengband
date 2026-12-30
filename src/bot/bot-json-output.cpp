@@ -1561,11 +1561,12 @@ nlohmann::json make_study_indicator_json(PlayerType *player_ptr)
  */
 nlohmann::json calc_exp_to_advance(PlayerType *player_ptr)
 {
-    if (player_ptr->lev >= PLAYER_MAX_MAX_LEVEL) {
+    const auto player_level = PlayerLevel::get_instance().current();
+    if (player_level >= PLAYER_MAX_MAX_LEVEL) {
         return nullptr;
     }
 
-    return calc_next_level_exp(player_ptr->lev, player_ptr->expfact, PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID));
+    return calc_next_level_exp(player_level, player_ptr->expfact, PlayerRace(player_ptr).equals(PlayerRaceType::ANDROID));
 }
 
 /*!
@@ -1588,6 +1589,7 @@ enum class BotSnapshotMessages {
  */
 nlohmann::json make_snapshot_player_json(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     const auto &player = *player_ptr;
     const auto known_flags = collect_player_known_flags(player_ptr);
     const auto [main_to_h, main_to_d] = calc_displayed_melee_bonus(player_ptr, 0);
@@ -1598,7 +1600,7 @@ nlohmann::json make_snapshot_player_json(PlayerType *player_ptr)
         { "x", player.x },
         { "can_see_own_grid", !no_lite(player_ptr) },
         { "light_radius", player.cur_lite },
-        { "level", player.lev },
+        { "level", player_level },
         { "hp", player.chp },
         { "max_hp", player.mhp },
         { "mp", player.csp },
@@ -1609,8 +1611,8 @@ nlohmann::json make_snapshot_player_json(PlayerType *player_ptr)
         // prints the maximum experience and the next-level threshold.
         { "max_exp", player.max_exp },
         { "exp_drained", player.exp < player.max_exp },
-        { "max_level", player.max_plv },
-        { "level_drained", player.lev < player.max_plv },
+        { "max_level", PlayerLevel::get_instance().max_level() },
+        { "level_drained", player_level < PlayerLevel::get_instance().max_level() },
         { "exp_to_advance", calc_exp_to_advance(player_ptr) },
         { "title", to_json_utf8(get_player_title(player_ptr)) },
         { "race_title", to_json_utf8(get_displayed_race_title(player_ptr)) },

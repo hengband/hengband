@@ -49,7 +49,7 @@ bool teleport_swap(PlayerType *player_ptr, const Direction &dir)
         return false;
     }
 
-    if ((grid.is_no_teleport_dest()) || (Grid::calc_distance(pos, player_ptr->get_position()) > player_ptr->lev * 3 / 2 + 10)) {
+    if ((grid.is_no_teleport_dest()) || (Grid::calc_distance(pos, player_ptr->get_position()) > PlayerLevel::get_instance().current() * 3 / 2 + 10)) {
         msg_print(_("失敗した。", "Failed to swap."));
         return false;
     }
@@ -538,7 +538,7 @@ void teleport_away_followable(PlayerType *player_ptr, MONSTER_IDX m_idx)
  */
 bool exe_dimension_door(PlayerType *player_ptr, const Pos2D &pos)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     player_ptr->energy_need += static_cast<short>((60 - plev) * ENERGY_NEED() / 100);
     auto is_successful = cave_player_teleportable_bold(player_ptr, pos.y, pos.x, TELEPORT_SPONTANEOUS);

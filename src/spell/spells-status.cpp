@@ -54,7 +54,6 @@
 #include "target/target-types.h"
 #include "target/targetable-monster-finder.h"
 #include "timed-effect/timed-effects.h"
-#include "util/bit-flags-calculator.h"
 #include "util/string-processor.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
@@ -143,7 +142,7 @@ bool sleep_monster(PlayerType *player_ptr, const Direction &dir, int power)
  */
 bool stasis_monster(PlayerType *player_ptr, const Direction &dir)
 {
-    return fire_ball_hide(player_ptr, AttributeType::STASIS, dir, player_ptr->lev * 2, 0);
+    return fire_ball_hide(player_ptr, AttributeType::STASIS, dir, PlayerLevel::get_instance().current() * 2, 0);
 }
 
 /*!
@@ -155,7 +154,7 @@ bool stasis_monster(PlayerType *player_ptr, const Direction &dir)
  */
 bool stasis_evil(PlayerType *player_ptr, const Direction &dir)
 {
-    return fire_ball_hide(player_ptr, AttributeType::STASIS_EVIL, dir, player_ptr->lev * 2, 0);
+    return fire_ball_hide(player_ptr, AttributeType::STASIS_EVIL, dir, PlayerLevel::get_instance().current() * 2, 0);
 }
 
 /*!
@@ -618,7 +617,7 @@ std::shared_ptr<ItemEntity> cosmic_cast_off(PlayerType *player_ptr, const ItemEn
     (void)mod_acceleration(player_ptr, t, false);
     (void)set_berserk(player_ptr, player_ptr->berserk + t, false);
     if (PlayerClass(player_ptr).equals(PlayerClassType::FORCETRAINER)) {
-        set_current_ki(player_ptr, true, player_ptr->lev * 5 + 190);
+        set_current_ki(player_ptr, true, PlayerLevel::get_instance().current() * 5 + 190);
         msg_print(_("気が爆発寸前になった。", "Your force absorbs the explosion."));
     }
 

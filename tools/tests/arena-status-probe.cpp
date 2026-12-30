@@ -5,7 +5,6 @@
  */
 #include "avatar/avatar.h"
 #include "game-option/input-options.h"
-#include "game-option/text-display-options.h"
 #include "io/files-util.h"
 #include "io/input-key-acceptor.h"
 #include "locale/character-encoding.h"
@@ -148,7 +147,7 @@ int main(int argc, char **argv)
     ANGBAND_DIR_SAVE = scratch;
     ANGBAND_DIR_USER = scratch;
     init_angband(player_ptr, true);
-    player_ptr->lev = 1;
+    PlayerLevel::get_instance().reset();
     player_ptr->playing = true;
     player_ptr->energy_need = 42;
     player_ptr->effects()->expand().set(20);

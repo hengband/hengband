@@ -13,7 +13,6 @@
 #include "game-option/disturbance-options.h"
 #include "game-option/text-display-options.h"
 #include "hpmp/hp-mp-processor.h"
-#include "inventory/inventory-slot-types.h"
 #include "io/input-context.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
@@ -22,7 +21,6 @@
 #include "monster-floor/place-monster-types.h"
 #include "monster-race/race-ability-flags.h"
 #include "monster-race/race-ability-mask.h"
-#include "monster-race/race-flags-resistance.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-processor.h"
@@ -56,7 +54,6 @@
 #include "target/targetable-monster-finder.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
-#include "util/enum-converter.h"
 #include "util/int-char-converter.h"
 #include "view/display-messages.h"
 #include <fmt/format.h>
@@ -101,7 +98,7 @@ static PERCENTAGE calc_mane_chance(PlayerType *player_ptr, const monster_power &
     PERCENTAGE chance = spell.manefail;
 
     // レベルが能力のレベルを超えた分だけ失敗率を下げる
-    const auto plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     if (plev > spell.level) {
         chance -= 3 * (plev - spell.level);
     }
@@ -138,9 +135,9 @@ static PERCENTAGE calc_mane_chance(PlayerType *player_ptr, const monster_power &
  * @param dam ものまねの威力
  * @param std::string ものまねの効果を表す文字列
  */
-static std::string mane_info(PlayerType *player_ptr, MonsterAbilityType power, int dam)
+static std::string mane_info(MonsterAbilityType power, int dam)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     if (RF_ABILITY_DAMAGE_MASK.has(power)) {
         return fmt::format(" {}{}", KWD_DAM, dam);
@@ -245,7 +242,7 @@ static int get_mane_power(PlayerType *player_ptr, int *sn, bool baigaesi)
                     const auto chance = calc_mane_chance(player_ptr, spell, mane_damage);
 
                     /* Get info */
-                    const auto comment = mane_info(player_ptr, mane.spell, mane_damage);
+                    const auto comment = mane_info(mane.spell, mane_damage);
 
                     /* Dump the spell --(-- */
                     prt(fmt::format("  {}) {:<30} {:3}%{}", I2A(i), spell.name, chance, comment), y + i + 1, x);
@@ -311,7 +308,7 @@ static int get_mane_power(PlayerType *player_ptr, int *sn, bool baigaesi)
  */
 static bool use_mane(PlayerType *player_ptr, MonsterAbilityType spell)
 {
-    int plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
     BIT_FLAGS mode = (PM_ALLOW_GROUP | PM_FORCE_PET);
     BIT_FLAGS u_mode = 0L;
 

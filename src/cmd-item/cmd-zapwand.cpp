@@ -4,8 +4,6 @@
 #include "core/window-redrawer.h"
 #include "effect/attribute-types.h"
 #include "floor/floor-object.h"
-#include "game-option/disturbance-options.h"
-#include "game-option/input-options.h"
 #include "inventory/player-inventory.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
@@ -18,8 +16,6 @@
 #include "player-info/class-info.h"
 #include "player-info/samurai-data-type.h"
 #include "player-status/player-energy.h"
-#include "player/attack-defense-types.h"
-#include "player/special-defense-types.h"
 #include "spell-kind/spells-beam.h"
 #include "spell-kind/spells-charm.h"
 #include "spell-kind/spells-launcher.h"
@@ -35,8 +31,6 @@
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "target/target-getter.h"
-#include "term/screen-processor.h"
-#include "util/bit-flags-calculator.h"
 #include "view/display-messages.h"
 #include "view/object-describer.h"
 #include "world/world.h"
@@ -52,8 +46,9 @@
  */
 bool wand_effect(PlayerType *player_ptr, int sval, const Direction &dir, bool powerful, bool magic)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     bool ident = false;
-    int power = powerful ? player_ptr->lev * 2 : player_ptr->lev;
+    int power = powerful ? player_level * 2 : player_level;
     POSITION rad = powerful ? 3 : 2;
 
     /* XXX Hack -- Wand of wonder can do anything before it */

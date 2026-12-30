@@ -23,6 +23,7 @@
 #include "spell/spell-info.h"
 #include "system/deferred-update-requests.h"
 #include "system/player-type-definition.h"
+#include "system/player/player-level.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
 #include "util/enum-converter.h"
@@ -374,10 +375,11 @@ static bool switch_blue_magic_choice(const char key, int &menu_line, const Bluem
 int calculate_blue_magic_failure_probability(PlayerType *player_ptr, const monster_power &mp, int need_mana)
 {
     auto chance = mp.fail;
-    if (player_ptr->lev > mp.level) {
-        chance -= 3 * (player_ptr->lev - mp.level);
+    const auto player_level = PlayerLevel::get_instance().current();
+    if (player_level > mp.level) {
+        chance -= 3 * (player_level - mp.level);
     } else {
-        chance += (mp.level - player_ptr->lev);
+        chance += (mp.level - player_level);
     }
 
     chance -= 3 * (adj_mag_stat[player_ptr->stat_index[A_INT]] - 1);

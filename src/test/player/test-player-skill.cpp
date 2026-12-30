@@ -48,7 +48,7 @@ TEST_CASE("PlayerSkill::gain_melee_weapon_exp requests recalculating the bonuses
     SUBCASE("does not request when no proficiency is gained")
     {
         // レベル 19 以下では、熟練 (SKILLED) から先の熟練度は増えない
-        player_ptr->lev = 19;
+        const ScopedLevels scoped_levels(19, 19);
         PlayerSkill(player_ptr).gain_melee_weapon_exp(&item);
         CHECK_EQ(exp, skilled);
         CHECK_UNARY_FALSE(dur.has(StatusRecalculatingFlag::BONUS));
@@ -56,7 +56,7 @@ TEST_CASE("PlayerSkill::gain_melee_weapon_exp requests recalculating the bonuses
 
     SUBCASE("requests when the proficiency increases")
     {
-        player_ptr->lev = 20;
+        const ScopedLevels scoped_levels(20, 20);
         PlayerSkill(player_ptr).gain_melee_weapon_exp(&item);
         CHECK_EQ(exp, skilled + 1);
         CHECK_EQ(player_ptr->weapon_exp[ItemKindType::SWORD][0], skilled);
@@ -101,7 +101,7 @@ TEST_CASE("PlayerSkill::gain_spell_skill_exp requests redrawing the spell info o
     auto *const player_ptr = player_unique.get();
     player_ptr->current_floor_ptr = floor_ptr;
     player_ptr->realm1 = RealmType::LIFE;
-    player_ptr->lev = 10;
+    const ScopedLevels scoped_levels(10, 10);
     auto &exp = player_ptr->spell_exp[0];
 
     SUBCASE("does not request when no proficiency is gained")

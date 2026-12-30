@@ -13,7 +13,6 @@
 #include "system/baseitem/baseitem-list.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
-#include "util/bit-flags-calculator.h"
 
 ObjectBreaker::ObjectBreaker(tr_type ignore_flg)
     : ignore_flg(ignore_flg)
@@ -337,7 +336,7 @@ bool potion_smash_effect(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION y
  * @details
  * Note that artifacts never break, see the "drop_ammo_near()" function.
  */
-PERCENTAGE breakage_chance(PlayerType *player_ptr, ItemEntity *o_ptr, bool has_archer_bonus, SPELL_IDX snipe_type)
+PERCENTAGE breakage_chance(ItemEntity *o_ptr, bool has_archer_bonus, SPELL_IDX snipe_type)
 {
     /* Examine the snipe type */
     if (snipe_type) {
@@ -365,7 +364,7 @@ PERCENTAGE breakage_chance(PlayerType *player_ptr, ItemEntity *o_ptr, bool has_a
     }
 
     /* Examine the item type */
-    PERCENTAGE archer_bonus = (has_archer_bonus ? (PERCENTAGE)(player_ptr->lev - 1) / 7 + 4 : 0);
+    PERCENTAGE archer_bonus = (has_archer_bonus ? (PERCENTAGE)(PlayerLevel::get_instance().current() - 1) / 7 + 4 : 0);
     switch (o_ptr->bi_key.tval()) {
         /* Always break */
     case ItemKindType::FLASK:

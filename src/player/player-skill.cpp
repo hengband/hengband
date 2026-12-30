@@ -43,8 +43,9 @@ namespace {
 
 using GainAmountList = std::array<int, enum2i(PlayerSkillRank::MASTER)>;
 
-void gain_attack_skill_exp(PlayerType *player_ptr, short &exp, const GainAmountList &gain_amount_list)
+void gain_attack_skill_exp(short &exp, const GainAmountList &gain_amount_list)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     auto gain_amount = 0;
     auto calc_gain_amount = [&gain_amount_list, exp](PlayerSkillRank rank, int next_rank_exp) {
         return std::min(gain_amount_list[enum2i(rank)], next_rank_exp - exp);
@@ -54,9 +55,9 @@ void gain_attack_skill_exp(PlayerType *player_ptr, short &exp, const GainAmountL
         gain_amount = calc_gain_amount(PlayerSkillRank::UNSKILLED, WEAPON_EXP_BEGINNER);
     } else if (exp < WEAPON_EXP_SKILLED) {
         gain_amount = calc_gain_amount(PlayerSkillRank::BEGINNER, WEAPON_EXP_SKILLED);
-    } else if ((exp < WEAPON_EXP_EXPERT) && (player_ptr->lev > 19)) {
+    } else if ((exp < WEAPON_EXP_EXPERT) && (player_level > 19)) {
         gain_amount = calc_gain_amount(PlayerSkillRank::SKILLED, WEAPON_EXP_EXPERT);
-    } else if ((exp < WEAPON_EXP_MASTER) && (player_ptr->lev > 34)) {
+    } else if ((exp < WEAPON_EXP_MASTER) && (player_level > 34)) {
         gain_amount = calc_gain_amount(PlayerSkillRank::EXPERT, WEAPON_EXP_MASTER);
     }
 
@@ -71,7 +72,7 @@ void gain_attack_skill_exp(PlayerType *player_ptr, short &exp, const GainAmountL
 void gain_spell_skill_exp_aux(PlayerType *player_ptr, short &exp, const GainAmountList &gain_amount_list, int spell_level)
 {
     const auto dlev = player_ptr->current_floor_ptr->dun_level;
-    const auto plev = player_ptr->lev;
+    const auto plev = PlayerLevel::get_instance().current();
 
     auto gain_amount = 0;
     auto calc_gain_amount = [&gain_amount_list, exp](PlayerSkillRank rank, int next_rank_exp) {
@@ -269,7 +270,7 @@ void PlayerSkill::gain_melee_weapon_exp(const ItemEntity *o_ptr)
     for (auto sval = 0U; sval < this->player_ptr->weapon_exp[tval].size(); ++sval) {
         auto &now_exp = this->player_ptr->weapon_exp[tval][sval];
         if (now_exp < this->player_ptr->weapon_exp_max[tval][sval]) {
-            gain_attack_skill_exp(this->player_ptr, now_exp,
+            gain_attack_skill_exp(now_exp,
                 (static_cast<int>(sval) == o_ptr->bi_key.sval()) ? gain_amount_list : others_gain_amount_list);
         }
     }
@@ -283,7 +284,7 @@ void PlayerSkill::gain_range_weapon_exp(const ItemEntity *o_ptr)
     for (auto sval = 0U; sval < this->player_ptr->weapon_exp[tval].size(); ++sval) {
         auto &now_exp = this->player_ptr->weapon_exp[tval][sval];
         if (now_exp < this->player_ptr->weapon_exp_max[tval][sval]) {
-            gain_attack_skill_exp(this->player_ptr, now_exp,
+            gain_attack_skill_exp(now_exp,
                 (static_cast<int>(sval) == o_ptr->bi_key.sval()) ? gain_amount_list : others_gain_amount_list);
         }
     }
@@ -293,7 +294,7 @@ void PlayerSkill::gain_martial_arts_skill_exp()
 {
     if (this->player_ptr->skill_exp[PlayerSkillKindType::MARTIAL_ARTS] < class_skills_info[enum2i(this->player_ptr->pclass)].s_max[PlayerSkillKindType::MARTIAL_ARTS]) {
         const GainAmountList gain_amount_list{ 40, 5, 1, (one_in_(3) ? 1 : 0) };
-        gain_attack_skill_exp(this->player_ptr, this->player_ptr->skill_exp[PlayerSkillKindType::MARTIAL_ARTS], gain_amount_list);
+        gain_attack_skill_exp(this->player_ptr->skill_exp[PlayerSkillKindType::MARTIAL_ARTS], gain_amount_list);
     }
 }
 
@@ -301,7 +302,7 @@ void PlayerSkill::gain_two_weapon_skill_exp()
 {
     if (this->player_ptr->skill_exp[PlayerSkillKindType::TWO_WEAPON] < class_skills_info[enum2i(this->player_ptr->pclass)].s_max[PlayerSkillKindType::TWO_WEAPON]) {
         const GainAmountList gain_amount_list{ 80, 4, 1, (one_in_(3) ? 1 : 0) };
-        gain_attack_skill_exp(this->player_ptr, this->player_ptr->skill_exp[PlayerSkillKindType::TWO_WEAPON], gain_amount_list);
+        gain_attack_skill_exp(this->player_ptr->skill_exp[PlayerSkillKindType::TWO_WEAPON], gain_amount_list);
     }
 }
 

@@ -158,7 +158,7 @@ void redraw_stuff(PlayerType *player_ptr)
 
     if (dur.has(MainWindowRedrawingFlag::LEVEL)) {
         dur.reset_flag(MainWindowRedrawingFlag::LEVEL);
-        print_level(player_ptr);
+        print_level();
     }
 
     if (dur.has(MainWindowRedrawingFlag::EXP)) {
@@ -371,7 +371,7 @@ static void update_sub_windows(PlayerType *player_ptr, bool include_deferred)
     }
 
     if (target_flags.has(SubWindowRedrawingFlag::MONSTER_LORE)) {
-        request_monster_lore_redraw_if_changed(*player_ptr);
+        request_monster_lore_redraw_if_changed();
     }
 
     auto &dur = DeferredUpdateRequests::get_instance();

@@ -1,15 +1,12 @@
 #include "player/permanent-resistances.h"
-#include "inventory/inventory-slot-types.h"
 #include "mind/mind-elementalist.h"
 #include "mutation/mutation-flag-types.h"
 #include "object-enchant/tr-types.h"
 #include "player-base/player-class.h"
 #include "player-base/player-race.h"
 #include "player-info/equipment-info.h"
-#include "player-info/race-types.h"
 #include "player/player-personality-types.h"
 #include "player/player-status-flags.h"
-#include "player/special-defense-types.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
 #include "util/bit-flags-calculator.h"
@@ -82,7 +79,7 @@ static void add_personality_flags(PlayerType *player_ptr, TrFlags &flags)
     if (!PlayerClass(player_ptr).equals(PlayerClassType::NINJA)) {
         flags.set(TR_LITE_1);
     }
-    if (player_ptr->lev > 9) {
+    if (PlayerLevel::get_instance().current() > 9) {
         flags.set(TR_SPEED);
     }
 }

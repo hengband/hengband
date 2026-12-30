@@ -66,7 +66,7 @@ int EldritchHorrorResistance::calc_percent(PlayerRaceLifeType life, bool has_tim
 static bool resists_eldritch_horror(PlayerType *player_ptr, bool is_nightmare)
 {
     const auto has_timed_resistance = player_ptr->tim_res_horror > 0;
-    const auto percent = EldritchHorrorResistance::calc_percent(PlayerRace(player_ptr).life(), has_timed_resistance, player_ptr->lev, is_nightmare);
+    const auto percent = EldritchHorrorResistance::calc_percent(PlayerRace(player_ptr).life(), has_timed_resistance, PlayerLevel::get_instance().current(), is_nightmare);
     if (percent >= 100) {
         return true;
     }

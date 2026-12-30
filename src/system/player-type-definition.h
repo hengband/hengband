@@ -87,8 +87,6 @@ public:
     EXP exp{}; /* Cur experience */
     uint32_t exp_frac{}; /* Cur exp frac (times 2^16) */
 
-    int lev{}; /* プレイヤーの今のレベル */
-
     int mhp{}; /* Max hit pts */
     int chp{}; /* Cur hit pts */
     uint32_t chp_frac{}; /* Cur hit frac (times 2^16) */
@@ -97,8 +95,6 @@ public:
     MANA_POINT msp{}; /* Max mana pts */
     MANA_POINT csp{}; /* Cur mana pts */
     uint32_t csp_frac{}; /* Cur mana frac (times 2^16) */
-
-    int16_t max_plv{}; /* Max Player Level */
 
     short stat_max[A_MAX]{}; /* Current "maximal" stat values */
     short stat_max_max[A_MAX]{}; /* Maximal "maximal" stat values */

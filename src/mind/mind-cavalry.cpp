@@ -7,7 +7,6 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status-setter.h"
-#include "monster/smart-learn-types.h"
 #include "pet/pet-fall-off.h"
 #include "player/player-skill.h"
 #include "spell-kind/spells-teleport.h"
@@ -28,6 +27,7 @@
  */
 bool rodeo(PlayerType *player_ptr)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     if (player_ptr->riding) {
         msg_print(_("今は乗馬中だ。", "You ARE riding."));
         return false;
@@ -54,9 +54,9 @@ bool rodeo(PlayerType *player_ptr)
     if (rlev > 60) {
         rlev = 60 + (rlev - 60) / 2;
     }
-    if ((randint1(player_ptr->skill_exp[PlayerSkillKindType::RIDING] / 120 + player_ptr->lev * 2 / 3) > rlev) && one_in_(2) &&
+    if ((randint1(player_ptr->skill_exp[PlayerSkillKindType::RIDING] / 120 + player_level * 2 / 3) > rlev) && one_in_(2) &&
         !player_ptr->current_floor_ptr->inside_arena && !AngbandSystem::get_instance().is_phase_out() && monrace.misc_flags.has_not(MonsterMiscType::GUARDIAN) && monrace.misc_flags.has_not(MonsterMiscType::QUESTOR) &&
-        (rlev < player_ptr->lev * 3 / 2 + randint0(player_ptr->lev / 5))) {
+        (rlev < player_level * 3 / 2 + randint0(player_level / 5))) {
         msg_print(_("{}を手なずけた。", "You tame {}."), m_name);
         set_pet(player_ptr, monster);
         return true;

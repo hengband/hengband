@@ -13,10 +13,8 @@
 #include "core/stuff-handler.h"
 #include "core/window-redrawer.h"
 #include "effect/spells-effect-util.h"
-#include "game-option/text-display-options.h"
 #include "inventory/inventory-slot-types.h"
 #include "io/command-repeater.h"
-#include "io/input-key-acceptor.h"
 #include "io/input-key-requester.h"
 #include "main/sound-of-music.h"
 #include "melee/melee-postprocess.h"
@@ -36,8 +34,6 @@
 #include "mind/mind-warrior-mage.h"
 #include "mind/mind-warrior.h"
 #include "mind/monk-attack.h"
-#include "mind/stances-table.h"
-#include "mutation/mutation-flag-types.h"
 #include "object/item-tester-hooker.h"
 #include "player-info/class-info.h"
 #include "player-info/equipment-info.h"
@@ -76,7 +72,6 @@
 #include "target/target-getter.h"
 #include "timed-effect/timed-effects.h"
 #include "util/bit-flags-calculator.h"
-#include "util/int-char-converter.h"
 #include "view/display-messages.h"
 
 /*!
@@ -87,6 +82,7 @@
  */
 bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     switch (player_ptr->pclass) {
     case PlayerClassType::WARRIOR:
         return sword_dancing(player_ptr);
@@ -103,7 +99,7 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
         [[fallthrough]];
     case PlayerClassType::MAGE:
     case PlayerClassType::SORCERER:
-        return eat_magic(player_ptr, player_ptr->lev * 2);
+        return eat_magic(player_ptr, player_level * 2);
     case PlayerClassType::PRIEST:
         return bless_weapon(player_ptr);
     case PlayerClassType::ROGUE:
@@ -119,7 +115,7 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
             return false;
         }
 
-        fire_beam(player_ptr, PlayerRealm(player_ptr).realm1().is_good_attribute() ? AttributeType::HOLY_FIRE : AttributeType::HELL_FIRE, dir, player_ptr->lev * 3);
+        fire_beam(player_ptr, PlayerRealm(player_ptr).realm1().is_good_attribute() ? AttributeType::HOLY_FIRE : AttributeType::HELL_FIRE, dir, player_level * 3);
         return true;
     }
     case PlayerClassType::WARRIOR_MAGE:
@@ -183,12 +179,12 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
                 return false;
             }
 
-            (void)fire_ball_hide(player_ptr, AttributeType::CHARM_LIVING, dir, player_ptr->lev, 0);
+            (void)fire_ball_hide(player_ptr, AttributeType::CHARM_LIVING, dir, player_level, 0);
             return true;
         }
 
         if (command == -4) {
-            project_all_los(player_ptr, AttributeType::CHARM_LIVING, player_ptr->lev);
+            project_all_los(player_ptr, AttributeType::CHARM_LIVING, player_level);
         }
 
         return true;
@@ -256,7 +252,7 @@ bool switch_class_racial_execution(PlayerType *player_ptr, const int32_t command
     case PlayerClassType::BERSERKER:
         return recall_player(player_ptr, randint0(21) + 15);
     case PlayerClassType::SMITH:
-        if (player_ptr->lev <= 29) {
+        if (player_level <= 29) {
             return ident_spell(player_ptr, true);
         }
 
@@ -306,6 +302,7 @@ bool switch_mimic_racial_execution(PlayerType *player_ptr)
 
 bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
 {
+    const auto player_level = PlayerLevel::get_instance().current();
     switch (player_ptr->prace) {
     case PlayerRaceType::DWARF:
         msg_print(_("周囲を調べた。", "You examine your surroundings."));
@@ -325,7 +322,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         return true;
     case PlayerRaceType::HALF_TROLL:
         msg_print(_("うがぁぁ！", "RAAAGH!"));
-        (void)berserk(player_ptr, 10 + randint1(player_ptr->lev));
+        (void)berserk(player_ptr, 10 + randint1(player_level));
         return true;
     case PlayerRaceType::AMBERITE:
         if (command == -1) {
@@ -345,7 +342,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         return true;
     case PlayerRaceType::BARBARIAN:
         msg_print(_("うぉぉおお！", "Raaagh!"));
-        (void)berserk(player_ptr, 10 + randint1(player_ptr->lev));
+        (void)berserk(player_ptr, 10 + randint1(player_level));
         return true;
     case PlayerRaceType::HALF_OGRE:
         msg_print(_("爆発のルーンを慎重に仕掛けた...", "You carefully set an explosive rune..."));
@@ -371,7 +368,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         }
 
         msg_print(_("巨大な岩を投げた。", "You throw a huge boulder."));
-        (void)fire_bolt(player_ptr, AttributeType::MISSILE, dir, (3 * player_ptr->lev) / 2);
+        (void)fire_bolt(player_ptr, AttributeType::MISSILE, dir, (3 * player_level) / 2);
         return true;
     }
     case PlayerRaceType::YEEK: {
@@ -382,7 +379,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
 
         stop_mouth(player_ptr);
         msg_print(_("身の毛もよだつ叫び声を上げた！", "You make a horrible scream!"));
-        (void)fear_monster(player_ptr, dir, player_ptr->lev);
+        (void)fear_monster(player_ptr, dir, player_level);
         return true;
     }
     case PlayerRaceType::KLACKON: {
@@ -393,10 +390,10 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
 
         stop_mouth(player_ptr);
         msg_print(_("酸を吐いた。", "You spit acid."));
-        if (player_ptr->lev < 25) {
-            (void)fire_bolt(player_ptr, AttributeType::ACID, dir, player_ptr->lev);
+        if (player_level < 25) {
+            (void)fire_bolt(player_ptr, AttributeType::ACID, dir, player_level);
         } else {
-            (void)fire_ball(player_ptr, AttributeType::ACID, dir, player_ptr->lev, 2);
+            (void)fire_ball(player_ptr, AttributeType::ACID, dir, player_level, 2);
         }
 
         return true;
@@ -408,7 +405,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         }
 
         msg_print(_("毒のダーツを投げた。", "You throw a poisoned dart."));
-        (void)fire_bolt(player_ptr, AttributeType::POIS, dir, player_ptr->lev);
+        (void)fire_bolt(player_ptr, AttributeType::POIS, dir, player_level);
         return true;
     }
     case PlayerRaceType::NIBELUNG:
@@ -424,7 +421,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         }
 
         msg_print(_("マジック・ミサイルを放った。", "You cast a magic missile."));
-        (void)fire_bolt_or_beam(player_ptr, 10, AttributeType::MISSILE, dir, Dice::roll(3 + ((player_ptr->lev - 1) / 5), 4));
+        (void)fire_bolt_or_beam(player_ptr, 10, AttributeType::MISSILE, dir, Dice::roll(3 + ((player_level - 1) / 5), 4));
         return true;
     }
     case PlayerRaceType::DRACONIAN:
@@ -436,7 +433,7 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
         }
 
         msg_print(_("あなたは集中し、目が赤く輝いた...", "You concentrate and your eyes glow red..."));
-        (void)fire_bolt(player_ptr, AttributeType::PSI, dir, player_ptr->lev);
+        (void)fire_bolt(player_ptr, AttributeType::PSI, dir, player_level);
         return true;
     }
     case PlayerRaceType::IMP: {
@@ -445,12 +442,12 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
             return false;
         }
 
-        if (player_ptr->lev >= 30) {
+        if (player_level >= 30) {
             msg_print(_("ファイア・ボールを放った。", "You cast a ball of fire."));
-            (void)fire_ball(player_ptr, AttributeType::FIRE, dir, player_ptr->lev, 2);
+            (void)fire_ball(player_ptr, AttributeType::FIRE, dir, player_level, 2);
         } else {
             msg_print(_("ファイア・ボルトを放った。", "You cast a bolt of fire."));
-            (void)fire_bolt(player_ptr, AttributeType::FIRE, dir, player_ptr->lev);
+            (void)fire_bolt(player_ptr, AttributeType::FIRE, dir, player_level);
         }
 
         return true;
@@ -474,15 +471,15 @@ bool switch_race_racial_execution(PlayerType *player_ptr, const int32_t command)
 
         stop_mouth(player_ptr);
         msg_print(_("あなたはおどろおどろしい叫び声をあげた！", "You emit an eldritch howl!"));
-        (void)fear_monster(player_ptr, dir, player_ptr->lev);
+        (void)fear_monster(player_ptr, dir, player_level);
         return true;
     }
     case PlayerRaceType::SPRITE:
         msg_print(_("あなたは魔法の粉を投げつけた...", "You throw some magic dust..."));
-        if (player_ptr->lev < 25) {
+        if (player_level < 25) {
             (void)sleep_monsters_touch(player_ptr);
         } else {
-            (void)sleep_monsters(player_ptr, player_ptr->lev);
+            (void)sleep_monsters(player_ptr, player_level);
         }
 
         return true;
