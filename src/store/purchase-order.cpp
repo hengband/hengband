@@ -1,3 +1,8 @@
+/*!
+ * @file purchase-order.cpp
+ * @brief 店の商品を購入する処理
+ */
+
 #include "store/purchase-order.h"
 #include "autopick/autopick-finder.h"
 #include "autopick/autopick-util.h"
@@ -83,9 +88,9 @@ static tl::optional<short> show_store_select_item(const int i, StoreSaleType sto
  * @param screen 我が家の画面
  * @param item_home 取得元オブジェクト
  * @param item_inventory 取得先オブジェクト(指定数量分)
- * @param i_idx 取得先インベントリ番号
+ * @param store_item_idx 取り出す店の商品番号
  */
-static void take_item_from_home(PlayerType *player_ptr, StoreScreen &screen, ItemEntity &item_home, ItemEntity &item_inventory, short i_idx)
+static void take_item_from_home(PlayerType *player_ptr, StoreScreen &screen, ItemEntity &item_home, ItemEntity &item_inventory, int store_item_idx)
 {
     auto &store = screen.get_store();
     const auto amt = item_inventory.number;
@@ -97,8 +102,8 @@ static void take_item_from_home(PlayerType *player_ptr, StoreScreen &screen, Ite
     msg_print(_("{}({:c})を取った。", "You have {} ({:c})."), item_name, index_to_label(item_new));
 
     const auto stock_num = store.stock_num;
-    store.increase_item(i_idx, -amt);
-    store.optimize_item(i_idx);
+    store.increase_item(store_item_idx, -amt);
+    store.optimize_item(store_item_idx);
 
     const auto combined_or_reordered = combine_and_reorder_home(player_ptr, store);
     if (stock_num == store.stock_num) {
@@ -107,7 +112,7 @@ static void take_item_from_home(PlayerType *player_ptr, StoreScreen &screen, Ite
             return;
         }
 
-        display_entry(player_ptr, screen, i_idx);
+        display_entry(player_ptr, screen, store_item_idx);
         return;
     }
 
@@ -132,7 +137,14 @@ static void shuffle_store(const StoreScreen &screen)
     prt(fmt::format("{} ({})", screen.get_name(), owner.max_cost), 3, 50);
 }
 
-static void switch_store_stock(PlayerType *player_ptr, StoreScreen &screen, const int i, const COMMAND_CODE item)
+/*!
+ * @brief 購入後に店の在庫表示を更新する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param screen 店舗の画面
+ * @param previous_stock_num 購入前の在庫数
+ * @param item_num 在庫の添字。商品リストの一番上は 0
+ */
+static void switch_store_stock(PlayerType *player_ptr, StoreScreen &screen, int previous_stock_num, int item_num)
 {
     auto &store = screen.get_store();
     if (store.stock_num == 0) {
@@ -144,13 +156,13 @@ static void switch_store_stock(PlayerType *player_ptr, StoreScreen &screen, cons
         return;
     }
 
-    if (store.stock_num != i) {
+    if (store.stock_num != previous_stock_num) {
         screen.adjust_page_after_removal();
         display_store_inventory(player_ptr, screen);
         return;
     }
 
-    display_entry(player_ptr, screen, item);
+    display_entry(player_ptr, screen, item_num);
 }
 
 /*!
@@ -182,7 +194,7 @@ void store_purchase(PlayerType *player_ptr, StoreScreen &screen)
         return;
     }
 
-    const short item_num = *item_num_opt + screen.get_page_top();
+    const auto item_num = *item_num_opt + screen.get_page_top();
     auto &item_store = *store.stock[item_num];
     auto amt = 1;
     auto item = item_store.clone();

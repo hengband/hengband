@@ -185,13 +185,13 @@ void delete_all_items_from_floor(PlayerType *player_ptr, const Pos2D &pos)
  * @brief 床上のアイテムの数を増やす /
  * Increase the "number" of an item on the floor
  * @param floor 今いるフロア
- * @param i_idx 増やしたいアイテムの所持スロット
+ * @param floor_item_idx 数を増やす床のアイテム番号
  * @param num 増やしたいアイテムの数
  */
-void floor_item_increase(FloorType &floor, INVENTORY_IDX i_idx, ITEM_NUMBER num)
+void floor_item_increase(FloorType &floor, int floor_item_idx, ITEM_NUMBER num)
 {
 
-    auto *o_ptr = floor.o_list[i_idx].get();
+    auto *o_ptr = floor.o_list[floor_item_idx].get();
     num += o_ptr->number;
     if (num > 255) {
         num = 255;
@@ -208,11 +208,11 @@ void floor_item_increase(FloorType &floor, INVENTORY_IDX i_idx, ITEM_NUMBER num)
  * @brief 床上の数の無くなったアイテムスロットを消去する /
  * Optimize an item on the floor (destroy "empty" items)
  * @param player_ptr プレイヤーへの参照ポインタ
- * @param i_idx 消去したいアイテムの所持スロット
+ * @param floor_item_idx 空なら消す床のアイテム番号
  */
-void floor_item_optimize(PlayerType *player_ptr, INVENTORY_IDX i_idx)
+void floor_item_optimize(PlayerType *player_ptr, int floor_item_idx)
 {
-    auto *o_ptr = player_ptr->current_floor_ptr->o_list[i_idx].get();
+    auto *o_ptr = player_ptr->current_floor_ptr->o_list[floor_item_idx].get();
     if (!o_ptr->is_valid()) {
         return;
     }
@@ -220,7 +220,7 @@ void floor_item_optimize(PlayerType *player_ptr, INVENTORY_IDX i_idx)
         return;
     }
 
-    delete_object_idx(player_ptr, i_idx);
+    delete_object_idx(player_ptr, static_cast<short>(floor_item_idx));
     DeferredUpdateRequests::get_instance().request_floor_item_lists_redrawing();
 }
 
@@ -242,9 +242,9 @@ void delete_object_idx(PlayerType *player_ptr, OBJECT_IDX o_idx)
     }
 
     // 最後尾のアイテムを削除対象の要素に移動することで配列を詰める
-    const auto back_i_idx = static_cast<OBJECT_IDX>(floor.o_list.size() - 1);
-    auto &list = get_o_idx_list_contains(floor, back_i_idx);
-    std::ranges::replace(list, back_i_idx, o_idx);
+    const auto back_floor_item_idx = static_cast<OBJECT_IDX>(floor.o_list.size() - 1);
+    auto &list = get_o_idx_list_contains(floor, back_floor_item_idx);
+    std::ranges::replace(list, back_floor_item_idx, o_idx);
     item_ptr = floor.o_list.back();
     floor.o_list.pop_back();
 
@@ -267,14 +267,14 @@ void excise_object_idx(FloorType &floor, OBJECT_IDX o_idx)
 /*!
  * @brief 複数のアイテムを削除する
  * @details 処理中に削除対象のインデックスが変わらないようにするため、削除対象のインデックスは降順にソートして処理される
- * @param delete_i_idx_list 削除するアイテムの参照IDのリスト
+ * @param delete_floor_item_idx_list 削除する床のアイテム番号のリスト
  */
-void delete_items(PlayerType *player_ptr, std::vector<OBJECT_IDX> delete_i_idx_list)
+void delete_items(PlayerType *player_ptr, std::vector<OBJECT_IDX> delete_floor_item_idx_list)
 {
-    std::ranges::sort(delete_i_idx_list, std::ranges::greater{});
+    std::ranges::sort(delete_floor_item_idx_list, std::ranges::greater{});
 
-    for (const auto delete_i_idx : delete_i_idx_list) {
-        delete_object_idx(player_ptr, delete_i_idx);
+    for (const auto floor_item_idx : delete_floor_item_idx_list) {
+        delete_object_idx(player_ptr, floor_item_idx);
     }
 }
 
@@ -285,8 +285,8 @@ void delete_items(PlayerType *player_ptr, std::vector<OBJECT_IDX> delete_i_idx_l
  */
 void delete_items(PlayerType *player_ptr, ObjectIndexList &o_idx_list)
 {
-    auto delete_i_idx_list = o_idx_list | std::ranges::to<std::vector>();
-    delete_items(player_ptr, std::move(delete_i_idx_list));
+    auto delete_floor_item_idx_list = o_idx_list | std::ranges::to<std::vector>();
+    delete_items(player_ptr, std::move(delete_floor_item_idx_list));
 }
 
 /*!
@@ -506,11 +506,11 @@ void floor_item_charges(const ItemEntity &item)
  * @brief 床上のアイテムの残り数メッセージを表示する /
  * Describe the charges on an item on the floor.
  * @param floo_ptr 現在フロアへの参照ポインタ
- * @param i_idx メッセージの対象にしたいアイテム所持スロット
+ * @param floor_item_idx メッセージの対象にする床のアイテム番号
  */
-void floor_item_describe(PlayerType *player_ptr, INVENTORY_IDX i_idx)
+void floor_item_describe(PlayerType *player_ptr, int floor_item_idx)
 {
-    const auto &item = *player_ptr->current_floor_ptr->o_list[i_idx];
+    const auto &item = *player_ptr->current_floor_ptr->o_list[floor_item_idx];
     const auto item_name = describe_flavor(player_ptr, item, 0);
 #ifdef JP
     if (item.number <= 0) {

@@ -82,14 +82,14 @@ void compact_objects(PlayerType *player_ptr, int size)
     auto &floor = *player_ptr->current_floor_ptr;
     for (auto deleted_num = 0, try_count = 1; deleted_num < size; try_count++) {
         const ItemCompactionChecker icc(player_ptr, try_count);
-        std::vector<OBJECT_IDX> delete_i_idx_list;
-        for (const auto &[i_idx, item_ptr] : std::views::zip(std::views::iota(0), floor.o_list)) {
+        std::vector<OBJECT_IDX> delete_floor_item_idx_list;
+        for (const auto &[floor_item_idx, item_ptr] : std::views::zip(std::views::iota(0), floor.o_list)) {
             if (icc.can_delete_for_compaction(*item_ptr)) {
-                delete_i_idx_list.push_back(static_cast<OBJECT_IDX>(i_idx));
+                delete_floor_item_idx_list.push_back(static_cast<OBJECT_IDX>(floor_item_idx));
             }
         }
 
-        deleted_num += delete_i_idx_list.size();
-        delete_items(player_ptr, std::move(delete_i_idx_list));
+        deleted_num += delete_floor_item_idx_list.size();
+        delete_items(player_ptr, std::move(delete_floor_item_idx_list));
     }
 }

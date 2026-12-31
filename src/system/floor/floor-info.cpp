@@ -1416,7 +1416,7 @@ void FloorType::forget_flow()
  */
 void FloorType::wipe_o_list()
 {
-    for (const auto &[i_idx, item_ptr] : std::views::zip(std::views::iota(0), this->o_list)) {
+    for (const auto &[floor_item_idx, item_ptr] : std::views::zip(std::views::iota(0), this->o_list)) {
         if (!item_ptr->is_valid()) {
             continue;
         }
@@ -1427,7 +1427,7 @@ void FloorType::wipe_o_list()
             }
         }
 
-        auto &list = get_o_idx_list_contains(*this, static_cast<OBJECT_IDX>(i_idx));
+        auto &list = get_o_idx_list_contains(*this, static_cast<OBJECT_IDX>(floor_item_idx));
         list.clear();
     }
 

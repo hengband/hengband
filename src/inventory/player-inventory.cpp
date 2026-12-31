@@ -81,8 +81,8 @@ static bool query_pickup(std::string_view item_name)
 static void py_pickup_all_golds_on_floor(PlayerType *player_ptr, const Grid &grid)
 {
     for (auto it = grid.o_idx_list.begin(); it != grid.o_idx_list.end();) {
-        const auto i_idx = *it++;
-        auto &item = *player_ptr->current_floor_ptr->o_list[i_idx];
+        const auto floor_item_idx = *it++;
+        auto &item = *player_ptr->current_floor_ptr->o_list[floor_item_idx];
         if (item.bi_key.tval() != ItemKindType::GOLD) {
             continue;
         }
@@ -94,15 +94,15 @@ static void py_pickup_all_golds_on_floor(PlayerType *player_ptr, const Grid &gri
         msg_print(_(" ${} の価値がある{}を見つけた。", "You have found {} gold pieces worth of {}."), value, item_name);
         sound(SoundKind::SELL);
 
-        delete_object_idx(player_ptr, i_idx);
+        delete_object_idx(player_ptr, floor_item_idx);
 
         DeferredUpdateRequests::get_instance().request_gold_redrawing();
     }
 }
 
-static void py_pickup_single_item(PlayerType *player_ptr, short i_idx, bool pickup)
+static void py_pickup_single_item(PlayerType *player_ptr, short floor_item_idx, bool pickup)
 {
-    const auto &item = *player_ptr->current_floor_ptr->o_list[i_idx];
+    const auto &item = *player_ptr->current_floor_ptr->o_list[floor_item_idx];
     const auto item_name = describe_flavor(player_ptr, item, 0);
 
     if (!pickup) {
@@ -116,7 +116,7 @@ static void py_pickup_single_item(PlayerType *player_ptr, short i_idx, bool pick
     }
 
     if (query_pickup(item_name)) {
-        process_player_pickup_item(player_ptr, i_idx);
+        process_player_pickup_item(player_ptr, floor_item_idx);
     }
 }
 
@@ -132,7 +132,7 @@ static void py_pickup_multiple_items(PlayerType *player_ptr, bool pickup)
     }
 
     const auto tester = FuncItemTester(check_store_item_to_inventory, player_ptr);
-    const auto can_pickup = [&](auto i_idx) { return tester.okay(floor.o_list.at(i_idx).get()); };
+    const auto can_pickup = [&](auto floor_item_idx) { return tester.okay(floor.o_list.at(floor_item_idx).get()); };
     const auto count_of_pickable_items = std::ranges::count_if(grid.o_idx_list, can_pickup);
     if (count_of_pickable_items == 0) {
         msg_print(_("ザックには床にあるどのアイテムも入らない。", "You have no room for any of the objects on the floor."));
@@ -162,21 +162,21 @@ static void py_pickup_multiple_items(PlayerType *player_ptr, bool pickup)
 static void py_pickup_floor(PlayerType *player_ptr, bool pickup)
 {
     const auto &o_list = player_ptr->current_floor_ptr->o_list;
-    const auto exclude_marked_as_skip = std::views::filter([&](auto i_idx) { return o_list.at(i_idx)->marked.has_not(OmType::SUPRESS_MESSAGE); });
+    const auto exclude_marked_as_skip = std::views::filter([&](auto floor_item_idx) { return o_list.at(floor_item_idx)->marked.has_not(OmType::SUPRESS_MESSAGE); });
     const auto &grid = player_ptr->current_floor_ptr->get_grid(player_ptr->get_position());
 
-    const auto i_idx_list = grid.o_idx_list | exclude_marked_as_skip | std::ranges::to<std::vector>();
-    const auto count_of_items = i_idx_list.size();
+    const auto floor_item_idx_list = grid.o_idx_list | exclude_marked_as_skip | std::ranges::to<std::vector>();
+    const auto count_of_items = floor_item_idx_list.size();
 
-    for (const auto i_idx : grid.o_idx_list) {
-        o_list.at(i_idx)->marked.reset(OmType::SUPRESS_MESSAGE);
+    for (const auto floor_item_idx : grid.o_idx_list) {
+        o_list.at(floor_item_idx)->marked.reset(OmType::SUPRESS_MESSAGE);
     }
 
     switch (count_of_items) {
     case 0:
         return;
     case 1:
-        py_pickup_single_item(player_ptr, i_idx_list.front(), pickup);
+        py_pickup_single_item(player_ptr, floor_item_idx_list.front(), pickup);
         return;
     default:
         py_pickup_multiple_items(player_ptr, pickup);
