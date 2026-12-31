@@ -1154,6 +1154,7 @@ libhengband_a_SOURCES = \
 	util/sha256.cpp util/sha256.h \
 	util/stack-trace.h \
 	util/string-processor.cpp util/string-processor.h \
+	util/triangle.cpp util/triangle.h \
 	util/type-concepts.h \
 	\
 	view/display-birth.cpp view/display-birth.h \
@@ -1482,6 +1483,7 @@ hengband_test_SOURCES = \
 	test/util/test-sha256.cpp \
 	test/util/test-string-processor.cpp \
 	test/util/test-temporary-json-files.cpp \
+	test/util/test-triangle.cpp \
 	test/view/test-display-lore.cpp \
 	test/view/test-display-messages.cpp \
 	test/view/test-display-util.cpp \
