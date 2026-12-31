@@ -74,7 +74,7 @@ std::vector<Pos2D> collect_binding_field_mirrors(PlayerType *player_ptr)
         }
 
         const auto dist = Grid::calc_distance(p_pos, pos);
-        if ((dist == 0) || (dist > max_range) || !grid.has_los() || !projectable(floor, p_pos, pos)) {
+        if ((dist == 0) || (dist > max_range) || !has_los_and_projectable(floor, p_pos, pos)) {
             continue;
         }
 
@@ -137,7 +137,7 @@ bool binding_field(PlayerType *player_ptr, int dam)
     const auto &floor = *player_ptr->current_floor_ptr;
     const auto area = triangle.get_bounding_area();
     const auto is_affected = std::views::filter([&](const Pos2D &pos) {
-        return triangle.contains(pos) && floor.has_los_at(pos) && projectable(floor, p_pos, pos);
+        return triangle.contains(pos) && has_los_and_projectable(floor, p_pos, pos);
     });
     for (const auto &pos : area | is_affected) {
         draw_binding_field(player_ptr, pos);

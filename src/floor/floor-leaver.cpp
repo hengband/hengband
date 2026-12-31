@@ -57,6 +57,12 @@ static void check_riding_preservation(PlayerType *player_ptr)
     }
 }
 
+/*!
+ * @brief 階を移動するとき、ペットを置いていくかを判定する
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monster ペットへの参照
+ * @return 置いていくならtrue、連れていくならfalse
+ */
 static bool check_pet_preservation_conditions(PlayerType *player_ptr, const MonsterEntity &monster)
 {
     if (WildernessGrids::get_instance().should_reinitialize()) {
@@ -72,8 +78,7 @@ static bool check_pet_preservation_conditions(PlayerType *player_ptr, const Mons
 
     const auto should_preserve = monster.is_named();
     const auto &floor = *player_ptr->current_floor_ptr;
-    auto sight_from_player = floor.has_los_at(m_pos);
-    sight_from_player &= projectable(floor, p_pos, m_pos);
+    const auto sight_from_player = has_los_and_projectable(floor, p_pos, m_pos);
     auto sight_from_monster = los(floor, m_pos, p_pos);
     sight_from_monster &= projectable(floor, m_pos, p_pos);
     if (should_preserve && (sight_from_player || sight_from_monster)) {

@@ -1,3 +1,8 @@
+/*!
+ * @file projection-path-calculator.cpp
+ * @brief 魔法や射撃の軌道の計算と、射線が通るかの判定の実装
+ */
+
 #include "target/projection-path-calculator.h"
 #include "effect/effect-characteristics.h"
 #include "effect/spells-effect-util.h"
@@ -269,4 +274,18 @@ bool projectable(const FloorType &floor, const Pos2D &pos_src, const Pos2D &pos_
 
     const auto &pos = grid_g.back();
     return pos == pos_dst;
+}
+
+/*!
+ * @brief プレイヤーからマスへ、視線と射線の両方が通るかを判定する
+ * @param floor フロアへの参照
+ * @param p_pos プレイヤーの座標
+ * @param pos 判定するマスの座標
+ * @return 視線と射線の両方が通るならtrue
+ * @details 視線はプレイヤーの視界の計算結果を見るので、プレイヤー以外の座標からの判定には使えない。
+ * マスの明るさや、プレイヤーが盲目かどうかは見ない。
+ */
+bool has_los_and_projectable(const FloorType &floor, const Pos2D &p_pos, const Pos2D &pos)
+{
+    return floor.has_los_at(pos) && projectable(floor, p_pos, pos);
 }

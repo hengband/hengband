@@ -1463,6 +1463,7 @@ hengband_test_SOURCES = \
 	test/system/test-monster-entity.cpp \
 	test/system/test-deferred-update-requests.cpp \
 	test/system/test-building-type-definition.cpp \
+	test/target/test-projection-path-calculator.cpp \
 	test/target/test-target-getter.cpp \
 	test/term/test-gameterm.cpp \
 	test/term/test-screen-processor.cpp \

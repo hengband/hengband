@@ -18,7 +18,7 @@
 tl::optional<short> TargetableMonsterFinder::find(const FloorType &floor, const Pos2D &p_pos, const Pos2D &pos)
 {
     const auto &grid = floor.get_grid(pos);
-    if (!grid.has_monster() || !grid.has_los() || !projectable(floor, p_pos, pos)) {
+    if (!grid.has_monster() || !has_los_and_projectable(floor, p_pos, pos)) {
         return tl::nullopt;
     }
 

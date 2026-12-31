@@ -1,3 +1,8 @@
+/*!
+ * @file projection-path-calculator.h
+ * @brief 魔法や射撃の軌道の計算と、射線が通るかの判定の宣言
+ */
+
 #pragma once
 
 #include "util/point-2d.h"
@@ -23,3 +28,4 @@ private:
 };
 
 bool projectable(const FloorType &floor, const Pos2D &pos_src, const Pos2D &pos_dst);
+bool has_los_and_projectable(const FloorType &floor, const Pos2D &p_pos, const Pos2D &pos);
