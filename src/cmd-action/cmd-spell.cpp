@@ -55,6 +55,7 @@
 #include "system/floor/floor-info.h"
 #include "system/item/item-entity.h"
 #include "system/player-type-definition.h"
+#include "system/spell-info-list.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
 #include "util/dice.h"
@@ -705,12 +706,11 @@ static void change_realm2(PlayerType *player_ptr, PlayerRealm &pr, RealmType nex
 /*!
  * @brief 魔法を学習するコマンドのメインルーチン /
  * Study a book to gain a new spell/prayer
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 void do_cmd_study(PlayerType *player_ptr)
 {
-    auto increment = 0;
-
-    /* Spells of realm2 will have an increment of +32 */
+    auto is_realm2 = false;
     SPELL_IDX spell = -1;
     const auto spell_category = spell_category_name(mp_ptr->spell_book);
     PlayerRealm pr(player_ptr);
@@ -756,14 +756,14 @@ void do_cmd_study(PlayerType *player_ptr)
     const auto sval = *item->bi_key.sval();
     const auto study_realm = PlayerRealm::get_realm_of_book(tval);
     if (pr.realm2().equals(study_realm)) {
-        increment = 32;
+        is_realm2 = true;
     } else if (!pr.realm1().equals(study_realm)) {
         if (!input_check(_("本当に魔法の領域を変更しますか？", "Really, change magic realm? "))) {
             return;
         }
 
         change_realm2(player_ptr, pr, study_realm);
-        increment = 32;
+        is_realm2 = true;
     }
 
     item->track_baseitem();
@@ -787,7 +787,7 @@ void do_cmd_study(PlayerType *player_ptr)
             /* Check spells in the book */
             if ((fake_spell_flags[sval] & (1UL << spell))) {
                 /* Skip non "okay" prayers */
-                const auto &realm = increment ? pr.realm2() : pr.realm1();
+                const auto &realm = is_realm2 ? pr.realm2() : pr.realm1();
                 if (!spell_okay(player_ptr, spell, false, true, realm.to_enum())) {
                     continue;
                 }
@@ -814,19 +814,18 @@ void do_cmd_study(PlayerType *player_ptr)
         return;
     }
 
-    if (increment) {
-        spell += increment;
-    }
+    // 第2領域の呪文の通し番号は、領域内の番号に SPELLS_IN_REALM を足したもの
+    const auto spell_number = is_realm2 ? spell + SPELLS_IN_REALM : spell;
 
     /* Learn the spell */
     PlayerSpellStatus pss(player_ptr);
-    auto realm_status = increment ? pss.realm2() : pss.realm1();
+    auto realm_status = is_realm2 ? pss.realm2() : pss.realm1();
 
-    if (realm_status.is_learned(spell % 32)) {
-        auto max_exp = PlayerSkill::spell_exp_at((spell < 32) ? PlayerSkillRank::MASTER : PlayerSkillRank::EXPERT);
-        const auto old_exp = player_ptr->spell_exp[spell];
-        const auto &realm = increment ? pr.realm2() : pr.realm1();
-        const auto &spell_name = realm.get_spell_name(spell % 32);
+    if (realm_status.is_learned(spell)) {
+        auto max_exp = PlayerSkill::spell_exp_at(is_realm2 ? PlayerSkillRank::EXPERT : PlayerSkillRank::MASTER);
+        const auto old_exp = player_ptr->spell_exp[spell_number];
+        const auto &realm = is_realm2 ? pr.realm2() : pr.realm1();
+        const auto &spell_name = realm.get_spell_name(spell);
 
         if (old_exp >= max_exp) {
             msg_print(_("その{}は完全に使いこなせるので学ぶ必要はない。", "You don't need to study this {} anymore."), spell_category);
@@ -841,18 +840,18 @@ void do_cmd_study(PlayerType *player_ptr)
             return;
         }
 
-        auto new_rank = PlayerSkill(player_ptr).gain_spell_skill_exp_over_learning(spell);
+        auto new_rank = PlayerSkill(player_ptr).gain_spell_skill_exp_over_learning(spell_number);
         auto new_rank_str = PlayerSkill::skill_rank_str(new_rank);
         msg_print(_("{}の熟練度が{}に上がった。", "Your proficiency of {} is now {} rank."), spell_name, new_rank_str);
     } else {
-        realm_status.set_learned(spell % 32);
+        realm_status.set_learned(spell);
 
         /* Add the spell to the known list */
-        player_ptr->spell_order_learned.push_back(spell);
+        player_ptr->spell_order_learned.push_back(spell_number);
 
         /* Mention the result */
-        const auto &realm = increment ? pr.realm2() : pr.realm1();
-        const auto &spell_name = realm.get_spell_name(spell % 32);
+        const auto &realm = is_realm2 ? pr.realm2() : pr.realm1();
+        const auto &spell_name = realm.get_spell_name(spell);
 #ifdef JP
         if (mp_ptr->spell_book == ItemKindType::MUSIC_BOOK) {
             msg_print("{}を学んだ。", spell_name);

@@ -101,6 +101,7 @@
 #include "system/player-type-definition.h"
 #include "system/player/player-level.h"
 #include "system/services/dungeon-service.h"
+#include "system/spell-info-list.h"
 #include "system/terrain/terrain-definition.h"
 #include "term/screen-processor.h"
 #include "timed-effect/timed-effects.h"
@@ -111,6 +112,7 @@
 #include "world/world.h"
 #include <concepts>
 #include <fmt/format.h>
+#include <ranges>
 
 static bool is_martial_arts_mode(PlayerType *player_ptr);
 
@@ -486,6 +488,100 @@ static void update_max_hitpoints(PlayerType *player_ptr)
     dur.set_flag(MainWindowRedrawingFlag::HP);
 }
 
+namespace {
+
+/*!
+ * @brief 覚えた順の記録にある呪文 1 つの、忘却と再学習を扱うクラス
+ * @details 覚えた順の記録は 2 つの領域で共有し、第1領域の呪文は 0～31、第2領域の呪文は 32～63 で表す
+ */
+class LearnedOrderSpell {
+public:
+    LearnedOrderSpell(PlayerType *player_ptr, const PlayerRealm &pr, const PlayerSpellStatus &pss, int number);
+
+    bool can_learn_at() const;
+    bool is_learned() const;
+    bool is_forgotten() const;
+    void forget();
+    void remember();
+
+private:
+    PlayerType *player_ptr;
+    PlayerRealm::Realm realm;
+    PlayerSpellStatus::Realm status;
+    int spell_id;
+};
+
+/*!
+ * @brief コンストラクタ
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pr プレイヤーの魔法領域情報
+ * @param pss 領域ごとの呪文の状態
+ * @param number 覚えた順の記録にある番号 (0～63)
+ */
+LearnedOrderSpell::LearnedOrderSpell(PlayerType *player_ptr, const PlayerRealm &pr, const PlayerSpellStatus &pss, int number)
+    : player_ptr(player_ptr)
+    , realm(number < SPELLS_IN_REALM ? pr.realm1() : pr.realm2())
+    , status(number < SPELLS_IN_REALM ? pss.realm1() : pss.realm2())
+    , spell_id(number % SPELLS_IN_REALM)
+{
+}
+
+/*!
+ * @brief 現在のレベルで学べる呪文かを判定する
+ * @return 学べるならtrue
+ */
+bool LearnedOrderSpell::can_learn_at() const
+{
+    const auto player_level = PlayerLevel::get_instance().current();
+    return this->realm.get_spell_info(this->spell_id).can_learn_at(player_level);
+}
+
+/*!
+ * @brief 今覚えているかを判定する
+ * @return 覚えているならtrue
+ */
+bool LearnedOrderSpell::is_learned() const
+{
+    return this->status.is_learned(this->spell_id);
+}
+
+/*!
+ * @brief 忘れているかを判定する
+ * @return 覚えた後に忘れているならtrue
+ */
+bool LearnedOrderSpell::is_forgotten() const
+{
+    return this->status.is_forgotten(this->spell_id);
+}
+
+/*!
+ * @brief 呪文を忘れ、メッセージを出し、学べる数を 1 つ増やす
+ */
+void LearnedOrderSpell::forget()
+{
+    this->status.set_forgotten(this->spell_id);
+    this->status.set_learned(this->spell_id, false);
+
+    const auto &spell_name = this->realm.get_spell_name(this->spell_id);
+    msg_print(_("{0}の{1}を忘れてしまった。", "You have forgotten the {1} of {0}."), spell_name, spell_category_name(mp_ptr->spell_book));
+    this->player_ptr->new_spells++;
+}
+
+/*!
+ * @brief 忘れていた呪文を思い出し、メッセージを出し、学べる数を 1 つ減らす
+ */
+void LearnedOrderSpell::remember()
+{
+    this->status.set_forgotten(this->spell_id, false);
+    this->status.set_learned(this->spell_id);
+
+    const auto &spell_name = this->realm.get_spell_name(this->spell_id);
+    msg_print(_("{0}の{1}を思い出した。", "You have remembered the {1} of {0}."), spell_name, spell_category_name(mp_ptr->spell_book));
+    this->player_ptr->new_spells--;
+}
+
+}
+
 /*!
  * @brief プレイヤーの現在学習可能な魔法数を計算し、増減に応じて魔法の忘却、再学習を処置する。 /
  * Calculate number of spells player should have, and forget,
@@ -493,6 +589,7 @@ static void update_max_hitpoints(PlayerType *player_ptr)
  * @details
  * Note that this function induces various "status" messages,
  * which must be bypasses until the character is created.
+ * @param player_ptr プレイヤーへの参照ポインタ
  */
 static void update_num_of_spells(PlayerType *player_ptr)
 {
@@ -551,79 +648,35 @@ static void update_num_of_spells(PlayerType *player_ptr)
 
     player_ptr->new_spells = num_allowed + player_ptr->add_spells + num_forgotten - player_ptr->learned_spells;
 
-    for (auto it = player_ptr->spell_order_learned.crbegin(); it != player_ptr->spell_order_learned.crend(); ++it) {
-        const auto is_realm1 = *it < 32;
-        const auto spell_id = *it % 32;
-        const auto &realm = is_realm1 ? pr.realm1() : pr.realm2();
-        const auto &spell = realm.get_spell_info(spell_id);
-
-        if (spell.can_learn_at(player_level)) {
-            continue;
+    for (const auto number : player_ptr->spell_order_learned | std::views::reverse) {
+        LearnedOrderSpell spell(player_ptr, pr, pss, number);
+        if (!spell.can_learn_at() && spell.is_learned()) {
+            spell.forget();
         }
-
-        auto realm_status = is_realm1 ? pss.realm1() : pss.realm2();
-        if (!realm_status.is_learned(spell_id)) {
-            continue;
-        }
-
-        realm_status.set_forgotten(spell_id);
-        realm_status.set_learned(spell_id, false);
-
-        const auto &spell_name = realm.get_spell_name(spell_id);
-        msg_print(_("{0}の{1}を忘れてしまった。", "You have forgotten the {1} of {0}."), spell_name, spell_category);
-        player_ptr->new_spells++;
     }
 
     /* Forget spells if we know too many spells */
-    for (auto it = player_ptr->spell_order_learned.crbegin(); it != player_ptr->spell_order_learned.crend(); ++it) {
+    for (const auto number : player_ptr->spell_order_learned | std::views::reverse) {
         if (player_ptr->new_spells >= 0) {
             break;
         }
 
-        const auto is_realm1 = *it < 32;
-        const auto spell_id = *it % 32;
-
-        auto realm_status = is_realm1 ? pss.realm1() : pss.realm2();
-        if (!realm_status.is_learned(spell_id)) {
-            continue;
+        LearnedOrderSpell spell(player_ptr, pr, pss, number);
+        if (spell.is_learned()) {
+            spell.forget();
         }
-
-        realm_status.set_forgotten(spell_id);
-        realm_status.set_learned(spell_id, false);
-
-        const auto &realm = is_realm1 ? pr.realm1() : pr.realm2();
-        const auto &spell_name = realm.get_spell_name(spell_id);
-        msg_print(_("{0}の{1}を忘れてしまった。", "You have forgotten the {1} of {0}."), spell_name, spell_category);
-        player_ptr->new_spells++;
     }
 
     /* Check for spells to remember */
-    for (const auto j : player_ptr->spell_order_learned) {
+    for (const auto number : player_ptr->spell_order_learned) {
         if (player_ptr->new_spells <= 0) {
             break;
         }
 
-        const auto is_realm1 = j < 32;
-        const auto spell_id = j % 32;
-
-        const auto &realm = is_realm1 ? pr.realm1() : pr.realm2();
-        const auto &spell = realm.get_spell_info(spell_id);
-
-        if (!spell.can_learn_at(player_level)) {
-            continue;
+        LearnedOrderSpell spell(player_ptr, pr, pss, number);
+        if (spell.can_learn_at() && spell.is_forgotten()) {
+            spell.remember();
         }
-
-        auto realm_status = is_realm1 ? pss.realm1() : pss.realm2();
-        if (!realm_status.is_forgotten(spell_id)) {
-            continue;
-        }
-
-        realm_status.set_forgotten(spell_id, false);
-        realm_status.set_learned(spell_id);
-
-        const auto &spell_name = realm.get_spell_name(spell_id);
-        msg_print(_("{0}の{1}を思い出した。", "You have remembered the {1} of {0}."), spell_name, spell_category);
-        player_ptr->new_spells--;
     }
 
     if (!pr.realm2().is_available()) {
