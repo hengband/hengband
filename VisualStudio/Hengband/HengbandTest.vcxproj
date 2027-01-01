@@ -192,6 +192,7 @@
     <ClCompile Include="..\..\src\test\player\test-player-status-flags.cpp" />
     <ClCompile Include="..\..\src\test\player\test-player-status-resist.cpp" />
     <ClCompile Include="..\..\src\test\player\test-player-status-table.cpp" />
+    <ClCompile Include="..\..\src\test\player\test-player-view.cpp" />
     <ClCompile Include="..\..\src\test\player\test-process-name.cpp" />
     <ClCompile Include="..\..\src\test\racial\test-racial-android.cpp" />
     <ClCompile Include="..\..\src\test\racial\test-racial-vampire.cpp" />
@@ -245,6 +246,7 @@
     <ClCompile Include="..\..\src\test\util\test-flag-group.cpp" />
     <ClCompile Include="..\..\src\test\util\test-int-char-converter.cpp" />
     <ClCompile Include="..\..\src\test\util\test-menu-column-switcher.cpp" />
+    <ClCompile Include="..\..\src\test\util\test-point-2d.cpp" />
     <ClCompile Include="..\..\src\test\util\test-probability-table.cpp" />
     <ClCompile Include="..\..\src\test\util\test-sha256.cpp" />
     <ClCompile Include="..\..\src\test\util\test-string-processor.cpp" />

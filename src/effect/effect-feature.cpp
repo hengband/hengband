@@ -1,7 +1,11 @@
+/*!
+ * @file effect-feature.cpp
+ * @brief 地形への効果
+ */
+
 #include "effect/effect-feature.h"
 #include "effect/effect-characteristics.h"
 #include "effect/effect-processor.h" // 暫定、後で消す.
-#include "floor/geometry.h"
 #include "grid/grid.h"
 #include "grid/trap.h"
 #include "main/sound-definitions-table.h"
@@ -10,6 +14,7 @@
 #include "mind/mind-ninja.h"
 #include "monster/monster-update.h"
 #include "monster/monster-util.h"
+#include "player/player-view.h"
 #include "room/door-definition.h"
 #include "spell-class/spells-mirror-master.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -324,7 +329,7 @@ bool affect_feature(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION r, POS
         lite_spot(player_ptr, pos);
         update_local_illumination(player_ptr, pos);
 
-        if (player_can_see_bold(player_ptr, y, x)) {
+        if (player_can_see_bold(player_ptr, pos)) {
             obvious = true;
         }
         if (grid.has_monster()) {
@@ -362,7 +367,7 @@ bool affect_feature(PlayerType *player_ptr, MONSTER_IDX src_idx, POSITION r, POS
 
         update_local_illumination(player_ptr, pos);
 
-        if (player_can_see_bold(player_ptr, y, x)) {
+        if (player_can_see_bold(player_ptr, pos)) {
             obvious = true;
         }
         if (grid.has_monster()) {

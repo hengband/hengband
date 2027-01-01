@@ -5,11 +5,11 @@
 
 #include "effect/effect-monster-util.h"
 #include "effect/attribute-types.h"
-#include "floor/geometry.h"
 #include "monster-floor/monster-death.h"
 #include "monster/monster-info.h"
 #include "monster/monster-status.h"
 #include "monster/monster-util.h"
+#include "player/player-view.h"
 #include "system/angband-system.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"

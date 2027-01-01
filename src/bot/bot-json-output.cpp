@@ -36,6 +36,7 @@
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
 #include "player/player-status-table.h"
+#include "player/player-view.h"
 #include "player/race-info-table.h"
 #include "store/pricing.h"
 #include "store/store-owners.h"
@@ -1183,7 +1184,7 @@ nlohmann::json make_look_json(PlayerType *player_ptr)
     for (std::size_t index = 0; index < positions.size(); ++index) {
         const auto &pos = positions[index];
         const auto &grid = floor.get_grid(pos);
-        const auto terrain_redacted = !grid.is_mark() && !player_can_see_bold(player_ptr, pos.y, pos.x);
+        const auto terrain_redacted = !grid.is_mark() && !player_can_see_bold(player_ptr, pos);
         const auto &terrain = terrain_redacted
                                   ? TerrainList::get_instance().get_terrain(TerrainTag::NONE)
                                   : grid.get_terrain(TerrainKind::MIMIC);

@@ -20,6 +20,7 @@
 #include "player-info/sniper-data-type.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
+#include "player/player-view.h"
 #include "status/element-resistance.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
@@ -391,7 +392,7 @@ static bool check_cold_blood(PlayerType *player_ptr, um_type *um_ptr, const POSI
 
 static bool check_invisible(PlayerType *player_ptr, um_type *um_ptr)
 {
-    if (!player_can_see_bold(player_ptr, um_ptr->fy, um_ptr->fx)) {
+    if (!player_can_see_bold(player_ptr, { um_ptr->fy, um_ptr->fx })) {
         return false;
     }
 

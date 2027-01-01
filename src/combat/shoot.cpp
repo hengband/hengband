@@ -1,3 +1,8 @@
+/*!
+ * @file shoot.cpp
+ * @brief 射撃の実行
+ */
+
 #include "combat/shoot.h"
 #include "artifact/fixed-art-types.h"
 #include "avatar/avatar.h"
@@ -35,6 +40,7 @@
 #include "player-status/player-energy.h"
 #include "player/player-skill.h"
 #include "player/player-status-table.h"
+#include "player/player-view.h"
 #include "system/artifact/artifact-definition.h"
 #include "system/artifact/artifact-record.h"
 #include "system/deferred-update-requests.h"
@@ -355,7 +361,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
             }
 
             /* Calculate the new location (see "project()") */
-            const auto pos = mmove2({ y, x }, player_ptr->get_position(), pos_target);
+            const auto pos = Pos2D(y, x).calc_next_on_line(player_ptr->get_position(), pos_target);
             const auto pos_impact = pos;
 
             /* Shatter Arrow */
@@ -398,7 +404,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
             }
 
             /* The player can see the (on screen) missile */
-            if (panel_contains(pos_impact) && player_can_see_bold(player_ptr, pos_impact.y, pos_impact.x)) {
+            if (panel_contains(pos_impact) && player_can_see_bold(player_ptr, pos_impact)) {
                 const auto symbol = fire_item.get_symbol();
 
                 /* Draw, Hilite, Fresh, Pause, Erase */
@@ -599,7 +605,7 @@ void exe_fire(PlayerType *player_ptr, INVENTORY_IDX i_idx, ItemEntity *j_ptr, SP
                                 }
 
                                 /* Calculate the new location (see "project()") */
-                                const auto pos_to = mmove2(pos_orig, player_ptr->get_position(), pos_target);
+                                const auto pos_to = pos_orig.calc_next_on_line(player_ptr->get_position(), pos_target);
 
                                 /* Stopped by wilderness boundary */
                                 if (!floor.contains(pos_to, FloorBoundary::OUTER_WALL_INCLUSIVE)) {

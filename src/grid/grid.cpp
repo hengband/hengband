@@ -15,6 +15,7 @@
 #include "monster/monster-update.h"
 #include "player/player-status-flags.h"
 #include "player/player-status.h"
+#include "player/player-view.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/enums/grid-flow.h"
@@ -329,7 +330,7 @@ void update_local_illumination(PlayerType *player_ptr, const Pos2D &pos)
  */
 bool no_lite(PlayerType *player_ptr)
 {
-    return !player_can_see_bold(player_ptr, player_ptr->y, player_ptr->x);
+    return !player_can_see_bold(player_ptr, player_ptr->get_position());
 }
 
 /*
@@ -948,7 +949,7 @@ void cave_alter_feat(PlayerType *player_ptr, POSITION y, POSITION x, TerrainChar
             found = true;
         }
 
-        if (found && world.character_dungeon && player_can_see_bold(player_ptr, pos.y, pos.x)) {
+        if (found && world.character_dungeon && player_can_see_bold(player_ptr, pos)) {
             msg_print(_("何かを発見した！", "You have found something!"));
         }
     }

@@ -13,6 +13,7 @@
 #include "player-status/player-energy.h"
 #include "player/player-status-flags.h"
 #include "player/player-status.h"
+#include "player/player-view.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
 #include "system/item/item-entity.h"
@@ -209,7 +210,7 @@ static bool see_nothing(PlayerType *player_ptr, const Direction &dir, const Pos2
         return false;
     }
 
-    if (player_can_see_bold(player_ptr, pos.y, pos.x)) {
+    if (player_can_see_bold(player_ptr, pos)) {
         return false;
     }
 

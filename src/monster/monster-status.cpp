@@ -12,6 +12,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-info.h"
 #include "monster/monster-update.h"
+#include "player/player-view.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
@@ -439,7 +440,7 @@ void monster_gain_exp(PlayerType *player_ptr, MONSTER_IDX m_idx, MonraceId monra
     monster.exp = 0;
     if (monster.is_pet() || monster.ml) {
         const auto is_hallucinated = player_ptr->effects()->hallucination().is_active();
-        if (!ignore_unview || player_can_see_bold(player_ptr, monster.fy, monster.fx)) {
+        if (!ignore_unview || player_can_see_bold(player_ptr, monster.get_position())) {
             if (is_hallucinated) {
                 const auto ids = MonraceService::search([](const auto &monrace) { return monrace.kind_flags.has_not(MonsterKindType::UNIQUE); });
                 const auto &monrace_hallucinated = monraces.get_monrace(rand_choice(ids));

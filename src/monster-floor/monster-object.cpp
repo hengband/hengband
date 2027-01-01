@@ -6,7 +6,6 @@
 #include "core/window-redrawer.h"
 #include "flavor/flavor-describer.h"
 #include "floor/floor-object.h"
-#include "floor/geometry.h"
 #include "grid/grid.h"
 #include "monster-race/race-flags-resistance.h"
 #include "monster-race/race-resistance-mask.h"
@@ -17,6 +16,7 @@
 #include "monster/smart-learn-types.h"
 #include "object-enchant/tr-types.h"
 #include "object/object-mark-types.h"
+#include "player/player-view.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
@@ -133,7 +133,7 @@ static void monster_pickup_object(PlayerType *player_ptr, turn_flags *turn_flags
     if (is_unpickable_object) {
         if (turn_flags_ptr->do_take && monrace.behavior_flags.has(MonsterBehaviorType::STUPID)) {
             turn_flags_ptr->did_take_item = true;
-            if (monster.ml && player_can_see_bold(player_ptr, ny, nx)) {
+            if (monster.ml && player_can_see_bold(player_ptr, { ny, nx })) {
                 msg_print(_("{}は{}を拾おうとしたが、だめだった。", "{} tries to pick up {}, but fails."), str_upcase_first(m_name), o_name);
             }
         }
@@ -143,7 +143,7 @@ static void monster_pickup_object(PlayerType *player_ptr, turn_flags *turn_flags
 
     if (turn_flags_ptr->do_take) {
         turn_flags_ptr->did_take_item = true;
-        if (player_can_see_bold(player_ptr, ny, nx)) {
+        if (player_can_see_bold(player_ptr, { ny, nx })) {
             msg_print(_("{}が{}を拾った。", "{} picks up {}."), str_upcase_first(m_name), o_name);
         }
 

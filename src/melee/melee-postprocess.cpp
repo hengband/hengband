@@ -5,7 +5,6 @@
 
 #include "melee/melee-postprocess.h"
 #include "core/disturbance.h"
-#include "floor/geometry.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster-floor/monster-death.h"
@@ -15,6 +14,7 @@
 #include "monster/monster-status.h"
 #include "monster/monster-timed-effects.h"
 #include "pet/pet-fall-off.h"
+#include "player/player-view.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"

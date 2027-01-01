@@ -1,10 +1,20 @@
+/*!
+ * @file player-view.cpp
+ * @brief 視界の更新と、マスやモンスターが見えているかの判定
+ */
+
 #include "player/player-view.h"
 #include "floor/line-of-sight.h"
 #include "game-option/map-screen-options.h"
+#include "game-option/text-display-options.h"
+#include "system/angband-system.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/grid-type-definition.h"
+#include "system/monster-entity.h"
 #include "system/player-type-definition.h"
+#include "target/projection-path-calculator.h"
+#include "timed-effect/timed-effects.h"
 #include "util/point-2d.h"
 #include <vector>
 
@@ -351,4 +361,71 @@ void update_view(PlayerType *player_ptr)
     }
 
     DeferredUpdateRequests::get_instance().set_flag(StatusRecalculatingFlag::DELAY_VISIBILITY);
+}
+
+/*!
+ * @brief 指定された座標をプレイヤーが視覚に収められるかを返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param pos 対象の座標
+ * @return 視覚に収められるならtrue
+ * @details
+ * 盲目なら見えない。松明かモンスターの光源に照らされていれば見える。
+ * 視界が無ければ見えない。暗視なら、視界にあるマスは見える。
+ * 常時照光が無いか、モンスターの暗源があるなら見えない。
+ * 常時照光があり、視界の通る地形なら見える。
+ * 壁は、自身の常時照光だけでは見えない。通路の外から部屋の壁が見えるのを避けるため、プレイヤー側の床の照光を見る。
+ * 見るのは最大3マスで、プレイヤーへ向かう斜め、同じ行のプレイヤー側、同じ列のプレイヤー側である。
+ * そのどれかが視界の通る地形で常時照光なら見える。
+ */
+bool player_can_see_bold(PlayerType *player_ptr, const Pos2D &pos)
+{
+    if (player_ptr->effects()->blindness().is_active()) {
+        return false;
+    }
+
+    const auto &floor = *player_ptr->current_floor_ptr;
+    const auto &grid = floor.get_grid(pos);
+
+    if (grid.info & (CAVE_LITE | CAVE_MNLT)) {
+        return true;
+    }
+
+    if (!grid.has_los()) {
+        return false;
+    }
+
+    if (player_ptr->see_nocto) {
+        return true;
+    }
+
+    if ((grid.info & (CAVE_GLOW | CAVE_MNDK)) != CAVE_GLOW) {
+        return false;
+    }
+
+    if (grid.has_los_terrain(TerrainKind::MIMIC)) {
+        return true;
+    }
+
+    return floor.is_illuminated_at(player_ptr->get_position(), pos);
+}
+
+/*!
+ * @brief モンスターを、メッセージを出してよい見え方で見ているかを返す
+ * @param player_ptr プレイヤーへの参照ポインタ
+ * @param monster 対象のモンスター
+ * @return 見ているならtrue
+ * @details
+ * モンスターが視認されていないときはfalseを返す。
+ * 視界外の行動を表示するときは、視認されていればtrueを返す。
+ * フェーズアウト中も、視認されていればtrueを返す。
+ * それ以外は、モンスターのいるマスが見えていて、プレイヤーから射線が通るときにtrueを返す。
+ */
+bool is_seen(PlayerType *player_ptr, const MonsterEntity &monster)
+{
+    auto is_inside_view = !ignore_unview;
+    is_inside_view |= AngbandSystem::get_instance().is_phase_out();
+    const auto p_pos = player_ptr->get_position();
+    const auto m_pos = monster.get_position();
+    is_inside_view |= player_can_see_bold(player_ptr, m_pos) && projectable(*player_ptr->current_floor_ptr, p_pos, m_pos);
+    return monster.ml && is_inside_view;
 }

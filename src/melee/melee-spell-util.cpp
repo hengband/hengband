@@ -1,7 +1,12 @@
+/*!
+ * @file melee-spell-util.cpp
+ * @brief モンスターの近接呪文
+ */
+
 #include "melee/melee-spell-util.h"
 #include "dungeon/dungeon-flag-types.h"
-#include "floor/geometry.h"
 #include "monster/monster-info.h"
+#include "player/player-view.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/dungeon/quest-definition.h"
 #include "system/floor/floor-info.h"
