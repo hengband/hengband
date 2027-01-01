@@ -1,4 +1,5 @@
 /*!
+ * @file special-death-switcher.cpp
  * @brief モンスター死亡時の特殊処理switch (一般的な処理もdefaultで実施)
  */
 
@@ -20,6 +21,7 @@
 #include "object-enchant/item-apply-magic.h"
 #include "object-enchant/item-magic-applier.h"
 #include "object/object-kind-hook.h"
+#include "player/player-view.h"
 #include "spell/summon-types.h"
 #include "sv-definition/sv-other-types.h"
 #include "sv-definition/sv-protector-types.h"
@@ -95,7 +97,7 @@ static tl::optional<bool> final_summon(PlayerType *player_ptr, MonsterDeath *md_
 
         BIT_FLAGS mode = dead_mode(md_ptr);
         const short summon_src = md_ptr->m_ptr->is_pet() ? -1 : md_ptr->m_idx;
-        if (summon_named_creature(player_ptr, summon_src, m_pos.y, m_pos.x, summon_data.id, mode) && player_can_see_bold(player_ptr, m_pos.y, m_pos.x)) {
+        if (summon_named_creature(player_ptr, summon_src, m_pos.y, m_pos.x, summon_data.id, mode) && player_can_see_bold(player_ptr, m_pos)) {
             notice = true;
         }
     }

@@ -22,6 +22,7 @@
 #include "monster/monster-info.h"
 #include "monster/monster-util.h"
 #include "player/player-status.h"
+#include "player/player-view.h"
 #include "spell/range-calc.h"
 #include "system/enums/terrain/terrain-characteristics.h"
 #include "system/floor/floor-info.h"
@@ -248,7 +249,7 @@ ProjectResult project(PlayerType *player_ptr, const MONSTER_IDX src_idx, POSITIO
     const auto p_pos = player_ptr->get_position();
     if (flag & PROJECT_KILL) {
         see_s_msg = is_monster(src_idx) ? is_seen(player_ptr, floor.m_list[src_idx])
-                                        : (is_player(src_idx) ? true : (player_can_see_bold(player_ptr, pos_source.y, pos_source.x) && projectable(floor, p_pos, pos_source)));
+                                        : (is_player(src_idx) ? true : (player_can_see_bold(player_ptr, pos_source) && projectable(floor, p_pos, pos_source)));
     }
 
     if (flag & (PROJECT_GRID)) {

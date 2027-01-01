@@ -1,10 +1,15 @@
+/*!
+ * @file mspell-util.cpp
+ * @brief モンスター呪文の表示
+ */
+
 #include "mspell/mspell-util.h"
 #include "core/disturbance.h"
-#include "floor/geometry.h"
 #include "grid/grid.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "monster/monster-info.h"
+#include "player/player-view.h"
 #include "system/floor/floor-info.h"
 #include "system/monster-entity.h"
 #include "system/player-type-definition.h"

@@ -1,5 +1,5 @@
 /*!
- * @file throw-util.cpp
+ * @file throw-execution.cpp
  * @brief 投擲処理関連クラス
  */
 
@@ -36,6 +36,7 @@
 #include "player-info/equipment-info.h"
 #include "player-status/player-energy.h"
 #include "player/player-status-table.h"
+#include "player/player-view.h"
 #include "racial/racial-android.h"
 #include "specific-object/torch.h"
 #include "system/angband-exceptions.h"
@@ -383,7 +384,7 @@ bool ObjectThrowEntity::check_throw_boomerang()
 
 bool ObjectThrowEntity::check_racial_target_bold()
 {
-    const auto pos = mmove2({ this->y, this->x }, this->player_ptr->get_position(), { this->ty, this->tx });
+    const auto pos = Pos2D(this->y, this->x).calc_next_on_line(this->player_ptr->get_position(), { this->ty, this->tx });
     this->ny[this->cur_dis] = pos.y;
     this->nx[this->cur_dis] = pos.x;
     const auto &floor = *this->player_ptr->current_floor_ptr;
@@ -398,7 +399,7 @@ bool ObjectThrowEntity::check_racial_target_bold()
 
 void ObjectThrowEntity::check_racial_target_seen()
 {
-    if (!panel_contains({ this->ny[this->cur_dis], this->nx[this->cur_dis] }) || !player_can_see_bold(this->player_ptr, this->ny[this->cur_dis], this->nx[this->cur_dis])) {
+    if (!panel_contains({ this->ny[this->cur_dis], this->nx[this->cur_dis] }) || !player_can_see_bold(this->player_ptr, { this->ny[this->cur_dis], this->nx[this->cur_dis] })) {
         term_request(TerminalRequest::DELAY, this->msec);
         return;
     }
@@ -528,7 +529,7 @@ void ObjectThrowEntity::process_boomerang_throw()
     }
 
     for (auto i = this->cur_dis - 1; i > 0; i--) {
-        if (!panel_contains({ this->ny[i], this->nx[i] }) || !player_can_see_bold(this->player_ptr, this->ny[i], this->nx[i])) {
+        if (!panel_contains({ this->ny[i], this->nx[i] }) || !player_can_see_bold(this->player_ptr, { this->ny[i], this->nx[i] })) {
             term_request(TerminalRequest::DELAY, this->msec);
             continue;
         }

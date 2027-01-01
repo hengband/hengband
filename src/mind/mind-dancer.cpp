@@ -30,6 +30,7 @@
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
 #include "player/player-status.h"
+#include "player/player-view.h"
 #include "spell-kind/spells-floor.h"
 #include "spell-kind/spells-launcher.h"
 #include "spell-kind/spells-teleport.h"
@@ -146,7 +147,7 @@ bool bump_into_unknown_terrain(PlayerType *player_ptr, const Pos2D &pos)
 {
     auto &floor = *player_ptr->current_floor_ptr;
     auto &grid = floor.get_grid(pos);
-    const auto is_known = grid.is_mark() || player_can_see_bold(player_ptr, pos.y, pos.x);
+    const auto is_known = grid.is_mark() || player_can_see_bold(player_ptr, pos);
     const auto has_visible_monster = grid.has_monster() && floor.m_list[grid.m_idx].ml;
     if (is_known || has_visible_monster || (!is_avoided_by_footwork(grid) && player_can_enter(player_ptr, grid.feat, 0))) {
         return false;

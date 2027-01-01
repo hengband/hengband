@@ -1,3 +1,8 @@
+/*!
+ * @file spells-genocide.cpp
+ * @brief 抹殺
+ */
+
 #include "spell-kind/spells-genocide.h"
 #include "avatar/avatar.h"
 #include "core/asking-player.h"
@@ -11,6 +16,7 @@
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
 #include "player/player-damage.h"
+#include "player/player-view.h"
 #include "system/deferred-update-requests.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"

@@ -1,11 +1,16 @@
+/*!
+ * @file monster-summon.cpp
+ * @brief モンスターの召喚
+ */
+
 #include "monster-floor/monster-summon.h"
-#include "floor/geometry.h"
 #include "main/sound-definitions-table.h"
 #include "main/sound-of-music.h"
 #include "monster-floor/monster-generator.h"
 #include "monster-floor/place-monster-types.h"
 #include "monster/monster-list.h"
 #include "monster/monster-util.h"
+#include "player/player-view.h"
 #include "spell/summon-types.h"
 #include "system/floor/floor-info.h"
 #include "system/floor/wilderness-grid.h"
@@ -77,7 +82,7 @@ tl::optional<MONSTER_IDX> summon_specific(PlayerType *player_ptr, POSITION y1, P
             notice = true;
         } else if (is_seen(player_ptr, monster)) {
             notice = true;
-        } else if (player_can_see_bold(player_ptr, pos->y, pos->x)) {
+        } else if (player_can_see_bold(player_ptr, *pos)) {
             notice = true;
         }
     }

@@ -969,9 +969,6 @@
     <ClCompile Include="..\..\src\floor\floor-streams.cpp">
       <Filter>floor</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\floor\geometry.cpp">
-      <Filter>floor</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\floor\line-of-sight.cpp">
       <Filter>floor</Filter>
     </ClCompile>

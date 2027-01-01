@@ -1,8 +1,14 @@
+/*!
+ * @file point-2d.h
+ * @brief 2次元の座標、ベクトル、長方形
+ */
+
 #pragma once
 
 #include "system/h-type.h"
 #include <algorithm>
 #include <concepts>
+#include <cstdlib>
 #include <iterator>
 #include <numeric>
 #include <ranges>
@@ -10,6 +16,7 @@
 
 /**
  * @brief 2次元平面上のベクトルを表すクラス
+ * @details このテンプレートで符号なしの型を宣言しないこと。
  */
 template <typename T>
 struct Vector2D {
@@ -47,6 +54,7 @@ struct Vector2D {
 
 /**
  * @brief 2次元平面上の座標を表すクラス
+ * @details このテンプレートで符号なしの型を宣言しないこと。
  */
 template <typename T>
 struct Point2D {
@@ -85,6 +93,51 @@ struct Point2D {
 
     // 座標同士の減算の結果はVector2Dであり、自身から座標を引くことには意味がないので明示的に削除しておく
     constexpr Point2D &operator-=(const Point2D &other) = delete;
+
+    /*!
+     * @brief 始点から終点への直線上で、現在位置の次の座標を返す
+     * @param from 直線の始点
+     * @param to 直線の終点
+     * @return 現在位置の次に通る座標。始点と終点が同じなら現在位置
+     * @details
+     * 射撃と投擲が、弾を1歩進めるために使う。
+     * 始点と終点が同じときは、方向が無いので直ちに現在位置を返す。幅が0のまま主軸で割らない。
+     * 現在位置は、始点から終点への経路上にあるものとして扱う。経路上にあるかは調べない。
+     * 進める量は、始点から現在位置までのチェビシェフ距離に1を足した歩数である。
+     * チェビシェフ距離は、Yの差の絶対値とXの差の絶対値のうち大きい方である。
+     * 戻り値は現在位置へ1マス足した点ではない。始点からその歩数だけ進んだ点を、始点から計算し直す。
+     * 始点から終点までの幅が大きい軸を主軸、小さい軸を従軸とする。幅が同じときはXを主軸とする。
+     * 主軸は毎歩進む。終点がその軸で始点より小さいときは始点から歩数を引き、そうでないときは足す。
+     * 従軸は、歩数に応じてときどき進む。移動量は次の式で、割り算は0へ向かって切り捨てる。
+     * (歩数 * 従軸の幅 + (主軸の幅 - 1) / 2) / 主軸の幅
+     * 従軸の符号の付け方は主軸と同じである。
+     */
+    constexpr Point2D calc_next_on_line(const Point2D &from, const Point2D &to) const
+    {
+        if (from == to) {
+            return *this;
+        }
+
+        const auto traveled_y = std::abs(this->y - from.y);
+        const auto traveled_x = std::abs(this->x - from.x);
+        auto dist = (traveled_y > traveled_x) ? traveled_y : traveled_x;
+        dist++;
+
+        const auto dy = std::abs(to.y - from.y);
+        const auto dx = std::abs(to.x - from.x);
+
+        if (dy > dx) {
+            const auto shift = (dist * dx + (dy - 1) / 2) / dy;
+            const auto next_y = (to.y < from.y) ? (from.y - dist) : (from.y + dist);
+            const auto next_x = (to.x < from.x) ? (from.x - shift) : (from.x + shift);
+            return { next_y, next_x };
+        }
+
+        const auto shift = (dist * dy + (dx - 1) / 2) / dx;
+        const auto next_y = (to.y < from.y) ? (from.y - shift) : (from.y + shift);
+        const auto next_x = (to.x < from.x) ? (from.x - dist) : (from.x + dist);
+        return { next_y, next_x };
+    }
 };
 
 template <typename T>

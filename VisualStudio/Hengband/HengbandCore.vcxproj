@@ -260,7 +260,6 @@
     <ClCompile Include="..\..\src\floor\floor-save-util.cpp" />
     <ClCompile Include="..\..\src\floor\floor-save.cpp" />
     <ClCompile Include="..\..\src\floor\floor-streams.cpp" />
-    <ClCompile Include="..\..\src\floor\geometry.cpp" />
     <ClCompile Include="..\..\src\floor\line-of-sight.cpp" />
     <ClCompile Include="..\..\src\floor\object-allocator.cpp" />
     <ClCompile Include="..\..\src\floor\object-scanner.cpp" />

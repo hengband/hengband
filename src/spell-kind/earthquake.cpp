@@ -1,3 +1,8 @@
+/*!
+ * @file earthquake.cpp
+ * @brief 地震
+ */
+
 #include "spell-kind/earthquake.h"
 #include "floor/floor-object.h"
 #include "game-option/play-record-options.h"
@@ -13,6 +18,7 @@
 #include "player/player-damage.h"
 #include "player/player-move.h"
 #include "player/player-status-flags.h"
+#include "player/player-view.h"
 #include "status/bad-status-setter.h"
 #include "system/deferred-update-requests.h"
 #include "system/dungeon/dungeon-definition.h"

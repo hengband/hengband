@@ -36,6 +36,7 @@
 #include "player-info/ninja-data-type.h"
 #include "player/player-skill.h"
 #include "player/player-status-flags.h"
+#include "player/player-view.h"
 #include "spell-kind/spells-teleport.h"
 #include "spell-realm/spells-hex.h"
 #include "spell/summon-types.h"

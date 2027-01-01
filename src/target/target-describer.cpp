@@ -20,6 +20,7 @@
 #include "object/item-tester-hooker.h"
 #include "player-base/player-race.h"
 #include "player/player-status-table.h"
+#include "player/player-view.h"
 #include "system/building-type-definition.h"
 #include "system/dungeon/dungeon-definition.h"
 #include "system/dungeon/dungeon-list.h"
@@ -571,7 +572,7 @@ char examine_grid(PlayerType *player_ptr, const POSITION y, const POSITION x, ta
     }
 
     ge_ptr->terrain_id = ge_ptr->g_ptr->get_terrain_id(TerrainKind::MIMIC);
-    if (!ge_ptr->g_ptr->is_mark() && !player_can_see_bold(player_ptr, y, x)) {
+    if (!ge_ptr->g_ptr->is_mark() && !player_can_see_bold(player_ptr, { y, x })) {
         ge_ptr->set_terrain_id(TerrainTag::NONE);
     }
 

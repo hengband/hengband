@@ -1,3 +1,8 @@
+/*!
+ * @file floor-leaver.cpp
+ * @brief フロアを離れる処理
+ */
+
 #include "floor/floor-leaver.h"
 #include "floor/floor-mode-changer.h"
 #include "floor/floor-save-util.h"
@@ -11,6 +16,7 @@
 #include "monster-floor/monster-remover.h"
 #include "monster/monster-describer.h"
 #include "monster/monster-description-types.h"
+#include "player/player-view.h"
 #include "save/floor-writer.h"
 #include "spell-class/spells-mirror-master.h"
 #include "system/dungeon/dungeon-definition.h"

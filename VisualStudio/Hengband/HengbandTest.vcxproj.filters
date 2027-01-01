@@ -574,6 +574,9 @@
     <ClCompile Include="..\..\src\test\player\test-player-status-table.cpp">
       <Filter>player</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\test\player\test-player-view.cpp">
+      <Filter>player</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\test\player\test-process-name.cpp">
       <Filter>player</Filter>
     </ClCompile>
@@ -729,6 +732,9 @@
       <Filter>util</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\util\test-menu-column-switcher.cpp">
+      <Filter>util</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\test\util\test-point-2d.cpp">
       <Filter>util</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\test\util\test-probability-table.cpp">

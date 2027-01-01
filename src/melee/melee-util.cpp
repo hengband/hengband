@@ -1,7 +1,12 @@
+/*!
+ * @file melee-util.cpp
+ * @brief 近接攻撃の初期化
+ */
+
 #include "melee/melee-util.h"
-#include "floor/geometry.h"
 #include "grid/grid.h"
 #include "melee/melee-switcher.h"
+#include "player/player-view.h"
 #include "system/floor/floor-info.h"
 #include "system/monrace/monrace-definition.h"
 #include "system/monster-entity.h"

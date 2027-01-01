@@ -304,7 +304,7 @@ libhengband_a_SOURCES = \
 	floor/floor-save.cpp floor/floor-save.h \
 	floor/floor-save-util.cpp floor/floor-save-util.h \
 	floor/floor-streams.cpp floor/floor-streams.h \
-	floor/geometry.cpp floor/geometry.h \
+	floor/geometry.h \
 	floor/line-of-sight.cpp floor/line-of-sight.h \
 	floor/object-allocator.cpp floor/object-allocator.h \
 	floor/object-scanner.cpp floor/object-scanner.h \
@@ -1427,6 +1427,7 @@ hengband_test_SOURCES = \
 	test/player/test-player-status-flags.cpp \
 	test/player/test-player-status-resist.cpp \
 	test/player/test-player-status-table.cpp \
+	test/player/test-player-view.cpp \
 	test/player/test-process-name.cpp \
 	test/player-base/test-player-class.cpp \
 	test/player-info/test-dancer-beat-calculator.cpp \
@@ -1479,6 +1480,7 @@ hengband_test_SOURCES = \
 	test/util/test-flag-group.cpp \
 	test/util/test-int-char-converter.cpp \
 	test/util/test-menu-column-switcher.cpp \
+	test/util/test-point-2d.cpp \
 	test/util/test-probability-table.cpp \
 	test/util/test-sha256.cpp \
 	test/util/test-string-processor.cpp \
