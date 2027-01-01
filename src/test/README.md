@@ -193,7 +193,7 @@ TEST_CASE("test case name")
 - 比較の両辺が別の引数になるので、失敗したときの展開で両方の値を読めます。
 - これらのマクロは式を分解しません。
   分解するマクロよりコンパイルが短い、という結果が doctest 2.2.0 の公開ベンチマークにあります（[Cost of an assertion macro](https://github.com/doctest/doctest/blob/master/doc/markdown/benchmarks.md#cost-of-an-assertion-macro)）。
-  同梱しているのは doctest 2.5.0 で、この数字はこのリポジトリで測ったものではありません。
+  この数字はこのリポジトリでは測っていません。
 
 これらの 2 引数は関数の引数として評価され、評価順は未規定です。
 乱数を引く呼び出しを、1 つのマクロの中に 2 つ書かないでください。
