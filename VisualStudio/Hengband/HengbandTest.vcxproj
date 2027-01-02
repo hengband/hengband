@@ -228,6 +228,7 @@
     <ClCompile Include="..\..\src\test\system\test-dungeon-record.cpp" />
     <ClCompile Include="..\..\src\test\system\test-monster-entity.cpp" />
     <ClCompile Include="..\..\src\test\system\test-quest-list.cpp" />
+    <ClCompile Include="..\..\src\test\target\test-projection-path-calculator.cpp" />
     <ClCompile Include="..\..\src\test\target\test-target-getter.cpp" />
     <ClCompile Include="..\..\src\test\term\test-gameterm.cpp" />
     <ClCompile Include="..\..\src\test\term\test-screen-processor.cpp" />

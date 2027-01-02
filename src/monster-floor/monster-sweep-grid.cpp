@@ -1,4 +1,5 @@
 /*!
+ * @file monster-sweep-grid.cpp
  * @brief モンスターの移動方向を走査する処理
  */
 
@@ -448,6 +449,12 @@ private:
 
 class MonsterMoveGridDecidersFactory {
 public:
+    /*!
+     * @brief モンスターが移動先を決める方法を、優先する順に並べて作る
+     * @param player_ptr プレイヤーへの参照ポインタ
+     * @param m_idx モンスターの番号
+     * @return 移動先を決める方法の一覧
+     */
     static std::vector<std::unique_ptr<const MonsterMoveGridDecider>> create_deciders(PlayerType *player_ptr, MONSTER_IDX m_idx)
     {
         const auto &floor = *player_ptr->current_floor_ptr;
@@ -463,7 +470,7 @@ public:
         const auto no_flow = monster.mflag2.has(MonsterConstantFlagType::NOFLOW) && (m_grid.get_cost(gf) > 2);
         const auto can_pass_wall = monrace.feature_flags.has(MonsterFeatureType::PASS_WALL) && (!monster.is_riding() || has_pass_wall(player_ptr));
         const auto can_kill_wall = monrace.feature_flags.has(MonsterFeatureType::KILL_WALL) && !monster.is_riding();
-        const auto is_visible_from_player = m_grid.has_los() && projectable(floor, p_pos, m_pos);
+        const auto is_visible_from_player = has_los_and_projectable(floor, p_pos, m_pos);
         const auto can_see_player = los(floor, m_pos, p_pos) && projectable(floor, m_pos, p_pos);
 
         std::vector<std::unique_ptr<const MonsterMoveGridDecider>> deciders;

@@ -63,7 +63,8 @@ void anger_monster(PlayerType *player_ptr, MonsterEntity &monster)
  * @param num 時間停止を行った敵が行動できる回数
  * @param vs_player TRUEならば時間停止開始処理を行う
  * @return 時間停止が行われている状態ならばTRUEを返す
- * @details monster_desc() は視認外のモンスターについて「何か」と返してくるので、この関数ではLOSや透明視等を判定する必要はない
+ * @details 時間停止が終わったときのメッセージは、vs_playerがtrueか、モンスターまで視線と射線が通るときだけ出す。
+ * monster_desc() は視認外のモンスターについて「何か」と返してくるので、透明視等を判定する必要はない。
  */
 bool set_monster_timewalk(PlayerType *player_ptr, MONSTER_IDX m_idx, int num, bool vs_player)
 {
@@ -106,9 +107,7 @@ bool set_monster_timewalk(PlayerType *player_ptr, MONSTER_IDX m_idx, int num, bo
     world.timewalk_m_idx = 0;
     const auto p_pos = player_ptr->get_position();
     const auto m_pos = monster.get_position();
-    auto should_output_message = floor.has_los_at(m_pos);
-    should_output_message &= projectable(floor, p_pos, m_pos);
-    if (vs_player || should_output_message) {
+    if (vs_player || has_los_and_projectable(floor, p_pos, m_pos)) {
         const auto m_name = monster_desc(player_ptr, monster, 0);
         const auto time_message = monrace.get_message(m_name, MonsterMessageType::MESSAGE_TIMESTART);
         if (time_message) {

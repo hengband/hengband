@@ -53,7 +53,7 @@ SightProjectionResult project_all_los_with_result(PlayerType *player_ptr, Attrib
         }
 
         const auto m_pos = monster.get_position();
-        if (!floor.has_los_at(m_pos) || !projectable(floor, p_pos, m_pos)) {
+        if (!has_los_and_projectable(floor, p_pos, m_pos)) {
             continue;
         }
 
